@@ -1,0 +1,7079 @@
+{
+	"logPosition": 0,
+	"document": {
+		"nodes": {
+			"y27p3v": {
+				"component": "frame",
+				"x": 15000,
+				"y": 7300,
+				"width": 916.3498098859345,
+				"height": 669.2015209125466,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"2bj30b": {
+				"component": "ghost",
+				"x": 13450,
+				"y": 7250,
+				"width": 1150,
+				"height": 650.1901140684358,
+				"data": {
+					"paragraphs": [
+						{
+							"x": 432.25934779074225,
+							"y": 151.46884069752554,
+							"width": 200,
+							"height": 100,
+							"text": "Wrote a long letter filled with the feelings you can maybe only have midair\n\nlike \"my soul is flying with me\" and so on and \"I don't believe in technocratic dystopia(?)\""
+						},
+						{
+							"x": 512.9631720110342,
+							"y": 343.8810198781191,
+							"width": 200,
+							"height": 100,
+							"text": " October 7 happened one week into a re-reading of Paradise Lost.\n\nI actually don't know how I would have held my soul together through that time if I wasn't studying Paradise Lost\n\n"
+						},
+						{
+							"x": 498.08485569688696,
+							"y": 450.90029023208376,
+							"width": 200,
+							"height": 100,
+							"text": "On the other hand there is always a disaster and a catastrophe happening, but "
+						}
+					],
+					"decay": 0.001,
+					"residue": [
+						{
+							"text": "",
+							"x": 504,
+							"y": 250.00943345809674,
+							"decayed": 0.9710000000000008
+						},
+						{
+							"text": "October",
+							"x": 504,
+							"y": 262.85141412801875,
+							"decayed": 0.9260000000000007
+						},
+						{
+							"text": "7",
+							"x": 512.1721695172231,
+							"y": 268.6886780688924,
+							"decayed": 0.8810000000000007
+						},
+						{
+							"text": "happened",
+							"x": 515.6745278817473,
+							"y": 279.19575316246494,
+							"decayed": 0.8360000000000006
+						},
+						{
+							"text": "one",
+							"x": 523.8466973989704,
+							"y": 273.3584892215913,
+							"decayed": 0.7910000000000006
+						},
+						{
+							"text": "week",
+							"x": 543.6933947979408,
+							"y": 248.841980669922,
+							"decayed": 0.7460000000000006
+						},
+						{
+							"text": "into",
+							"x": 540.1910364334166,
+							"y": 268.6886780688924,
+							"decayed": 0.7010000000000005
+						},
+						{
+							"text": "a",
+							"x": 536.6886780688924,
+							"y": 292.03773383238695,
+							"decayed": 0.6560000000000005
+						},
+						{
+							"text": "re-reading",
+							"x": 509.83726394087364,
+							"y": 283.86556431516385,
+							"decayed": 0.6110000000000004
+						},
+						{
+							"text": "of",
+							"x": 500.4976416354758,
+							"y": 287.36792267968804,
+							"decayed": 0.5660000000000004
+						},
+						{
+							"text": "Paradise",
+							"x": 476.9858498128549,
+							"y": 308,
+							"decayed": 0.5210000000000004
+						},
+						{
+							"text": "Lost.\n\nI",
+							"x": 417.44575761594376,
+							"y": 308,
+							"decayed": 0.47600000000000037
+						},
+						{
+							"text": "actually",
+							"x": 384.46458945153597,
+							"y": 343.8810198781191,
+							"decayed": 0.4310000000000003
+						},
+						{
+							"text": "don't",
+							"x": 259.0254969529776,
+							"y": 379.06515557893425,
+							"decayed": 0.3860000000000003
+						},
+						{
+							"text": "know",
+							"x": 300.32861277567366,
+							"y": 426.4872515235112,
+							"decayed": 0.34100000000000025
+						},
+						{
+							"text": "how",
+							"x": 376.81586429918485,
+							"y": 408.1303111578685,
+							"decayed": 0.2960000000000002
+						},
+						{
+							"text": "I",
+							"x": 385.9943344820062,
+							"y": 457.08215213291567,
+							"decayed": 0.25100000000000017
+						},
+						{
+							"text": "would",
+							"x": 456.3626058836365,
+							"y": 431.07648661492186,
+							"decayed": 0.20600000000000016
+						},
+						{
+							"text": "have",
+							"x": 482.3682714016303,
+							"y": 353.05949006094045,
+							"decayed": 0.16100000000000012
+						},
+						{
+							"text": "held",
+							"x": 534.3796024376181,
+							"y": 327.05382454294664,
+							"decayed": 0.11600000000000009
+						},
+						{
+							"text": "my",
+							"x": 520.6118971633856,
+							"y": 323.9943344820062,
+							"decayed": 0.07100000000000005
+						},
+						{
+							"text": "soul",
+							"x": 512.9631720110342,
+							"y": 337.7620397562382,
+							"decayed": 0.026000000000000016
+						}
+					],
+					"width": 792,
+					"height": 612,
+					"textFontFamily": "Triptych TRIAL",
+					"annotationFontFamily": "Hermit",
+					"fontSize": 9.4,
+					"leading": 13
+				}
+			},
+			"5o8c9q": {
+				"component": "ObjectCollect",
+				"x": 16450,
+				"y": 8100,
+				"width": 100,
+				"height": 50,
+				"data": {}
+			},
+			"3wx1zw": {
+				"component": "frame",
+				"x": 17150,
+				"y": 7900,
+				"width": 850,
+				"height": 650,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas",
+					"index": 3
+				}
+			},
+			"ek6g4a": {
+				"component": "frame",
+				"x": 15050,
+				"y": 8000,
+				"width": 916.3498098859345,
+				"height": 669.2015209125466,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"pwldl5": {
+				"component": "ghost",
+				"x": 13350,
+				"y": 8050,
+				"width": 1150,
+				"height": 650.1901140684358,
+				"data": {
+					"paragraphs": [
+						{
+							"x": 115.32370979725457,
+							"y": 178.37727200376548,
+							"width": 200,
+							"height": 100,
+							"text": "It's also true that my practice started in a catastrophe and because of one And maybe it's in the DNA of the projects that somehow what we are doing is converting energies of collapse and chaos into .... "
+						},
+						{
+							"x": 182,
+							"y": 278.98789008958033,
+							"width": 200,
+							"height": 108,
+							"text": "I don't know, into something that will endure.\n\nIt's an act of will but I don't understand it. But it's also so intuitive which means- I don't understand it"
+						},
+						{
+							"x": 209.48740216221046,
+							"y": 427.0464427570802,
+							"width": 200,
+							"height": 100,
+							"text": "But I obey it.\n\nAnyways I wrote my long loopy absurd letter about the soul and then I found out about mass shootings in Providence and on Bondi Beach and I opened Instagram and there is video of students huddling together and the sound of live gunfire. "
+						}
+					],
+					"decay": 0.001,
+					"residue": [
+						{
+							"text": "letter",
+							"x": 527.5685244884589,
+							"y": 377.85692949299545,
+							"decayed": 0.9700000000000008
+						},
+						{
+							"text": "about",
+							"x": 455.62575269126074,
+							"y": 377.85692949299545,
+							"decayed": 0.9250000000000007
+						},
+						{
+							"text": "the",
+							"x": 414.2586589078717,
+							"y": 404.8354689169449,
+							"decayed": 0.8800000000000007
+						},
+						{
+							"text": "soul",
+							"x": 327.6686738433623,
+							"y": 416.0071535253502,
+							"decayed": 0.8350000000000006
+						},
+						{
+							"text": "and",
+							"x": 167.59600659459647,
+							"y": 376.4386290368911,
+							"decayed": 0.7900000000000006
+						},
+						{
+							"text": "then",
+							"x": 135.22175928585725,
+							"y": 365.6472132673113,
+							"decayed": 0.7450000000000006
+						},
+						{
+							"text": "I",
+							"x": 117.23606633655771,
+							"y": 403.4171684608405,
+							"decayed": 0.7000000000000005
+						},
+						{
+							"text": "found",
+							"x": 280.4683751335556,
+							"y": 457.3670937833889,
+							"decayed": 0.6550000000000005
+						},
+						{
+							"text": "out",
+							"x": 402.77108718879225,
+							"y": 417.7985692949299,
+							"decayed": 0.6100000000000004
+						},
+						{
+							"text": "about",
+							"x": 436.9439037924613,
+							"y": 259.5244713410941,
+							"decayed": 0.5650000000000004
+						},
+						{
+							"text": "mass",
+							"x": 485.50527475557004,
+							"y": 236.14307050700472,
+							"decayed": 0.5200000000000004
+						},
+						{
+							"text": "shootings",
+							"x": 510.68524488458945,
+							"y": 234.3445012120747,
+							"decayed": 0.47500000000000037
+						},
+						{
+							"text": "in",
+							"x": 454.9295967417609,
+							"y": 250.53162486644433,
+							"decayed": 0.4300000000000003
+						},
+						{
+							"text": "Providence",
+							"x": 440.54104238232134,
+							"y": 295.49585723969335,
+							"decayed": 0.3850000000000003
+						},
+						{
+							"text": "and",
+							"x": 440.54104238232134,
+							"y": 327.8701045484326,
+							"decayed": 0.34000000000000025
+						},
+						{
+							"text": "on",
+							"x": 474.7138589859905,
+							"y": 329.66867384336257,
+							"decayed": 0.2950000000000002
+						},
+						{
+							"text": "Bondi",
+							"x": 469.3181511012006,
+							"y": 356.647213267312,
+							"decayed": 0.25000000000000017
+						},
+						{
+							"text": "Beach",
+							"x": 435.14533449753145,
+							"y": 372.83433692168165,
+							"decayed": 0.20500000000000015
+						},
+						{
+							"text": "and",
+							"x": 420.75678013809176,
+							"y": 403.410014935491,
+							"decayed": 0.16000000000000011
+						},
+						{
+							"text": "But",
+							"x": 260.6504453862503,
+							"y": 413.09288551416,
+							"decayed": 0.07700000000000005
+						},
+						{
+							"text": "I",
+							"x": 212.97579147294041,
+							"y": 420.0696641356201,
+							"decayed": 0.03200000000000002
+						}
+					],
+					"width": 792,
+					"height": 612,
+					"textFontFamily": "Triptych TRIAL",
+					"annotationFontFamily": "Hermit",
+					"fontSize": 11,
+					"leading": 13
+				}
+			},
+			"qj919s": {
+				"component": "ObjectGet",
+				"x": 9033.47947173593,
+				"y": 8563.407548674739,
+				"width": 253.0413625304118,
+				"height": 150.85158150851385,
+				"data": {
+					"key": "residue"
+				}
+			},
+			"yjil09": {
+				"component": "Object",
+				"x": 9383.47947173593,
+				"y": 8763.407548674739,
+				"width": 309.00243309002326,
+				"height": 138.68613138686123,
+				"data": {
+					"key": "points",
+					"value": [
+						{
+							"text": "Hello",
+							"x": 271.696143591097,
+							"y": 151.94529589645472,
+							"decayed": 0.08360000000000137
+						},
+						{
+							"text": "world",
+							"x": 292.4679687195389,
+							"y": 184.58673538400643,
+							"decayed": 0.07910000000000124
+						},
+						{
+							"text": "Hello",
+							"x": 313.2397938479809,
+							"y": 303.2828789751034,
+							"decayed": 0.07460000000000111
+						},
+						{
+							"text": "world",
+							"x": 188.60884307732908,
+							"y": 329.9895112831002,
+							"decayed": 0.07010000000000098
+						},
+						{
+							"text": "Hello",
+							"x": 155.96740358977743,
+							"y": 199.42375333289345,
+							"decayed": 0.06560000000000085
+						},
+						{
+							"text": "world",
+							"x": 170.12077909266043,
+							"y": 244.9900791693423,
+							"decayed": 0.06110000000000072
+						},
+						{
+							"text": "Hello",
+							"x": 231.63957401918938,
+							"y": 224.04751068371542,
+							"decayed": 0.056600000000000594
+						},
+						{
+							"text": "world",
+							"x": 162.26731591055048,
+							"y": 128.4970419680429,
+							"decayed": 0.052100000000000465
+						},
+						{
+							"text": "Hello",
+							"x": 218.5504687156727,
+							"y": 87.9208155271409,
+							"decayed": 0.047600000000000336
+						},
+						{
+							"text": "world",
+							"x": 222.47720030672775,
+							"y": 52.58023120764562,
+							"decayed": 0.04310000000000021
+						},
+						{
+							"text": "Hello",
+							"x": 222.47720030672772,
+							"y": 29.01984166131544,
+							"decayed": 0.03860000000000008
+						},
+						{
+							"text": "world",
+							"x": 273.5247109904432,
+							"y": 53.88914173799727,
+							"decayed": 0.03409999999999995
+						},
+						{
+							"text": "Hello",
+							"x": 299.70292159747686,
+							"y": 77.44953128432745,
+							"decayed": 0.029599999999999876
+						},
+						{
+							"text": "world",
+							"x": 476.4058431949533,
+							"y": 114.09902613417442,
+							"decayed": 0.025099999999999904
+						},
+						{
+							"text": "Hello",
+							"x": 444.99199046651296,
+							"y": 263.3148265942657,
+							"decayed": 0.02059999999999993
+						},
+						{
+							"text": "world",
+							"x": 462.0078273610848,
+							"y": 381.1167743259167,
+							"decayed": 0.016099999999999958
+						},
+						{
+							"text": "Hello",
+							"x": 469.8612905431949,
+							"y": 466.19595879877585,
+							"decayed": 0.011599999999999985
+						},
+						{
+							"text": "world",
+							"x": 518.2909801662071,
+							"y": 502.84545364862294,
+							"decayed": 0.007100000000000006
+						},
+						{
+							"text": "Hello",
+							"x": 532.6889960000756,
+							"y": 546.0395011502284,
+							"decayed": 0.0025999999999999994
+						}
+					]
+				}
+			},
+			"st5ny9": {
+				"component": "quad-grid",
+				"x": 9983.47947173593,
+				"y": 8613.407548674739,
+				"width": 816.06,
+				"height": 628.47,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"points": [
+						{
+							"text": "Hello",
+							"x": 271.696143591097,
+							"y": 151.94529589645472,
+							"decayed": 0.08360000000000137
+						},
+						{
+							"text": "world",
+							"x": 292.4679687195389,
+							"y": 184.58673538400643,
+							"decayed": 0.07910000000000124
+						},
+						{
+							"text": "Hello",
+							"x": 313.2397938479809,
+							"y": 303.2828789751034,
+							"decayed": 0.07460000000000111
+						},
+						{
+							"text": "world",
+							"x": 188.60884307732908,
+							"y": 329.9895112831002,
+							"decayed": 0.07010000000000098
+						},
+						{
+							"text": "Hello",
+							"x": 155.96740358977743,
+							"y": 199.42375333289345,
+							"decayed": 0.06560000000000085
+						},
+						{
+							"text": "world",
+							"x": 170.12077909266043,
+							"y": 244.9900791693423,
+							"decayed": 0.06110000000000072
+						},
+						{
+							"text": "Hello",
+							"x": 231.63957401918938,
+							"y": 224.04751068371542,
+							"decayed": 0.056600000000000594
+						},
+						{
+							"text": "world",
+							"x": 162.26731591055048,
+							"y": 128.4970419680429,
+							"decayed": 0.052100000000000465
+						},
+						{
+							"text": "Hello",
+							"x": 218.5504687156727,
+							"y": 87.9208155271409,
+							"decayed": 0.047600000000000336
+						},
+						{
+							"text": "world",
+							"x": 222.47720030672775,
+							"y": 52.58023120764562,
+							"decayed": 0.04310000000000021
+						},
+						{
+							"text": "Hello",
+							"x": 222.47720030672772,
+							"y": 29.01984166131544,
+							"decayed": 0.03860000000000008
+						},
+						{
+							"text": "world",
+							"x": 273.5247109904432,
+							"y": 53.88914173799727,
+							"decayed": 0.03409999999999995
+						},
+						{
+							"text": "Hello",
+							"x": 299.70292159747686,
+							"y": 77.44953128432745,
+							"decayed": 0.029599999999999876
+						},
+						{
+							"text": "world",
+							"x": 476.4058431949533,
+							"y": 114.09902613417442,
+							"decayed": 0.025099999999999904
+						},
+						{
+							"text": "Hello",
+							"x": 444.99199046651296,
+							"y": 263.3148265942657,
+							"decayed": 0.02059999999999993
+						},
+						{
+							"text": "world",
+							"x": 462.0078273610848,
+							"y": 381.1167743259167,
+							"decayed": 0.016099999999999958
+						},
+						{
+							"text": "Hello",
+							"x": 469.8612905431949,
+							"y": 466.19595879877585,
+							"decayed": 0.011599999999999985
+						},
+						{
+							"text": "world",
+							"x": 518.2909801662071,
+							"y": 502.84545364862294,
+							"decayed": 0.007100000000000006
+						},
+						{
+							"text": "Hello",
+							"x": 532.6889960000756,
+							"y": 546.0395011502284,
+							"decayed": 0.0025999999999999994
+						}
+					],
+					"capacity": 1,
+					"drawGrid": 1,
+					"strokeWeight": 0.45,
+					"strokeColor": "#C4B9A6",
+					"shape": "rect"
+				}
+			},
+			"llz6ar": {
+				"component": "create-function",
+				"x": 8583.47947173593,
+				"y": 8413.407548674739,
+				"width": 199.99999999999272,
+				"height": 93.3333333333303,
+				"data": {
+					"name": "quadtree"
+				}
+			},
+			"kb1tws": {
+				"component": "return",
+				"x": 10933.47947173593,
+				"y": 8663.407548674739,
+				"width": 191.99999999999818,
+				"height": 112.00000000000364,
+				"data": {}
+			},
+			"59n3de": {
+				"component": "apply-function",
+				"x": 14750,
+				"y": 8350,
+				"width": 100,
+				"height": 50,
+				"data": {
+					"name": "quadtree"
+				}
+			},
+			"fdtxsw": {
+				"component": "apply-function",
+				"x": 14750,
+				"y": 7650,
+				"width": 100,
+				"height": 50,
+				"data": {
+					"name": "quadtree"
+				}
+			},
+			"p6fixn": {
+				"component": "image",
+				"x": 14300,
+				"y": 6800,
+				"width": 374.08759124087555,
+				"height": 324.81751824817457,
+				"data": {
+					"x": 77,
+					"y": 66,
+					"width": 640,
+					"src": "/fs/images/contemplations.png",
+					"image": ""
+				}
+			},
+			"isdcts": {
+				"component": "number",
+				"x": 13944.75,
+				"y": 6552.81689453125,
+				"width": 136.86131386862144,
+				"height": 76.64233576641891,
+				"data": {
+					"value": 640,
+					"key": "width"
+				}
+			},
+			"kaszla": {
+				"component": "slider2D",
+				"x": 13000,
+				"y": 6500,
+				"width": 896.6613672496114,
+				"height": 548.4896661367266,
+				"data": {
+					"x": 77,
+					"y": 66
+				}
+			},
+			"599wpp": {
+				"component": "type-grid",
+				"x": 9464.314897946659,
+				"y": 7564.341142424735,
+				"width": 921.9330855018507,
+				"height": 676.5799256505579,
+				"data": {
+					"margin": {
+						"top": 3,
+						"bottom": 3,
+						"inside": 3,
+						"outside": 3
+					},
+					"columns": 6,
+					"gutter": 3,
+					"hangline": [
+						6
+					],
+					"spreadWidth": 648,
+					"spreadHeight": 468,
+					"pageWidth": 792,
+					"pageHeight": 612,
+					"frame": 0,
+					"drawGrid": 0
+				}
+			},
+			"882vab": {
+				"component": "create-variable",
+				"x": 10509.314897946659,
+				"y": 7512.591142424735,
+				"width": 200,
+				"height": 100,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"semuoq": {
+				"component": "read-variable",
+				"x": 14750,
+				"y": 7750,
+				"width": 119.37716262976755,
+				"height": 50.1730103806276,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"nzjjq7": {
+				"component": "frame",
+				"x": 16700,
+				"y": 6700,
+				"width": 900.4117855171098,
+				"height": 729.3162638929316,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "svg"
+				}
+			},
+			"chhpeb": {
+				"component": "rect",
+				"x": 16650,
+				"y": 4600,
+				"width": 50,
+				"height": 50,
+				"data": {
+					"x": 500,
+					"y": 360,
+					"width": 230,
+					"height": 50,
+					"strokeWeight": 1,
+					"fill": "white",
+					"stroke": ""
+				}
+			},
+			"0sz7so": {
+				"component": "slider2D",
+				"x": 15900,
+				"y": 3500,
+				"width": 800,
+				"height": 550,
+				"data": {
+					"x": 420,
+					"y": 300
+				}
+			},
+			"hka2xe": {
+				"component": "rect",
+				"x": 16800,
+				"y": 4600,
+				"width": 50,
+				"height": 50,
+				"data": {
+					"x": 420,
+					"y": 300,
+					"width": 230,
+					"height": 50,
+					"strokeWeight": 1,
+					"fill": "white",
+					"stroke": ""
+				}
+			},
+			"10ews7": {
+				"component": "string",
+				"x": 16400,
+				"y": 4400,
+				"width": 200,
+				"height": 100,
+				"data": {
+					"value": "white",
+					"key": "fill"
+				}
+			},
+			"v3we1j": {
+				"component": "read-variable",
+				"x": 14750,
+				"y": 8200,
+				"width": 119.37716262976755,
+				"height": 50.1730103806276,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"qwr4ri": {
+				"component": "number",
+				"x": 12800,
+				"y": 8550,
+				"width": 197.88519637462196,
+				"height": 69.48640483383679,
+				"data": {
+					"value": 0.001,
+					"key": "decay"
+				}
+			},
+			"jq50gu": {
+				"component": "frame",
+				"x": 15150,
+				"y": 8850,
+				"width": 916.3498098859345,
+				"height": 669.2015209125466,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"d2ejht": {
+				"component": "ghost",
+				"x": 13500,
+				"y": 8900,
+				"width": 1150,
+				"height": 650.1901140684358,
+				"data": {
+					"paragraphs": [
+						{
+							"x": 84.57356991014575,
+							"y": 224.65385947111002,
+							"width": 200,
+							"height": 100,
+							"text": " I swear it's like were being eaten alive by our own images "
+						},
+						{
+							"x": 439.3695727445401,
+							"y": 181.3645762875339,
+							"width": 200,
+							"height": 237,
+							"text": "What I mean is\n\nI think why I wanted to study The Ten Commandments/Quran/Plum Village/Lotus Sutra\n\nLike really deeply meditate\n\ninto them\n\nIs I feel like \"moral grandeur and spiritual audacity\" are gone\n\nWe are becoming incapable of thinking and acting ethically because our complicity and sense of powerlessness runs so deep"
+						}
+					],
+					"decay": 0.001,
+					"residue": [
+						{
+							"text": "I",
+							"x": 309.0695646134025,
+							"y": 315.5632849570447,
+							"decayed": 0.9600000000000007
+						},
+						{
+							"text": "wanted",
+							"x": 263.7615669692633,
+							"y": 333.3628554600995,
+							"decayed": 0.9150000000000007
+						},
+						{
+							"text": "to",
+							"x": 205.50842714108458,
+							"y": 326.89028436807956,
+							"decayed": 0.8700000000000007
+						},
+						{
+							"text": "study",
+							"x": 181.23628554601015,
+							"y": 347.92614041714444,
+							"decayed": 0.8250000000000006
+						},
+						{
+							"text": "The",
+							"x": 153.7278584049258,
+							"y": 357.6349970551744,
+							"decayed": 0.7800000000000006
+						},
+						{
+							"text": "Ten",
+							"x": 150.8544283190149,
+							"y": 370.381857226995,
+							"decayed": 0.7350000000000005
+						},
+						{
+							"text": "Commandments/Quran/Plum",
+							"x": 298.1054206624668,
+							"y": 273.293290846697,
+							"decayed": 0.6900000000000005
+						},
+						{
+							"text": "",
+							"x": 279.30272248521334,
+							"y": 133.37456920154693,
+							"decayed": 0.6330000000000005
+						},
+						{
+							"text": "I",
+							"x": 60.23242583826226,
+							"y": 153.6588559281165,
+							"decayed": 0.5880000000000004
+						},
+						{
+							"text": "swear",
+							"x": 78.48828389217488,
+							"y": 180.02842867265696,
+							"decayed": 0.5430000000000004
+						},
+						{
+							"text": "it's",
+							"x": 98.77257061874445,
+							"y": 204.36957274454045,
+							"decayed": 0.4980000000000004
+						},
+						{
+							"text": "What",
+							"x": 400.3645762875339,
+							"y": 143.29427964058263,
+							"decayed": 0.4310000000000003
+						},
+						{
+							"text": "I",
+							"x": 410.5067196508187,
+							"y": 90.55513415150176,
+							"decayed": 0.3860000000000003
+						},
+						{
+							"text": "mean",
+							"x": 358.23242583826215,
+							"y": 159.05186088830732,
+							"decayed": 0.34100000000000025
+						},
+						{
+							"text": "is\n\nI",
+							"x": 285.2089936226117,
+							"y": 280.75758124772466,
+							"decayed": 0.2960000000000002
+						},
+						{
+							"text": "think",
+							"x": 112.7925564467705,
+							"y": 305.09872531960815,
+							"decayed": 0.25100000000000017
+						},
+						{
+							"text": "why",
+							"x": 80.33769768425923,
+							"y": 274.6722952297538,
+							"decayed": 0.20600000000000016
+						},
+						{
+							"text": "I",
+							"x": 486.02343221565013,
+							"y": 126.59700212579611,
+							"decayed": 0.16100000000000012
+						},
+						{
+							"text": "wanted",
+							"x": 443.426430089854,
+							"y": 185.42143363284782,
+							"decayed": 0.11600000000000009
+						},
+						{
+							"text": "I",
+							"x": 539.2842867265692,
+							"y": 378.1655755789352,
+							"decayed": 0.05300000000000004
+						},
+						{
+							"text": "mean",
+							"x": 539.2842867265692,
+							"y": 436.990007085987,
+							"decayed": 0.008
+						}
+					],
+					"width": 792,
+					"height": 612,
+					"textFontFamily": "Triptych TRIAL",
+					"annotationFontFamily": "Hermit",
+					"fontSize": 11,
+					"leading": 13
+				}
+			},
+			"0x98dq": {
+				"component": "apply-function",
+				"x": 11900,
+				"y": 9550,
+				"width": 100,
+				"height": 50,
+				"data": {
+					"name": "quadtree"
+				}
+			},
+			"0xh3gb": {
+				"component": "read-variable",
+				"x": 14850,
+				"y": 9050,
+				"width": 119.37716262976755,
+				"height": 50.1730103806276,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"4iuam9": {
+				"component": "apply-function",
+				"x": 14765.0166015625,
+				"y": 9312.716796875,
+				"width": 141.07883817427137,
+				"height": 53.941908713684825,
+				"data": {
+					"name": "quadtree"
+				}
+			},
+			"p6xf4e": {
+				"component": "ghost",
+				"x": 13600,
+				"y": 10000,
+				"width": 1150,
+				"height": 650.1901140684358,
+				"data": {
+					"paragraphs": [
+						{
+							"x": 101.04678410364173,
+							"y": 126.83820838001928,
+							"width": 200,
+							"height": 100,
+							"text": "I mean like\n\nI just feel like language itself is so deluged in sophistry\n\nits losing this sacred fidelity to reality\n\nBut like, losing\n\nreality is fucking up our imagination too\n\nTaking action and living one's life increasingly\n\nbecomes a\n\ncalculated gesture"
+						},
+						{
+							"x": 105.02729753735053,
+							"y": 264.2319677754432,
+							"width": 200,
+							"height": 237,
+							"text": "I mean like\n\nI just feel like language itself is so deluged in sophistry\n\nits losing this sacred fidelity to reality\n\nBut like, losing\n\nreality is fucking up our imagination too\n\nTaking action and living one's life increasingly\n\nbecomes a\n\ncalculated gesture"
+						},
+						{
+							"x": 417.6900450980351,
+							"y": 117.6978560690944,
+							"width": 200,
+							"height": 400,
+							"text": "Maybe this is why fashion is so consoling\n\nAnd so important right now\n\nBecause it's a way to exert some kind of control over the imprint your soul makes as it moves through this world\n\nIt's not that I don't love it. I love it dearly. And I honestly think human beings are much less horrible than we're being led to believe; coerced into being.\n\nLike, it's this machine like part of us that is\n\nshowing us how seriously ugly "
+						}
+					],
+					"decay": 0.001,
+					"residue": [
+						{
+							"text": "Ten",
+							"x": 150.8544283190149,
+							"y": 370.381857226995,
+							"decayed": 0.9960000000000008
+						},
+						{
+							"text": "Commandments/Quran/Plum",
+							"x": 298.1054206624668,
+							"y": 273.293290846697,
+							"decayed": 0.9510000000000007
+						},
+						{
+							"text": "I",
+							"x": 477.4448658484982,
+							"y": 187.91971043903564,
+							"decayed": 0.8940000000000007
+						},
+						{
+							"text": "mean",
+							"x": 469.69785606909437,
+							"y": 241.81286358543352,
+							"decayed": 0.8490000000000006
+						},
+						{
+							"text": "like\n\nI",
+							"x": 479.00000000000006,
+							"y": 255.76607948179188,
+							"decayed": 0.8040000000000006
+						},
+						{
+							"text": "I",
+							"x": 175.4639355508864,
+							"y": 150.09356820728325,
+							"decayed": 0.7170000000000005
+						},
+						{
+							"text": "mean",
+							"x": 110.3489280345473,
+							"y": 98.93177658730251,
+							"decayed": 0.6720000000000005
+						},
+						{
+							"text": "just",
+							"x": 495.6744640172736,
+							"y": 260,
+							"decayed": 0.6430000000000005
+						},
+						{
+							"text": "feel",
+							"x": 223.58675403828494,
+							"y": 273.9532158963585,
+							"decayed": 0.5980000000000004
+						},
+						{
+							"text": "like",
+							"x": 104.98441891923864,
+							"y": 257.6744640172735,
+							"decayed": 0.5530000000000004
+						},
+						{
+							"text": "language",
+							"x": 107.30995490196503,
+							"y": 269.30214393090563,
+							"decayed": 0.5080000000000003
+						},
+						{
+							"text": "itself",
+							"x": 139.86745866013456,
+							"y": 271.62767991363205,
+							"decayed": 0.46300000000000036
+						},
+						{
+							"text": "is",
+							"x": 188.70371429738884,
+							"y": 232.0935682072832,
+							"decayed": 0.4180000000000003
+						},
+						{
+							"text": "so",
+							"x": 221.26121805555837,
+							"y": 246.04678410364156,
+							"decayed": 0.3730000000000003
+						},
+						{
+							"text": "deluged",
+							"x": 237.53996993464315,
+							"y": 278.60428786181114,
+							"decayed": 0.32800000000000024
+						},
+						{
+							"text": "in",
+							"x": 521.2553598272639,
+							"y": 208.8382083800192,
+							"decayed": 0.2830000000000002
+						},
+						{
+							"text": "sophistry\n\nits",
+							"x": 474.7446401727358,
+							"y": 208.8382083800192,
+							"decayed": 0.23800000000000018
+						},
+						{
+							"text": "losing",
+							"x": 449.16374436274526,
+							"y": 232.09356820728314,
+							"decayed": 0.19300000000000014
+						},
+						{
+							"text": "this",
+							"x": 437.53606444911316,
+							"y": 239.07017615546232,
+							"decayed": 0.1480000000000001
+						},
+						{
+							"text": "sacred",
+							"x": 321.25926531279316,
+							"y": 234.41910419000953,
+							"decayed": 0.10300000000000008
+						},
+						{
+							"text": "fidelity",
+							"x": 149.21248120915212,
+							"y": 264.2319677754432,
+							"decayed": 0.058000000000000045
+						}
+					],
+					"width": 792,
+					"height": 612,
+					"textFontFamily": "Triptych TRIAL",
+					"annotationFontFamily": "Hermit",
+					"fontSize": 11,
+					"leading": 13
+				}
+			},
+			"v431dp": {
+				"component": "read-variable",
+				"x": 14950,
+				"y": 10150,
+				"width": 119.37716262976755,
+				"height": 50.1730103806276,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"6dfuh9": {
+				"component": "frame",
+				"x": 15350,
+				"y": 9950,
+				"width": 916.3498098859345,
+				"height": 669.2015209125466,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"p04yoo": {
+				"component": "group",
+				"x": 8693.24607329843,
+				"y": 8361.874345549739,
+				"width": 2345.549738219903,
+				"height": 753.9267015706737,
+				"data": {
+					"fold": 0
+				}
+			},
+			"nrt3xw": {
+				"component": "group",
+				"x": 9703.397905759159,
+				"y": 7430.874345549735,
+				"width": 863.874345549737,
+				"height": 623.0366492146595,
+				"data": {
+					"fold": 0
+				}
+			},
+			"6p4lyn": {
+				"component": "apply-function",
+				"x": 14950,
+				"y": 10500,
+				"width": 96.20405259528343,
+				"height": 33.84957406130343,
+				"data": {
+					"name": "quadtree"
+				}
+			},
+			"2y86tq": {
+				"component": "ghost",
+				"x": 13150,
+				"y": 5400,
+				"width": 1150,
+				"height": 650.1901140684358,
+				"data": {
+					"paragraphs": [
+						{
+							"x": 119.75843468869732,
+							"y": 201.83328619130356,
+							"width": 200,
+							"height": 106,
+							"text": "Dear Reader,\n\nIt seems arbitrary to give a website an introduction; after all, it does not have to abide by laws such as that of a book or letter...Perhaps a webpage dedicated to writing deserves it's own rules...mwahahahaha. "
+						},
+						{
+							"x": 138.40827911999912,
+							"y": 403.5664875269534,
+							"width": 200,
+							"height": 100,
+							"text": "Before this blog, I had my \"pinboard.html\" The issue with it was that, every time I had to make a new post, I would have to write it down on VSCode which as we know is not a great text editor...Hence, my pinboard was stagnant for a lot of the year because I was heavily unmotivated to deal with that. "
+						},
+						{
+							"x": 488.09027968519837,
+							"y": 116.0879030079605,
+							"width": 200,
+							"height": 100,
+							"text": "My next option was to use are.na blocks, but that would prove difficult for a few reasons: Are.na blocks aren't great text editors either. I was once writing a very compassionate, sincere essay on are.na, I was typing away and accidentally pressed a key that I shouldn't have. BOOM, all my writing, gone. I took a break from arena after that... "
+						},
+						{
+							"x": 466.2750212139134,
+							"y": 254.40827911999907,
+							"width": 200,
+							"height": 100,
+							"text": "Finally, the blogs most recent evolution, is this. using markdown files and images embedded through are.na links enables me to be able to edit text in a less precarious, more accessible way.\n\n"
+						},
+						{
+							"x": 440.2168976626125,
+							"y": 364.7082508347812,
+							"width": 200,
+							"height": 100,
+							"text": "You will find that this blog is a mixture of my last pinboard, riddled with saparatic and random publishings from throughout the year, as well as others that are more concise. Please bear with me as I am working on a system to organize them. For now, Enjoy the mess I've made over time. "
+						},
+						{
+							"x": 512.5630548916033,
+							"y": 494.6371002379773,
+							"width": 200,
+							"height": 100,
+							"text": " Lotus,\n\n—Runa "
+						}
+					],
+					"decay": 0.001,
+					"residue": [
+						{
+							"text": "",
+							"x": 435.7998448704194,
+							"y": 396.4515990480909,
+							"decayed": 0.9260000000000007
+						},
+						{
+							"text": "Lotus,\n\n—Runa",
+							"x": 387.5996897408388,
+							"y": 371.458926017938,
+							"decayed": 0.8810000000000007
+						},
+						{
+							"text": "",
+							"x": 375.10335322576236,
+							"y": 391.09602625591526,
+							"decayed": 0.8360000000000006
+						},
+						{
+							"text": "",
+							"x": 391.1700716022892,
+							"y": 433.94060859332023,
+							"decayed": 0.7910000000000006
+						},
+						{
+							"text": "Lotus,\n\n—Runa",
+							"x": 425.08869928606816,
+							"y": 464.28885441564876,
+							"decayed": 0.7460000000000006
+						},
+						{
+							"text": "",
+							"x": 467.93328162347314,
+							"y": 476.7851909307252,
+							"decayed": 0.7010000000000005
+						},
+						{
+							"text": "",
+							"x": 492.92595465362604,
+							"y": 482.14076372290083,
+							"decayed": 0.6560000000000005
+						},
+						{
+							"text": "Lotus,\n\n—Runa",
+							"x": 507.2074820994277,
+							"y": 483.92595465362604,
+							"decayed": 0.6110000000000004
+						},
+						{
+							"text": "",
+							"x": 512.5630548916033,
+							"y": 492.8519093072521,
+							"decayed": 0.5660000000000004
+						},
+						{
+							"text": "give",
+							"x": 163.85001414260893,
+							"y": 180.38332861913037,
+							"decayed": 0.5450000000000004
+						},
+						{
+							"text": "a",
+							"x": 154.3166996660875,
+							"y": 101.73348418782857,
+							"decayed": 0.5000000000000003
+						},
+						{
+							"text": "website",
+							"x": 211.51658652521607,
+							"y": 126.75843468869733,
+							"decayed": 0.45500000000000035
+						},
+						{
+							"text": "an",
+							"x": 75.66685523478567,
+							"y": 189.9166430956518,
+							"decayed": 0.4100000000000003
+						},
+						{
+							"text": "introduction;",
+							"x": 113.80011314087142,
+							"y": 192.29997171478217,
+							"decayed": 0.36500000000000027
+						},
+						{
+							"text": "blog,",
+							"x": 105.04167845217408,
+							"y": 318.95832154782585,
+							"decayed": 0.3160000000000002
+						},
+						{
+							"text": "I",
+							"x": 110.99999999999996,
+							"y": 348.7499292869552,
+							"decayed": 0.2710000000000002
+						},
+						{
+							"text": "had",
+							"x": 140.79160773912946,
+							"y": 383.30819426434533,
+							"decayed": 0.22600000000000017
+						},
+						{
+							"text": "are.na",
+							"x": 462.7000282852179,
+							"y": 232.95832154782585,
+							"decayed": 0.17900000000000013
+						},
+						{
+							"text": "of",
+							"x": 515.6166713808695,
+							"y": 349.258293262608,
+							"decayed": 0.1320000000000001
+						},
+						{
+							"text": "my",
+							"x": 533,
+							"y": 347.65834983304376,
+							"decayed": 0.08700000000000006
+						},
+						{
+							"text": "last",
+							"x": 559.3833286191305,
+							"y": 339.68330033391254,
+							"decayed": 0.04200000000000003
+						}
+					],
+					"width": 792,
+					"height": 612,
+					"textFontFamily": "Triptych TRIAL",
+					"annotationFontFamily": "Hermit",
+					"fontSize": 9.4,
+					"leading": 13
+				}
+			},
+			"2cb0df": {
+				"component": "read-variable",
+				"x": 14450,
+				"y": 5550,
+				"width": 119.37716262976755,
+				"height": 50.1730103806276,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"il8c89": {
+				"component": "frame",
+				"x": 14750,
+				"y": 5500,
+				"width": 916.3498098859345,
+				"height": 669.2015209125466,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"nvjw8h": {
+				"component": "apply-function",
+				"x": 14461.1337890625,
+				"y": 6005.216796875,
+				"width": 155.87350830386458,
+				"height": 51.95783610128092,
+				"data": {
+					"name": "quadtree"
+				}
+			},
+			"ux7hxe": {
+				"component": "frame",
+				"x": 15800,
+				"y": 5500,
+				"width": 850,
+				"height": 656.9604484838801,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "svg"
+				}
+			},
+			"kd9yeu": {
+				"component": "ghost",
+				"x": 13700,
+				"y": 10900,
+				"width": 1150,
+				"height": 650.1901140684358,
+				"data": {
+					"paragraphs": [
+						{
+							"x": 108.95979899497485,
+							"y": 236.84522613065272,
+							"width": 279,
+							"height": 100,
+							"text": "I extracted the earth— sometimes violently, other times tenderly. I did so with kitchen tools and bare hands. An earthworm emerged, then retracted from my touch when I tried to save it from the sharp edge of my spatula. "
+						},
+						{
+							"x": 114.55175879396985,
+							"y": 370.66130653266356,
+							"width": 272,
+							"height": 237,
+							"text": "I thought about how we assert ourselves upon Mother Nature and how she asserts herself upon us. I thought about her cycles; about time. Invisible clocks. Pressure cooker clocks. Biological clocks. The willow tree’s tendrils danced in the breeze, clung to my hair. Was she caressing me, or pleading for me to stop? I returned to the site again and again— performing acts of care. "
+						},
+						{
+							"x": 437.55175879396995,
+							"y": 135.49346733668338,
+							"width": 259,
+							"height": 99,
+							"text": "I did so with shears, a bottle, and bare hands. Dandelions flowered, then seeded and died more quickly than I could wish upon them.  "
+						},
+						{
+							"x": 484.5688442211057,
+							"y": 257.1839195979897,
+							"width": 200,
+							"height": 100,
+							"text": "I thought about how we force ourselves upon Mother Nature and how she forces herself upon us. I thought about my cycles; about time. Invisible clocks. Pressure cooker clocks. Biological clocks. "
+						},
+						{
+							"x": 500.149748743719,
+							"y": 416.89648241206015,
+							"width": 200,
+							"height": 100,
+							"text": "My fingertips brushed through blades of grass, aerated the earth. Was I caressing her, or pleading for her to stop?"
+						}
+					],
+					"decay": 0.001,
+					"residue": [
+						{
+							"text": "aerated",
+							"x": 490.12663316582933,
+							"y": 500.8854271356792,
+							"decayed": 0.9590000000000007
+						},
+						{
+							"text": "the",
+							"x": 534.7015075376884,
+							"y": 480.1899497487444,
+							"decayed": 0.9140000000000007
+						},
+						{
+							"text": "earth.",
+							"x": 485.35075376884424,
+							"y": 453.12663316582973,
+							"decayed": 0.8690000000000007
+						},
+						{
+							"text": "I",
+							"x": 100.22412060301507,
+							"y": 314.94271356783935,
+							"decayed": 0.7820000000000006
+						},
+						{
+							"text": "thought",
+							"x": 119.3276381909548,
+							"y": 321.31055276381926,
+							"decayed": 0.7370000000000005
+						},
+						{
+							"text": "about",
+							"x": 122.51155778894474,
+							"y": 351.55778894472377,
+							"decayed": 0.6920000000000005
+						},
+						{
+							"text": "I",
+							"x": 88.26432160804018,
+							"y": 141.32763819095467,
+							"decayed": 0.6130000000000004
+						},
+						{
+							"text": "extracted",
+							"x": 78.71256281407031,
+							"y": 165.20703517587918,
+							"decayed": 0.5680000000000004
+						},
+						{
+							"text": "the",
+							"x": 150.35075376884416,
+							"y": 184.31055276381883,
+							"decayed": 0.5230000000000004
+						},
+						{
+							"text": "earth—",
+							"x": 147.16683417085423,
+							"y": 212.96582914572824,
+							"decayed": 0.47800000000000037
+						},
+						{
+							"text": "sometimes",
+							"x": 115.32763819095476,
+							"y": 222.51758793969802,
+							"decayed": 0.43300000000000033
+						},
+						{
+							"text": "I",
+							"x": 518,
+							"y": 203.05728643216082,
+							"decayed": 0.35800000000000026
+						},
+						{
+							"text": "thought",
+							"x": 532.3276381909548,
+							"y": 204.64924623115576,
+							"decayed": 0.3130000000000002
+						},
+						{
+							"text": "about",
+							"x": 516.4080402010052,
+							"y": 215.7929648241205,
+							"decayed": 0.2680000000000002
+						},
+						{
+							"text": "how",
+							"x": 495.7125628140706,
+							"y": 241.26432160804006,
+							"decayed": 0.22300000000000017
+						},
+						{
+							"text": "we",
+							"x": 484.5688442211057,
+							"y": 257.1839195979897,
+							"decayed": 0.17800000000000013
+						},
+						{
+							"text": "Was",
+							"x": 411,
+							"y": 436,
+							"decayed": 0.17500000000000013
+						},
+						{
+							"text": "I",
+							"x": 438.06331658291475,
+							"y": 404.16080402010033,
+							"decayed": 0.1300000000000001
+						},
+						{
+							"text": "caressing",
+							"x": 490.59798994974904,
+							"y": 380.2814070351757,
+							"decayed": 0.08500000000000006
+						},
+						{
+							"text": "her,",
+							"x": 498.557788944724,
+							"y": 391.4251256281405,
+							"decayed": 0.04000000000000003
+						}
+					],
+					"width": 792,
+					"height": 612,
+					"textFontFamily": "Triptych TRIAL",
+					"annotationFontFamily": "Hermit",
+					"fontSize": 11,
+					"leading": 13
+				}
+			},
+			"6go5t8": {
+				"component": "read-variable",
+				"x": 15000,
+				"y": 11050,
+				"width": 119.37716262976755,
+				"height": 50.1730103806276,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"wi1sr6": {
+				"component": "frame",
+				"x": 15400,
+				"y": 10850,
+				"width": 916.3498098859345,
+				"height": 669.2015209125466,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"76ty4s": {
+				"component": "apply-function",
+				"x": 15050,
+				"y": 11450,
+				"width": 157.60429071991348,
+				"height": 50,
+				"data": {
+					"name": "quadtree"
+				}
+			},
+			"8gns4u": {
+				"component": "frame",
+				"x": 18100,
+				"y": 10900,
+				"width": 850,
+				"height": 656.9604484838801,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "svg"
+				}
+			},
+			"wto0sr": {
+				"component": "booklet",
+				"x": 16900,
+				"y": 10900,
+				"width": 850,
+				"height": 650,
+				"data": {
+					"sheets": [],
+					"draw": [
+						[
+							"Group",
+							{
+								"draw": [
+									[
+										"Image",
+										{
+											"x": 77,
+											"y": 66,
+											"width": 640,
+											"src": "/fs/images/contemplations.png",
+											"image": ""
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 792,
+														"height": 612,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 544.5,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 267.75,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 519.75,
+														"y": 267.75,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 286.875,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 519.75,
+														"y": 286.875,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 544.5,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 382.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 346.5,
+														"y": 382.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 420.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 346.5,
+														"y": 420.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 306,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 306,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 519.75,
+														"y": 306,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 325.125,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 519.75,
+														"y": 325.125,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 544.5,
+														"y": 306,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 344.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 544.5,
+														"y": 344.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 72
+															},
+															{
+																"x": 69,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 62
+															},
+															{
+																"x": 72,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 72
+															},
+															{
+																"x": 730,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 62
+															},
+															{
+																"x": 720,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 543
+															},
+															{
+																"x": 720,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 540
+															},
+															{
+																"x": 730,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 540
+															},
+															{
+																"x": 69,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 543
+															},
+															{
+																"x": 72,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Text",
+													{
+														"text": "Wrote a long letter filled with the feelings you can maybe only have midair\n\nlike \"my soul is flying with me\" and so on and \"I don't believe in technocratic dystopia(?)\"",
+														"x": 432.25934779074225,
+														"y": 151.46884069752554,
+														"width": 200,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": " October 7 happened one week into a re-reading of Paradise Lost.\n\nI actually don't know how I would have held my soul together through that time if I wasn't studying Paradise Lost\n\n",
+														"x": 512.9631720110342,
+														"y": 343.8810198781191,
+														"width": 200,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "On the other hand there is always a disaster and a catastrophe happening, but ",
+														"x": 498.08485569688696,
+														"y": 450.90029023208376,
+														"width": 200,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "",
+														"y": 250.00943345809674,
+														"x": 504,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.02899999999999925
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "October",
+														"y": 262.85141412801875,
+														"x": 504,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.07399999999999929
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "7",
+														"y": 268.6886780688924,
+														"x": 512.1721695172231,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.11899999999999933
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "happened",
+														"y": 279.19575316246494,
+														"x": 515.6745278817473,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.16399999999999937
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "one",
+														"y": 273.3584892215913,
+														"x": 523.8466973989704,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.2089999999999994
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "week",
+														"y": 248.841980669922,
+														"x": 543.6933947979408,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.25399999999999945
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "into",
+														"y": 268.6886780688924,
+														"x": 540.1910364334166,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.2989999999999995
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "a",
+														"y": 292.03773383238695,
+														"x": 536.6886780688924,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.34399999999999953
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "re-reading",
+														"y": 283.86556431516385,
+														"x": 509.83726394087364,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.38899999999999957
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "of",
+														"y": 287.36792267968804,
+														"x": 500.4976416354758,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.4339999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Paradise",
+														"y": 308,
+														"x": 476.9858498128549,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.47899999999999965
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Lost.\n\nI",
+														"y": 308,
+														"x": 417.44575761594376,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5239999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "actually",
+														"y": 343.8810198781191,
+														"x": 384.46458945153597,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5689999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "don't",
+														"y": 379.06515557893425,
+														"x": 259.0254969529776,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6139999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "know",
+														"y": 426.4872515235112,
+														"x": 300.32861277567366,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6589999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "how",
+														"y": 408.1303111578685,
+														"x": 376.81586429918485,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7039999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 457.08215213291567,
+														"x": 385.9943344820062,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7489999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "would",
+														"y": 431.07648661492186,
+														"x": 456.3626058836365,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7939999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "have",
+														"y": 353.05949006094045,
+														"x": 482.3682714016303,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8389999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "held",
+														"y": 327.05382454294664,
+														"x": 534.3796024376181,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8839999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "my",
+														"y": 323.9943344820062,
+														"x": 520.6118971633856,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.9289999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "soul",
+														"y": 337.7620397562382,
+														"x": 512.9631720110342,
+														"fontSize": 9.4,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.974
+													}
+												]
+											]
+										}
+									]
+								],
+								"width": 612,
+								"height": 792
+							}
+						],
+						[
+							"Group",
+							{
+								"draw": [
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Text",
+													{
+														"text": "It's also true that my practice started in a catastrophe and because of one And maybe it's in the DNA of the projects that somehow what we are doing is converting energies of collapse and chaos into .... ",
+														"x": 115.32370979725457,
+														"y": 178.37727200376548,
+														"width": 200,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I don't know, into something that will endure.\n\nIt's an act of will but I don't understand it. But it's also so intuitive which means- I don't understand it",
+														"x": 182,
+														"y": 278.98789008958033,
+														"width": 200,
+														"height": 108,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "But I obey it.\n\nAnyways I wrote my long loopy absurd letter about the soul and then I found out about mass shootings in Providence and on Bondi Beach and I opened Instagram and there is video of students huddling together and the sound of live gunfire. ",
+														"x": 209.48740216221046,
+														"y": 427.0464427570802,
+														"width": 200,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "letter",
+														"y": 377.85692949299545,
+														"x": 527.5685244884589,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.02999999999999925
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "about",
+														"y": 377.85692949299545,
+														"x": 455.62575269126074,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.07499999999999929
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "the",
+														"y": 404.8354689169449,
+														"x": 414.2586589078717,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.11999999999999933
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "soul",
+														"y": 416.0071535253502,
+														"x": 327.6686738433623,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.16499999999999937
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "and",
+														"y": 376.4386290368911,
+														"x": 167.59600659459647,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.2099999999999994
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "then",
+														"y": 365.6472132673113,
+														"x": 135.22175928585725,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.25499999999999945
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 403.4171684608405,
+														"x": 117.23606633655771,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.2999999999999995
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "found",
+														"y": 457.3670937833889,
+														"x": 280.4683751335556,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.34499999999999953
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "out",
+														"y": 417.7985692949299,
+														"x": 402.77108718879225,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.38999999999999957
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "about",
+														"y": 259.5244713410941,
+														"x": 436.9439037924613,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.4349999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "mass",
+														"y": 236.14307050700472,
+														"x": 485.50527475557004,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.47999999999999965
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "shootings",
+														"y": 234.3445012120747,
+														"x": 510.68524488458945,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5249999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "in",
+														"y": 250.53162486644433,
+														"x": 454.9295967417609,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5699999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Providence",
+														"y": 295.49585723969335,
+														"x": 440.54104238232134,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6149999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "and",
+														"y": 327.8701045484326,
+														"x": 440.54104238232134,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6599999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "on",
+														"y": 329.66867384336257,
+														"x": 474.7138589859905,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7049999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Bondi",
+														"y": 356.647213267312,
+														"x": 469.3181511012006,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7499999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Beach",
+														"y": 372.83433692168165,
+														"x": 435.14533449753145,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7949999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "and",
+														"y": 403.410014935491,
+														"x": 420.75678013809176,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8399999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "But",
+														"y": 413.09288551416,
+														"x": 260.6504453862503,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.9229999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 420.0696641356201,
+														"x": 212.97579147294041,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.968
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 792,
+														"height": 612,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 382.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 247.5,
+														"y": 382.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 420.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 247.5,
+														"y": 420.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 306,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 344.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 344.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 382.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 382.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 420.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 420.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 72
+															},
+															{
+																"x": 69,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 62
+															},
+															{
+																"x": 72,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 72
+															},
+															{
+																"x": 730,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 62
+															},
+															{
+																"x": 720,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 543
+															},
+															{
+																"x": 720,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 540
+															},
+															{
+																"x": 730,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 540
+															},
+															{
+																"x": 69,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 543
+															},
+															{
+																"x": 72,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												]
+											]
+										}
+									]
+								],
+								"width": 612,
+								"height": 792
+							}
+						],
+						[
+							"Group",
+							{
+								"draw": [
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Text",
+													{
+														"text": " I swear it's like were being eaten alive by our own images ",
+														"x": 84.57356991014575,
+														"y": 224.65385947111002,
+														"width": 200,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "What I mean is\n\nI think why I wanted to study The Ten Commandments/Quran/Plum Village/Lotus Sutra\n\nLike really deeply meditate\n\ninto them\n\nIs I feel like \"moral grandeur and spiritual audacity\" are gone\n\nWe are becoming incapable of thinking and acting ethically because our complicity and sense of powerlessness runs so deep",
+														"x": 439.3695727445401,
+														"y": 181.3645762875339,
+														"width": 200,
+														"height": 237,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 315.5632849570447,
+														"x": 309.0695646134025,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.03999999999999926
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "wanted",
+														"y": 333.3628554600995,
+														"x": 263.7615669692633,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.0849999999999993
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "to",
+														"y": 326.89028436807956,
+														"x": 205.50842714108458,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.12999999999999934
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "study",
+														"y": 347.92614041714444,
+														"x": 181.23628554601015,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.17499999999999938
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "The",
+														"y": 357.6349970551744,
+														"x": 153.7278584049258,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.21999999999999942
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Ten",
+														"y": 370.381857226995,
+														"x": 150.8544283190149,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.26499999999999946
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Commandments/Quran/Plum",
+														"y": 273.293290846697,
+														"x": 298.1054206624668,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.3099999999999995
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "",
+														"y": 133.37456920154693,
+														"x": 279.30272248521334,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.36699999999999955
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 153.6588559281165,
+														"x": 60.23242583826226,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.4119999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "swear",
+														"y": 180.02842867265696,
+														"x": 78.48828389217488,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.45699999999999963
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "it's",
+														"y": 204.36957274454045,
+														"x": 98.77257061874445,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5019999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "What",
+														"y": 143.29427964058263,
+														"x": 400.3645762875339,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5689999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 90.55513415150176,
+														"x": 410.5067196508187,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6139999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "mean",
+														"y": 159.05186088830732,
+														"x": 358.23242583826215,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6589999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "is\n\nI",
+														"y": 280.75758124772466,
+														"x": 285.2089936226117,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7039999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "think",
+														"y": 305.09872531960815,
+														"x": 112.7925564467705,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7489999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "why",
+														"y": 274.6722952297538,
+														"x": 80.33769768425923,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7939999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 126.59700212579611,
+														"x": 486.02343221565013,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8389999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "wanted",
+														"y": 185.42143363284782,
+														"x": 443.426430089854,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8839999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 378.1655755789352,
+														"x": 539.2842867265692,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.947
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "mean",
+														"y": 436.990007085987,
+														"x": 539.2842867265692,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.992
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 72
+															},
+															{
+																"x": 69,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 62
+															},
+															{
+																"x": 72,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 72
+															},
+															{
+																"x": 730,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 62
+															},
+															{
+																"x": 720,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 543
+															},
+															{
+																"x": 720,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 540
+															},
+															{
+																"x": 730,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 540
+															},
+															{
+																"x": 69,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 543
+															},
+															{
+																"x": 72,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 792,
+														"height": 612,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 153,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 49.5,
+														"y": 153,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 191.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 49.5,
+														"y": 191.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 0,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 76.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 76.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 306,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 148.5,
+														"y": 306,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 344.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 148.5,
+														"y": 344.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												]
+											]
+										}
+									]
+								],
+								"width": 612,
+								"height": 792
+							}
+						],
+						[
+							"Group",
+							{
+								"draw": [
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Text",
+													{
+														"text": "I mean like\n\nI just feel like language itself is so deluged in sophistry\n\nits losing this sacred fidelity to reality\n\nBut like, losing\n\nreality is fucking up our imagination too\n\nTaking action and living one's life increasingly\n\nbecomes a\n\ncalculated gesture",
+														"x": 101.04678410364173,
+														"y": 126.83820838001928,
+														"width": 200,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I mean like\n\nI just feel like language itself is so deluged in sophistry\n\nits losing this sacred fidelity to reality\n\nBut like, losing\n\nreality is fucking up our imagination too\n\nTaking action and living one's life increasingly\n\nbecomes a\n\ncalculated gesture",
+														"x": 105.02729753735053,
+														"y": 264.2319677754432,
+														"width": 200,
+														"height": 237,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Maybe this is why fashion is so consoling\n\nAnd so important right now\n\nBecause it's a way to exert some kind of control over the imprint your soul makes as it moves through this world\n\nIt's not that I don't love it. I love it dearly. And I honestly think human beings are much less horrible than we're being led to believe; coerced into being.\n\nLike, it's this machine like part of us that is\n\nshowing us how seriously ugly ",
+														"x": 417.6900450980351,
+														"y": 117.6978560690944,
+														"width": 200,
+														"height": 400,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Ten",
+														"y": 370.381857226995,
+														"x": 150.8544283190149,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.003999999999999226
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Commandments/Quran/Plum",
+														"y": 273.293290846697,
+														"x": 298.1054206624668,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.048999999999999266
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 187.91971043903564,
+														"x": 477.4448658484982,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.10599999999999932
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "mean",
+														"y": 241.81286358543352,
+														"x": 469.69785606909437,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.15099999999999936
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "like\n\nI",
+														"y": 255.76607948179188,
+														"x": 479.00000000000006,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.1959999999999994
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 150.09356820728325,
+														"x": 175.4639355508864,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.2829999999999995
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "mean",
+														"y": 98.93177658730251,
+														"x": 110.3489280345473,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.3279999999999995
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "just",
+														"y": 260,
+														"x": 495.6744640172736,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.35699999999999954
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "feel",
+														"y": 273.9532158963585,
+														"x": 223.58675403828494,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.4019999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "like",
+														"y": 257.6744640172735,
+														"x": 104.98441891923864,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.4469999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "language",
+														"y": 269.30214393090563,
+														"x": 107.30995490196503,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.49199999999999966
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "itself",
+														"y": 271.62767991363205,
+														"x": 139.86745866013456,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5369999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "is",
+														"y": 232.0935682072832,
+														"x": 188.70371429738884,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5819999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "so",
+														"y": 246.04678410364156,
+														"x": 221.26121805555837,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6269999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "deluged",
+														"y": 278.60428786181114,
+														"x": 237.53996993464315,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6719999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "in",
+														"y": 208.8382083800192,
+														"x": 521.2553598272639,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7169999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "sophistry\n\nits",
+														"y": 208.8382083800192,
+														"x": 474.7446401727358,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7619999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "losing",
+														"y": 232.09356820728314,
+														"x": 449.16374436274526,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8069999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "this",
+														"y": 239.07017615546232,
+														"x": 437.53606444911316,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8519999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "sacred",
+														"y": 234.41910419000953,
+														"x": 321.25926531279316,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8969999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "fidelity",
+														"y": 264.2319677754432,
+														"x": 149.21248120915212,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.942
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 72
+															},
+															{
+																"x": 69,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 62
+															},
+															{
+																"x": 72,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 72
+															},
+															{
+																"x": 730,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 62
+															},
+															{
+																"x": 720,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 543
+															},
+															{
+																"x": 720,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 540
+															},
+															{
+																"x": 730,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 540
+															},
+															{
+																"x": 69,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 543
+															},
+															{
+																"x": 72,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 792,
+														"height": 612,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 0,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 76.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 76.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 148.5,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 148.5,
+														"y": 229.5,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 173.25,
+														"y": 229.5,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 148.5,
+														"y": 248.625,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 173.25,
+														"y": 248.625,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 148.5,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 247.5,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 247.5,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 297,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 229.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 267.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												]
+											]
+										}
+									]
+								],
+								"width": 612,
+								"height": 792
+							}
+						],
+						[
+							"Group",
+							{
+								"draw": [
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 72
+															},
+															{
+																"x": 69,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 62
+															},
+															{
+																"x": 72,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 72
+															},
+															{
+																"x": 730,
+																"y": 72
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 62
+															},
+															{
+																"x": 720,
+																"y": 69
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 720,
+																"y": 543
+															},
+															{
+																"x": 720,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 723,
+																"y": 540
+															},
+															{
+																"x": 730,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 62,
+																"y": 540
+															},
+															{
+																"x": 69,
+																"y": 540
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												],
+												[
+													"Line",
+													{
+														"points": [
+															{
+																"x": 72,
+																"y": 543
+															},
+															{
+																"x": 72,
+																"y": 550
+															}
+														],
+														"stroke": "black",
+														"strokeWeight": 1
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 792,
+														"height": 612,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 153,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 148.5,
+														"y": 153,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 191.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 191.25,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 123.75,
+														"y": 191.25,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 210.375,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 123.75,
+														"y": 210.375,
+														"width": 24.75,
+														"height": 19.125,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 148.5,
+														"y": 191.25,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 0,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 153,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 229.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 153,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 99,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 0,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 198,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 396,
+														"height": 306,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 306,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 382.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 382.5,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 420.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 445.5,
+														"y": 420.75,
+														"width": 49.5,
+														"height": 38.25,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 495,
+														"y": 382.5,
+														"width": 99,
+														"height": 76.5,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 306,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 396,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												],
+												[
+													"Rect",
+													{
+														"x": 594,
+														"y": 459,
+														"width": 198,
+														"height": 153,
+														"stroke": "#C4B9A6",
+														"strokeWeight": 0.45
+													}
+												]
+											]
+										}
+									],
+									[
+										"Group",
+										{
+											"draw": [
+												[
+													"Text",
+													{
+														"text": "I extracted the earth— sometimes violently, other times tenderly. I did so with kitchen tools and bare hands. An earthworm emerged, then retracted from my touch when I tried to save it from the sharp edge of my spatula. ",
+														"x": 108.95979899497485,
+														"y": 236.84522613065272,
+														"width": 279,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I thought about how we assert ourselves upon Mother Nature and how she asserts herself upon us. I thought about her cycles; about time. Invisible clocks. Pressure cooker clocks. Biological clocks. The willow tree’s tendrils danced in the breeze, clung to my hair. Was she caressing me, or pleading for me to stop? I returned to the site again and again— performing acts of care. ",
+														"x": 114.55175879396985,
+														"y": 370.66130653266356,
+														"width": 272,
+														"height": 237,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I did so with shears, a bottle, and bare hands. Dandelions flowered, then seeded and died more quickly than I could wish upon them.  ",
+														"x": 437.55175879396995,
+														"y": 135.49346733668338,
+														"width": 259,
+														"height": 99,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I thought about how we force ourselves upon Mother Nature and how she forces herself upon us. I thought about my cycles; about time. Invisible clocks. Pressure cooker clocks. Biological clocks. ",
+														"x": 484.5688442211057,
+														"y": 257.1839195979897,
+														"width": 200,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "My fingertips brushed through blades of grass, aerated the earth. Was I caressing her, or pleading for her to stop?",
+														"x": 500.149748743719,
+														"y": 416.89648241206015,
+														"width": 200,
+														"height": 100,
+														"fill": "black",
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"leading": 13
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "aerated",
+														"y": 500.8854271356792,
+														"x": 490.12663316582933,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.04099999999999926
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "the",
+														"y": 480.1899497487444,
+														"x": 534.7015075376884,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.0859999999999993
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "earth.",
+														"y": 453.12663316582973,
+														"x": 485.35075376884424,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.13099999999999934
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 314.94271356783935,
+														"x": 100.22412060301507,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.21799999999999942
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "thought",
+														"y": 321.31055276381926,
+														"x": 119.3276381909548,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.26299999999999946
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "about",
+														"y": 351.55778894472377,
+														"x": 122.51155778894474,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.3079999999999995
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 141.32763819095467,
+														"x": 88.26432160804018,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.38699999999999957
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "extracted",
+														"y": 165.20703517587918,
+														"x": 78.71256281407031,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.4319999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "the",
+														"y": 184.31055276381883,
+														"x": 150.35075376884416,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.47699999999999965
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "earth—",
+														"y": 212.96582914572824,
+														"x": 147.16683417085423,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5219999999999996
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "sometimes",
+														"y": 222.51758793969802,
+														"x": 115.32763819095476,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.5669999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 203.05728643216082,
+														"x": 518,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6419999999999997
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "thought",
+														"y": 204.64924623115576,
+														"x": 532.3276381909548,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.6869999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "about",
+														"y": 215.7929648241205,
+														"x": 516.4080402010052,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7319999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "how",
+														"y": 241.26432160804006,
+														"x": 495.7125628140706,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.7769999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "we",
+														"y": 257.1839195979897,
+														"x": 484.5688442211057,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8219999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "Was",
+														"y": 436,
+														"x": 411,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8249999999999998
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "I",
+														"y": 404.16080402010033,
+														"x": 438.06331658291475,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.8699999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "caressing",
+														"y": 380.2814070351757,
+														"x": 490.59798994974904,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.9149999999999999
+													}
+												],
+												[
+													"Text",
+													{
+														"text": "her,",
+														"y": 391.4251256281405,
+														"x": 498.557788944724,
+														"fontSize": 11,
+														"fontFamily": "Triptych TRIAL",
+														"fill": "black",
+														"opacity": 0.96
+													}
+												]
+											]
+										}
+									]
+								],
+								"width": 612,
+								"height": 792
+							}
+						]
+					],
+					"index": "value",
+					"width": 612,
+					"height": 792
+				}
+			},
+			"f7b5w8": {
+				"component": "number",
+				"x": 16450,
+				"y": 11200,
+				"width": 250,
+				"height": 100,
+				"data": {
+					"value": "value",
+					"key": "index"
+				}
+			}
+		},
+		"edges": {
+			"o1ebbc": {
+				"from": {
+					"node": "y27p3v"
+				},
+				"to": {
+					"node": "5o8c9q"
+				}
+			},
+			"jxdep9": {
+				"from": {
+					"node": "5o8c9q"
+				},
+				"to": {
+					"node": "3wx1zw"
+				}
+			},
+			"10vryu": {
+				"from": {
+					"node": "pwldl5"
+				},
+				"to": {
+					"node": "ek6g4a"
+				}
+			},
+			"37dde9": {
+				"from": {
+					"node": "ek6g4a"
+				},
+				"to": {
+					"node": "5o8c9q"
+				}
+			},
+			"d22oqa": {
+				"from": {
+					"node": "qj919s"
+				},
+				"to": {
+					"node": "yjil09"
+				}
+			},
+			"85vjfb": {
+				"from": {
+					"node": "yjil09"
+				},
+				"to": {
+					"node": "st5ny9"
+				}
+			},
+			"tp3zoa": {
+				"from": {
+					"node": "st5ny9"
+				},
+				"to": {
+					"node": "kb1tws"
+				}
+			},
+			"pcqj8u": {
+				"from": {
+					"node": "llz6ar"
+				},
+				"to": {
+					"node": "qj919s"
+				}
+			},
+			"oizd3l": {
+				"from": {
+					"node": "pwldl5"
+				},
+				"to": {
+					"node": "59n3de"
+				}
+			},
+			"wmqybr": {
+				"from": {
+					"node": "59n3de"
+				},
+				"to": {
+					"node": "ek6g4a"
+				}
+			},
+			"7ada9g": {
+				"from": {
+					"node": "2bj30b"
+				},
+				"to": {
+					"node": "fdtxsw"
+				}
+			},
+			"o6qb9s": {
+				"from": {
+					"node": "p6fixn"
+				},
+				"to": {
+					"node": "y27p3v"
+				}
+			},
+			"xpuzwu": {
+				"from": {
+					"node": "isdcts"
+				},
+				"to": {
+					"node": "p6fixn"
+				}
+			},
+			"36elxm": {
+				"from": {
+					"node": "kaszla"
+				},
+				"to": {
+					"node": "p6fixn"
+				}
+			},
+			"37jkyv": {
+				"from": {
+					"node": "fdtxsw"
+				},
+				"to": {
+					"node": "y27p3v"
+				}
+			},
+			"kw28hh": {
+				"from": {
+					"node": "599wpp"
+				},
+				"to": {
+					"node": "882vab"
+				}
+			},
+			"rbu11g": {
+				"from": {
+					"node": "semuoq"
+				},
+				"to": {
+					"node": "y27p3v"
+				}
+			},
+			"vnfdeu": {
+				"from": {
+					"node": "0sz7so"
+				},
+				"to": {
+					"node": "hka2xe"
+				}
+			},
+			"trwy5d": {
+				"from": {
+					"node": "2bj30b"
+				},
+				"to": {
+					"node": "y27p3v"
+				}
+			},
+			"zdoo68": {
+				"from": {
+					"node": "10ews7"
+				},
+				"to": {
+					"node": "chhpeb"
+				}
+			},
+			"qt5bin": {
+				"from": {
+					"node": "10ews7"
+				},
+				"to": {
+					"node": "hka2xe"
+				}
+			},
+			"gzsrzq": {
+				"from": {
+					"node": "y27p3v"
+				},
+				"to": {
+					"node": "nzjjq7"
+				}
+			},
+			"m26c9i": {
+				"from": {
+					"node": "v3we1j"
+				},
+				"to": {
+					"node": "ek6g4a"
+				}
+			},
+			"90kt48": {
+				"from": {
+					"node": "qwr4ri"
+				},
+				"to": {
+					"node": "pwldl5"
+				}
+			},
+			"wh9q2e": {
+				"from": {
+					"node": "d2ejht"
+				},
+				"to": {
+					"node": "jq50gu"
+				}
+			},
+			"obdk33": {
+				"from": {
+					"node": "0xh3gb"
+				},
+				"to": {
+					"node": "jq50gu"
+				}
+			},
+			"n2k9ua": {
+				"from": {
+					"node": "jq50gu"
+				},
+				"to": {
+					"node": "5o8c9q"
+				}
+			},
+			"y1jemg": {
+				"from": {
+					"node": "d2ejht"
+				},
+				"to": {
+					"node": "4iuam9"
+				}
+			},
+			"svfb6u": {
+				"from": {
+					"node": "4iuam9"
+				},
+				"to": {
+					"node": "jq50gu"
+				}
+			},
+			"izaq3u": {
+				"from": {
+					"node": "p6xf4e"
+				},
+				"to": {
+					"node": "6dfuh9"
+				}
+			},
+			"dx7ox4": {
+				"from": {
+					"node": "v431dp"
+				},
+				"to": {
+					"node": "6dfuh9"
+				}
+			},
+			"2nnv3u": {
+				"from": {
+					"node": "6dfuh9"
+				},
+				"to": {
+					"node": "5o8c9q"
+				}
+			},
+			"2z4ez7": {
+				"from": {
+					"node": "p6xf4e"
+				},
+				"to": {
+					"node": "6p4lyn"
+				}
+			},
+			"nybtb3": {
+				"from": {
+					"node": "6p4lyn"
+				},
+				"to": {
+					"node": "6dfuh9"
+				}
+			},
+			"ey2wvc": {
+				"from": {
+					"node": "2cb0df"
+				},
+				"to": {
+					"node": "il8c89"
+				}
+			},
+			"kb3rgg": {
+				"from": {
+					"node": "2y86tq"
+				},
+				"to": {
+					"node": "il8c89"
+				}
+			},
+			"2q12ji": {
+				"from": {
+					"node": "2y86tq"
+				},
+				"to": {
+					"node": "nvjw8h"
+				}
+			},
+			"8lxtfr": {
+				"from": {
+					"node": "nvjw8h"
+				},
+				"to": {
+					"node": "il8c89"
+				}
+			},
+			"r32gud": {
+				"from": {
+					"node": "il8c89"
+				},
+				"to": {
+					"node": "ux7hxe"
+				}
+			},
+			"7crvog": {
+				"from": {
+					"node": "6go5t8"
+				},
+				"to": {
+					"node": "wi1sr6"
+				}
+			},
+			"do214n": {
+				"from": {
+					"node": "kd9yeu"
+				},
+				"to": {
+					"node": "76ty4s"
+				}
+			},
+			"vns5o8": {
+				"from": {
+					"node": "76ty4s"
+				},
+				"to": {
+					"node": "wi1sr6"
+				}
+			},
+			"8vhv3n": {
+				"from": {
+					"node": "kd9yeu"
+				},
+				"to": {
+					"node": "wi1sr6"
+				}
+			},
+			"97emn3": {
+				"from": {
+					"node": "5o8c9q"
+				},
+				"to": {
+					"node": "wto0sr"
+				}
+			},
+			"9c4r53": {
+				"from": {
+					"node": "f7b5w8"
+				},
+				"to": {
+					"node": "wto0sr"
+				}
+			},
+			"7b9ege": {
+				"from": {
+					"node": "wi1sr6"
+				},
+				"to": {
+					"node": "5o8c9q"
+				}
+			}
+		},
+		"variables": {},
+		"functions": {
+			"quadtree": {
+				"entry": "llz6ar",
+				"nodes": [
+					"qj919s",
+					"yjil09",
+					"st5ny9",
+					"kb1tws"
+				],
+				"return": "kb1tws"
+			}
+		}
+	}
+}

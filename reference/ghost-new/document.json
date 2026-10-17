@@ -1,0 +1,863 @@
+{
+	"logPosition": 0,
+	"document": {
+		"nodes": {
+			"h3qhqn": {
+				"component": "frame",
+				"x": 13500,
+				"y": 7200,
+				"width": 850,
+				"height": 650,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"9rn6qi": {
+				"component": "ghost",
+				"x": 11800,
+				"y": 6600,
+				"width": 1200,
+				"height": 650,
+				"data": {
+					"paragraphs": [
+						{
+							"x": 114.71157686133608,
+							"y": 370.2320653457372,
+							"width": 200,
+							"height": 100,
+							"text": "Wrote a long letter filled with the feelings you can maybe only have midair\n\nlike \"my soul is flying with me\" and so on and \"I don't believe in technocratic dystopia(?)\" "
+						},
+						{
+							"x": 460.15063142709386,
+							"y": 313.0324535449846,
+							"width": 200,
+							"height": 145,
+							"text": "October 7 happened one week into a re-reading of Paradise Lost.\n\nI actually don't know how I would have held my soul together through that time if I wasn't studying Paradise Lost"
+						},
+						{
+							"x": 458.87280353562716,
+							"y": 447.7636448372919,
+							"width": 200,
+							"height": 100,
+							"text": "On the other hand there is always a disaster and\n\na catastrophe happening, but... "
+						}
+					],
+					"residue": [
+						{
+							"text": "long",
+							"x": 188.31289915201646,
+							"y": 277.69365686452943,
+							"decayed": 0.9590000000000007
+						},
+						{
+							"text": "letter",
+							"x": 140.54630344570828,
+							"y": 276.2009507487073,
+							"decayed": 0.9140000000000007
+						},
+						{
+							"text": "filled",
+							"x": 100.24323831851075,
+							"y": 277.69365686452943,
+							"decayed": 0.8690000000000007
+						},
+						{
+							"text": "with",
+							"x": 96.98541223164426,
+							"y": 307.8541223164425,
+							"decayed": 0.8240000000000006
+						},
+						{
+							"text": "the",
+							"x": 122.36141620062048,
+							"y": 303.3760039689761,
+							"decayed": 0.7790000000000006
+						},
+						{
+							"text": "Wrote",
+							"x": 119.7999690281082,
+							"y": 299.4857010120462,
+							"decayed": 0.7260000000000005
+						},
+						{
+							"text": "a",
+							"x": 144.40006194378358,
+							"y": 306.5142989879536,
+							"decayed": 0.6810000000000005
+						},
+						{
+							"text": "long",
+							"x": 215.8574746988406,
+							"y": 347.51445384741254,
+							"decayed": 0.6360000000000005
+						},
+						{
+							"text": "letter",
+							"x": 224.05750567073235,
+							"y": 429.51476356633043,
+							"decayed": 0.5910000000000004
+						},
+						{
+							"text": "filled",
+							"x": 140.88576295582993,
+							"y": 390.8574746988404,
+							"decayed": 0.5460000000000004
+						},
+						{
+							"text": "with",
+							"x": 185.4002168032425,
+							"y": 314.71432995984503,
+							"decayed": 0.5010000000000003
+						},
+						{
+							"text": "the",
+							"x": 116.28567004015451,
+							"y": 360.40021680324213,
+							"decayed": 0.45600000000000035
+						},
+						{
+							"text": "feelings",
+							"x": 325.97217632138745,
+							"y": 298.3142680160615,
+							"decayed": 0.4110000000000003
+						},
+						{
+							"text": "you",
+							"x": 371.6580631647845,
+							"y": 415.45756761451554,
+							"decayed": 0.36600000000000027
+						},
+						{
+							"text": "can",
+							"x": 105.74277307629364,
+							"y": 346.3430208514276,
+							"decayed": 0.32100000000000023
+						},
+						{
+							"text": "maybe",
+							"x": 133.85716497992266,
+							"y": 308.85716497992223,
+							"decayed": 0.2760000000000002
+						},
+						{
+							"text": "only",
+							"x": 220.5432066827787,
+							"y": 340.48585587150484,
+							"decayed": 0.23100000000000018
+						},
+						{
+							"text": "have",
+							"x": 166.65728886748977,
+							"y": 254.97124716463333,
+							"decayed": 0.18600000000000014
+						},
+						{
+							"text": "midair\n\nlike",
+							"x": 95.19987611243275,
+							"y": 277.2284740883396,
+							"decayed": 0.1410000000000001
+						},
+						{
+							"text": "Wrote",
+							"x": 77.67418103905686,
+							"y": 375.3406716660515,
+							"decayed": 0.09000000000000007
+						},
+						{
+							"text": "a",
+							"x": 105.77151580078592,
+							"y": 372.78636850589436,
+							"decayed": 0.04500000000000003
+						},
+						{
+							"text": "long",
+							"x": 114.71157686133608,
+							"y": 370.2320653457372,
+							"decayed": 0
+						}
+					],
+					"width": 880,
+					"height": 600,
+					"textFontFamily": "Triptych TRIAL",
+					"annotationFontFamily": "Hermit",
+					"fontSize": 8.5,
+					"leading": 13
+				}
+			},
+			"m05aia": {
+				"component": "string",
+				"x": 11450,
+				"y": 6650,
+				"width": 200,
+				"height": 93.596059113298,
+				"data": {
+					"value": "Triptych TRIAL",
+					"key": "textFontFamily"
+				}
+			},
+			"mhnpbf": {
+				"component": "frame",
+				"x": 10950,
+				"y": 8800,
+				"width": 850,
+				"height": 650,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"i2qdjr": {
+				"component": "frame",
+				"x": 15050,
+				"y": 6900,
+				"width": 877.9904306220142,
+				"height": 800,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "svg"
+				}
+			},
+			"oa8o3v": {
+				"component": "type-grid",
+				"x": 9850,
+				"y": 6900,
+				"width": 850,
+				"height": 650,
+				"data": {
+					"margin": {
+						"top": 24,
+						"bottom": 18,
+						"inside": 12,
+						"outside": 15
+					},
+					"columns": 6,
+					"gutter": 3,
+					"hangline": [
+						6
+					],
+					"spreadWidth": 648,
+					"spreadHeight": 468,
+					"pageWidth": 792.99,
+					"pageHeight": 612,
+					"frame": 1,
+					"drawGrid": 0
+				}
+			},
+			"wuxtmm": {
+				"component": "slider",
+				"x": 9200,
+				"y": 6450,
+				"width": 900,
+				"height": 0,
+				"data": {
+					"value": 557.9622641509451
+				}
+			},
+			"fvjv7g": {
+				"component": "Object",
+				"x": 10200,
+				"y": 6450,
+				"width": 308.8888888888905,
+				"height": 50,
+				"data": {
+					"key": "spreadWidth",
+					"value": 557.9622641509451
+				}
+			},
+			"s1qzyl": {
+				"component": "frame",
+				"x": 14600,
+				"y": 8900,
+				"width": 950,
+				"height": 700,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas",
+					"index": 1
+				}
+			},
+			"zme1l8": {
+				"component": "frame",
+				"x": 15250,
+				"y": 7850,
+				"width": 900,
+				"height": 700,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"04efqu": {
+				"component": "circle",
+				"x": 14700,
+				"y": 7900,
+				"width": 273.5849056603802,
+				"height": 292.4528301886794,
+				"data": {
+					"x": 318.95,
+					"y": 287.6484374064923,
+					"radius": 50,
+					"strokeWeight": 1,
+					"fill": [
+						0,
+						0,
+						50,
+						15
+					],
+					"stroke": "black"
+				}
+			},
+			"abqo3i": {
+				"component": "create-variable",
+				"x": 10800,
+				"y": 6900,
+				"width": 82.80254777069422,
+				"height": 54.140127388528526,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"oedxss": {
+				"component": "read-variable",
+				"x": 12650,
+				"y": 7500,
+				"width": 200,
+				"height": 50,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"2t21fl": {
+				"component": "read-variable",
+				"x": 14700,
+				"y": 8250,
+				"width": 200,
+				"height": 50,
+				"data": {
+					"name": "grid"
+				}
+			},
+			"96ir7q": {
+				"component": "string",
+				"x": 11100,
+				"y": 6950,
+				"width": 200,
+				"height": 93.596059113298,
+				"data": {
+					"value": "Triptych TRIAL",
+					"key": "textFontFamily"
+				}
+			},
+			"fvflzp": {
+				"component": "ghost",
+				"x": 11850,
+				"y": 5850,
+				"width": 1200,
+				"height": 650,
+				"data": {
+					"paragraphs": [
+						{
+							"x": 55.28571428571438,
+							"y": 341.28571428571433,
+							"width": 233,
+							"height": 100,
+							"text": "I'm gonna use this one as a note pad."
+						},
+						{
+							"x": 570.5714285714283,
+							"y": 152.8571428571429,
+							"width": 200,
+							"height": 100,
+							"text": "Book will be 4.5x6.5 inches."
+						},
+						{
+							"x": 669.1428571428575,
+							"y": 255.4285714285714,
+							"width": 200,
+							"height": 100,
+							"text": "=324x468"
+						}
+					],
+					"residue": [
+						{
+							"text": "the",
+							"x": 448.6792458756124,
+							"y": 393.5660434642531,
+							"decayed": 0.9600000000000007
+						},
+						{
+							"text": "other",
+							"x": 439.24528410528944,
+							"y": 378.4717046317363,
+							"decayed": 0.9150000000000007
+						},
+						{
+							"text": "hand",
+							"x": 442.7735847081292,
+							"y": 428.9433935597443,
+							"decayed": 0.8700000000000007
+						},
+						{
+							"text": "lethargic",
+							"x": 132.5471694162584,
+							"y": 93.88679235406461,
+							"decayed": 0.8030000000000006
+						},
+						{
+							"text": "when",
+							"x": 134.433961770323,
+							"y": 122.18867766503377,
+							"decayed": 0.7580000000000006
+						},
+						{
+							"text": "I",
+							"x": 410.71428571428567,
+							"y": 229.42857142857136,
+							"decayed": 0.7010000000000005
+						},
+						{
+							"text": "was",
+							"x": 452.99999999999994,
+							"y": 99.14285714285703,
+							"decayed": 0.6560000000000005
+						},
+						{
+							"text": "I'm",
+							"x": 202.71428571428578,
+							"y": 150.42857142857144,
+							"decayed": 0.6090000000000004
+						},
+						{
+							"text": "gonna",
+							"x": 107.85714285714296,
+							"y": 175.5714285714285,
+							"decayed": 0.5640000000000004
+						},
+						{
+							"text": "use",
+							"x": 72.42857142857153,
+							"y": 215.5714285714285,
+							"decayed": 0.5190000000000003
+						},
+						{
+							"text": "this",
+							"x": 51.85714285714295,
+							"y": 340.14285714285717,
+							"decayed": 0.47400000000000037
+						},
+						{
+							"text": "GRABLE",
+							"x": 536.2857142857142,
+							"y": 168.85714285714286,
+							"decayed": 0.4170000000000003
+						},
+						{
+							"text": "GRABLE",
+							"x": 587.8571428571429,
+							"y": 292.85714285714283,
+							"decayed": 0.34400000000000025
+						},
+						{
+							"text": "GUCKING",
+							"x": 581,
+							"y": 218.5714285714286,
+							"decayed": 0.2990000000000002
+						},
+						{
+							"text": "FORHBLASKJ",
+							"x": 570.7142857142858,
+							"y": 231.14285714285725,
+							"decayed": 0.25400000000000017
+						},
+						{
+							"text": "=324x468",
+							"x": 685.1428571428571,
+							"y": 204.00000000000006,
+							"decayed": 0.16700000000000012
+						},
+						{
+							"text": "=324x468",
+							"x": 673.7142857142859,
+							"y": 181.14285714285728,
+							"decayed": 0.1220000000000001
+						},
+						{
+							"text": "=324x468",
+							"x": 665.7142857142861,
+							"y": 213.14285714285722,
+							"decayed": 0.07700000000000005
+						},
+						{
+							"text": "=324x468",
+							"x": 668.0000000000003,
+							"y": 237.14285714285714,
+							"decayed": 0.03200000000000002
+						}
+					],
+					"width": 880,
+					"height": 600,
+					"textFontFamily": "Affairs Test",
+					"annotationFontFamily": "Hermit",
+					"fontSize": 15,
+					"leading": 13
+				}
+			},
+			"taqe7h": {
+				"component": "frame",
+				"x": 13200,
+				"y": 5850,
+				"width": 850,
+				"height": 650,
+				"data": {
+					"width": 792,
+					"height": 612,
+					"renderer": "canvas"
+				}
+			},
+			"9w4ern": {
+				"component": "horizontal-line",
+				"x": 12700,
+				"y": 7600,
+				"width": 252.2666931728163,
+				"height": 50,
+				"data": {
+					"x": 1,
+					"y": 351.5172413793105,
+					"length": 490,
+					"stroke": "black",
+					"strokeWeight": 3
+				}
+			},
+			"bhdass": {
+				"component": "number",
+				"x": 11850,
+				"y": 7600,
+				"width": 101.50375819971123,
+				"height": 52.24458142632102,
+				"data": {
+					"value": 258
+				}
+			},
+			"bdw8ef": {
+				"component": "Object",
+				"x": 12400,
+				"y": 7550,
+				"width": 250,
+				"height": 50,
+				"data": {
+					"key": "y",
+					"value": 351.5172413793105
+				}
+			},
+			"6113dp": {
+				"component": "number",
+				"x": 12200,
+				"y": 7750,
+				"width": 101.50375819971123,
+				"height": 52.24458142632102,
+				"data": {
+					"value": 490
+				}
+			},
+			"edugc8": {
+				"component": "Object",
+				"x": 12400,
+				"y": 7750,
+				"width": 250,
+				"height": 50,
+				"data": {
+					"key": "length",
+					"value": 490
+				}
+			},
+			"cyen36": {
+				"component": "text",
+				"x": 13600,
+				"y": 6450,
+				"width": 280.65252316574697,
+				"height": 151.70406657607873,
+				"data": {
+					"x": 400,
+					"y": 160,
+					"width": 208.6,
+					"height": 368.51248414402426,
+					"text": "Contemplations of a freshly turned 23 year old girl",
+					"boundingBox": 0,
+					"fontSize": 16,
+					"fontFamily": "Fungal",
+					"fontWeight": 300,
+					"fill": "black"
+				}
+			},
+			"3tdco9": {
+				"component": "string",
+				"x": 13300,
+				"y": 6450,
+				"width": 200,
+				"height": 85.7778946725939,
+				"data": {
+					"value": "black",
+					"key": "fill"
+				}
+			},
+			"sph1o9": {
+				"component": "slider2D",
+				"x": 14000,
+				"y": 6300,
+				"width": 600,
+				"height": 400,
+				"data": {
+					"x": 400,
+					"y": 160
+				}
+			},
+			"g76e7t": {
+				"component": "image",
+				"x": 12800,
+				"y": 7850,
+				"width": 332.77870216306474,
+				"height": 297.8369384359394,
+				"data": {
+					"x": 80,
+					"y": 100,
+					"width": 335.44,
+					"src": "/fs/images/contemplations.png",
+					"image": ""
+				}
+			},
+			"cy33l2": {
+				"component": "LOG",
+				"x": 13250,
+				"y": 8450,
+				"width": 600,
+				"height": 600,
+				"data": {}
+			},
+			"ed4r6l": {
+				"component": "slider2D",
+				"x": 13257.533203125,
+				"y": 8055.0498046875,
+				"width": 650,
+				"height": 300,
+				"data": {
+					"x": 80,
+					"y": 100
+				}
+			},
+			"q1vtaq": {
+				"component": "slider",
+				"x": 11550,
+				"y": 7400,
+				"width": 259.25925925926276,
+				"height": 65.13409961686193,
+				"data": {
+					"value": 117.1724137931035
+				}
+			},
+			"hr1s2b": {
+				"component": "mul",
+				"x": 12050,
+				"y": 7550,
+				"width": 53.639846743293674,
+				"height": 54.91698595146863,
+				"data": {
+					"start": 3
+				}
+			}
+		},
+		"edges": {
+			"lxmb6l": {
+				"from": {
+					"node": "m05aia"
+				},
+				"to": {
+					"node": "9rn6qi"
+				}
+			},
+			"21o8vu": {
+				"from": {
+					"node": "wuxtmm"
+				},
+				"to": {
+					"node": "fvjv7g"
+				}
+			},
+			"auzadj": {
+				"from": {
+					"node": "04efqu"
+				},
+				"to": {
+					"node": "zme1l8"
+				}
+			},
+			"tkmkcb": {
+				"from": {
+					"node": "zme1l8"
+				},
+				"to": {
+					"node": "s1qzyl"
+				}
+			},
+			"d0flwp": {
+				"from": {
+					"node": "h3qhqn"
+				},
+				"to": {
+					"node": "s1qzyl"
+				}
+			},
+			"qref9c": {
+				"from": {
+					"node": "2t21fl"
+				},
+				"to": {
+					"node": "zme1l8"
+				}
+			},
+			"m6kf05": {
+				"from": {
+					"node": "2t21fl"
+				},
+				"to": {
+					"node": "s1qzyl"
+				}
+			},
+			"oc8nop": {
+				"from": {
+					"node": "oa8o3v"
+				},
+				"to": {
+					"node": "abqo3i"
+				}
+			},
+			"ydpte3": {
+				"from": {
+					"node": "fvflzp"
+				},
+				"to": {
+					"node": "taqe7h"
+				}
+			},
+			"8namnv": {
+				"from": {
+					"node": "h3qhqn"
+				},
+				"to": {
+					"node": "i2qdjr"
+				}
+			},
+			"j8dljs": {
+				"from": {
+					"node": "bdw8ef"
+				},
+				"to": {
+					"node": "9w4ern"
+				}
+			},
+			"af10lr": {
+				"from": {
+					"node": "6113dp"
+				},
+				"to": {
+					"node": "edugc8"
+				}
+			},
+			"ab3grm": {
+				"from": {
+					"node": "edugc8"
+				},
+				"to": {
+					"node": "9w4ern"
+				}
+			},
+			"jklwqh": {
+				"from": {
+					"node": "3tdco9"
+				},
+				"to": {
+					"node": "cyen36"
+				}
+			},
+			"dkdr3i": {
+				"from": {
+					"node": "sph1o9"
+				},
+				"to": {
+					"node": "cyen36"
+				}
+			},
+			"ufau7i": {
+				"from": {
+					"node": "g76e7t"
+				},
+				"to": {
+					"node": "cy33l2"
+				}
+			},
+			"ln8rtu": {
+				"from": {
+					"node": "g76e7t"
+				},
+				"to": {
+					"node": "h3qhqn"
+				}
+			},
+			"z0zezn": {
+				"from": {
+					"node": "ed4r6l"
+				},
+				"to": {
+					"node": "g76e7t"
+				}
+			},
+			"4rhu6l": {
+				"from": {
+					"node": "oedxss"
+				},
+				"to": {
+					"node": "h3qhqn"
+				}
+			},
+			"0n5ufy": {
+				"from": {
+					"node": "9w4ern"
+				},
+				"to": {
+					"node": "h3qhqn"
+				}
+			},
+			"a8gvjt": {
+				"from": {
+					"node": "9rn6qi"
+				},
+				"to": {
+					"node": "h3qhqn"
+				}
+			},
+			"q6714g": {
+				"from": {
+					"node": "q1vtaq"
+				},
+				"to": {
+					"node": "hr1s2b"
+				}
+			},
+			"x0w2uy": {
+				"from": {
+					"node": "hr1s2b"
+				},
+				"to": {
+					"node": "bdw8ef"
+				}
+			}
+		},
+		"variables": {},
+		"functions": {}
+	}
+}
