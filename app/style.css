@@ -318,6 +318,31 @@ a {
 	font-weight: bold;
 }
 
+.transport {
+	position: fixed;
+	left: var(--space);
+	bottom: var(--space);
+	display: flex;
+	align-items: center;
+	gap: var(--space);
+	padding: var(--space-small) var(--space);
+	background: var(--panel);
+	border: var(--border) solid var(--line);
+	box-shadow: var(--shadow);
+	font-size: var(--font-size-small);
+}
+
+.transport input[type="range"] {
+	border: none;
+	accent-color: var(--blue);
+}
+
+.transport-time {
+	min-width: 4em;
+	color: var(--blue);
+	font-variant-numeric: tabular-nums;
+}
+
 .to-documents {
 	position: fixed;
 	top: var(--space);
