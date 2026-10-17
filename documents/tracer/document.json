@@ -1,0 +1,16 @@
+{
+	"logPosition": 0,
+	"document": {
+		"nodes": {
+			"radius": { "component": "number", "x": 40, "y": 60, "data": { "value": 60 } },
+			"circle": { "component": "circle", "x": 280, "y": 60, "data": { "x": 150, "y": 150 } },
+			"frame": { "component": "frame", "x": 560, "y": 60, "data": { "width": 300, "height": 300 } }
+		},
+		"edges": {
+			"radius-to-circle": { "from": { "node": "radius", "output": "value" }, "to": { "node": "circle", "input": "radius" } },
+			"circle-to-frame": { "from": { "node": "circle", "output": "marks" }, "to": { "node": "frame", "input": "marks" } }
+		},
+		"variables": {},
+		"functions": {}
+	}
+}

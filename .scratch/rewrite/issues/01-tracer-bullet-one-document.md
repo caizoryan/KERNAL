@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] The server starts with one command and serves the app, vendored Solid core (static ES modules, no build step) and the components folder
 - [ ] A browser opening a Document's URL receives the Document over the websocket and shows its nodes on a Board

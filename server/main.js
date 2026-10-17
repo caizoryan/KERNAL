@@ -1,0 +1,94 @@
+// Entry point: `npm start`. Serves the app over http and each Document over a websocket channel.
+//
+// Websocket protocol (JSON messages):
+//   client → server  { type: "subscribe", document }
+//                    { type: "transaction", transaction: { id, name, author, operations } }  after subscribe
+//                    { type: "snapshot" }
+//   server → client  { type: "document", document }                on subscribe
+//                    { type: "transaction", entry }                 every applied transaction, to every viewer
+//                    { type: "rejected", id, message }              to the sender of a transaction that failed
+
+import { createServer } from "node:http";
+import { readFile, readdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { WebSocketServer } from "ws";
+import { createDocumentService } from "./document-service.js";
+import { createStatic } from "./static.js";
+
+const repo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
+const PORT = Number(process.env.PORT ?? 4173);
+
+const documents = createDocumentService({ dir: repo("documents") });
+const serveStatic = createStatic({
+	app: repo("app"),
+	core: repo("core"),
+	vendor: repo("vendor"),
+	components: repo("components"),
+});
+
+const server = createServer((request, response) =>
+	route(request, response).catch((error) => {
+		response.writeHead(400, { "content-type": "text/plain" });
+		response.end(error.message);
+	}),
+);
+
+async function route(request, response) {
+	const { pathname } = new URL(request.url, "http://localhost");
+	if (request.method !== "GET") return notFound(response);
+
+	if (pathname === "/") {
+		response.writeHead(302, { location: "/d/tracer" });
+		return response.end();
+	}
+	if (/^\/d\/[^/]+$/.test(pathname)) {
+		response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+		return response.end(await readFile(repo("app/index.html")));
+	}
+	if (pathname === "/api/components") {
+		const files = (await readdir(repo("components"))).filter((file) => file.endsWith(".js"));
+		response.writeHead(200, { "content-type": "application/json" });
+		return response.end(JSON.stringify(files));
+	}
+	if (!(await serveStatic(pathname, response))) notFound(response);
+}
+
+function notFound(response) {
+	response.writeHead(404, { "content-type": "text/plain" });
+	response.end("not found");
+}
+
+const channels = new Map(); // Document name → Set of sockets
+
+new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
+	let name = null;
+	const send = (message) => socket.send(JSON.stringify(message));
+
+	socket.on("message", async (raw) => {
+		let message = {};
+		try {
+			message = JSON.parse(raw);
+			if (message.type === "subscribe") {
+				await documents.open(message.document);
+				name = message.document;
+				const document = await documents.read(name);
+				if (!channels.has(name)) channels.set(name, new Set());
+				channels.get(name).add(socket);
+				send({ type: "document", document });
+			} else if (!name) {
+				throw new Error("subscribe to a Document first");
+			} else if (message.type === "transaction") {
+				const entry = await documents.apply(name, message.transaction);
+				for (const viewer of channels.get(name)) viewer.send(JSON.stringify({ type: "transaction", entry }));
+			} else if (message.type === "snapshot") {
+				await documents.snapshot(name);
+			}
+		} catch (error) {
+			send({ type: "rejected", id: message.transaction?.id, message: error.message });
+		}
+	});
+
+	socket.on("close", () => channels.get(name)?.delete(socket));
+});
+
+server.listen(PORT, () => console.log(`local-publisher on http://localhost:${PORT}`));

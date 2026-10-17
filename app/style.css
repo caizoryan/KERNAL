@@ -1,0 +1,71 @@
+/* Placeholder styling for the tracer bullet; the old visual language arrives as design tokens later. */
+
+:root {
+	--blue: #68a0d4;
+	--red: #d46883;
+	--background: #c8d2d4;
+	--node: #eaeaea;
+	--color: #645b40;
+}
+
+body {
+	margin: 0;
+	background: var(--background);
+	color: var(--color);
+	font: 13px/1.4 system-ui, sans-serif;
+}
+
+.board {
+	position: relative;
+	width: 100vw;
+	height: 100vh;
+	overflow: hidden;
+}
+
+.edges {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	stroke: var(--blue);
+	stroke-width: 2;
+}
+
+.node {
+	position: absolute;
+	min-width: 180px;
+	background: var(--node);
+	border: 2px solid var(--blue);
+}
+
+.node.errored {
+	border-color: var(--red);
+}
+
+.node-title {
+	padding: 4px 8px;
+	border-bottom: 1px solid var(--blue);
+}
+
+.node-error {
+	padding: 4px 8px;
+	color: var(--red);
+}
+
+.controls {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 4px 8px;
+	padding: 6px 8px;
+}
+
+.controls input {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.frame canvas {
+	display: block;
+	background: white;
+}
