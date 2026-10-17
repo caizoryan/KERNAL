@@ -6,6 +6,8 @@
 // commands. Anything the old canvases did not draw (unknown command names, nested lists) is
 // left out, because it never reached the page.
 
+// Keep this oracle independent of the runtime decoder: a bug in Frame conversion must
+// fail the reference tests rather than changing both their actual and expected marks.
 const DRAWN = ["Circle", "Quad", "Rect", "Text", "Image", "Line"];
 
 // A captured Frame: { component, draw, index? }. A canvasCollector showed one spread, draw[index].

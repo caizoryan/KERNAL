@@ -32,10 +32,12 @@ const repo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const PORT = Number(process.env.PORT ?? 4173);
 const RECENT = 20; // Log entries sent on subscribe, so the Board can show who edited lately
 
-const documents = createDocumentService({ dir: repo("documents") });
+const documents = createDocumentService({ dir: process.env.DOCUMENTS_DIR ?? repo("documents") });
 const views = createViewStates();
 const serveStatic = createStatic({
 	app: repo("app"),
+	// Fixed alias for image URLs preserved by the migrated reference documents.
+	fs: repo("app/assets"),
 	core: repo("core"),
 	vendor: repo("vendor"),
 	components: repo("components"),
@@ -45,7 +47,7 @@ const server = createServer((request, response) =>
 	route(request, response).catch((error) => {
 		response.writeHead(400, { "content-type": "text/plain" });
 		response.end(error.message);
-	}),
+	})
 );
 
 async function route(request, response) {

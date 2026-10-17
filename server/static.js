@@ -9,6 +9,10 @@ const TYPES = {
 	".css": "text/css; charset=utf-8",
 	".json": "application/json; charset=utf-8",
 	".otf": "font/otf",
+	".png": "image/png",
+	".jpg": "image/jpeg",
+	".jpeg": "image/jpeg",
+	".svg": "image/svg+xml",
 };
 
 // roots: { urlPrefix: folder }, e.g. { app: "/repo/app" } serves /app/* from /repo/app.

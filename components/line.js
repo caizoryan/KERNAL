@@ -16,13 +16,25 @@ export const schema = {
 export const inputs = {
 	points: { kind: "points" },
 	strokeWeight: { kind: "number" },
+	stroke: { kind: "colour" },
 };
 
 export const outputs = {
+	draw: { kind: "drawing" },
 	marks: { kind: "marks" },
 };
 
 export const transform = (inputs, data) => ({
+	draw: [
+		"Line",
+		{
+			...inputs,
+			points: inputs.points ?? [
+				{ x: data.x1, y: data.y1 },
+				{ x: data.x2, y: data.y2 },
+			],
+		},
+	],
 	marks: [
 		{
 			type: "line",
@@ -30,7 +42,7 @@ export const transform = (inputs, data) => ({
 				{ x: data.x1, y: data.y1 },
 				{ x: data.x2, y: data.y2 },
 			],
-			stroke: data.stroke,
+			stroke: inputs.stroke,
 			strokeWeight: inputs.strokeWeight,
 		},
 	],

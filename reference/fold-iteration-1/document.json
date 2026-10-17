@@ -2643,7 +2643,8 @@
 				"width": 180.62827225130604,
 				"height": 50,
 				"data": {
-					"name": "testFn"
+					"name": "testFn",
+					"scale": 1.1939023330555212
 				}
 			},
 			"zwigij": {
@@ -2701,7 +2702,11 @@
 				"width": 180.62827225130604,
 				"height": 50,
 				"data": {
-					"name": "testFn"
+					"name": "testFn",
+					"scale": 1.9454928344660438,
+					"x": 140,
+					"y": 240,
+					"tracking": 2.8556282799965533
 				}
 			},
 			"jcvxke": {
@@ -2733,7 +2738,11 @@
 				"width": 180.62827225130604,
 				"height": 50,
 				"data": {
-					"name": "testFn"
+					"name": "testFn",
+					"scale": 0.8711932892787545,
+					"x": 240,
+					"y": 451,
+					"tracking": 2.8556282799965533
 				}
 			},
 			"tgkqdo": {

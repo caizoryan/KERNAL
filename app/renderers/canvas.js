@@ -1,6 +1,7 @@
 // Canvas renderer: draws marks (in points) through the Canvas 2D API, and exports them as
 // PNG or JPEG at a chosen DPI (one point is 1/72 inch, so DPI/72 pixels per point).
 
+import { colour } from "./colour.js";
 import { layoutText, font } from "./text-layout.js";
 
 const draw = {
@@ -22,11 +23,19 @@ const draw = {
 		paint(ctx, { fill: null, stroke, strokeWeight });
 	},
 
+	quad(ctx, { points = [], ...style }) {
+		if (points.length < 4) return;
+		ctx.beginPath();
+		points.slice(0, 4).forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+		ctx.closePath();
+		paint(ctx, style);
+	},
+
 	text(ctx, mark) {
 		if (mark.fill == null) return;
 		ctx.font = font(mark);
 		ctx.textBaseline = "top";
-		ctx.fillStyle = mark.fill;
+		ctx.fillStyle = colour(mark.fill);
 		for (const { text, x, y } of layoutText(mark, measureWith(ctx))) ctx.fillText(text, x, y);
 	},
 
@@ -36,7 +45,7 @@ const draw = {
 		ctx.drawImage(image, x, y, width, (width * image.naturalHeight) / image.naturalWidth);
 	},
 
-	group(ctx, { x, y, rotation, scale, marks }, redraw) {
+	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, marks = [] }, redraw) {
 		ctx.save();
 		ctx.translate(x, y);
 		ctx.rotate((rotation * Math.PI) / 180);
@@ -46,20 +55,28 @@ const draw = {
 	},
 };
 
-function paint(ctx, { fill, stroke, strokeWeight }) {
+function paint(ctx, { fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle }) {
+	ctx.lineJoin = lineJoin ?? "miter";
+	ctx.lineCap = lineCap ?? "butt";
+	ctx.setLineDash(strokeStyle ?? []);
 	if (fill != null) {
-		ctx.fillStyle = fill;
+		ctx.fillStyle = colour(fill);
 		ctx.fill();
 	}
 	if (stroke != null && strokeWeight > 0) {
-		ctx.strokeStyle = stroke;
+		ctx.strokeStyle = colour(stroke);
 		ctx.lineWidth = strokeWeight;
 		ctx.stroke();
 	}
 }
 
 function drawAll(ctx, marks, redraw) {
-	for (const mark of marks) draw[mark.type]?.(ctx, mark, redraw);
+	for (const mark of marks) {
+		ctx.save();
+		ctx.globalAlpha *= mark.opacity ?? 1;
+		draw[mark.type]?.(ctx, mark, redraw);
+		ctx.restore();
+	}
 }
 
 // Measures text in points with this context's font machinery.
@@ -88,9 +105,7 @@ function loadImage(src, onLoad) {
 }
 
 function imageSources(marks) {
-	return marks.flatMap((mark) =>
-		mark.type === "image" ? [mark.src] : mark.type === "group" ? imageSources(mark.marks) : [],
-	);
+	return marks.flatMap((mark) => (mark.type === "image" ? [mark.src] : mark.type === "group" ? imageSources(mark.marks ?? []) : []));
 }
 
 // scale: canvas pixels per point. redraw: called when an image the marks need finishes loading.
@@ -101,7 +116,7 @@ export function renderMarks(canvas, marks, { width, height, scale, background = 
 	ctx.setTransform(scale, 0, 0, scale, 0, 0);
 	ctx.clearRect(0, 0, width, height);
 	if (background != null) {
-		ctx.fillStyle = background;
+		ctx.fillStyle = colour(background);
 		ctx.fillRect(0, 0, width, height);
 	}
 	drawAll(ctx, marks, redraw);
@@ -117,7 +132,7 @@ export async function exportRaster(marks, { width, height, dpi, type }) {
 				image.addEventListener("load", done, { once: true });
 				image.addEventListener("error", done, { once: true });
 			});
-		}),
+		})
 	);
 	const canvas = document.createElement("canvas");
 	const background = type === "image/jpeg" ? "white" : null;

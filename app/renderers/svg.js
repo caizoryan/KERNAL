@@ -1,6 +1,7 @@
 // SVG renderer: turns marks (in points) into an SVG document string. DOM-free.
 // The SVG's size is in pt, so an exported file prints at the marks' true size.
 
+import { colour } from "./colour.js";
 import { layoutText } from "./text-layout.js";
 
 const draw = {
@@ -14,6 +15,17 @@ const draw = {
 			...paint({ fill: null, stroke, strokeWeight }),
 		}),
 
+	quad: ({ points = [], ...style }) =>
+		points.length < 4
+			? ""
+			: element("polygon", {
+					points: points
+						.slice(0, 4)
+						.map((p) => `${p.x},${p.y}`)
+						.join(" "),
+					...paint(style),
+			  }),
+
 	text: (mark, measure) =>
 		layoutText(mark, measure)
 			.map(({ text, x, y }) =>
@@ -22,27 +34,31 @@ const draw = {
 					{
 						x,
 						y,
-						"font-size": mark.fontSize,
-						"font-family": mark.fontFamily,
+						"font-size": mark.fontSize ?? 12,
+						"font-family": mark.fontFamily ?? "sans-serif",
+						...(mark.fontWeight != null && { "font-weight": mark.fontWeight }),
 						"dominant-baseline": "text-before-edge",
-						fill: mark.fill ?? "none",
+						fill: colour(mark.fill) ?? "none",
 					},
-					escape(text),
-				),
+					escape(text)
+				)
 			)
 			.join(""),
 
 	image: ({ src, x, y, width }) => element("image", { href: src, x, y, width }),
 
-	group: ({ x, y, rotation, scale, marks }, measure) =>
+	group: ({ x = 0, y = 0, rotation = 0, scale = 1, marks = [] }, measure) =>
 		element("g", { transform: `translate(${x} ${y}) rotate(${rotation}) scale(${scale})` }, drawAll(marks, measure)),
 };
 
-function paint({ fill, stroke, strokeWeight }) {
+function paint({ fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle }) {
 	const hasStroke = stroke != null && strokeWeight > 0;
 	return {
-		fill: fill ?? "none",
-		stroke: hasStroke ? stroke : "none",
+		fill: colour(fill) ?? "none",
+		stroke: hasStroke ? colour(stroke) : "none",
+		...(lineJoin && { "stroke-linejoin": lineJoin }),
+		...(lineCap && { "stroke-linecap": lineCap }),
+		...(strokeStyle && { "stroke-dasharray": strokeStyle.join(" ") }),
 		...(hasStroke && { "stroke-width": strokeWeight }),
 	};
 }
@@ -59,16 +75,21 @@ function escape(text) {
 }
 
 function drawAll(marks, measure) {
-	return marks.map((mark) => draw[mark.type]?.(mark, measure) ?? "").join("");
+	return marks
+		.map((mark) => {
+			const rendered = draw[mark.type]?.(mark, measure) ?? "";
+			return mark.opacity == null ? rendered : element("g", { opacity: mark.opacity }, rendered);
+		})
+		.join("");
 }
 
 // Without a measure (outside a browser), text width is estimated at half an em per character.
-const estimate = (text, fontString) => text.length * parseFloat(fontString) * 0.5;
+const estimate = (text, fontString) => text.length * parseFloat(fontString.match(/([\d.]+)px/)?.[1] ?? "12") * 0.5;
 
 export function renderSVG(marks, { width, height, measure = estimate }) {
 	return element(
 		"svg",
 		{ xmlns: "http://www.w3.org/2000/svg", width: `${width}pt`, height: `${height}pt`, viewBox: `0 0 ${width} ${height}` },
-		drawAll(marks, measure),
+		drawAll(marks, measure)
 	);
 }

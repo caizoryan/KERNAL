@@ -5,7 +5,7 @@
 // and nodes fed by an errored node see no value from it.
 
 export function evaluate(document, components, { time = 0, failures = {} } = {}) {
-	return run(document, components, { time, failures }, null, {});
+	return run(document, components, { time, failures, calls: [] }, null, {});
 }
 
 // Incremental evaluation for a live client. Each update marks the nodes it changed (component,
@@ -28,9 +28,9 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 		if (evaluated) {
 			const changed = changedNodes(evaluated, latest);
 			if (timeChanged) for (const id of timedNodes(latest, components)) changed.add(id);
-			dirty = downstream(changed, liveEdges(latest));
+			dirty = downstream(changed, [...evaluationEdges(evaluated, components), ...evaluationEdges(latest, components)]);
 		}
-		results = run(latest, components, { time, failures }, dirty, results);
+		results = run(latest, components, { time, failures, calls: [] }, dirty, results);
 		evaluated = latest;
 		timeChanged = false;
 		onResults(results);
@@ -59,7 +59,10 @@ function timedNodes(document, components) {
 }
 
 function changedNodes(before, after) {
-	const changed = new Set();
+	const changed = new Set(Object.keys(before.nodes).filter((id) => !(id in after.nodes)));
+	if (JSON.stringify(before.functions) !== JSON.stringify(after.functions)) {
+		for (const [id, node] of Object.entries(after.nodes)) if (node.component === "apply-function") changed.add(id);
+	}
 	for (const [id, node] of Object.entries(after.nodes)) {
 		const old = before.nodes[id];
 		if (old === node) continue;
@@ -88,29 +91,121 @@ function downstream(ids, edges) {
 // Evaluates the nodes in `dirty` (all nodes when null) in topological order, keeping every other
 // node's previous result. `dirty` must already include everything downstream of a change.
 function run(document, components, options, dirty, previous) {
-	const edges = liveEdges(document);
+	const edges = evaluationEdges(document, components);
 	const { order, cyclic } = topologicalOrder(Object.keys(document.nodes), edges);
-	const results = {};
+	const results = { ...options.seeds };
+	options = { ...options, rootDocument: options.rootDocument ?? document, rootResults: options.rootResults ?? results };
 	for (const id of cyclic) results[id] = { error: "part of a cycle" };
 	for (const id of order) {
+		if (options.seeds && id in options.seeds) continue;
 		if (dirty && !dirty.has(id) && id in previous) results[id] = previous[id];
-		else results[id] = evaluateNode(id, document.nodes[id], components, edges, results, options);
+		else results[id] = evaluateNode(id, document.nodes[id], components, edges, results, { ...options, document });
 	}
 	return results;
 }
 
-function evaluateNode(id, node, components, edges, results, { time, failures }) {
+function evaluateNode(id, node, components, edges, results, options) {
+	const { time, failures, document } = options;
 	const component = components[node.component];
 	if (!component) return { error: failures[node.component] ?? `unknown component "${node.component}"` };
 	try {
 		const data = withDefaults(component.schema, node.data);
 		const inputs = resolveInputs(id, component, data, edges, results);
+		if (component.relation === "variable-reader") {
+			const writer = edges.find((edge) => edge.variable && edge.to.node === id);
+			return { outputs: writer ? results[writer.from.node]?.outputs ?? {} : {} };
+		}
+		if (component.relation === "function-call") {
+			return { outputs: callFunction(data.name, inputs, document, components, results, options) };
+		}
 		// Only a component that declares `time` sees it, so every other transform is pure in its
 		// inputs and data alone and need not re-run as the Clock advances.
-		return { outputs: component.transform(inputs, data, component.time ? { time } : {}) };
+		return {
+			outputs: component.transform(inputs, data, {
+				...(component.time && { time }),
+				...(component.packetInputs && { packets: packets(id, edges, results) }),
+			}),
+		};
 	} catch (error) {
 		return { error: error?.message ?? String(error) };
 	}
+}
+
+// Wireless relations take part in ordering, cycle detection and incremental dirtiness.
+function evaluationEdges(document, components) {
+	const edges = liveEdges(document);
+	const writers = new Map();
+	for (const [id, node] of Object.entries(document.nodes)) {
+		if (components[node.component]?.relation === "variable-writer") writers.set(node.data?.name ?? "", id);
+	}
+	for (const [id, node] of Object.entries(document.nodes)) {
+		if (components[node.component]?.relation !== "variable-reader") continue;
+		const writer = writers.get(node.data?.name ?? "");
+		if (writer) edges.push({ from: { node: writer }, to: { node: id }, variable: true });
+	}
+	const definitions = functionDefinitions(document, components);
+	for (const [id, node] of Object.entries(document.nodes)) {
+		if (components[node.component]?.relation !== "function-call") continue;
+		const definition = definitions[node.data?.name];
+		if (!definition || !Array.isArray(definition.nodes) || definition.nodes.includes(id)) continue;
+		for (const source of [definition.entry, ...definition.nodes]) {
+			if (source in document.nodes) edges.push({ from: { node: source }, to: { node: id }, dependency: true });
+		}
+	}
+	return edges;
+}
+
+// Stored functions reference nodes, never closures. Discovering the live downstream graph also
+// makes edits to a definition immediately available without a separate compile action.
+function functionDefinitions(document, components) {
+	const definitions = { ...document.functions };
+	for (const [entry, node] of Object.entries(document.nodes)) {
+		if (components[node.component]?.relation !== "function-entry") continue;
+		const nodes = [];
+		let returned = null;
+		const visit = (id) => {
+			for (const edge of liveEdges(document)) {
+				const next = edge.to.node;
+				if (edge.from.node !== id || next === entry || nodes.includes(next)) continue;
+				nodes.push(next);
+				if (components[document.nodes[next].component]?.relation === "function-return") returned ??= next;
+				else visit(next);
+			}
+		};
+		visit(entry);
+		for (const [name, definition] of Object.entries(definitions)) if (definition?.entry === entry) delete definitions[name];
+		definitions[node.data?.name ?? ""] = { entry, nodes, return: returned };
+	}
+	return definitions;
+}
+
+function callFunction(name, inputs, document, components, outerResults, options) {
+	document = options.rootDocument;
+	const definition = functionDefinitions(document, components)[name];
+	if (!definition || !Array.isArray(definition.nodes) || !(definition.entry in document.nodes)) {
+		throw new Error(`invalid or unknown function "${name}"`);
+	}
+	if (options.calls.includes(name)) throw new Error(`function cycle: ${[...options.calls, name].join(" → ")}`);
+	const ids = new Set([definition.entry, ...definition.nodes]);
+	if (!definition.return || !ids.has(definition.return)) throw new Error(`function "${name}" has no return`);
+	const nodes = Object.fromEntries([...ids].filter((id) => id in document.nodes).map((id) => [id, document.nodes[id]]));
+	const edges = Object.fromEntries(Object.entries(document.edges).filter(([, edge]) => ids.has(edge.to.node)));
+	const seeds = { [definition.entry]: { outputs: inputs } };
+	// Inputs wired into a function body from outside are read from this evaluation, while
+	// every body node is evaluated afresh with the call's own entry packet.
+	for (const edge of evaluationEdges(document, components)) {
+		if (!ids.has(edge.to.node) || ids.has(edge.from.node)) continue;
+		const source = edge.from.node;
+		nodes[source] = document.nodes[source];
+		seeds[source] = outerResults[source] ?? options.rootResults[source] ?? { outputs: {} };
+	}
+	const nested = { ...document, nodes, edges };
+	const results = run(nested, components, { ...options, calls: [...options.calls, name], seeds }, null, {});
+	const returned = results[definition.return];
+	const cycle = Object.values(results).find((result) => result.error?.includes("cycle"));
+	if (cycle) throw new Error(cycle.error);
+	if (returned?.error) throw new Error(returned.error);
+	return returned?.outputs ?? {};
 }
 
 function liveEdges(document) {
@@ -136,7 +231,7 @@ export function withDefaults(schema, data = {}) {
 function packets(id, edges, results) {
 	const delivered = [];
 	for (const edge of edges) {
-		if (edge.to.node !== id) continue;
+		if (edge.to.node !== id || edge.dependency) continue;
 		const outputs = results[edge.from.node]?.outputs;
 		if (outputs === undefined) continue;
 		const value = edge.from.output === undefined ? outputs : outputs[edge.from.output];
@@ -186,7 +281,13 @@ function topologicalOrder(ids, edges) {
 	const placed = new Set(order);
 	const cyclic = new Set(ids.filter((id) => !placed.has(id) && reachesItself(id, edges)));
 	const rest = ids.filter((id) => !cyclic.has(id));
-	return { order: kahn(rest, edges.filter((e) => !cyclic.has(e.from.node) && !cyclic.has(e.to.node))), cyclic };
+	return {
+		order: kahn(
+			rest,
+			edges.filter((e) => !cyclic.has(e.from.node) && !cyclic.has(e.to.node))
+		),
+		cyclic,
+	};
 }
 
 function kahn(ids, edges) {

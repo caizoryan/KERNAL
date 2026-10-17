@@ -1,3 +1,4 @@
+import { marksToCommands } from "../core/drawing.js";
 // An image mark: the image at src, top-left at (x, y), width points wide; its height
 // follows the image's aspect ratio.
 
@@ -21,6 +22,14 @@ export const outputs = {
 	marks: { kind: "marks" },
 };
 
-export const transform = (inputs) => ({
-	marks: [{ type: "image", x: inputs.x, y: inputs.y, width: inputs.width, src: inputs.src }],
+const graphicTransform = (inputs, data) => ({
+	marks: [
+		{ type: "image", x: inputs.x, y: inputs.y, width: inputs.width, src: inputs.src, ...("image" in data ? { image: data.image } : {}) },
+	],
 });
+
+export const transform = (inputs, data) => {
+	const output = graphicTransform(inputs, data);
+	const commands = marksToCommands(output.marks);
+	return { ...output, draw: commands[0] };
+};

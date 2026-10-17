@@ -19,8 +19,8 @@ test("an SVG is sized in points and a group's transform wraps its children", () 
 	assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="300pt" height="200pt" viewBox="0 0 300 200">/);
 	assert.ok(
 		svg.includes(
-			'<g transform="translate(100 50) rotate(90) scale(2)"><circle cx="0" cy="0" r="10" fill="none" stroke="black" stroke-width="1"/></g>',
-		),
+			'<g transform="translate(100 50) rotate(90) scale(2)"><circle cx="0" cy="0" r="10" fill="none" stroke="black" stroke-width="1"/></g>'
+		)
 	);
 	assert.ok(svg.endsWith("</svg>"));
 });
@@ -28,7 +28,16 @@ test("an SVG is sized in points and a group's transform wraps its children", () 
 test("rect, line and image marks become their SVG elements", () => {
 	const marks = [
 		{ type: "rect", x: 10, y: 20, width: 30, height: 40, fill: "red", stroke: null, strokeWeight: 1 },
-		{ type: "line", points: [{ x: 0, y: 0 }, { x: 72, y: 36 }, { x: 0, y: 36 }], stroke: "blue", strokeWeight: 2 },
+		{
+			type: "line",
+			points: [
+				{ x: 0, y: 0 },
+				{ x: 72, y: 36 },
+				{ x: 0, y: 36 },
+			],
+			stroke: "blue",
+			strokeWeight: 2,
+		},
 		{ type: "image", x: 1, y: 2, width: 144, src: "/a.png?x=1&y=2" },
 	];
 
@@ -62,4 +71,50 @@ test("text wraps to its box width, one line every `leading` points, escaped", ()
 	assert.ok(svg.includes(">aaaa bbbb</text>"));
 	assert.ok(svg.includes('<text x="5" y="18" '));
 	assert.ok(svg.includes(">cccc &amp; d</text>"));
+});
+
+test("legacy groups, quad polygons and unboxed words render with valid coordinates and CMYK colours", () => {
+	const svg = renderSVG(
+		[
+			{
+				type: "group",
+				marks: [
+					{
+						type: "quad",
+						points: [
+							{ x: 0, y: 0 },
+							{ x: 20, y: 0 },
+							{ x: 15, y: 10 },
+							{ x: 0, y: 10 },
+							{ x: 99, y: 99 },
+						],
+						fill: [0, 100, 100, 0],
+						stroke: "black",
+						strokeWeight: 2,
+						lineJoin: "round",
+					},
+					{
+						type: "text",
+						text: "word\nnext",
+						x: 4,
+						y: 5,
+						fontSize: 10,
+						fontFamily: "serif",
+						fill: [100, 0, 0, 0],
+						fontWeight: 600,
+						opacity: 0.4,
+					},
+				],
+			},
+		],
+		{ width: 100, height: 100 }
+	);
+	assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+	assert.match(svg, /translate\(0 0\) rotate\(0\) scale\(1\)/);
+	assert.match(svg, /<polygon points="0,0 20,0 15,10 0,10" fill="rgb\(255, 0, 0\)"/);
+	assert.match(svg, /stroke-linejoin="round"/);
+	assert.match(svg, /y="15"/);
+	assert.match(svg, /font-weight="600"/);
+	assert.match(svg, /opacity="0.4"/);
+	assert.match(svg, /fill="rgb\(0, 255, 255\)"/);
 });

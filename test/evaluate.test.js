@@ -24,9 +24,7 @@ test("a number feeding a circle's radius reaches the Frame as a circle mark in p
 
 	const results = evaluate(document, components, { time: 0 });
 
-	assert.deepEqual(results.f.outputs.marks, [
-		{ type: "circle", x: 50, y: 60, radius: 30, fill: null, stroke: "black", strokeWeight: 2 },
-	]);
+	assert.deepEqual(results.f.outputs.marks, [{ type: "circle", x: 50, y: 60, radius: 30, fill: null, stroke: "black", strokeWeight: 2 }]);
 });
 
 test("slider and slide2D offer their node data as numbers", async () => {
@@ -46,4 +44,16 @@ test("slider and slide2D offer their node data as numbers", async () => {
 
 	assert.deepEqual(results.s.outputs, { value: 7 });
 	assert.deepEqual(results.p.outputs, { x: 0.25, y: 0.75 });
+});
+
+test("slider2D point edits replace legacy coordinates while wired axes override the point", async () => {
+	const slider2D = await import("../components/slider2D.js");
+	const document = {
+		nodes: {
+			p: { component: "slider2D", data: { x: 10, y: 20, point: { x: 30, y: 40 } } },
+			n: { component: "number", data: { value: 60 } },
+		},
+		edges: { e: { from: { node: "n", output: "value" }, to: { node: "p", input: "x" } } },
+	};
+	assert.deepEqual(evaluate(document, { slider2D, number }).p.outputs, { x: 60, y: 40 });
 });

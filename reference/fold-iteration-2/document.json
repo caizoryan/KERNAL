@@ -2656,7 +2656,11 @@
 				"width": 180.62827225130604,
 				"height": 50,
 				"data": {
-					"name": "testFn"
+					"name": "testFn",
+					"scale": 2.1671148457571214,
+					"x": 40,
+					"y": 40,
+					"tracking": 21.214034224337272
 				}
 			},
 			"zwigij": {
@@ -2714,7 +2718,11 @@
 				"width": 180.62827225130604,
 				"height": 50,
 				"data": {
-					"name": "testFn"
+					"name": "testFn",
+					"scale": 1.9454928344660438,
+					"x": 60,
+					"y": 300,
+					"tracking": 2.8556282799965533
 				}
 			},
 			"jcvxke": {
@@ -2746,7 +2754,11 @@
 				"width": 180.62827225130604,
 				"height": 50,
 				"data": {
-					"name": "testFn"
+					"name": "testFn",
+					"scale": 1.7568832787283524,
+					"x": 80,
+					"y": 520,
+					"tracking": 21.214034224337272
 				}
 			},
 			"tgkqdo": {
@@ -2816,7 +2828,8 @@
 				"width": 180.62827225130604,
 				"height": 50,
 				"data": {
-					"name": "testFn"
+					"name": "testFn",
+					"strokeWeight": 2.5
 				}
 			},
 			"ssl4d8": {

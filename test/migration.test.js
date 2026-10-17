@@ -6,7 +6,18 @@ import { migrate } from "../migration/convert.js";
 import { evaluate } from "../core/evaluate.js";
 
 const old = (nodes, edges = []) => ({ nodes, edges, nodeHash: {} });
-const oldNode = (id, type, data = {}, more = {}) => ({ id, type, x: 10, y: 20, width: 150, height: 50, color: "1", data, _data: {}, ...more });
+const oldNode = (id, type, data = {}, more = {}) => ({
+	id,
+	type,
+	x: 10,
+	y: 20,
+	width: 150,
+	height: 50,
+	color: "1",
+	data,
+	_data: {},
+	...more,
+});
 const oldEdge = (id, fromNode, toNode) => ({ id, fromNode, fromSide: "right", toNode, toSide: "left" });
 
 test("nodes are keyed by id with their component, place on the Board and node data; edges carry whole outputs", () => {
@@ -37,7 +48,7 @@ test("evaluated values the old app wrote into node data are stripped, settings a
 			oldNode("collects", "ObjectCollect", { value: [], draw: [["Circle", {}]] }),
 			oldNode("call", "apply-function", { name: "task", x: 60, draw: [] }),
 			oldNode("reader", "read-variable", { name: "colour", value: { value: { fill: "red" }, source: "w" } }),
-		]),
+		])
 	);
 
 	assert.deepEqual(document.nodes.collect.data, { start: 0.5 });
@@ -55,7 +66,7 @@ test("canvas, pdfCanvas and canvasCollector become Frames showing the page the o
 			oldNode("c", "canvas", { draw: [["Circle", {}]], width: 504, height: 324 }),
 			oldNode("p", "pdfCanvas", { draw: [] }),
 			oldNode("s", "canvasCollector", { draw: [], width: 612, height: 792, index: 2 }),
-		]),
+		])
 	);
 
 	assert.deepEqual(document.nodes.c.data, { width: 324, height: 504, renderer: "canvas" });
@@ -83,8 +94,8 @@ test("a create-function's compiled function becomes its name and subgraph: the n
 				oldEdge("e4", "group", "ret"),
 				oldEdge("e5", "ret", "after"),
 				oldEdge("e6", "outside", "call"),
-			],
-		),
+			]
+		)
 	);
 
 	assert.deepEqual(document.functions, { task: { entry: "def", nodes: ["text", "group", "ret"], return: "ret" } });
@@ -92,11 +103,27 @@ test("a create-function's compiled function becomes its name and subgraph: the n
 });
 
 test("lineEditor and physariumCanvas nodes migrate as nodes of missing components, errored alone", () => {
-	const points = [{ x: 0, y: 0 }, { x: 10, y: 10 }];
+	const points = [
+		{ x: 0, y: 0 },
+		{ x: 10, y: 10 },
+	];
 	const document = migrate(
-		old([oldNode("l", "lineEditor", { points }), oldNode("p", "physariumCanvas", { x: 0, y: 0, draw: [["Text", {}]] }), oldNode("s", "slider", { value: 1 })], [oldEdge("e", "l", "p")]),
+		old(
+			[
+				oldNode("l", "lineEditor", { points }),
+				oldNode("p", "physariumCanvas", { x: 0, y: 0, draw: [["Text", {}]] }),
+				oldNode("s", "slider", { value: 1 }),
+			],
+			[oldEdge("e", "l", "p")]
+		)
 	);
-	const slider = { id: "slider", schema: { value: { default: 0 } }, inputs: {}, outputs: {}, transform: (_inputs, data) => ({ value: data.value }) };
+	const slider = {
+		id: "slider",
+		schema: { value: { default: 0 } },
+		inputs: {},
+		outputs: {},
+		transform: (_inputs, data) => ({ value: data.value }),
+	};
 
 	const results = evaluate(document, { slider });
 
@@ -104,4 +131,24 @@ test("lineEditor and physariumCanvas nodes migrate as nodes of missing component
 	assert.deepEqual(document.nodes.p.data, { x: 0, y: 0 });
 	assert.ok(results.l.error && results.p.error);
 	assert.deepEqual(results.s.outputs, { value: 1 });
+});
+
+test("migration keeps unwired function argument defaults while stripping values supplied by edges", () => {
+	const components = {
+		Object: { schema: {}, inputs: {}, transform: (_, data) => ({ [data.key]: data.value }) },
+		"apply-function": { schema: {}, inputs: "ANY", transform: () => ({}) },
+	};
+	const document = migrate(
+		old(
+			[
+				oldNode("entry", "create-function", { name: "layout" }),
+				oldNode("body", "ObjectGet", { key: "body" }),
+				oldNode("heading", "Object", { key: "heading", value: "live" }),
+				oldNode("call", "apply-function", { name: "layout", heading: "stale", body: "authored fallback" }),
+			],
+			[oldEdge("feed", "heading", "call"), oldEdge("body-feed", "entry", "body")]
+		),
+		{ components }
+	);
+	assert.deepEqual(document.nodes.call.data, { name: "layout", body: "authored fallback" });
 });

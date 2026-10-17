@@ -1,3 +1,4 @@
+import { marksToCommands } from "../core/drawing.js";
 // A circle mark. Any field can be fed by an edge; otherwise node data is used.
 
 export const id = "circle";
@@ -12,6 +13,8 @@ export const schema = {
 };
 
 export const inputs = {
+	fill: { kind: "colour" },
+	stroke: { kind: "colour" },
 	x: { kind: "number" },
 	y: { kind: "number" },
 	radius: { kind: "number" },
@@ -22,16 +25,22 @@ export const outputs = {
 	marks: { kind: "marks" },
 };
 
-export const transform = (inputs, data) => ({
+const graphicTransform = (inputs, data) => ({
 	marks: [
 		{
 			type: "circle",
 			x: inputs.x,
 			y: inputs.y,
 			radius: Math.abs(inputs.radius),
-			fill: data.fill,
-			stroke: data.stroke,
+			fill: inputs.fill,
+			stroke: inputs.stroke,
 			strokeWeight: inputs.strokeWeight,
 		},
 	],
 });
+
+export const transform = (inputs, data) => {
+	const output = graphicTransform(inputs, data);
+	const commands = marksToCommands(output.marks);
+	return { ...output, draw: commands[0] };
+};

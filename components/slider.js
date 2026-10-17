@@ -9,10 +9,10 @@ export const schema = {
 	value: { kind: "slider", default: 0.5 },
 };
 
-export const inputs = {};
+export const inputs = { value: { kind: "number" } };
 
 export const outputs = {
 	value: { kind: "number" },
 };
 
-export const transform = (_inputs, data) => ({ value: data.value });
+export const transform = (inputs) => ({ value: inputs.value });

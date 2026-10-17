@@ -1,3 +1,5 @@
+import { evaluate } from "../core/evaluate.js";
+
 // Converts one old-app document (nodes and edges as arrays, `data` plus `_data`, evaluated values
 // written into node data) into a Document. Pure; used once by migration/migrate.js.
 
@@ -35,7 +37,7 @@ const EVALUATED = {
 // Old canvases that become Frames, with the renderer closest to how each drew.
 const FRAMES = { canvas: "canvas", pdfCanvas: "svg", canvasCollector: "canvas" };
 
-export function migrate(old) {
+export function migrate(old, { components } = {}) {
 	const nodes = {};
 	for (const node of old.nodes) {
 		const frame = node.type in FRAMES;
@@ -52,7 +54,9 @@ export function migrate(old) {
 	for (const edge of old.edges) edges[edge.id] = { from: { node: edge.fromNode }, to: { node: edge.toNode } };
 	const functions = {};
 	for (const node of old.nodes) if (node.type === "create-function") functions[node.data?.name ?? ""] = subgraph(node.id, old);
-	return { nodes, edges, variables: {}, functions };
+	const document = { nodes, edges, variables: {}, functions };
+	if (components) restoreCallDefaults(old, document, components);
+	return document;
 }
 
 // The old app compiled a function, at runtime only, from every node downstream of its
@@ -90,4 +94,31 @@ function nodeData({ type, data, _data }) {
 	const keep = AUTHORED_ONLY[type];
 	const drop = EVALUATED[type] ?? [];
 	return Object.fromEntries(Object.entries(merged).filter(([key]) => (keep ? keep.includes(key) : !drop.includes(key))));
+}
+
+// The old app stored both edge-fed arguments and unwired defaults on a call. Once the
+// component ports are available, retain only arguments not currently supplied by an edge.
+// This is a migration step, never a runtime dependency on the old format.
+function restoreCallDefaults(old, document, components) {
+	const results = evaluate(document, components);
+	for (const node of old.nodes) {
+		if (node.type !== "apply-function") continue;
+		const fed = new Set();
+		const definition = document.functions[node.data?.name];
+		const accepted = new Set(["name"]);
+		for (const edge of Object.values(document.edges)) {
+			if (edge.from.node !== definition?.entry) continue;
+			const target = document.nodes[edge.to.node];
+			const inputs = components[target.component]?.inputs;
+			if (inputs && typeof inputs === "object") for (const key of Object.keys(inputs)) accepted.add(key);
+			if (target.component === "ObjectGet") accepted.add(target.data.key);
+		}
+		for (const edge of Object.values(document.edges)) {
+			if (edge.to.node !== node.id) continue;
+			for (const key of Object.keys(results[edge.from.node]?.outputs ?? {})) fed.add(key);
+		}
+		for (const [key, value] of Object.entries({ ...node.data, ...node._data })) {
+			if (accepted.has(key) && !fed.has(key)) document.nodes[node.id].data[key] = value;
+		}
+	}
 }

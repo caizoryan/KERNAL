@@ -22,7 +22,7 @@ test("a group wraps the marks it receives with its transform", () => {
 			g: node("group", { x: 100, y: 50, rotation: 90, scale: 2 }),
 			f: node("frame"),
 		},
-		{ e1: edge("c", "marks", "g", "marks"), e2: edge("g", "marks", "f", "marks") },
+		{ e1: edge("c", "marks", "g", "marks"), e2: edge("g", "marks", "f", "marks") }
 	);
 
 	const results = evaluate(document, components);
@@ -47,7 +47,7 @@ test("rect, line, text and image nodes each output one mark from their node data
 			t: node("text", { x: 5, y: 6, text: "hello", fontSize: 18 }),
 			i: node("image", { x: 1, y: 2, width: 144, src: "/documents/a.png" }),
 		},
-		{},
+		{}
 	);
 
 	const results = evaluate(document, components);
@@ -56,7 +56,15 @@ test("rect, line, text and image nodes each output one mark from their node data
 		{ type: "rect", x: 10, y: 20, width: 30, height: 40, fill: "red", stroke: null, strokeWeight: 1 },
 	]);
 	assert.deepEqual(results.l.outputs.marks, [
-		{ type: "line", points: [{ x: 0, y: 0 }, { x: 72, y: 36 }], stroke: "black", strokeWeight: 2 },
+		{
+			type: "line",
+			points: [
+				{ x: 0, y: 0 },
+				{ x: 72, y: 36 },
+			],
+			stroke: "black",
+			strokeWeight: 2,
+		},
 	]);
 	assert.deepEqual(results.t.outputs.marks, [
 		{
@@ -76,10 +84,28 @@ test("rect, line, text and image nodes each output one mark from their node data
 });
 
 test("a line fed points draws through all of them", () => {
-	const points = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }];
+	const points = [
+		{ x: 0, y: 0 },
+		{ x: 10, y: 0 },
+		{ x: 10, y: 10 },
+	];
 	const document = graph({ l: node("line", { points }) }, {});
 
 	const results = evaluate(document, components);
 
 	assert.deepEqual(results.l.outputs.marks[0].points, points);
+});
+
+test("a Frame preserves mixed legacy drawing and mark inputs in edge order, including whole-output groups", () => {
+	const document = graph(
+		{ c: node("circle"), g: node("group", { x: 20 }), r: node("rect"), f: node("frame") },
+		{
+			e1: edge("c", "marks", "g", "marks"),
+			e2: edge("g", undefined, "f", undefined),
+			e3: edge("r", undefined, "f", undefined),
+			e4: edge("c", "marks", "f", "marks"),
+		}
+	);
+	const results = evaluate(document, components);
+	assert.deepEqual(results.f.outputs.marks, [...results.g.outputs.marks, ...results.r.outputs.marks, ...results.c.outputs.marks]);
 });

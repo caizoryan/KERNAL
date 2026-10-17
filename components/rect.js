@@ -18,13 +18,17 @@ export const inputs = {
 	width: { kind: "number" },
 	height: { kind: "number" },
 	strokeWeight: { kind: "number" },
+	fill: { kind: "colour" },
+	stroke: { kind: "colour" },
 };
 
 export const outputs = {
+	draw: { kind: "drawing" },
 	marks: { kind: "marks" },
 };
 
 export const transform = (inputs, data) => ({
+	draw: ["Rect", { ...inputs }],
 	marks: [
 		{
 			type: "rect",
@@ -32,8 +36,8 @@ export const transform = (inputs, data) => ({
 			y: inputs.y,
 			width: inputs.width,
 			height: inputs.height,
-			fill: data.fill,
-			stroke: data.stroke,
+			fill: inputs.fill,
+			stroke: inputs.stroke,
 			strokeWeight: inputs.strokeWeight,
 		},
 	],

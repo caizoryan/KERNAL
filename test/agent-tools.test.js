@@ -61,9 +61,12 @@ test("an agent undoes the latest edit and reads the recent Log with authors", as
 			[1, "add number", "tab-1"],
 			[2, "move n1", "agent-claude"],
 			[3, "undo move n1", "agent"],
-		],
+		]
 	);
-	assert.deepEqual((await tools.getLog("sketch", { limit: 1 })).map((entry) => entry.position), [3]);
+	assert.deepEqual(
+		(await tools.getLog("sketch", { limit: 1 })).map((entry) => entry.position),
+		[3]
+	);
 });
 
 test("an agent reads one viewer's view state, or every viewer's", async () => {
@@ -87,8 +90,8 @@ test("an agent lists the available components with their schemas, inputs and out
 
 	assert.deepEqual(number, {
 		id: "number",
-		schema: { value: { kind: "number", default: 1 } },
-		inputs: {},
+		schema: { value: { kind: "number", default: 1 }, key: { kind: "string", default: "value" } },
+		inputs: { value: { kind: "number" } },
 		outputs: { value: { kind: "number" } },
 	});
 	assert.ok(components.some((component) => component.id === "circle"));

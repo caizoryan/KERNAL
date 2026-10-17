@@ -60,7 +60,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	const port = (id, side, name) => {
 		const component = components[document().nodes[id]?.component];
-		const names = Object.keys((side === "output" ? component?.outputs : component?.inputs) ?? {});
+		const names = side === "output" ? outputPorts(component, results()[id]) : inputPorts(component);
 		const row = Math.max(0, names.indexOf(name));
 		const { x, y } = position(id);
 		return { x: x + (side === "output" ? size(id).width : 0), y: y + TITLE + row * ROW + ROW / 2 };
@@ -101,7 +101,7 @@ export function Board({ document, components, results, transact, preview, view, 
 						const { x, y } = position(id);
 						const { width, height } = size(id);
 						return x < right && x + width > left && y < bottom && y + height > top;
-					}),
+					})
 				);
 			},
 		});
@@ -152,7 +152,13 @@ export function Board({ document, components, results, transact, preview, view, 
 				setDrawing(null);
 				const target = globalThis.document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-input]");
 				if (!target) return;
-				run(connect(document(), { id: newId(), from, to: { node: target.dataset.node, input: target.dataset.input } }));
+				run(
+					connect(document(), {
+						id: newId(),
+						from,
+						to: { node: target.dataset.node, ...(target.dataset.input && { input: target.dataset.input }) },
+					})
+				);
 			},
 		});
 	};
@@ -179,7 +185,10 @@ export function Board({ document, components, results, transact, preview, view, 
 		const nodes = selectedNodes();
 		const removal = removeNodes(document(), nodes);
 		const removed = new Set(removal.operations.filter((op) => op.path[0] === "edges").map((op) => op.path[1]));
-		const edges = removeEdges(document(), selectedEdges().filter((id) => !removed.has(id)));
+		const edges = removeEdges(
+			document(),
+			selectedEdges().filter((id) => !removed.has(id))
+		);
 		const operations = [...removal.operations, ...edges.operations];
 		batch(() => {
 			run({ name: nodes.length ? removal.name : edges.name, operations });
@@ -254,7 +263,7 @@ export function Board({ document, components, results, transact, preview, view, 
 						select(members);
 						moveSelection(event, members);
 					},
-				}),
+				})
 			),
 			h(
 				"svg.edges",
@@ -266,12 +275,12 @@ export function Board({ document, components, results, transact, preview, view, 
 						selected: () => selectedEdges().includes(id),
 						related: () => [document().edges[id]?.from.node, document().edges[id]?.to.node].some((node) => selectedNodes().includes(node)),
 						onPointerDown: (event) => onEdgeDown(event, id),
-					}),
+					})
 				),
 				h(Show, { when: drawing }, () => {
 					const start = () => port(drawing().from.node, "output", drawing().from.output);
 					return h("path.drawing", { d: () => curve(start(), drawing()) });
-				}),
+				})
 			),
 			h(For, { each: nodeIds }, (id) =>
 				NodeView({
@@ -285,9 +294,11 @@ export function Board({ document, components, results, transact, preview, view, 
 					transact,
 					preview,
 					observer,
+					view: () => current().nodes?.[id] ?? {},
+					setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
 					onTitleDown: (event) => onTitleDown(event, id),
-					onOutputDown: (event, output) => onOutputDown(event, { node: id, output }),
-				}),
+					onOutputDown: (event, output) => onOutputDown(event, { node: id, ...(output !== undefined && { output }) }),
+				})
 			),
 			h(Show, { when: band }, () =>
 				h("div.band", {
@@ -297,15 +308,15 @@ export function Board({ document, components, results, transact, preview, view, 
 						width: `${Math.abs(band().x1 - band().x0)}px`,
 						height: `${Math.abs(band().y1 - band().y0)}px`,
 					}),
-				}),
-			),
+				})
+			)
 		),
 		Palette({
 			open: () => current().panels.palette,
 			setOpen: (palette) => update({ panels: { ...current().panels, palette } }),
 			components,
 			add,
-		}),
+		})
 	)();
 	return element;
 }
@@ -320,9 +331,9 @@ function Palette({ open, setOpen, components, add }) {
 				"ul",
 				Object.keys(components)
 					.sort()
-					.map((component) => h("li", h("button", { onClick: () => add(component) }, component))),
-			),
-		),
+					.map((component) => h("li", h("button", { onClick: () => add(component) }, component)))
+			)
+		)
 	);
 }
 
@@ -339,14 +350,15 @@ function ClusterView({ id, cluster, position, size, transact, onLabelDown }) {
 	};
 	const rename = () => {
 		const label = prompt("Group label", cluster().label);
-		if (label !== null && label !== cluster().label) transact("rename group", [{ type: "set", path: ["clusters", id, "label"], value: label }]);
+		if (label !== null && label !== cluster().label)
+			transact("rename group", [{ type: "set", path: ["clusters", id, "label"], value: label }]);
 	};
 	return h(
 		"div.cluster",
 		{
 			style: () => ({ left: `${box().x}px`, top: `${box().y}px`, width: `${box().width}px`, height: `${box().height}px` }),
 		},
-		h("div.cluster-label", { onPointerDown: (event) => onLabelDown(event, members()), onDblClick: rename }, () => cluster()?.label),
+		h("div.cluster-label", { onPointerDown: (event) => onLabelDown(event, members()), onDblClick: rename }, () => cluster()?.label)
 	)(); // built here so its effects belong to this For item, not to the insert effect that re-runs on every edit
 }
 
@@ -370,14 +382,38 @@ function EdgeView({ edge, port, selected, related, onPointerDown }) {
 		"g.edge",
 		{ classList: () => ({ selected: selected(), related: related() }), onPointerDown },
 		h("path.edge-hit", { d }),
-		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
+		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" })
 	)(); // see ClusterView
+}
+
+// Packet ports support arbitrary named outputs and the whole-output wiring used by migrated
+// Documents. The same lists position edges and render ports, including reactive output keys.
+function inputPorts(component) {
+	return typeof component?.inputs === "string" ? [undefined] : Object.keys(component?.inputs ?? {});
+}
+function outputPorts(component, result) {
+	return [undefined, ...new Set([...Object.keys(component?.outputs ?? {}), ...Object.keys(result?.outputs ?? {})])];
 }
 
 // The old connector arrow (old/public/svg.js svgArrow, pointing east): a shaft and an open head.
 const Arrow = () => h("svg.arrow", { viewBox: "0 0 12 12" }, h("path", { d: "M 1 6 L 11 6 M 6 1 L 11 6 L 6 11" }));
 
-function NodeView({ id, node, position, selected, components, connected, result, transact, preview, observer, onTitleDown, onOutputDown }) {
+function NodeView({
+	id,
+	node,
+	position,
+	selected,
+	components,
+	connected,
+	result,
+	transact,
+	preview,
+	observer,
+	view,
+	setView,
+	onTitleDown,
+	onOutputDown,
+}) {
 	const component = () => components[node()?.component];
 	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
 
@@ -397,16 +433,21 @@ function NodeView({ id, node, position, selected, components, connected, result,
 			"div.ports",
 			h(
 				"div.inputs",
-				Object.keys(component().inputs).map((input) =>
-					h("div.port.input", { "data-node": id, "data-input": input, classList: () => ({ connected: connected(input) }) }, Arrow(), input),
-				),
+				h(For, { each: () => inputPorts(component()) }, (input) =>
+					h(
+						"div.port.input",
+						{ "data-node": id, "data-input": input ?? "", classList: () => ({ connected: connected(input) }) },
+						Arrow(),
+						input ?? "all"
+					)
+				)
 			),
 			h(
 				"div.outputs",
-				Object.keys(component().outputs).map((output) =>
-					h("div.port.output", { onPointerDown: (event) => onOutputDown(event, output) }, output, Arrow()),
-				),
-			),
+				h(For, { each: () => outputPorts(component(), result()) }, (output) =>
+					h("div.port.output", { onPointerDown: (event) => onOutputDown(event, output) }, output ?? "all", Arrow())
+				)
+			)
 		);
 
 	const element = h(
@@ -422,11 +463,11 @@ function NodeView({ id, node, position, selected, components, connected, result,
 		h(Show, { when: component }, () =>
 			untrack(() => [
 				ports(),
-				Controls({ schema: component().schema, data, edit }),
+				Controls({ schema: component().schema, data, edit, view, setView }),
 				displays[component().display]?.({ data, result }),
-			]),
+			])
 		),
-		h(Show, { when: () => result()?.error }, () => h("div.node-error", () => result().error)),
+		h(Show, { when: () => result()?.error }, () => h("div.node-error", () => result().error))
 	)();
 	observer.observe(element);
 	onCleanup(() => observer.unobserve(element));
