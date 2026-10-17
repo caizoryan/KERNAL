@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>local-publisher</title>
+		<link rel="stylesheet" href="/app/style.css" />
+		<script type="module" src="/app/documents.js"></script>
+	</head>
+	<body>
+		<main class="documents">
+			<h1>Documents</h1>
+			<ul></ul>
+			<form>
+				<input name="name" placeholder="new Document name" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" required />
+				<button>Create</button>
+			</form>
+			<p class="documents-error"></p>
+		</main>
+	</body>
+</html>
