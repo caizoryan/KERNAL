@@ -1,0 +1,125 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createDocumentService } from "../server/document-service.js";
+import { createViewStates } from "../server/view-states.js";
+import { createAgentTools } from "../server/agent-tools.js";
+
+const componentsDir = fileURLToPath(new URL("../components", import.meta.url));
+
+async function setup() {
+	const documents = createDocumentService({ dir: await mkdtemp(join(tmpdir(), "documents-")) });
+	await documents.create("sketch");
+	const views = createViewStates();
+	const broadcasts = [];
+	const broadcast = (name, entry) => broadcasts.push([name, entry]);
+	const tools = createAgentTools({ documents, views, components: componentsDir, broadcast });
+	return { documents, views, tools, broadcasts };
+}
+
+test("an agent reads a Document by name", async () => {
+	const { tools } = await setup();
+	assert.deepEqual(await tools.getDocument("sketch"), { nodes: {}, edges: {}, variables: {}, functions: {} });
+});
+
+test("an agent's transaction is authored as the agent and broadcast to every viewer", async () => {
+	const { tools, documents, broadcasts } = await setup();
+
+	const entry = await tools.applyTransaction("sketch", {
+		name: "add number",
+		operations: [{ type: "insert", path: ["nodes", "n1"], value: { component: "number", x: 0, y: 0, data: { value: 3 } } }],
+	});
+
+	assert.equal(entry.author, "agent");
+	assert.equal((await documents.read("sketch")).nodes.n1.data.value, 3);
+	assert.deepEqual(broadcasts, [["sketch", entry]]);
+});
+
+test("an agent undoes the latest edit and reads the recent Log with authors", async () => {
+	const { tools, documents, broadcasts } = await setup();
+	await documents.apply("sketch", {
+		name: "add number",
+		author: "tab-1",
+		operations: [{ type: "insert", path: ["nodes", "n1"], value: { component: "number", x: 0, y: 0, data: {} } }],
+	});
+	await tools.applyTransaction("sketch", {
+		name: "move n1",
+		author: "agent-claude",
+		operations: [{ type: "set", path: ["nodes", "n1", "x"], value: 50 }],
+	});
+
+	const undone = await tools.undo("sketch");
+
+	assert.equal((await tools.getDocument("sketch")).nodes.n1.x, 0);
+	assert.equal(broadcasts.at(-1)[1], undone);
+	assert.deepEqual(
+		(await tools.getLog("sketch")).map((entry) => [entry.position, entry.name, entry.author]),
+		[
+			[1, "add number", "tab-1"],
+			[2, "move n1", "agent-claude"],
+			[3, "undo move n1", "agent"],
+		],
+	);
+	assert.deepEqual((await tools.getLog("sketch", { limit: 1 })).map((entry) => entry.position), [3]);
+});
+
+test("an agent reads one viewer's view state, or every viewer's", async () => {
+	const { tools, views } = await setup();
+	views.set("sketch", "tab-1", { pan: { x: 10, y: 20 }, zoom: 2, selection: ["n1"], panels: {} });
+
+	assert.deepEqual(await tools.getViewState("sketch", { viewer: "tab-1" }), {
+		pan: { x: 10, y: 20 },
+		zoom: 2,
+		selection: ["n1"],
+		panels: {},
+	});
+	assert.deepEqual(Object.keys(await tools.getViewState("sketch")), ["tab-1"]);
+	assert.equal(await tools.getViewState("sketch", { viewer: "tab-2" }), null);
+});
+
+test("an agent lists the available components with their schemas, inputs and outputs", async () => {
+	const { tools } = await setup();
+	const { components } = await tools.listComponents("sketch");
+	const number = components.find((component) => component.id === "number");
+
+	assert.deepEqual(number, {
+		id: "number",
+		schema: { value: { kind: "number", default: 1 } },
+		inputs: {},
+		outputs: { value: { kind: "number" } },
+	});
+	assert.ok(components.some((component) => component.id === "circle"));
+});
+
+test("an agent can apply one of the Board's edits by name instead of writing operations", async () => {
+	const { tools, documents } = await setup();
+	await documents.apply("sketch", {
+		name: "setup",
+		author: "tab-1",
+		operations: [
+			{ type: "insert", path: ["nodes", "a"], value: { component: "number", x: 0, y: 0, data: {} } },
+			{ type: "insert", path: ["nodes", "b"], value: { component: "circle", x: 0, y: 0, data: {} } },
+			{ type: "insert", path: ["edges", "e"], value: { from: { node: "a", output: "value" }, to: { node: "b", input: "radius" } } },
+		],
+	});
+
+	const entry = await tools.applyTransaction("sketch", { edit: "removeNodes", args: [["a"]] });
+
+	assert.equal(entry.name, "delete nodes");
+	assert.deepEqual(await tools.getDocument("sketch"), {
+		nodes: { b: { component: "circle", x: 0, y: 0, data: {} } },
+		edges: {},
+		variables: {},
+		functions: {},
+	});
+	await assert.rejects(tools.applyTransaction("sketch", { edit: "pasteNodes", args: [] }), /unknown edit/);
+});
+
+test("an agent cannot author as a browser tab", async () => {
+	const { tools, broadcasts } = await setup();
+	await assert.rejects(tools.applyTransaction("sketch", { name: "sneaky", author: "tab-1234", operations: [] }), /tab-/);
+	assert.deepEqual(broadcasts, []);
+});
