@@ -4,8 +4,8 @@
 
 **Blocked by:** 02 (Transactions you can trust: atomicity, undo, redo); 03 (Durable storage and many Documents)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] MCP tools: get document, get log, get view state, list components (schemas, inputs, outputs), apply transaction, undo; each takes a Document name
-- [ ] Agent transactions are authored as the agent and broadcast to every viewer
-- [ ] With a browser open, an agent's edit appears on the Board without reload
+- [x] MCP tools: get document, get log, get view state, list components (schemas, inputs, outputs), apply transaction, undo; each takes a Document name
+- [x] Agent transactions are authored as the agent and broadcast to every viewer
+- [x] With a browser open, an agent's edit appears on the Board without reload

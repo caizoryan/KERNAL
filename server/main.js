@@ -4,6 +4,7 @@
 //       GET /d/<name>         the Board for one Document
 //       GET /api/documents    JSON list of Document names
 //       POST /api/documents   { name } creates an empty Document
+//       /mcp                  the MCP server for agents (Streamable HTTP; see mcp.js)
 //
 // Websocket protocol (JSON messages):
 //   client → server  { type: "subscribe", document, viewer }
@@ -24,6 +25,8 @@ import { WebSocketServer } from "ws";
 import { createDocumentService } from "./document-service.js";
 import { createStatic } from "./static.js";
 import { createViewStates } from "./view-states.js";
+import { createAgentTools } from "./agent-tools.js";
+import { createMcpHandler } from "./mcp.js";
 
 const repo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const PORT = Number(process.env.PORT ?? 4173);
@@ -47,6 +50,7 @@ const server = createServer((request, response) =>
 
 async function route(request, response) {
 	const { pathname } = new URL(request.url, "http://localhost");
+	if (pathname === "/mcp") return mcp(request, response);
 	if (pathname === "/api/documents" && request.method === "POST") {
 		const { name } = JSON.parse(await readBody(request));
 		await documents.create(name);
@@ -89,8 +93,10 @@ function notFound(response) {
 const channels = new Map(); // Document name → Set of sockets
 
 function broadcast(name, entry) {
-	for (const viewer of channels.get(name)) viewer.send(JSON.stringify({ type: "transaction", entry }));
+	for (const viewer of channels.get(name) ?? []) viewer.send(JSON.stringify({ type: "transaction", entry }));
 }
+
+const mcp = createMcpHandler(createAgentTools({ documents, views, components: repo("components"), broadcast }), { port: PORT });
 
 new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 	let name = null;
