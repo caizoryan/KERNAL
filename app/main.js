@@ -3,8 +3,8 @@
 
 import h from "solid-js/h";
 import { render } from "solid-js/web";
-import { Show, createMemo } from "solid-js";
-import { evaluate } from "/core/evaluate.js";
+import { Show, createEffect, createSignal } from "solid-js";
+import { createEvaluator } from "/core/evaluate.js";
 import { loadComponents } from "./components.js";
 import { connect } from "./channel.js";
 import { Board } from "./board.js";
@@ -12,7 +12,7 @@ import { Board } from "./board.js";
 const name = decodeURIComponent(location.pathname.split("/")[2]);
 const author = `tab-${crypto.randomUUID().slice(0, 8)}`;
 
-const components = await loadComponents();
+const { components, failures } = await loadComponents();
 const { document, transact, snapshot } = connect(name, author);
 
 addEventListener("keydown", (event) => {
@@ -23,6 +23,8 @@ addEventListener("keydown", (event) => {
 });
 
 render(() => {
-	const results = createMemo(() => (document() ? evaluate(document(), components) : {}));
+	const [results, setResults] = createSignal({});
+	const evaluator = createEvaluator(components, { failures, onResults: setResults });
+	createEffect(() => document() && evaluator.update(document()));
 	return h(Show, { when: document }, () => Board({ document, components, results, transact }));
 }, globalThis.document.body);
