@@ -6,6 +6,8 @@
 
 ## Agent skills
 
+Skills live in `.agent/skills/<name>/SKILL.md` (`.claude` is a symlink to `.agent` for Claude Code). Read the matching `SKILL.md` when a task fits one.
+
 ### Issue tracker
 
 Issues and specs live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.

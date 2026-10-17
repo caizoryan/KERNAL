@@ -13,7 +13,7 @@
 //   ⌘G                        group selection  ⌘A                     select all
 
 import h from "solid-js/h";
-import { For, Show, batch, createSignal, onCleanup } from "solid-js";
+import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
 import { addNode, connect, copyNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes } from "/core/edits.js";
 import { Controls } from "./controls.js";
@@ -283,6 +283,7 @@ export function Board({ document, components, results, transact, preview, view, 
 					connected: (input) => Object.values(document().edges).some((edge) => edge.to.node === id && edge.to.input === input),
 					result: () => results()[id],
 					transact,
+					preview,
 					observer,
 					onTitleDown: (event) => onTitleDown(event, id),
 					onOutputDown: (event, output) => onOutputDown(event, { node: id, output }),
@@ -376,14 +377,20 @@ function EdgeView({ edge, port, selected, related, onPointerDown }) {
 // The old connector arrow (old/public/svg.js svgArrow, pointing east): a shaft and an open head.
 const Arrow = () => h("svg.arrow", { viewBox: "0 0 12 12" }, h("path", { d: "M 1 6 L 11 6 M 6 1 L 11 6 L 6 11" }));
 
-function NodeView({ id, node, position, selected, components, connected, result, transact, observer, onTitleDown, onOutputDown }) {
+function NodeView({ id, node, position, selected, components, connected, result, transact, preview, observer, onTitleDown, onOutputDown }) {
 	const component = () => components[node()?.component];
 	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
 
-	const edit = (field, value) =>
-		transact(`set ${field}`, [
-			{ type: field in node().data ? "set" : "insert", path: ["nodes", id, "data", field], value },
-		]);
+	// A gesture's live edits show on top of the Document, so whether the field is already stored
+	// is decided once, when the gesture starts, and kept for its final edit.
+	let type = null;
+	const edit = (field, value, live) => {
+		type ??= field in node().data ? "set" : "insert";
+		const operations = [{ type, path: ["nodes", id, "data", field], value }];
+		if (live) return preview(operations);
+		type = null;
+		transact(`set ${field}`, operations);
+	};
 
 	const ports = () =>
 		h(
@@ -410,11 +417,15 @@ function NodeView({ id, node, position, selected, components, connected, result,
 			style: () => ({ left: `${position().x}px`, top: `${position().y}px` }),
 		},
 		h("div.node-title", { onPointerDown: onTitleDown }, () => node()?.component),
-		h(Show, { when: component }, () => [
-			ports(),
-			Controls({ schema: component().schema, data, edit }),
-			displays[component().display]?.({ data, result }),
-		]),
+		// Untracked: reading `component()` here would rebuild the controls on every edit, which
+		// would drop a control mid-gesture.
+		h(Show, { when: component }, () =>
+			untrack(() => [
+				ports(),
+				Controls({ schema: component().schema, data, edit }),
+				displays[component().display]?.({ data, result }),
+			]),
+		),
 		h(Show, { when: () => result()?.error }, () => h("div.node-error", () => result().error)),
 	)();
 	observer.observe(element);

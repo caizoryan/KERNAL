@@ -250,6 +250,24 @@ a {
 	width: 100%;
 }
 
+.controls .pad {
+	position: relative;
+	aspect-ratio: 1;
+	border: var(--rule) solid var(--faint);
+	touch-action: none;
+	cursor: crosshair;
+}
+
+.controls .dot {
+	position: absolute;
+	width: 8px;
+	height: 8px;
+	margin: -4px 0 0 -4px;
+	border-radius: 50%;
+	background: currentColor;
+	pointer-events: none;
+}
+
 .frame canvas,
 .frame svg {
 	display: block;

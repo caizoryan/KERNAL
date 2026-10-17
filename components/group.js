@@ -11,7 +11,7 @@ export const schema = {
 };
 
 export const inputs = {
-	marks: { kind: "marks" },
+	marks: { kind: "marks", collect: true },
 	x: { kind: "number" },
 	y: { kind: "number" },
 	rotation: { kind: "number" },
@@ -30,7 +30,7 @@ export const transform = (inputs) => ({
 			y: inputs.y,
 			rotation: inputs.rotation,
 			scale: inputs.scale,
-			marks: inputs.marks ?? [],
+			marks: inputs.marks.flat() ?? [],
 		},
 	],
 });

@@ -1,14 +1,111 @@
 {
-	"logPosition": 0,
+	"logPosition": 50,
 	"document": {
 		"nodes": {
-			"radius": { "component": "number", "x": 40, "y": 60, "data": { "value": 60 } },
-			"circle": { "component": "circle", "x": 280, "y": 60, "data": { "x": 150, "y": 150 } },
-			"frame": { "component": "frame", "x": 560, "y": 60, "data": { "width": 300, "height": 300 } }
+			"radius": {
+				"component": "number",
+				"x": 106,
+				"y": 88,
+				"data": {
+					"value": 60
+				}
+			},
+			"circle": {
+				"component": "circle",
+				"x": 416,
+				"y": 232,
+				"data": {
+					"x": 150,
+					"y": 150
+				}
+			},
+			"frame": {
+				"component": "frame",
+				"x": 883,
+				"y": 80,
+				"data": {
+					"width": 300,
+					"height": 300
+				}
+			},
+			"circle-2a78b656": {
+				"component": "circle",
+				"x": 223.20524711886293,
+				"y": 848.0003330456041,
+				"data": {
+					"x": 116
+				}
+			},
+			"group-0e6ad7f9": {
+				"component": "group",
+				"x": 550.5440035285279,
+				"y": 751.499833477198,
+				"data": {}
+			},
+			"slide2D-b0da77be": {
+				"component": "slide2D",
+				"x": 53,
+				"y": 351,
+				"data": {
+					"max": 500,
+					"point": {
+						"x": 111.68422053878689,
+						"y": 116.4211591675177
+					}
+				}
+			}
 		},
 		"edges": {
-			"radius-to-circle": { "from": { "node": "radius", "output": "value" }, "to": { "node": "circle", "input": "radius" } },
-			"circle-to-frame": { "from": { "node": "circle", "output": "marks" }, "to": { "node": "frame", "input": "marks" } }
+			"radius-to-circle": {
+				"from": {
+					"node": "radius",
+					"output": "value"
+				},
+				"to": {
+					"node": "circle",
+					"input": "radius"
+				}
+			},
+			"circle-to-frame": {
+				"from": {
+					"node": "circle",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame",
+					"input": "marks"
+				}
+			},
+			"1464d6c5": {
+				"from": {
+					"node": "circle-2a78b656",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-0e6ad7f9",
+					"input": "marks"
+				}
+			},
+			"f88a9d96": {
+				"from": {
+					"node": "slide2D-b0da77be",
+					"output": "x"
+				},
+				"to": {
+					"node": "circle",
+					"input": "x"
+				}
+			},
+			"bdec456a": {
+				"from": {
+					"node": "slide2D-b0da77be",
+					"output": "y"
+				},
+				"to": {
+					"node": "circle",
+					"input": "y"
+				}
+			}
 		},
 		"variables": {},
 		"functions": {}

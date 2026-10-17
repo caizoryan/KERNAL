@@ -28,3 +28,22 @@ test("a number feeding a circle's radius reaches the Frame as a circle mark in p
 		{ type: "circle", x: 50, y: 60, radius: 30, fill: null, stroke: "black", strokeWeight: 2 },
 	]);
 });
+
+test("slider and slide2D offer their node data as numbers", async () => {
+	const slider = await import("../components/slider.js");
+	const slide2D = await import("../components/slide2D.js");
+	const document = {
+		nodes: {
+			s: { component: "slider", x: 0, y: 0, data: { min: 0, max: 10, step: 1, value: 7 } },
+			p: { component: "slide2D", x: 0, y: 0, data: { min: 0, max: 1, point: { x: 0.25, y: 0.75 } } },
+		},
+		edges: {},
+		variables: {},
+		functions: {},
+	};
+
+	const results = evaluate(document, { slider, slide2D }, { time: 0 });
+
+	assert.deepEqual(results.s.outputs, { value: 7 });
+	assert.deepEqual(results.p.outputs, { x: 0.25, y: 0.75 });
+});
