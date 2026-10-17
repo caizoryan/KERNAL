@@ -4,12 +4,12 @@
 
 **Blocked by:** 01 (Tracer bullet: one Document end to end)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Only nodes downstream of a change re-evaluate, once per tick, in topological order
-- [ ] Typed slots take the last matching value or the schema default; collect slots accumulate in edge order; `ANY` merges; `COLLECTS` groups by key
-- [ ] A cycle marks its nodes as errored without crashing; a throwing transform marks only its node; downstream nodes see "no value" and use defaults
-- [ ] A missing or failing component file marks its nodes as errored; the rest of the graph works
-- [ ] Errored nodes show their message on the Board
-- [ ] Evaluation never writes into the Document
-- [ ] Seam-1 tests cover input modes, edge order, cycles and error containment
+- [x] Only nodes downstream of a change re-evaluate, once per tick, in topological order
+- [x] Typed slots take the last matching value or the schema default; collect slots accumulate in edge order; `ANY` merges; `COLLECTS` groups by key
+- [x] A cycle marks its nodes as errored without crashing; a throwing transform marks only its node; downstream nodes see "no value" and use defaults
+- [x] A missing or failing component file marks its nodes as errored; the rest of the graph works
+- [x] Errored nodes show their message on the Board
+- [x] Evaluation never writes into the Document
+- [x] Seam-1 tests cover input modes, edge order, cycles and error containment

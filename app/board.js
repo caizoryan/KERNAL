@@ -29,7 +29,7 @@ const ZOOM = { min: 0.1, max: 4 };
 
 const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [] }, panels: { palette: false } };
 
-export function Board({ document, components, results, transact, view, setView }) {
+export function Board({ document, components, results, transact, preview, view, setView }) {
 	// ---- view state
 	const current = () => ({ ...BLANK_VIEW, ...view() });
 	const update = (changes) => setView({ ...current(), ...changes });
@@ -42,7 +42,6 @@ export function Board({ document, components, results, transact, view, setView }
 	const newId = () => crypto.randomUUID().slice(0, 8);
 
 	// ---- gestures in progress (local, never sent)
-	const [moving, setMoving] = createSignal(null); // { ids: Set, dx, dy } while dragging nodes
 	const [drawing, setDrawing] = createSignal(null); // { from: { node, output }, x, y } while drawing an edge
 	const [band, setBand] = createSignal(null); // { x0, y0, x1, y1 } while selecting a region
 
@@ -55,8 +54,7 @@ export function Board({ document, components, results, transact, view, setView }
 
 	const position = (id) => {
 		const node = document().nodes[id];
-		const shift = moving()?.ids.has(id) ? moving() : { dx: 0, dy: 0 };
-		return { x: (node?.x ?? 0) + shift.dx, y: (node?.y ?? 0) + shift.dy };
+		return { x: node?.x ?? 0, y: node?.y ?? 0 };
 	};
 	const size = (id) => sizes()[id] ?? { width: 0, height: 0 };
 
@@ -121,18 +119,19 @@ export function Board({ document, components, results, transact, view, setView }
 		}
 	};
 
-	// ---- moving nodes: the whole drag is shown live and sent as one "move nodes" transaction
+	// ---- moving nodes: the whole drag is previewed in this tab and sent as one "move nodes" transaction
 	const moveSelection = (event, ids) => {
-		const zoom = current().zoom;
+		if (event.button !== 0) return;
+		event.preventDefault();
+		const { zoom } = current();
+		const before = document();
+		let moved = null;
 		drag(event, {
-			move: (dx, dy) => setMoving({ ids: new Set(ids), dx: dx / zoom, dy: dy / zoom }),
-			end() {
-				const shift = moving();
-				batch(() => {
-					setMoving(null);
-					if (shift && (shift.dx || shift.dy)) run(moveNodes(document(), ids, shift.dx, shift.dy));
-				});
+			move(dx, dy) {
+				moved = moveNodes(before, ids, dx / zoom, dy / zoom);
+				preview(moved.operations);
 			},
+			end: () => (moved ? run(moved) : preview(null)),
 		});
 	};
 

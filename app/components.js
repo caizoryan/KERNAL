@@ -1,13 +1,15 @@
-// Loads every component module the server lists. A file that fails to load is skipped;
-// Evaluation then marks its nodes as errored ("unknown component").
+// Loads every component module the server finds in the components folder, fresh on each page
+// load. A file that fails to load is reported in `failures`, keyed by its file name (which is
+// the component id by convention); Evaluation marks that component's nodes as errored with it.
 
 export async function loadComponents() {
 	const files = await (await fetch("/api/components")).json();
 	const loaded = await Promise.allSettled(files.map((file) => import(`/components/${file}`)));
 	const components = {};
+	const failures = {};
 	loaded.forEach((result, i) => {
 		if (result.status === "fulfilled") components[result.value.id] = result.value;
-		else console.error(`component ${files[i]} failed to load:`, result.reason);
+		else failures[files[i].replace(/\.js$/, "")] = `${files[i]} failed to load: ${result.reason?.message ?? result.reason}`;
 	});
-	return components;
+	return { components, failures };
 }
