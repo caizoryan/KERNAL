@@ -8,10 +8,10 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes } from "../core/edits.js";
+import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode } from "../core/edits.js";
 
 // The Board's edits an agent can name (copy and paste are clipboard gestures, not offered).
-export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes };
+export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode };
 
 export function createAgentTools({ documents, views, components, broadcast }) {
 	async function commit(name, applied) {

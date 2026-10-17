@@ -1,9 +1,9 @@
 import { marksToCommands } from "../core/drawing.js";
 export const id = "ghost";
 export const schema = {
-	paragraphs: { kind: "array", default: [] },
+	paragraphs: { kind: "ghost-layout", default: [] },
 	decay: { kind: "number", default: 0.0001 },
-	residue: { kind: "array", default: [] },
+	residue: { kind: "array", default: [], hidden: true },
 	width: { kind: "number", default: 80 },
 	height: { kind: "number", default: 300 },
 	textFontFamily: { kind: "string", default: "Times New Roman" },

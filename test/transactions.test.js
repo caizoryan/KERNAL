@@ -34,7 +34,7 @@ test("a transaction with a failing operation changes nothing and is not logged",
 			name: "bad move",
 			author: "tab-1",
 			operations: [set(["nodes", "a", "x"], 50), set(["nodes", "missing", "x"], 50)],
-		}),
+		})
 	);
 
 	assert.deepEqual(await service.read("sketch"), twoNodes());
@@ -62,7 +62,7 @@ test("undo appends the inverse of the latest not-yet-undone transaction, whoever
 			[2, "set b", "agent"],
 			[3, "undo set b", "tab-1"],
 			[4, "undo set a", "tab-1"],
-		],
+		]
 	);
 	assert.deepEqual(log[2].operations, [set(["nodes", "b", "data", "value"], 2)]);
 });
@@ -132,6 +132,39 @@ test("redo reapplies the latest undone transaction, and a new edit ends the redo
 	await assert.rejects(service.redo("sketch", "tab-1"), /nothing to redo/);
 	assert.deepEqual(
 		(await service.log("sketch")).map((entry) => entry.name),
-		["set a", "set b", "undo set b", "undo set a", "redo set a", "undo set a", "redo set a", "redo set b", "undo set b", "move a"],
+		["set a", "set b", "undo set b", "undo set a", "redo set a", "undo set a", "redo set a", "redo set b", "undo set b", "move a"]
 	);
+});
+
+test("resizing a node saves its bounds as one transaction and undo restores automatic sizing", async () => {
+	const { resizeNode } = await import("../core/edits.js");
+	const before = twoNodes();
+	const { service } = await serviceWith(before);
+	try {
+		await service.apply("sketch", { ...resizeNode(before, "a", { x: -20, y: -10, width: 320, height: 240 }), author: "tab-1" });
+		assert.deepEqual((await service.read("sketch")).nodes.a, {
+			component: "number",
+			x: -20,
+			y: -10,
+			width: 320,
+			height: 240,
+			data: { value: 1 },
+		});
+		assert.equal((await service.log("sketch")).length, 1);
+		await service.undo("sketch", "tab-1");
+		assert.deepEqual(await service.read("sketch"), before);
+		await service.redo("sketch", "tab-1");
+		const next = await service.read("sketch");
+		await service.apply("sketch", { ...resizeNode(next, "a", { width: 400, height: 280 }), author: "tab-1" });
+		assert.deepEqual((await service.read("sketch")).nodes.a, {
+			component: "number",
+			x: -20,
+			y: -10,
+			width: 400,
+			height: 280,
+			data: { value: 1 },
+		});
+	} finally {
+		service.close();
+	}
 });

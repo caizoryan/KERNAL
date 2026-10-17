@@ -15,7 +15,7 @@
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
-import { addNode, connect, copyNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes } from "/core/edits.js";
+import { addNode, connect, copyNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode } from "/core/edits.js";
 import { Controls } from "./controls.js";
 import { FrameDisplay } from "./displays/frame.js";
 
@@ -25,6 +25,8 @@ const displays = { frame: FrameDisplay };
 const TITLE = 3 + 24;
 const ROW = 18;
 const CLUSTER_PADDING = 16;
+const MIN_NODE_WIDTH = 180;
+const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 const ZOOM = { min: 0.1, max: 4 };
 
 const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [] }, panels: { palette: false } };
@@ -108,6 +110,14 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 
 	const onWheel = (event) => {
+		const content = event.target.closest?.(".node-content");
+		if (
+			!event.ctrlKey &&
+			!event.metaKey &&
+			content &&
+			(content.scrollHeight > content.clientHeight || content.scrollWidth > content.clientWidth)
+		)
+			return;
 		event.preventDefault();
 		const { pan, zoom } = current();
 		if (event.ctrlKey || event.metaKey) {
@@ -132,6 +142,43 @@ export function Board({ document, components, results, transact, preview, view, 
 				preview(moved.operations);
 			},
 			end: () => (moved ? run(moved) : preview(null)),
+		});
+	};
+
+	// ---- resizing nodes: screen deltas become Board units; one release is one transaction.
+	const onResizeDown = (event, id, direction) => {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		event.stopPropagation();
+		select([id]);
+		const before = document();
+		const node = before.nodes[id];
+		const box = event.currentTarget.closest(".node");
+		const initial = { width: box.offsetWidth, height: box.offsetHeight };
+		const zoom = current().zoom;
+		const minHeight = nodeMinHeight(components[node.component], results()[id]);
+		let resized = null;
+		drag(event, {
+			move(dx, dy) {
+				dx /= zoom;
+				dy /= zoom;
+				const bounds = {};
+				if (direction.includes("e") || direction.includes("w")) {
+					bounds.width = Math.max(MIN_NODE_WIDTH, initial.width + (direction.includes("w") ? -dx : dx));
+					if (direction.includes("w")) bounds.x = node.x + initial.width - bounds.width;
+				}
+				if (direction.includes("n") || direction.includes("s")) {
+					bounds.height = Math.max(minHeight, initial.height + (direction.includes("n") ? -dy : dy));
+					if (direction.includes("n")) bounds.y = node.y + initial.height - bounds.height;
+				}
+				resized = resizeNode(before, id, bounds);
+				preview(resized.operations);
+			},
+			end() {
+				if (resized?.operations.length) run(resized);
+				else preview(null);
+			},
+			cancel: () => preview(null),
 		});
 	};
 
@@ -297,6 +344,7 @@ export function Board({ document, components, results, transact, preview, view, 
 					view: () => current().nodes?.[id] ?? {},
 					setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
 					onTitleDown: (event) => onTitleDown(event, id),
+					onResizeDown: (event, direction) => onResizeDown(event, id, direction),
 					onOutputDown: (event, output) => onOutputDown(event, { node: id, ...(output !== undefined && { output }) }),
 				})
 			),
@@ -398,6 +446,10 @@ function outputPorts(component, result) {
 // The old connector arrow (old/public/svg.js svgArrow, pointing east): a shaft and an open head.
 const Arrow = () => h("svg.arrow", { viewBox: "0 0 12 12" }, h("path", { d: "M 1 6 L 11 6 M 6 1 L 11 6 L 6 11" }));
 
+function nodeMinHeight(component, result) {
+	return TITLE + Math.max(inputPorts(component).length, outputPorts(component, result).length) * ROW + 40;
+}
+
 function NodeView({
 	id,
 	node,
@@ -412,6 +464,7 @@ function NodeView({
 	view,
 	setView,
 	onTitleDown,
+	onResizeDown,
 	onOutputDown,
 }) {
 	const component = () => components[node()?.component];
@@ -426,6 +479,20 @@ function NodeView({
 		if (live) return preview(operations);
 		type = null;
 		transact(`set ${field}`, operations);
+	};
+
+	// Rich controls can change several data fields in one gesture and one undo step.
+	let fieldTypes = null;
+	const editFields = (fields, live) => {
+		fieldTypes ??= Object.fromEntries(Object.keys(fields).map((field) => [field, field in node().data ? "set" : "insert"]));
+		const operations = Object.entries(fields).map(([field, value]) => ({
+			type: fieldTypes[field],
+			path: ["nodes", id, "data", field],
+			value,
+		}));
+		if (live) return preview(operations);
+		fieldTypes = null;
+		transact(`set ${Object.keys(fields).join(" and ")}`, operations);
 	};
 
 	const ports = () =>
@@ -455,7 +522,13 @@ function NodeView({
 		{
 			"data-id": id,
 			classList: () => ({ errored: Boolean(result()?.error), selected: selected() }),
-			style: () => ({ left: `${position().x}px`, top: `${position().y}px` }),
+			style: () => ({
+				left: `${position().x}px`,
+				top: `${position().y}px`,
+				width: node()?.width == null ? undefined : `${Math.max(MIN_NODE_WIDTH, node().width)}px`,
+				height: node()?.height == null ? undefined : `${Math.max(nodeMinHeight(component(), result()), node().height)}px`,
+				"min-height": `${nodeMinHeight(component(), result())}px`,
+			}),
 		},
 		h("div.node-title", { onPointerDown: onTitleDown }, () => node()?.component),
 		// Untracked: reading `component()` here would rebuild the controls on every edit, which
@@ -463,11 +536,21 @@ function NodeView({
 		h(Show, { when: component }, () =>
 			untrack(() => [
 				ports(),
-				Controls({ schema: component().schema, data, edit, view, setView }),
-				displays[component().display]?.({ data, result }),
+				h(
+					"div.node-content",
+					Controls({ schema: component().schema, data, edit, editFields, view, setView }),
+					displays[component().display]?.({ data, result })
+				),
 			])
 		),
-		h(Show, { when: () => result()?.error }, () => h("div.node-error", () => result().error))
+		h(Show, { when: () => result()?.error }, () => h("div.node-error", () => result().error)),
+		RESIZE_DIRECTIONS.map((direction) =>
+			h("div.node-resize", {
+				"data-direction": direction,
+				title: `Resize ${direction.toUpperCase()}`,
+				onPointerDown: (event) => onResizeDown(event, direction),
+			})
+		)
 	)();
 	observer.observe(element);
 	onCleanup(() => observer.unobserve(element));
@@ -475,14 +558,23 @@ function NodeView({
 }
 
 // Follows one pointer from pointerdown to pointerup, reporting movement in screen pixels.
-function drag(event, { move, end }) {
+function drag(event, { move, end, cancel }) {
 	const start = { x: event.clientX, y: event.clientY };
 	const onMove = (e) => move(e.clientX - start.x, e.clientY - start.y, e);
-	const onUp = (e) => {
+	const cleanup = () => {
 		removeEventListener("pointermove", onMove);
 		removeEventListener("pointerup", onUp);
+		removeEventListener("pointercancel", onCancel);
+	};
+	const onUp = (e) => {
+		cleanup();
 		end?.(e.clientX - start.x, e.clientY - start.y, e);
+	};
+	const onCancel = () => {
+		cleanup();
+		cancel?.();
 	};
 	addEventListener("pointermove", onMove);
 	addEventListener("pointerup", onUp);
+	if (cancel) addEventListener("pointercancel", onCancel);
 }

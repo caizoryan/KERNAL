@@ -83,6 +83,7 @@ export function FoldLines({ value, edit, data, view, setView }) {
 					})
 				)
 			),
+			// Create marker DOM inside each item owner so bindings survive updates to retained indices.
 			h(For, { each: () => value().map((_, index) => index) }, (index) =>
 				[0, 1].map((side) =>
 					h(
@@ -102,7 +103,7 @@ export function FoldLines({ value, edit, data, view, setView }) {
 							onFocus: () => setSelected({ index, side }),
 						},
 						() => value()[index][side]
-					)
+					)()
 				)
 			)
 		),

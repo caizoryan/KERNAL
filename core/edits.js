@@ -13,6 +13,18 @@ export function moveNodes(document, ids, dx, dy) {
 	return { name: "move nodes", operations };
 }
 
+// Bounds are node layout, separate from the component's artwork/data dimensions.
+export function resizeNode(document, id, bounds) {
+	const node = document.nodes[id];
+	const operations = Object.entries(bounds)
+		.filter(([field, value]) => ["x", "y", "width", "height"].includes(field) && value !== node[field])
+		.map(([field, value]) => {
+			if (!Number.isFinite(value) || (["width", "height"].includes(field) && value <= 0)) throw new Error(`invalid node ${field}`);
+			return (field in node ? set : insert)(["nodes", id, field], value);
+		});
+	return { name: "resize node", operations };
+}
+
 // Deleting nodes also deletes every edge touching them and drops them from their clusters.
 export function removeNodes(document, ids) {
 	const removing = new Set(ids);
@@ -28,8 +40,7 @@ export function removeNodes(document, ids) {
 // An edge runs from one node's output to another node's input. Drawing the same edge twice changes nothing.
 export function connect(document, { id, from, to }) {
 	const same = Object.values(document.edges).some(
-		(edge) =>
-			edge.from.node === from.node && edge.from.output === from.output && edge.to.node === to.node && edge.to.input === to.input,
+		(edge) => edge.from.node === from.node && edge.from.output === from.output && edge.to.node === to.node && edge.to.input === to.input
 	);
 	if (same || from.node === to.node) return { name: "connect", operations: [] };
 	return { name: "connect", operations: [insert(["edges", id], { from, to })] };
@@ -90,5 +101,5 @@ function unused(taken, newId) {
 }
 
 const set = (path, value) => ({ type: "set", path, value });
-const insert =(path, value) => ({ type: "insert", path, value });
+const insert = (path, value) => ({ type: "insert", path, value });
 const remove = (path) => ({ type: "remove", path });

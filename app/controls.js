@@ -3,6 +3,7 @@
 // edit(value, true) as it goes (shown live, not sent) and edit(value) once when it ends.
 
 import h from "solid-js/h";
+import { GhostLayout } from "./ghost-layout.js";
 import { FoldLines } from "./fold-lines.js";
 
 const controls = {
@@ -120,11 +121,12 @@ function structured(field, value, edit) {
 }
 for (const kind of ["any", "object", "array", "points"]) controls[kind] = structured;
 
-export function Controls({ schema, data, edit, view = () => ({}), setView = () => {} }) {
+export function Controls({ schema, data, edit, editFields, view = () => ({}), setView = () => {} }) {
 	return h(
 		"div.controls",
 		Object.entries(schema).flatMap(([name, field]) => {
 			if (field.hidden) return [];
+			if (field.kind === "ghost-layout") return [GhostLayout({ data, editFields })];
 			if (field.kind === "fold-lines")
 				return [FoldLines({ value: () => data()[name], edit: (value, live) => edit(name, value, live), data, view, setView })];
 			const control = controls[field.kind];

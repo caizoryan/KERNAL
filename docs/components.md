@@ -1,6 +1,6 @@
 # Components and reference ports
 
-A component is a plain module under `components/`: `id`, `schema`, `inputs`, `outputs`, and a pure `transform(inputs, data, context)`. Schema fields generate controls; structured fields use JSON, points use the shared point pad, and `fold-lines` uses the fold editor. A field may be hidden when retained only for migration compatibility.
+A component is a plain module under `components/`: `id`, `schema`, `inputs`, `outputs`, and a pure `transform(inputs, data, context)`. Schema fields generate controls; structured fields use JSON, points use the shared point pad, `fold-lines` uses the fold editor, and `ghost-layout` restores the paper editor with draggable paragraphs and word trails. Rich controls emit multi-field edits as one transaction per gesture. A field may be hidden when retained only for migration compatibility.
 
 Typed inputs take the last matching edge value, collect inputs preserve edge order, `ANY` merges packets, and `COLLECTS` groups values by key. Nodes expose an **all** port for whole packets, alongside named ports. Dynamic output names appear after evaluation.
 
@@ -13,3 +13,5 @@ The reference ports also emit named `draw` commands where old layouts consume th
 Run `npm test` to compare every captured Frame and exercise the evaluation and document-service seams. Reference coordinates allow `1e-9` point numerical error between browser and Node trigonometry; all other properties and list order must match.
 
 To preview reference documents without changing the captures, copy their folders to a temporary directory and run `DOCUMENTS_DIR=/absolute/path/to/copy npm start`. The six migrated images live in `app/assets/images`; the fixed `/fs/images/` URL alias keeps existing mark URLs working without reading `old/` at runtime.
+
+Nodes can be resized from any edge or corner. Bounds are saved as node `x`, `y`, `width`, and `height`, independently of component data dimensions. A resize previews locally and commits once on release; cancellation restores the previous bounds. Ports stay visible while the controls and artwork scroll within the resized node.

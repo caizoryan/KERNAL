@@ -155,6 +155,9 @@ a {
 
 .node {
 	position: absolute;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
 	min-width: 180px;
 	background: var(--node);
 	border: var(--border) solid var(--ink);
@@ -378,4 +381,75 @@ a {
 
 .documents-error {
 	color: var(--red);
+}
+
+/* Resize handles stay outside the scrolling content, and preserve the port rows. */
+.node-title,
+.node > .ports {
+	flex-shrink: 0;
+}
+.node-content {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+}
+.node-resize {
+	position: absolute;
+	z-index: 2;
+	touch-action: none;
+}
+.node-resize[data-direction="n"],
+.node-resize[data-direction="s"] {
+	left: 12px;
+	right: 12px;
+	height: 8px;
+	cursor: ns-resize;
+}
+.node-resize[data-direction="n"] {
+	top: -5px;
+}
+.node-resize[data-direction="s"] {
+	bottom: -5px;
+}
+.node-resize[data-direction="e"],
+.node-resize[data-direction="w"] {
+	top: 12px;
+	bottom: 12px;
+	width: 8px;
+	cursor: ew-resize;
+}
+.node-resize[data-direction="e"] {
+	right: -5px;
+}
+.node-resize[data-direction="w"] {
+	left: -5px;
+}
+.node-resize[data-direction="ne"],
+.node-resize[data-direction="se"],
+.node-resize[data-direction="sw"],
+.node-resize[data-direction="nw"] {
+	width: 12px;
+	height: 12px;
+}
+.node-resize[data-direction="ne"] {
+	top: -5px;
+	right: -5px;
+	cursor: nesw-resize;
+}
+.node-resize[data-direction="se"] {
+	bottom: -5px;
+	right: -5px;
+	cursor: nwse-resize;
+	border-right: 2px solid var(--ink);
+	border-bottom: 2px solid var(--ink);
+}
+.node-resize[data-direction="sw"] {
+	bottom: -5px;
+	left: -5px;
+	cursor: nesw-resize;
+}
+.node-resize[data-direction="nw"] {
+	top: -5px;
+	left: -5px;
+	cursor: nwse-resize;
 }
