@@ -65,7 +65,8 @@ body {
 	box-sizing: border-box;
 }
 
-.frame canvas {
+.frame canvas,
+.frame svg {
 	display: block;
 	background: white;
 }
@@ -94,6 +95,12 @@ body {
 .activity .agent .activity-author {
 	color: var(--red);
 	font-weight: bold;
+}
+
+.frame-exports {
+	display: flex;
+	gap: 4px;
+	padding: 6px 8px;
 }
 
 .documents {

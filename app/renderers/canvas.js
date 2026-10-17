@@ -1,10 +1,48 @@
-// Canvas renderer: draws marks (in points) through the Canvas 2D API.
+// Canvas renderer: draws marks (in points) through the Canvas 2D API, and exports them as
+// PNG or JPEG at a chosen DPI (one point is 1/72 inch, so DPI/72 pixels per point).
+
+import { layoutText, font } from "./text-layout.js";
 
 const draw = {
-	circle(ctx, { x, y, radius, fill, stroke, strokeWeight }) {
+	circle(ctx, { x, y, radius, ...style }) {
 		ctx.beginPath();
 		ctx.arc(x, y, radius, 0, 2 * Math.PI);
-		paint(ctx, { fill, stroke, strokeWeight });
+		paint(ctx, style);
+	},
+
+	rect(ctx, { x, y, width, height, ...style }) {
+		ctx.beginPath();
+		ctx.rect(x, y, width, height);
+		paint(ctx, style);
+	},
+
+	line(ctx, { points, stroke, strokeWeight }) {
+		ctx.beginPath();
+		points.forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+		paint(ctx, { fill: null, stroke, strokeWeight });
+	},
+
+	text(ctx, mark) {
+		if (mark.fill == null) return;
+		ctx.font = font(mark);
+		ctx.textBaseline = "top";
+		ctx.fillStyle = mark.fill;
+		for (const { text, x, y } of layoutText(mark, measureWith(ctx))) ctx.fillText(text, x, y);
+	},
+
+	image(ctx, { src, x, y, width }, redraw) {
+		const image = loadImage(src, redraw);
+		if (!image.complete || !image.naturalWidth) return;
+		ctx.drawImage(image, x, y, width, (width * image.naturalHeight) / image.naturalWidth);
+	},
+
+	group(ctx, { x, y, rotation, scale, marks }, redraw) {
+		ctx.save();
+		ctx.translate(x, y);
+		ctx.rotate((rotation * Math.PI) / 180);
+		ctx.scale(scale, scale);
+		drawAll(ctx, marks, redraw);
+		ctx.restore();
 	},
 };
 
@@ -20,12 +58,69 @@ function paint(ctx, { fill, stroke, strokeWeight }) {
 	}
 }
 
-// scale: device pixels per point.
-export function renderMarks(canvas, marks, { width, height, scale }) {
+function drawAll(ctx, marks, redraw) {
+	for (const mark of marks) draw[mark.type]?.(ctx, mark, redraw);
+}
+
+// Measures text in points with this context's font machinery.
+export function measureWith(ctx) {
+	return (text, fontString) => {
+		ctx.save();
+		ctx.font = fontString;
+		const { width } = ctx.measureText(text);
+		ctx.restore();
+		return width;
+	};
+}
+
+// Images load once per src. A drawing that meets one still loading is redrawn when it arrives.
+const images = new Map();
+
+function loadImage(src, onLoad) {
+	if (!images.has(src)) {
+		const image = new Image();
+		image.src = src;
+		images.set(src, image);
+	}
+	const image = images.get(src);
+	if (!image.complete && onLoad) image.addEventListener("load", onLoad, { once: true });
+	return image;
+}
+
+function imageSources(marks) {
+	return marks.flatMap((mark) =>
+		mark.type === "image" ? [mark.src] : mark.type === "group" ? imageSources(mark.marks) : [],
+	);
+}
+
+// scale: canvas pixels per point. redraw: called when an image the marks need finishes loading.
+export function renderMarks(canvas, marks, { width, height, scale, background = null, redraw }) {
 	canvas.width = Math.round(width * scale);
 	canvas.height = Math.round(height * scale);
 	const ctx = canvas.getContext("2d");
 	ctx.setTransform(scale, 0, 0, scale, 0, 0);
 	ctx.clearRect(0, 0, width, height);
-	for (const mark of marks) draw[mark.type]?.(ctx, mark);
+	if (background != null) {
+		ctx.fillStyle = background;
+		ctx.fillRect(0, 0, width, height);
+	}
+	drawAll(ctx, marks, redraw);
+}
+
+// type: "image/png" or "image/jpeg". JPEG has no transparency, so it gets a white background.
+export async function exportRaster(marks, { width, height, dpi, type }) {
+	await Promise.all(
+		imageSources(marks).map((src) => {
+			const image = loadImage(src);
+			if (image.complete) return null;
+			return new Promise((done) => {
+				image.addEventListener("load", done, { once: true });
+				image.addEventListener("error", done, { once: true });
+			});
+		}),
+	);
+	const canvas = document.createElement("canvas");
+	const background = type === "image/jpeg" ? "white" : null;
+	renderMarks(canvas, marks, { width, height, scale: dpi / 72, background });
+	return new Promise((done) => canvas.toBlob(done, type, 0.95));
 }
