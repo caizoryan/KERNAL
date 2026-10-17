@@ -3,9 +3,10 @@
 // Websocket protocol (JSON messages):
 //   client → server  { type: "subscribe", document }
 //                    { type: "transaction", transaction: { id, name, author, operations } }  after subscribe
+//                    { type: "undo", author } / { type: "redo", author }
 //                    { type: "snapshot" }
-//   server → client  { type: "document", document }                on subscribe
-//                    { type: "transaction", entry }                 every applied transaction, to every viewer
+//   server → client  { type: "document", document, log }           on subscribe (log: recent entries)
+//                    { type: "transaction", entry }                 every applied transaction (undo/redo too), to every viewer
 //                    { type: "rejected", id, message }              to the sender of a transaction that failed
 
 import { createServer } from "node:http";
@@ -17,6 +18,7 @@ import { createStatic } from "./static.js";
 
 const repo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const PORT = Number(process.env.PORT ?? 4173);
+const RECENT = 20; // Log entries sent on subscribe, so the Board can show who edited lately
 
 const documents = createDocumentService({ dir: repo("documents") });
 const serveStatic = createStatic({
@@ -60,6 +62,10 @@ function notFound(response) {
 
 const channels = new Map(); // Document name → Set of sockets
 
+function broadcast(name, entry) {
+	for (const viewer of channels.get(name)) viewer.send(JSON.stringify({ type: "transaction", entry }));
+}
+
 new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 	let name = null;
 	const send = (message) => socket.send(JSON.stringify(message));
@@ -74,12 +80,15 @@ new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 				const document = await documents.read(name);
 				if (!channels.has(name)) channels.set(name, new Set());
 				channels.get(name).add(socket);
-				send({ type: "document", document });
+				send({ type: "document", document, log: (await documents.log(name)).slice(-RECENT) });
 			} else if (!name) {
 				throw new Error("subscribe to a Document first");
 			} else if (message.type === "transaction") {
-				const entry = await documents.apply(name, message.transaction);
-				for (const viewer of channels.get(name)) viewer.send(JSON.stringify({ type: "transaction", entry }));
+				broadcast(name, await documents.apply(name, message.transaction));
+			} else if (message.type === "undo") {
+				broadcast(name, await documents.undo(name, message.author));
+			} else if (message.type === "redo") {
+				broadcast(name, await documents.redo(name, message.author));
 			} else if (message.type === "snapshot") {
 				await documents.snapshot(name);
 			}

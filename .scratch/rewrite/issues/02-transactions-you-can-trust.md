@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 (Tracer bullet: one Document end to end)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A transaction whose any operation fails changes nothing and is not logged
-- [ ] Undo appends the inverse operations of the latest not-yet-undone transaction, in reverse order; redo reapplies the latest undone one
-- [ ] Multi-operation transactions, including multi-remove, undo back to the exact prior Document
-- [ ] Dragging a node shows live locally and sends one transaction on release; one ⌘Z reverts the whole drag
-- [ ] Transactions carry an author; the Board can show which edits came from an agent
-- [ ] Seam-2 tests cover atomicity, undo/redo order, and multi-remove
+- [x] A transaction whose any operation fails changes nothing and is not logged
+- [x] Undo appends the inverse operations of the latest not-yet-undone transaction, in reverse order; redo reapplies the latest undone one
+- [x] Multi-operation transactions, including multi-remove, undo back to the exact prior Document
+- [x] Dragging a node shows live locally and sends one transaction on release; one ⌘Z reverts the whole drag
+- [x] Transactions carry an author; the Board can show which edits came from an agent
+- [x] Seam-2 tests cover atomicity, undo/redo order, and multi-remove

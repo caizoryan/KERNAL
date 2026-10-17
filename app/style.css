@@ -69,3 +69,29 @@ body {
 	display: block;
 	background: white;
 }
+
+.node-title {
+	cursor: grab;
+	user-select: none;
+}
+
+.activity {
+	position: fixed;
+	right: 8px;
+	bottom: 8px;
+	margin: 0;
+	padding: 6px 8px;
+	list-style: none;
+	background: var(--node);
+	border: 1px solid var(--blue);
+	font-size: 11px;
+}
+
+.activity .activity-author {
+	color: var(--blue);
+}
+
+.activity .agent .activity-author {
+	color: var(--red);
+	font-weight: bold;
+}

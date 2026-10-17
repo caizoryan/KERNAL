@@ -8,21 +8,33 @@ import { evaluate } from "/core/evaluate.js";
 import { loadComponents } from "./components.js";
 import { connect } from "./channel.js";
 import { Board } from "./board.js";
+import { Activity } from "./activity.js";
 
 const name = decodeURIComponent(location.pathname.split("/")[2]);
 const author = `tab-${crypto.randomUUID().slice(0, 8)}`;
 
 const components = await loadComponents();
-const { document, transact, snapshot } = connect(name, author);
+const { document, recent, transact, preview, undo, redo, snapshot } = connect(name, author);
 
 addEventListener("keydown", (event) => {
-	if ((event.metaKey || event.ctrlKey) && event.key === "s") {
+	if (!(event.metaKey || event.ctrlKey)) return;
+	const key = event.key.toLowerCase();
+	if (key === "s") {
 		event.preventDefault();
 		snapshot();
+	} else if (key === "z" && !isTextField(event.target)) {
+		// Text fields keep their own undo while focused; elsewhere ⌘Z / ⇧⌘Z go to the Log.
+		event.preventDefault();
+		event.shiftKey ? redo() : undo();
 	}
 });
 
+const isTextField = (element) => element.matches?.("input, textarea, [contenteditable]");
+
 render(() => {
 	const results = createMemo(() => (document() ? evaluate(document(), components) : {}));
-	return h(Show, { when: document }, () => Board({ document, components, results, transact }));
+	return h(Show, { when: document }, () => [
+		Board({ document, components, results, transact, preview }),
+		Activity({ recent, author }),
+	]);
 }, globalThis.document.body);

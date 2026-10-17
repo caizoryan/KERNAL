@@ -8,7 +8,7 @@ import { FrameDisplay } from "./displays/frame.js";
 
 const displays = { frame: FrameDisplay };
 
-export function Board({ document, components, results, transact }) {
+export function Board({ document, components, results, transact, preview }) {
 	const [sizes, setSizes] = createSignal({});
 	const observer = new ResizeObserver((entries) => {
 		const next = { ...sizes() };
@@ -23,7 +23,7 @@ export function Board({ document, components, results, transact }) {
 		"div.board",
 		h("svg.edges", h(For, { each: edgeIds }, (id) => Edge({ edge: () => document().edges[id], document, sizes }))),
 		h(For, { each: nodeIds }, (id) =>
-			NodeView({ id, node: () => document().nodes[id], components, result: () => results()[id], transact, observer }),
+			NodeView({ id, node: () => document().nodes[id], components, result: () => results()[id], transact, preview, observer }),
 		),
 	);
 }
@@ -39,9 +39,34 @@ function Edge({ edge, document, sizes }) {
 	return h("line", { x1: () => end("from").x, y1: () => end("from").y, x2: () => end("to").x, y2: () => end("to").y })();
 }
 
-function NodeView({ id, node, components, result, transact, observer }) {
+function NodeView({ id, node, components, result, transact, preview, observer }) {
 	const component = () => components[node()?.component];
 	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
+
+	// A drag shows live in this tab only and becomes one "move node" transaction on release.
+	const startDrag = (event) => {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		const start = { x: event.clientX, y: event.clientY, nodeX: node().x, nodeY: node().y };
+		let moved = null;
+		const move = (event) => {
+			const x = start.nodeX + event.clientX - start.x;
+			const y = start.nodeY + event.clientY - start.y;
+			moved = [
+				{ type: "set", path: ["nodes", id, "x"], value: x },
+				{ type: "set", path: ["nodes", id, "y"], value: y },
+			];
+			preview(moved);
+		};
+		const end = () => {
+			removeEventListener("pointermove", move);
+			removeEventListener("pointerup", end);
+			if (moved) transact("move node", moved);
+			else preview(null);
+		};
+		addEventListener("pointermove", move);
+		addEventListener("pointerup", end);
+	};
 
 	const edit = (field, value) =>
 		transact(`set ${field}`, [
@@ -55,7 +80,7 @@ function NodeView({ id, node, components, result, transact, observer }) {
 			classList: () => ({ errored: Boolean(result()?.error) }),
 			style: () => ({ left: `${node()?.x ?? 0}px`, top: `${node()?.y ?? 0}px` }),
 		},
-		h("div.node-title", () => node()?.component),
+		h("div.node-title", { onPointerDown: startDrag }, () => node()?.component),
 		h(Show, { when: () => result()?.error }, () => h("div.node-error", () => result().error)),
 		h(Show, { when: component }, () => [
 			Controls({ schema: component().schema, data, edit }),

@@ -3,12 +3,12 @@
 
 import { readFile, writeFile, appendFile } from "node:fs/promises";
 import { join } from "node:path";
-import { applyTransaction } from "../core/operations.js";
+import { applyTransaction, applyWithInverse } from "../core/operations.js";
 
 const NAME = /^[a-z0-9][a-z0-9_-]*$/i;
 
 export function createDocumentService({ dir }) {
-	const opened = new Map(); // name → promise of { document, log, applying }
+	const opened = new Map(); // name → promise of { document, log, undo, redo, applying }
 
 	function folder(name) {
 		if (!NAME.test(name)) throw new Error(`invalid Document name "${name}"`);
@@ -21,7 +21,27 @@ export function createDocumentService({ dir }) {
 		const log = await readLog(join(folder(name), "log.jsonl"));
 		let document = snapshot.document;
 		for (const entry of log) if (entry.position > snapshot.logPosition) document = applyTransaction(document, entry);
-		return { document, log, applying: Promise.resolve() };
+		const loaded = { document, log, undo: [], redo: [], applying: Promise.resolve() };
+		for (const entry of log) track(loaded, entry);
+		return loaded;
+	}
+
+	// Transactions commit one at a time per Document, in arrival order. `describe` runs at the
+	// transaction's turn and returns { id?, name, author, operations, undoes?, redoes? }.
+	async function commit(name, describe) {
+		const loaded = await open(name);
+		const committed = loaded.applying.then(async () => {
+			const transaction = describe(loaded);
+			const { document, inverse } = applyWithInverse(loaded.document, transaction.operations);
+			const entry = { position: loaded.log.length + 1, ...transaction, inverse };
+			await appendFile(join(folder(name), "log.jsonl"), JSON.stringify(entry) + "\n");
+			loaded.document = document;
+			loaded.log.push(entry);
+			track(loaded, entry);
+			return entry;
+		});
+		loaded.applying = committed.catch(() => {});
+		return committed;
 	}
 
 	function open(name) {
@@ -38,20 +58,24 @@ export function createDocumentService({ dir }) {
 			await open(name);
 		},
 
-		// Applies run one at a time per Document, in arrival order.
-		async apply(name, { id, name: transactionName, author, operations }) {
-			const loaded = await open(name);
-			const applied = loaded.applying.then(async () => {
-				const entry = { position: loaded.log.length + 1, id, name: transactionName, author, operations };
-				const document = applyTransaction(loaded.document, entry);
-				await appendFile(join(folder(name), "log.jsonl"), JSON.stringify(entry) + "\n");
-				loaded.document = document;
-				loaded.log.push(entry);
-				return entry;
-			});
-			loaded.applying = applied.catch(() => {});
-			return applied;
-		},
+		apply: (name, { id, name: transactionName, author, operations }) =>
+			commit(name, () => ({ id, name: transactionName, author, operations })),
+
+		// Appends the inverse of the latest not-yet-undone transaction.
+		undo: (name, author) =>
+			commit(name, ({ undo }) => {
+				const target = undo.at(-1);
+				if (!target) throw new Error("nothing to undo");
+				return { name: `undo ${original(target.name)}`, author, operations: target.inverse, undoes: target.position };
+			}),
+
+		// Re-applies the latest undone transaction (by inverting its undo).
+		redo: (name, author) =>
+			commit(name, ({ redo }) => {
+				const target = redo.at(-1);
+				if (!target) throw new Error("nothing to redo");
+				return { name: `redo ${original(target.name)}`, author, operations: target.inverse, redoes: target.position };
+			}),
 
 		read: async (name) => (await open(name)).document,
 		log: async (name) => (await open(name)).log,
@@ -63,6 +87,25 @@ export function createDocumentService({ dir }) {
 		},
 	};
 }
+
+// Undo and redo order, derived from the Log alone so it survives restarts. `undo` holds the
+// entries an undo would invert (newest last); `redo` holds the undo entries a redo would invert.
+// A new ordinary transaction makes everything undone unredoable.
+function track(loaded, entry) {
+	if (entry.undoes !== undefined) {
+		loaded.undo.pop();
+		loaded.redo.push(entry);
+	} else if (entry.redoes !== undefined) {
+		loaded.redo.pop();
+		loaded.undo.push(entry);
+	} else {
+		loaded.undo.push(entry);
+		loaded.redo = [];
+	}
+}
+
+// "redo undo move node" → "move node"
+const original = (name) => name.replace(/^((undo|redo) )+/, "");
 
 async function readLog(path) {
 	try {
