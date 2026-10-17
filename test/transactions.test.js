@@ -92,6 +92,22 @@ test("a delete-with-edges (multi-remove) undoes back to the exact prior Document
 	assert.deepEqual(await service.read("sketch"), document);
 });
 
+test("undo and redo keep working after a restart", async () => {
+	const { service, dir } = await serviceWith(twoNodes());
+	await service.apply("sketch", { name: "set a", author: "tab-1", operations: [set(["nodes", "a", "data", "value"], 10)] });
+	await service.apply("sketch", { name: "set b", author: "tab-1", operations: [set(["nodes", "b", "data", "value"], 20)] });
+	await service.undo("sketch", "tab-1");
+	service.close();
+
+	const restarted = createDocumentService({ dir });
+	await restarted.redo("sketch", "tab-1");
+	assert.equal((await restarted.read("sketch")).nodes.b.data.value, 20);
+	await restarted.undo("sketch", "tab-1");
+	await restarted.undo("sketch", "tab-1");
+	assert.deepEqual(await restarted.read("sketch"), twoNodes());
+	restarted.close();
+});
+
 test("redo reapplies the latest undone transaction, and a new edit ends the redo chain", async () => {
 	const { service } = await serviceWith(twoNodes());
 	await service.apply("sketch", { name: "set a", author: "tab-1", operations: [set(["nodes", "a", "data", "value"], 10)] });

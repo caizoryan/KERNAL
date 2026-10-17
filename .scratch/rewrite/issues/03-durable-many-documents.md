@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 (Tracer bullet: one Document end to end)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The log gains one line per applied transaction; the snapshot records the last log position it includes and is written on an interval and on request
-- [ ] After a server restart, the Document equals its state before the restart, and undo still works
-- [ ] Each Document has its own URL and websocket channel; opening another Document replaces the view
-- [ ] Documents can be listed and created
-- [ ] Names that would escape the documents folder are rejected; the server serves nothing outside the app, components and documents
-- [ ] Seam-2 tests cover restart/replay, isolation between Documents, and path rejection
+- [x] The log gains one line per applied transaction; the snapshot records the last log position it includes and is written on an interval and on request
+- [x] After a server restart, the Document equals its state before the restart, and undo still works
+- [x] Each Document has its own URL and websocket channel; opening another Document replaces the view
+- [x] Documents can be listed and created
+- [x] Names that would escape the documents folder are rejected; the server serves nothing outside the app, components and documents
+- [x] Seam-2 tests cover restart/replay, isolation between Documents, and path rejection

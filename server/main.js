@@ -1,10 +1,16 @@
 // Entry point: `npm start`. Serves the app over http and each Document over a websocket channel.
 //
+// HTTP: GET /                 the Documents page
+//       GET /d/<name>         the Board for one Document
+//       GET /api/documents    JSON list of Document names
+//       POST /api/documents   { name } creates an empty Document
+//
 // Websocket protocol (JSON messages):
 //   client → server  { type: "subscribe", document }
 //                    { type: "transaction", transaction: { id, name, author, operations } }  after subscribe
 //                    { type: "undo", author } / { type: "redo", author }
 //                    { type: "snapshot" }
+//                    (subscribing again moves the socket to the new Document's channel)
 //   server → client  { type: "document", document, log }           on subscribe (log: recent entries)
 //                    { type: "transaction", entry }                 every applied transaction (undo/redo too), to every viewer
 //                    { type: "rejected", id, message }              to the sender of a transaction that failed
@@ -37,11 +43,21 @@ const server = createServer((request, response) =>
 
 async function route(request, response) {
 	const { pathname } = new URL(request.url, "http://localhost");
+	if (pathname === "/api/documents" && request.method === "POST") {
+		const { name } = JSON.parse(await readBody(request));
+		await documents.create(name);
+		response.writeHead(201, { "content-type": "application/json" });
+		return response.end(JSON.stringify(name));
+	}
 	if (request.method !== "GET") return notFound(response);
 
 	if (pathname === "/") {
-		response.writeHead(302, { location: "/d/tracer" });
-		return response.end();
+		response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+		return response.end(await readFile(repo("app/documents.html")));
+	}
+	if (pathname === "/api/documents") {
+		response.writeHead(200, { "content-type": "application/json" });
+		return response.end(JSON.stringify(await documents.list()));
 	}
 	if (/^\/d\/[^/]+$/.test(pathname)) {
 		response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
@@ -53,6 +69,12 @@ async function route(request, response) {
 		return response.end(JSON.stringify(files));
 	}
 	if (!(await serveStatic(pathname, response))) notFound(response);
+}
+
+async function readBody(request) {
+	let body = "";
+	for await (const chunk of request) body += chunk;
+	return body;
 }
 
 function notFound(response) {
@@ -76,6 +98,7 @@ new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 			message = JSON.parse(raw);
 			if (message.type === "subscribe") {
 				await documents.open(message.document);
+				channels.get(name)?.delete(socket);
 				name = message.document;
 				const document = await documents.read(name);
 				if (!channels.has(name)) channels.set(name, new Set());
