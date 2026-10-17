@@ -346,7 +346,7 @@ function ClusterView({ id, cluster, position, size, transact, onLabelDown }) {
 			style: () => ({ left: `${box().x}px`, top: `${box().y}px`, width: `${box().width}px`, height: `${box().height}px` }),
 		},
 		h("div.cluster-label", { onPointerDown: (event) => onLabelDown(event, members()), onDblClick: rename }, () => cluster()?.label),
-	);
+	)(); // built here so its effects belong to this For item, not to the insert effect that re-runs on every edit
 }
 
 // An edge leaves an output and arrives at an input horizontally, as an S-curve.
@@ -370,7 +370,7 @@ function EdgeView({ edge, port, selected, related, onPointerDown }) {
 		{ classList: () => ({ selected: selected(), related: related() }), onPointerDown },
 		h("path.edge-hit", { d }),
 		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
-	);
+	)(); // see ClusterView
 }
 
 // The old connector arrow (old/public/svg.js svgArrow, pointing east): a shaft and an open head.
