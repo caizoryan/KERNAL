@@ -161,3 +161,54 @@ test("only nodes downstream of a change re-evaluate, once per tick, in topologic
 	assert.deepEqual(ran, ["b", "c"]);
 	assert.deepEqual(evaluator.results().c.outputs, { a: 7 });
 });
+
+// A component that declares `time` receives the clock's time; its transform stays pure.
+const wave = {
+	id: "wave",
+	time: true,
+	schema: {},
+	inputs: {},
+	outputs: { x: {} },
+	transform: (_inputs, _data, { time }) => ({ x: 100 + 50 * time }),
+};
+
+test("time is an input: a node that declares it gets the same outputs for the same time, and only time-fed nodes re-run as it advances", () => {
+	const document = doc(
+		{ w: node("wave"), t: node("typed", { name: "t" }), s: node("source", { name: "s", value: 1 }) },
+		{ e1: edge("w", "x", "t", "a") },
+	);
+	assert.deepEqual(evaluate(document, { ...kit, wave }, { time: 2 }).t.outputs, { a: 200 });
+	assert.deepEqual(evaluate(document, { ...kit, wave }, { time: 2 }), evaluate(document, { ...kit, wave }, { time: 2 }));
+
+	const ran = [];
+	const counted = (component) => ({ ...component, transform: (...args) => (ran.push(args[1].name), component.transform(...args)) });
+	const ticks = [];
+	const evaluator = createEvaluator({ wave, typed: counted(typed), source: counted(source) }, { schedule: (tick) => ticks.push(tick) });
+	evaluator.update(document);
+	ticks.shift()();
+	assert.deepEqual(evaluator.results().t.outputs, { a: 100 });
+
+	ran.length = 0;
+	evaluator.setTime(0.5);
+	evaluator.setTime(1);
+	assert.equal(ticks.length, 1);
+	ticks.shift()();
+	assert.deepEqual(ran, ["t"]);
+	assert.deepEqual(evaluator.results().t.outputs, { a: 150 });
+
+	// Stepping back to an exact time reproduces its outputs.
+	evaluator.setTime(2);
+	ticks.shift()();
+	evaluator.setTime(1);
+	ticks.shift()();
+	assert.deepEqual(evaluator.results().t.outputs, { a: 150 });
+});
+
+test("advancing time does no work when no node declares it", () => {
+	const ticks = [];
+	const evaluator = createEvaluator(kit, { schedule: (tick) => ticks.push(tick) });
+	evaluator.update(doc({ s: node("source", { value: 1 }) }));
+	ticks.shift()();
+	evaluator.setTime(3);
+	assert.equal(ticks.length, 0);
+});

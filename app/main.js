@@ -9,6 +9,8 @@ import { loadComponents } from "./components.js";
 import { connect } from "./channel.js";
 import { Board } from "./board.js";
 import { Activity } from "./activity.js";
+import { clock } from "./clock.js";
+import { Transport } from "./transport.js";
 
 const name = decodeURIComponent(location.pathname.split("/")[2]);
 // One viewer per tab: the id lives in sessionStorage, so a reload keeps it (and its view state).
@@ -37,9 +39,11 @@ render(() => {
 	const [results, setResults] = createSignal({});
 	const evaluator = createEvaluator(components, { failures, onResults: setResults });
 	createEffect(() => document() && evaluator.update(document()));
+	createEffect(() => evaluator.setTime(clock.time()));
 	const ready = () => document() && view() !== undefined;
 	return h(Show, { when: ready }, () => [
 		Board({ document, components, results, transact, preview, view, setView }),
 		Activity({ recent, author: viewer }),
+		Transport(),
 	]);
 }, globalThis.document.body);
