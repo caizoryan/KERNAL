@@ -1,0 +1,49 @@
+/* The editor's visual language, carried over from the old Board (principle 9).
+   Captured once from old/public/style.css, old/public/components.js and old/public/svg.js;
+   reference screenshots are in docs/reference/old-board/. Every other stylesheet uses these tokens. */
+
+@font-face {
+	font-family: Hermit;
+	src: url("/app/font.otf") format("opentype");
+	font-display: swap;
+}
+
+:root {
+	/* colours: the two accents */
+	--blue: #68a0d4; /* outputs, things that send */
+	--red: #d46883; /* connected inputs, selection, errors, agents */
+
+	/* colours: ground and ink */
+	--background: #c8d2d4; /* blue-hinted white */
+	--node: #e3d5c5; /* beigey brown */
+	--panel: #eaeaea;
+	--pressed: #d5d5d5;
+	--paper: #ffffff; /* Frames show their output on white */
+	--ink: #645b40; /* text brown */
+	--line: #161616; /* button, panel and connector borders */
+	--faint: #00000022; /* unconnected inputs, rules */
+	--group: #ffff0022;
+	--shadow: 6px 6px 0 #00000021;
+	--shadow-small: 3px 3px 0 #0000004d;
+
+	/* edges: grey curves with an X where they leave and an open arrow where they arrive */
+	--edge: #999999;
+	--edge-marker: #222222;
+	--edge-drawing: #00000088;
+	--edge-width: 3;
+	--edge-hit-width: 12;
+
+	/* type */
+	--font: Hermit, ui-monospace, monospace;
+	--font-size: 12px;
+	--font-size-small: 11px;
+
+	/* lines and spacing */
+	--border: 3px;
+	--border-thin: 2px;
+	--rule: 1px;
+	--space: 8px;
+	--space-small: 4px;
+	--row: 18px; /* port row height, mirrored by ROW in board.js */
+	--title: 24px; /* node title height, mirrored by TITLE in board.js */
+}

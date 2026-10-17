@@ -21,8 +21,8 @@ import { FrameDisplay } from "./displays/frame.js";
 
 const displays = { frame: FrameDisplay };
 
-// Must match .node border, .node-title and .port heights in style.css: edges meet ports at these offsets.
-const TITLE = 2 + 24;
+// Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
+const TITLE = 3 + 24;
 const ROW = 18;
 const CLUSTER_PADDING = 16;
 const ZOOM = { min: 0.1, max: 4 };
@@ -258,17 +258,19 @@ export function Board({ document, components, results, transact, preview, view, 
 			),
 			h(
 				"svg.edges",
+				EdgeMarkers(),
 				h(For, { each: edgeIds }, (id) =>
 					EdgeView({
 						edge: () => document().edges[id],
 						port,
 						selected: () => selectedEdges().includes(id),
+						related: () => [document().edges[id]?.from.node, document().edges[id]?.to.node].some((node) => selectedNodes().includes(node)),
 						onPointerDown: (event) => onEdgeDown(event, id),
 					}),
 				),
 				h(Show, { when: drawing }, () => {
 					const start = () => port(drawing().from.node, "output", drawing().from.output);
-					return h("line.drawing", { x1: () => start().x, y1: () => start().y, x2: () => drawing().x, y2: () => drawing().y });
+					return h("path.drawing", { d: () => curve(start(), drawing()) });
 				}),
 			),
 			h(For, { each: nodeIds }, (id) =>
@@ -278,6 +280,7 @@ export function Board({ document, components, results, transact, preview, view, 
 					position: () => position(id),
 					selected: () => selectedNodes().includes(id),
 					components,
+					connected: (input) => Object.values(document().edges).some((edge) => edge.to.node === id && edge.to.input === input),
 					result: () => results()[id],
 					transact,
 					observer,
@@ -346,14 +349,34 @@ function ClusterView({ id, cluster, position, size, transact, onLabelDown }) {
 	);
 }
 
-function EdgeView({ edge, port, selected, onPointerDown }) {
-	const from = () => port(edge().from.node, "output", edge().from.output);
-	const to = () => port(edge().to.node, "input", edge().to.input);
-	const line = (tag) => h(tag, { x1: () => from().x, y1: () => from().y, x2: () => to().x, y2: () => to().y });
-	return h("g.edge", { classList: () => ({ selected: selected() }), onPointerDown }, line("line.edge-hit"), line("line"));
+// An edge leaves an output and arrives at an input horizontally, as an S-curve.
+function curve(from, to) {
+	const bend = Math.max(40, Math.abs(to.x - from.x) / 2);
+	return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
 }
 
-function NodeView({ id, node, position, selected, components, result, transact, observer, onTitleDown, onOutputDown }) {
+// The old edge ends: an X where an edge leaves, an open arrow where it arrives. Coloured by .edge-marker.
+// The X sits just outside its node (refX 1) and the arrow's tip touches the input (refX 9), so neither hides under a node.
+function EdgeMarkers() {
+	const marker = (id, refX, d) =>
+		h("marker", { id, viewBox: "0 0 10 10", refX, refY: 5, markerWidth: 4, markerHeight: 4, orient: "auto" }, h("path.edge-marker", { d }));
+	return h("defs", marker("edge-x", 1, "M 2 2 L 8 8 M 8 2 L 2 8"), marker("edge-arrow", 9, "M 5 1 L 9 5 L 5 9"));
+}
+
+function EdgeView({ edge, port, selected, related, onPointerDown }) {
+	const d = () => curve(port(edge().from.node, "output", edge().from.output), port(edge().to.node, "input", edge().to.input));
+	return h(
+		"g.edge",
+		{ classList: () => ({ selected: selected(), related: related() }), onPointerDown },
+		h("path.edge-hit", { d }),
+		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
+	);
+}
+
+// The old connector arrow (old/public/svg.js svgArrow, pointing east): a shaft and an open head.
+const Arrow = () => h("svg.arrow", { viewBox: "0 0 12 12" }, h("path", { d: "M 1 6 L 11 6 M 6 1 L 11 6 L 6 11" }));
+
+function NodeView({ id, node, position, selected, components, connected, result, transact, observer, onTitleDown, onOutputDown }) {
 	const component = () => components[node()?.component];
 	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
 
@@ -367,12 +390,14 @@ function NodeView({ id, node, position, selected, components, result, transact, 
 			"div.ports",
 			h(
 				"div.inputs",
-				Object.keys(component().inputs).map((input) => h("div.port.input", { "data-node": id, "data-input": input }, input)),
+				Object.keys(component().inputs).map((input) =>
+					h("div.port.input", { "data-node": id, "data-input": input, classList: () => ({ connected: connected(input) }) }, Arrow(), input),
+				),
 			),
 			h(
 				"div.outputs",
 				Object.keys(component().outputs).map((output) =>
-					h("div.port.output", { onPointerDown: (event) => onOutputDown(event, output) }, output),
+					h("div.port.output", { onPointerDown: (event) => onOutputDown(event, output) }, output, Arrow()),
 				),
 			),
 		);
