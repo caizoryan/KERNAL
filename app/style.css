@@ -65,7 +65,14 @@ body {
 	box-sizing: border-box;
 }
 
-.frame canvas {
+.frame canvas,
+.frame svg {
 	display: block;
 	background: white;
+}
+
+.frame-exports {
+	display: flex;
+	gap: 4px;
+	padding: 6px 8px;
 }
