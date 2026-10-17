@@ -1,10 +1,12 @@
 // Entry point: `npm start`. Serves the app over http and each Document over a websocket channel.
 //
 // Websocket protocol (JSON messages):
-//   client → server  { type: "subscribe", document }
+//   client → server  { type: "subscribe", document, viewer }
 //                    { type: "transaction", transaction: { id, name, author, operations } }  after subscribe
+//                    { type: "view", view }                    this viewer's view state, after subscribe
 //                    { type: "snapshot" }
 //   server → client  { type: "document", document }                on subscribe
+//                    { type: "view", view }                    on subscribe: the viewer's last view state, or null
 //                    { type: "transaction", entry }                 every applied transaction, to every viewer
 //                    { type: "rejected", id, message }              to the sender of a transaction that failed
 
@@ -14,11 +16,13 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { createDocumentService } from "./document-service.js";
 import { createStatic } from "./static.js";
+import { createViewStates } from "./view-states.js";
 
 const repo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const PORT = Number(process.env.PORT ?? 4173);
 
 const documents = createDocumentService({ dir: repo("documents") });
+const views = createViewStates();
 const serveStatic = createStatic({
 	app: repo("app"),
 	core: repo("core"),
@@ -62,6 +66,7 @@ const channels = new Map(); // Document name → Set of sockets
 
 new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 	let name = null;
+	let viewer = null;
 	const send = (message) => socket.send(JSON.stringify(message));
 
 	socket.on("message", async (raw) => {
@@ -71,15 +76,19 @@ new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 			if (message.type === "subscribe") {
 				await documents.open(message.document);
 				name = message.document;
+				viewer = String(message.viewer ?? "anonymous");
 				const document = await documents.read(name);
 				if (!channels.has(name)) channels.set(name, new Set());
 				channels.get(name).add(socket);
 				send({ type: "document", document });
+				send({ type: "view", view: views.get(name, viewer) });
 			} else if (!name) {
 				throw new Error("subscribe to a Document first");
 			} else if (message.type === "transaction") {
 				const entry = await documents.apply(name, message.transaction);
 				for (const viewer of channels.get(name)) viewer.send(JSON.stringify({ type: "transaction", entry }));
+			} else if (message.type === "view") {
+				views.set(name, viewer, message.view);
 			} else if (message.type === "snapshot") {
 				await documents.snapshot(name);
 			}

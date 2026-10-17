@@ -98,6 +98,10 @@ _Avoid_: canvas (node), preview, pdfCanvas. Say "video frame" for one image of a
 The infinite, pannable, zoomable workspace on which a viewer sees and arranges a Document's nodes.
 _Avoid_: canvas, workspace, stage
 
+**Cluster**:
+A labelled set of nodes grouped on the Board, drawn as a box around them and selected and moved together. Part of the Document (`clusters`); a node is in at most one cluster.
+_Avoid_: group (which is a mark), frame
+
 **Viewer**:
 One connected client looking at a Document: a browser tab, the headless client, or an agent.
 

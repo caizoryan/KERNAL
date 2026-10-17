@@ -1,0 +1,94 @@
+// Edits: the Board's gestures turned into transactions ({ name, operations }) against a Document.
+// Each multi-node edit is one transaction, so it applies, and undoes, all at once. DOM-free.
+
+export function addNode(document, { id, component, x, y }) {
+	return { name: `add ${component}`, operations: [insert(["nodes", id], { component, x, y, data: {} })] };
+}
+
+export function moveNodes(document, ids, dx, dy) {
+	const operations = ids.flatMap((id) => [
+		set(["nodes", id, "x"], document.nodes[id].x + dx),
+		set(["nodes", id, "y"], document.nodes[id].y + dy),
+	]);
+	return { name: "move nodes", operations };
+}
+
+// Deleting nodes also deletes every edge touching them and drops them from their clusters.
+export function removeNodes(document, ids) {
+	const removing = new Set(ids);
+	const operations = [];
+	for (const [id, edge] of Object.entries(document.edges)) {
+		if (removing.has(edge.from.node) || removing.has(edge.to.node)) operations.push(remove(["edges", id]));
+	}
+	operations.push(...leaveClusters(document, removing));
+	for (const id of ids) operations.push(remove(["nodes", id]));
+	return { name: "delete nodes", operations };
+}
+
+// An edge runs from one node's output to another node's input. Drawing the same edge twice changes nothing.
+export function connect(document, { id, from, to }) {
+	const same = Object.values(document.edges).some(
+		(edge) =>
+			edge.from.node === from.node && edge.from.output === from.output && edge.to.node === to.node && edge.to.input === to.input,
+	);
+	if (same || from.node === to.node) return { name: "connect", operations: [] };
+	return { name: "connect", operations: [insert(["edges", id], { from, to })] };
+}
+
+export function removeEdges(document, ids) {
+	return { name: "delete edges", operations: ids.map((id) => remove(["edges", id])) };
+}
+
+// A cluster is a labelled set of nodes the Board draws a box around. A node is in at most one cluster,
+// so grouping takes nodes out of any cluster they were in.
+export function groupNodes(document, ids, { id, label = "Group" }) {
+	const cluster = { label, nodes: [...ids] };
+	const operations = [...leaveClusters(document, new Set(ids))];
+	operations.push(document.clusters ? insert(["clusters", id], cluster) : insert(["clusters"], { [id]: cluster }));
+	return { name: "group nodes", operations };
+}
+
+function leaveClusters(document, leaving) {
+	return Object.entries(document.clusters ?? {}).flatMap(([id, cluster]) => {
+		const staying = cluster.nodes.filter((node) => !leaving.has(node));
+		if (staying.length === cluster.nodes.length) return [];
+		return staying.length ? [set(["clusters", id, "nodes"], staying)] : [remove(["clusters", id])];
+	});
+}
+
+// A clipboard is plain data: the copied nodes, and only the edges between them.
+export function copyNodes(document, ids) {
+	const copying = new Set(ids);
+	const nodes = Object.fromEntries(ids.map((id) => [id, structuredClone(document.nodes[id])]));
+	const edges = Object.values(document.edges)
+		.filter((edge) => copying.has(edge.from.node) && copying.has(edge.to.node))
+		.map((edge) => structuredClone(edge));
+	return { nodes, edges };
+}
+
+// Pastes a clipboard offset by (dx, dy). Returns the transaction and the new nodes' ids, in clipboard order.
+export function pasteNodes(document, { nodes, edges }, { dx, dy, newId }) {
+	const renamed = {};
+	const operations = [];
+	for (const [old, node] of Object.entries(nodes)) {
+		renamed[old] = unused(document.nodes, newId);
+		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
+	}
+	for (const edge of edges) {
+		const from = { ...edge.from, node: renamed[edge.from.node] };
+		const to = { ...edge.to, node: renamed[edge.to.node] };
+		operations.push(insert(["edges", unused(document.edges, newId)], { ...edge, from, to }));
+	}
+	return { transaction: { name: "paste nodes", operations }, ids: Object.values(renamed) };
+}
+
+function unused(taken, newId) {
+	let id;
+	do id = newId();
+	while (id in taken);
+	return id;
+}
+
+const set = (path, value) => ({ type: "set", path, value });
+const insert =(path, value) => ({ type: "insert", path, value });
+const remove = (path) => ({ type: "remove", path });

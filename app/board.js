@@ -1,14 +1,51 @@
-// The Board: shows a Document's nodes where the Document places them, and its edges between them.
+// The Board: shows a Document's nodes, edges and clusters, and turns gestures into edits.
+//
+// What the Document contains changes only through transactions (built in /core/edits.js).
+// How this viewer looks at it (pan, zoom, selection, open panels) is view state: kept by the
+// server per viewer, never in the Document, never undoable. Gestures show live and send one
+// transaction when they end.
+//
+//   drag background          pan              wheel / two fingers    pan
+//   ⇧ drag background        select a region  ⌘ wheel / pinch        zoom
+//   click / ⇧ click a title   select           drag a title           move the selection
+//   drag output → input      draw an edge     click an edge          select it
+//   ⌫                         delete selection ⌘C ⌘V                  copy, paste
+//   ⌘G                        group selection  ⌘A                     select all
 
 import h from "solid-js/h";
-import { For, Show, createSignal, onCleanup } from "solid-js";
+import { For, Show, batch, createSignal, onCleanup } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
+import { addNode, connect, copyNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes } from "/core/edits.js";
 import { Controls } from "./controls.js";
 import { FrameDisplay } from "./displays/frame.js";
 
 const displays = { frame: FrameDisplay };
 
-export function Board({ document, components, results, transact }) {
+// Must match .node border, .node-title and .port heights in style.css: edges meet ports at these offsets.
+const TITLE = 2 + 24;
+const ROW = 18;
+const CLUSTER_PADDING = 16;
+const ZOOM = { min: 0.1, max: 4 };
+
+const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [] }, panels: { palette: false } };
+
+export function Board({ document, components, results, transact, view, setView }) {
+	// ---- view state
+	const current = () => ({ ...BLANK_VIEW, ...view() });
+	const update = (changes) => setView({ ...current(), ...changes });
+	const selectedNodes = () => current().selection.nodes.filter((id) => id in document().nodes);
+	const selectedEdges = () => current().selection.edges.filter((id) => id in document().edges);
+	const select = (nodes, edges = []) => update({ selection: { nodes, edges } });
+	const toggle = (list, id) => (list.includes(id) ? list.filter((other) => other !== id) : [...list, id]);
+
+	const run = ({ name, operations }) => operations.length > 0 && transact(name, operations);
+	const newId = () => crypto.randomUUID().slice(0, 8);
+
+	// ---- gestures in progress (local, never sent)
+	const [moving, setMoving] = createSignal(null); // { ids: Set, dx, dy } while dragging nodes
+	const [drawing, setDrawing] = createSignal(null); // { from: { node, output }, x, y } while drawing an edge
+	const [band, setBand] = createSignal(null); // { x0, y0, x1, y1 } while selecting a region
+
 	const [sizes, setSizes] = createSignal({});
 	const observer = new ResizeObserver((entries) => {
 		const next = { ...sizes() };
@@ -16,30 +53,308 @@ export function Board({ document, components, results, transact }) {
 		setSizes(next);
 	});
 
+	const position = (id) => {
+		const node = document().nodes[id];
+		const shift = moving()?.ids.has(id) ? moving() : { dx: 0, dy: 0 };
+		return { x: (node?.x ?? 0) + shift.dx, y: (node?.y ?? 0) + shift.dy };
+	};
+	const size = (id) => sizes()[id] ?? { width: 0, height: 0 };
+
+	const port = (id, side, name) => {
+		const component = components[document().nodes[id]?.component];
+		const names = Object.keys((side === "output" ? component?.outputs : component?.inputs) ?? {});
+		const row = Math.max(0, names.indexOf(name));
+		const { x, y } = position(id);
+		return { x: x + (side === "output" ? size(id).width : 0), y: y + TITLE + row * ROW + ROW / 2 };
+	};
+
+	let element;
+	const toBoard = (clientX, clientY) => {
+		const rect = element.getBoundingClientRect();
+		const { pan, zoom } = current();
+		return { x: (clientX - rect.left - pan.x) / zoom, y: (clientY - rect.top - pan.y) / zoom };
+	};
+
+	// ---- background: pan, or ⇧ select a region; a click without movement clears the selection
+	const onBackgroundDown = (event) => {
+		if (event.target !== element && !event.target.classList.contains("board-content")) return;
+		const start = toBoard(event.clientX, event.clientY);
+		const pan = current().pan;
+		let moved = false;
+		drag(event, {
+			move(dx, dy, e) {
+				moved ||= Math.hypot(dx, dy) > 3;
+				if (event.shiftKey) {
+					const at = toBoard(e.clientX, e.clientY);
+					setBand({ x0: start.x, y0: start.y, x1: at.x, y1: at.y });
+				} else {
+					update({ pan: { x: pan.x + dx, y: pan.y + dy } });
+				}
+			},
+			end() {
+				if (!moved) return select([]);
+				const region = band();
+				if (!region) return;
+				setBand(null);
+				const [left, right] = [Math.min(region.x0, region.x1), Math.max(region.x0, region.x1)];
+				const [top, bottom] = [Math.min(region.y0, region.y1), Math.max(region.y0, region.y1)];
+				select(
+					Object.keys(document().nodes).filter((id) => {
+						const { x, y } = position(id);
+						const { width, height } = size(id);
+						return x < right && x + width > left && y < bottom && y + height > top;
+					}),
+				);
+			},
+		});
+	};
+
+	const onWheel = (event) => {
+		event.preventDefault();
+		const { pan, zoom } = current();
+		if (event.ctrlKey || event.metaKey) {
+			const next = Math.min(ZOOM.max, Math.max(ZOOM.min, zoom * Math.exp(-event.deltaY * 0.01)));
+			const at = toBoard(event.clientX, event.clientY); // keep the point under the cursor in place
+			update({ zoom: next, pan: { x: pan.x + at.x * (zoom - next), y: pan.y + at.y * (zoom - next) } });
+		} else {
+			update({ pan: { x: pan.x - event.deltaX, y: pan.y - event.deltaY } });
+		}
+	};
+
+	// ---- moving nodes: the whole drag is shown live and sent as one "move nodes" transaction
+	const moveSelection = (event, ids) => {
+		const zoom = current().zoom;
+		drag(event, {
+			move: (dx, dy) => setMoving({ ids: new Set(ids), dx: dx / zoom, dy: dy / zoom }),
+			end() {
+				const shift = moving();
+				batch(() => {
+					setMoving(null);
+					if (shift && (shift.dx || shift.dy)) run(moveNodes(document(), ids, shift.dx, shift.dy));
+				});
+			},
+		});
+	};
+
+	const onTitleDown = (event, id) => {
+		event.stopPropagation();
+		if (event.shiftKey) return select(toggle(selectedNodes(), id), selectedEdges());
+		const ids = selectedNodes().includes(id) ? selectedNodes() : [id];
+		if (!selectedNodes().includes(id)) select(ids);
+		moveSelection(event, ids);
+	};
+
+	// ---- drawing an edge from an output to an input
+	const onOutputDown = (event, from) => {
+		event.stopPropagation();
+		drag(event, {
+			move: (_dx, _dy, e) => setDrawing({ from, ...toBoard(e.clientX, e.clientY) }),
+			end(_dx, _dy, e) {
+				setDrawing(null);
+				const target = globalThis.document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-input]");
+				if (!target) return;
+				run(connect(document(), { id: newId(), from, to: { node: target.dataset.node, input: target.dataset.input } }));
+			},
+		});
+	};
+
+	const onEdgeDown = (event, id) => {
+		event.stopPropagation();
+		select(selectedNodes(), event.shiftKey ? toggle(selectedEdges(), id) : [id]);
+	};
+
+	// ---- adding a node from the palette, in the middle of the visible Board
+	const add = (component) => {
+		const rect = element.getBoundingClientRect();
+		const { x, y } = toBoard(rect.left + rect.width / 2, rect.top + rect.height / 2);
+		const id = `${component}-${newId()}`;
+		batch(() => {
+			run(addNode(document(), { id, component, x: Math.round(x), y: Math.round(y) }));
+			update({ selection: { nodes: [id], edges: [] }, panels: { ...current().panels, palette: false } });
+		});
+	};
+
+	// ---- keyboard and clipboard (ignored while typing in a control)
+	const typing = (event) => event.target.closest?.("input, textarea, select, [contenteditable]");
+	const deleteSelection = () => {
+		const nodes = selectedNodes();
+		const removal = removeNodes(document(), nodes);
+		const removed = new Set(removal.operations.filter((op) => op.path[0] === "edges").map((op) => op.path[1]));
+		const edges = removeEdges(document(), selectedEdges().filter((id) => !removed.has(id)));
+		const operations = [...removal.operations, ...edges.operations];
+		batch(() => {
+			run({ name: nodes.length ? removal.name : edges.name, operations });
+			select([]);
+		});
+	};
+	const onKeyDown = (event) => {
+		if (typing(event)) return;
+		const command = event.metaKey || event.ctrlKey;
+		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
+		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [] }, panels: { ...current().panels, palette: false } });
+		else if (command && event.key === "a") select(Object.keys(document().nodes));
+		else if (command && event.key === "g" && selectedNodes().length > 0) run(groupNodes(document(), selectedNodes(), { id: newId() }));
+		else return;
+		event.preventDefault();
+	};
+
+	const CLIPBOARD = "local-publisher/nodes";
+	let lastPaste = { text: null, count: 0 };
+	const onCopy = (event) => {
+		if (typing(event) || selectedNodes().length === 0) return;
+		event.preventDefault();
+		event.clipboardData.setData("text/plain", JSON.stringify({ [CLIPBOARD]: copyNodes(document(), selectedNodes()) }));
+	};
+	const onPaste = (event) => {
+		if (typing(event)) return;
+		const text = event.clipboardData.getData("text/plain");
+		let clipboard;
+		try {
+			clipboard = JSON.parse(text)[CLIPBOARD];
+		} catch {}
+		if (!clipboard) return;
+		event.preventDefault();
+		lastPaste = { text, count: lastPaste.text === text ? lastPaste.count + 1 : 1 };
+		const offset = 30 * lastPaste.count;
+		const { transaction, ids } = pasteNodes(document(), clipboard, { dx: offset, dy: offset, newId });
+		batch(() => {
+			run(transaction);
+			select(ids);
+		});
+	};
+
+	addEventListener("keydown", onKeyDown);
+	addEventListener("copy", onCopy);
+	addEventListener("paste", onPaste);
+	onCleanup(() => {
+		removeEventListener("keydown", onKeyDown);
+		removeEventListener("copy", onCopy);
+		removeEventListener("paste", onPaste);
+	});
+
+	// ---- rendering
 	const nodeIds = () => Object.keys(document().nodes);
 	const edgeIds = () => Object.keys(document().edges);
+	const clusterIds = () => Object.keys(document().clusters ?? {});
 
-	return h(
+	element = h(
 		"div.board",
-		h("svg.edges", h(For, { each: edgeIds }, (id) => Edge({ edge: () => document().edges[id], document, sizes }))),
-		h(For, { each: nodeIds }, (id) =>
-			NodeView({ id, node: () => document().nodes[id], components, result: () => results()[id], transact, observer }),
+		{ onPointerDown: onBackgroundDown, onWheel },
+		h(
+			"div.board-content",
+			{ style: () => ({ transform: `translate(${current().pan.x}px, ${current().pan.y}px) scale(${current().zoom})` }) },
+			h(For, { each: clusterIds }, (id) =>
+				ClusterView({
+					id,
+					cluster: () => document().clusters?.[id],
+					position,
+					size,
+					transact,
+					onLabelDown: (event, members) => {
+						event.stopPropagation();
+						select(members);
+						moveSelection(event, members);
+					},
+				}),
+			),
+			h(
+				"svg.edges",
+				h(For, { each: edgeIds }, (id) =>
+					EdgeView({
+						edge: () => document().edges[id],
+						port,
+						selected: () => selectedEdges().includes(id),
+						onPointerDown: (event) => onEdgeDown(event, id),
+					}),
+				),
+				h(Show, { when: drawing }, () => {
+					const start = () => port(drawing().from.node, "output", drawing().from.output);
+					return h("line.drawing", { x1: () => start().x, y1: () => start().y, x2: () => drawing().x, y2: () => drawing().y });
+				}),
+			),
+			h(For, { each: nodeIds }, (id) =>
+				NodeView({
+					id,
+					node: () => document().nodes[id],
+					position: () => position(id),
+					selected: () => selectedNodes().includes(id),
+					components,
+					result: () => results()[id],
+					transact,
+					observer,
+					onTitleDown: (event) => onTitleDown(event, id),
+					onOutputDown: (event, output) => onOutputDown(event, { node: id, output }),
+				}),
+			),
+			h(Show, { when: band }, () =>
+				h("div.band", {
+					style: () => ({
+						left: `${Math.min(band().x0, band().x1)}px`,
+						top: `${Math.min(band().y0, band().y1)}px`,
+						width: `${Math.abs(band().x1 - band().x0)}px`,
+						height: `${Math.abs(band().y1 - band().y0)}px`,
+					}),
+				}),
+			),
+		),
+		Palette({
+			open: () => current().panels.palette,
+			setOpen: (palette) => update({ panels: { ...current().panels, palette } }),
+			components,
+			add,
+		}),
+	)();
+	return element;
+}
+
+function Palette({ open, setOpen, components, add }) {
+	return h(
+		"div.palette",
+		{ onPointerDown: (event) => event.stopPropagation() },
+		h("button", { onClick: () => setOpen(!open()) }, () => (open() ? "×" : "+")),
+		h(Show, { when: open }, () =>
+			h(
+				"ul",
+				Object.keys(components)
+					.sort()
+					.map((component) => h("li", h("button", { onClick: () => add(component) }, component))),
+			),
 		),
 	);
 }
 
-function Edge({ edge, document, sizes }) {
-	// From the right side of the source node to the left side of the target, level with the title.
-	const end = (side) => {
-		const id = edge()?.[side].node;
-		const node = document().nodes[id];
-		if (!node) return { x: 0, y: 0 };
-		return { x: node.x + (side === "from" ? (sizes()[id]?.width ?? 0) : 0), y: node.y + 14 };
+function ClusterView({ id, cluster, position, size, transact, onLabelDown }) {
+	const members = () => cluster()?.nodes ?? [];
+	const box = () => {
+		const boxes = members().map((node) => ({ ...position(node), ...size(node) }));
+		if (boxes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+		const left = Math.min(...boxes.map((b) => b.x)) - CLUSTER_PADDING;
+		const top = Math.min(...boxes.map((b) => b.y)) - CLUSTER_PADDING;
+		const right = Math.max(...boxes.map((b) => b.x + b.width)) + CLUSTER_PADDING;
+		const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + CLUSTER_PADDING;
+		return { x: left, y: top, width: right - left, height: bottom - top };
 	};
-	return h("line", { x1: () => end("from").x, y1: () => end("from").y, x2: () => end("to").x, y2: () => end("to").y })();
+	const rename = () => {
+		const label = prompt("Group label", cluster().label);
+		if (label !== null && label !== cluster().label) transact("rename group", [{ type: "set", path: ["clusters", id, "label"], value: label }]);
+	};
+	return h(
+		"div.cluster",
+		{
+			style: () => ({ left: `${box().x}px`, top: `${box().y}px`, width: `${box().width}px`, height: `${box().height}px` }),
+		},
+		h("div.cluster-label", { onPointerDown: (event) => onLabelDown(event, members()), onDblClick: rename }, () => cluster()?.label),
+	);
 }
 
-function NodeView({ id, node, components, result, transact, observer }) {
+function EdgeView({ edge, port, selected, onPointerDown }) {
+	const from = () => port(edge().from.node, "output", edge().from.output);
+	const to = () => port(edge().to.node, "input", edge().to.input);
+	const line = (tag) => h(tag, { x1: () => from().x, y1: () => from().y, x2: () => to().x, y2: () => to().y });
+	return h("g.edge", { classList: () => ({ selected: selected() }), onPointerDown }, line("line.edge-hit"), line("line"));
+}
+
+function NodeView({ id, node, position, selected, components, result, transact, observer, onTitleDown, onOutputDown }) {
 	const component = () => components[node()?.component];
 	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
 
@@ -48,21 +363,50 @@ function NodeView({ id, node, components, result, transact, observer }) {
 			{ type: field in node().data ? "set" : "insert", path: ["nodes", id, "data", field], value },
 		]);
 
+	const ports = () =>
+		h(
+			"div.ports",
+			h(
+				"div.inputs",
+				Object.keys(component().inputs).map((input) => h("div.port.input", { "data-node": id, "data-input": input }, input)),
+			),
+			h(
+				"div.outputs",
+				Object.keys(component().outputs).map((output) =>
+					h("div.port.output", { onPointerDown: (event) => onOutputDown(event, output) }, output),
+				),
+			),
+		);
+
 	const element = h(
 		"div.node",
 		{
 			"data-id": id,
-			classList: () => ({ errored: Boolean(result()?.error) }),
-			style: () => ({ left: `${node()?.x ?? 0}px`, top: `${node()?.y ?? 0}px` }),
+			classList: () => ({ errored: Boolean(result()?.error), selected: selected() }),
+			style: () => ({ left: `${position().x}px`, top: `${position().y}px` }),
 		},
-		h("div.node-title", () => node()?.component),
-		h(Show, { when: () => result()?.error }, () => h("div.node-error", () => result().error)),
+		h("div.node-title", { onPointerDown: onTitleDown }, () => node()?.component),
 		h(Show, { when: component }, () => [
+			ports(),
 			Controls({ schema: component().schema, data, edit }),
 			displays[component().display]?.({ data, result }),
 		]),
+		h(Show, { when: () => result()?.error }, () => h("div.node-error", () => result().error)),
 	)();
 	observer.observe(element);
 	onCleanup(() => observer.unobserve(element));
 	return element;
+}
+
+// Follows one pointer from pointerdown to pointerup, reporting movement in screen pixels.
+function drag(event, { move, end }) {
+	const start = { x: event.clientX, y: event.clientY };
+	const onMove = (e) => move(e.clientX - start.x, e.clientY - start.y, e);
+	const onUp = (e) => {
+		removeEventListener("pointermove", onMove);
+		removeEventListener("pointerup", onUp);
+		end?.(e.clientX - start.x, e.clientY - start.y, e);
+	};
+	addEventListener("pointermove", onMove);
+	addEventListener("pointerup", onUp);
 }

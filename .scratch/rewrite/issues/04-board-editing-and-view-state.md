@@ -4,10 +4,10 @@
 
 **Blocked by:** 01 (Tracer bullet: one Document end to end)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The Board pans and zooms
-- [ ] A node can be added from a list of loaded components
-- [ ] Edges are drawn from an output to an input and can be deleted
-- [ ] Multiple nodes can be selected and moved, copied, pasted, deleted and grouped, each as one transaction
-- [ ] View state is sent to the server per viewer and restored on reload; it never appears in the Document or the log
+- [x] The Board pans and zooms
+- [x] A node can be added from a list of loaded components
+- [x] Edges are drawn from an output to an input and can be deleted
+- [x] Multiple nodes can be selected and moved, copied, pasted, deleted and grouped, each as one transaction
+- [x] View state is sent to the server per viewer and restored on reload; it never appears in the Document or the log

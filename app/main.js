@@ -10,10 +10,12 @@ import { connect } from "./channel.js";
 import { Board } from "./board.js";
 
 const name = decodeURIComponent(location.pathname.split("/")[2]);
-const author = `tab-${crypto.randomUUID().slice(0, 8)}`;
+// One viewer per tab: the id lives in sessionStorage, so a reload keeps it (and its view state).
+const viewer = sessionStorage.getItem("viewer") ?? `tab-${crypto.randomUUID().slice(0, 8)}`;
+sessionStorage.setItem("viewer", viewer);
 
 const components = await loadComponents();
-const { document, transact, snapshot } = connect(name, author);
+const { document, transact, snapshot, view, setView } = connect(name, viewer);
 
 addEventListener("keydown", (event) => {
 	if ((event.metaKey || event.ctrlKey) && event.key === "s") {
@@ -24,5 +26,6 @@ addEventListener("keydown", (event) => {
 
 render(() => {
 	const results = createMemo(() => (document() ? evaluate(document(), components) : {}));
-	return h(Show, { when: document }, () => Board({ document, components, results, transact }));
+	const ready = () => document() && view() !== undefined;
+	return h(Show, { when: ready }, () => Board({ document, components, results, transact, view, setView }));
 }, globalThis.document.body);
