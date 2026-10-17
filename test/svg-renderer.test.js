@@ -1,0 +1,65 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { renderSVG } from "../app/renderers/svg.js";
+
+test("an SVG is sized in points and a group's transform wraps its children", () => {
+	const marks = [
+		{
+			type: "group",
+			x: 100,
+			y: 50,
+			rotation: 90,
+			scale: 2,
+			marks: [{ type: "circle", x: 0, y: 0, radius: 10, fill: null, stroke: "black", strokeWeight: 1 }],
+		},
+	];
+
+	const svg = renderSVG(marks, { width: 300, height: 200 });
+
+	assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="300pt" height="200pt" viewBox="0 0 300 200">/);
+	assert.ok(
+		svg.includes(
+			'<g transform="translate(100 50) rotate(90) scale(2)"><circle cx="0" cy="0" r="10" fill="none" stroke="black" stroke-width="1"/></g>',
+		),
+	);
+	assert.ok(svg.endsWith("</svg>"));
+});
+
+test("rect, line and image marks become their SVG elements", () => {
+	const marks = [
+		{ type: "rect", x: 10, y: 20, width: 30, height: 40, fill: "red", stroke: null, strokeWeight: 1 },
+		{ type: "line", points: [{ x: 0, y: 0 }, { x: 72, y: 36 }, { x: 0, y: 36 }], stroke: "blue", strokeWeight: 2 },
+		{ type: "image", x: 1, y: 2, width: 144, src: "/a.png?x=1&y=2" },
+	];
+
+	const svg = renderSVG(marks, { width: 300, height: 300 });
+
+	assert.ok(svg.includes('<rect x="10" y="20" width="30" height="40" fill="red" stroke="none"/>'));
+	assert.ok(svg.includes('<polyline points="0,0 72,36 0,36" fill="none" stroke="blue" stroke-width="2"/>'));
+	assert.ok(svg.includes('<image href="/a.png?x=1&amp;y=2" x="1" y="2" width="144"/>'));
+});
+
+test("text wraps to its box width, one line every `leading` points, escaped", () => {
+	const measure = (text) => text.length * 10;
+	const marks = [
+		{
+			type: "text",
+			x: 5,
+			y: 6,
+			width: 100,
+			height: 100,
+			text: "aaaa bbbb cccc & d",
+			fontSize: 10,
+			leading: 12,
+			fontFamily: "serif",
+			fill: "black",
+		},
+	];
+
+	const svg = renderSVG(marks, { width: 300, height: 300, measure });
+
+	assert.ok(svg.includes('<text x="5" y="6" '));
+	assert.ok(svg.includes(">aaaa bbbb</text>"));
+	assert.ok(svg.includes('<text x="5" y="18" '));
+	assert.ok(svg.includes(">cccc &amp; d</text>"));
+});

@@ -4,10 +4,10 @@
 
 **Blocked by:** 01 (Tracer bullet: one Document end to end)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] All six mark types render identically in spirit through Canvas and SVG; group marks apply their transform to children
-- [ ] A Frame's renderer (Canvas or SVG) is a node data setting
-- [ ] A Frame exports SVG
-- [ ] A Frame exports PNG and JPEG at a chosen DPI (points scaled by DPI/72)
-- [ ] No p5, q5 or PDF library is used
+- [x] All six mark types render identically in spirit through Canvas and SVG; group marks apply their transform to children
+- [x] A Frame's renderer (Canvas or SVG) is a node data setting
+- [x] A Frame exports SVG
+- [x] A Frame exports PNG and JPEG at a chosen DPI (points scaled by DPI/72)
+- [x] No p5, q5 or PDF library is used

@@ -20,6 +20,14 @@ const controls = {
 	string: (_field, value, edit) =>
 		h("input", { type: "text", value: () => value(), onChange: (event) => edit(event.target.value) }),
 
+	// One of field.options.
+	choice: (field, value, edit) =>
+		h(
+			"select",
+			{ onChange: (event) => edit(event.target.value) },
+			field.options.map((option) => h("option", { value: option, selected: () => value() === option }, option)),
+		),
+
 	// Any CSS colour; empty means none.
 	colour: (_field, value, edit) =>
 		h("input", {

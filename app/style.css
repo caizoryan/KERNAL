@@ -65,7 +65,36 @@ body {
 	box-sizing: border-box;
 }
 
-.frame canvas {
+.frame canvas,
+.frame svg {
 	display: block;
 	background: white;
+}
+
+.frame-exports {
+	display: flex;
+	gap: 4px;
+	padding: 6px 8px;
+}
+
+.documents {
+	max-width: 480px;
+	margin: 48px auto;
+	padding: 0 16px;
+}
+
+.documents a {
+	color: var(--blue);
+}
+
+.documents-error {
+	color: var(--red);
+}
+
+.to-documents {
+	position: fixed;
+	top: 8px;
+	right: 12px;
+	z-index: 1;
+	color: var(--blue);
 }
