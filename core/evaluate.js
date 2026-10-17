@@ -39,6 +39,12 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 	const request = () => pending || ((pending = true), schedule(tick));
 
 	return {
+		reload(next, nextFailures = {}) {
+			components = next;
+			failures = nextFailures;
+			evaluated = null;
+			if (latest) request();
+		},
 		update(document) {
 			latest = document;
 			request();

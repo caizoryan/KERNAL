@@ -12,7 +12,13 @@ const source = {
 	transform: (_inputs, data) => ({ value: data.value }),
 };
 const echo = (inputs) => ({ ...inputs });
-const typed = { id: "typed", schema: { a: { kind: "number", default: 7 } }, inputs: { a: { kind: "number" } }, outputs: {}, transform: echo };
+const typed = {
+	id: "typed",
+	schema: { a: { kind: "number", default: 7 } },
+	inputs: { a: { kind: "number" } },
+	outputs: {},
+	transform: echo,
+};
 const collector = { id: "collector", schema: {}, inputs: { items: { kind: "number", collect: true } }, outputs: {}, transform: echo };
 const pair = { id: "pair", schema: {}, inputs: {}, outputs: {}, transform: (_inputs, data) => ({ ...data }) };
 const merge = { id: "merge", schema: {}, inputs: "ANY", outputs: {}, transform: echo };
@@ -26,7 +32,7 @@ const edge = (from, output, to, input) => ({ from: { node: from, output }, to: {
 test("a typed slot takes the last edge-fed value in edge order, else node data, else the schema default", () => {
 	const fed = doc(
 		{ s1: node("source", { value: 1 }), s2: node("source", { value: 2 }), t: node("typed", { a: 5 }) },
-		{ e2: edge("s2", "value", "t", "a"), e1: edge("s1", "value", "t", "a") },
+		{ e2: edge("s2", "value", "t", "a"), e1: edge("s1", "value", "t", "a") }
 	);
 	assert.deepEqual(evaluate(fed, kit).t.outputs, { a: 1 });
 	assert.deepEqual(evaluate(doc({ t: node("typed", { a: 5 }) }), kit).t.outputs, { a: 5 });
@@ -36,7 +42,7 @@ test("a typed slot takes the last edge-fed value in edge order, else node data, 
 test("a collect slot accumulates every edge-fed value in edge order, and is empty when unfed", () => {
 	const fed = doc(
 		{ s1: node("source", { value: 1 }), s2: node("source", { value: 2 }), s3: node("source", { value: 3 }), c: node("collector") },
-		{ e3: edge("s3", "value", "c", "items"), e1: edge("s1", "value", "c", "items"), e2: edge("s2", "value", "c", "items") },
+		{ e3: edge("s3", "value", "c", "items"), e1: edge("s1", "value", "c", "items"), e2: edge("s2", "value", "c", "items") }
 	);
 	assert.deepEqual(evaluate(fed, kit).c.outputs, { items: [3, 1, 2] });
 	assert.deepEqual(evaluate(doc({ c: node("collector") }), kit).c.outputs, { items: [] });
@@ -48,7 +54,7 @@ const whole = (from, to) => ({ from: { node: from }, to: { node: to } });
 test("ANY merges every delivered key over node data, later edges winning", () => {
 	const document = doc(
 		{ p1: node("pair", { x: 1, y: 1 }), p2: node("pair", { y: 2 }), s: node("source", { value: 9 }), m: node("merge", { x: 0, z: 0 }) },
-		{ e1: whole("p1", "m"), e2: whole("p2", "m"), e3: edge("s", "value", "m", "w") },
+		{ e1: whole("p1", "m"), e2: whole("p2", "m"), e3: edge("s", "value", "m", "w") }
 	);
 	assert.deepEqual(evaluate(document, kit).m.outputs, { x: 1, y: 2, z: 0, w: 9 });
 });
@@ -56,20 +62,26 @@ test("ANY merges every delivered key over node data, later edges winning", () =>
 test("COLLECTS groups every delivered key into a list, in edge order", () => {
 	const document = doc(
 		{ p1: node("pair", { x: 1, y: 1 }), p2: node("pair", { x: 2 }), g: node("group") },
-		{ e2: whole("p2", "g"), e1: whole("p1", "g") },
+		{ e2: whole("p2", "g"), e1: whole("p1", "g") }
 	);
 	assert.deepEqual(evaluate(document, kit).g.outputs, { x: [2, 1], y: [1] });
 });
 
 test("a cycle marks only its nodes as errored; nodes downstream of it see no value and use defaults", () => {
 	const document = doc(
-		{ s: node("source", { value: 1 }), a: node("typed", { a: 10 }), b: node("typed"), after: node("typed"), apart: node("source", { value: 4 }) },
+		{
+			s: node("source", { value: 1 }),
+			a: node("typed", { a: 10 }),
+			b: node("typed"),
+			after: node("typed"),
+			apart: node("source", { value: 4 }),
+		},
 		{
 			e1: edge("s", "value", "a", "a"),
 			e2: edge("a", "a", "b", "a"),
 			e3: edge("b", "a", "a", "a"),
 			e4: edge("b", "a", "after", "a"),
-		},
+		}
 	);
 	const results = evaluate(document, kit);
 	assert.match(results.a.error, /cycle/);
@@ -79,7 +91,15 @@ test("a cycle marks only its nodes as errored; nodes downstream of it see no val
 	assert.deepEqual(results.apart.outputs, { value: 4 });
 });
 
-const broken = { id: "broken", schema: {}, inputs: {}, outputs: { a: {} }, transform: () => { throw new Error("bad fold"); } };
+const broken = {
+	id: "broken",
+	schema: {},
+	inputs: {},
+	outputs: { a: {} },
+	transform: () => {
+		throw new Error("bad fold");
+	},
+};
 
 test("a throwing transform, a missing component or a failed component file errors only its nodes", () => {
 	const document = doc(
@@ -96,7 +116,7 @@ test("a throwing transform, a missing component or a failed component file error
 			e1: edge("x", "a", "afterX", "a"),
 			e2: edge("gone", "a", "afterGone", "a"),
 			e3: edge("s", "value", "fine", "a"),
-		},
+		}
 	);
 	const results = evaluate(document, { ...kit, broken }, { failures: { fold: "fold.js: SyntaxError: Unexpected token" } });
 	assert.equal(results.x.error, "bad fold");
@@ -114,9 +134,16 @@ test("evaluation never writes into the Document", () => {
 	};
 	const document = freeze(
 		doc(
-			{ p: node("pair", { x: 1 }), m: node("merge", { y: 2 }), g: node("group", { z: [1] }), s: node("source"), c: node("collector"), t: node("typed") },
-			{ e1: whole("p", "m"), e2: whole("p", "g"), e3: edge("s", "value", "c", "items"), e4: edge("s", "value", "t", "a") },
-		),
+			{
+				p: node("pair", { x: 1 }),
+				m: node("merge", { y: 2 }),
+				g: node("group", { z: [1] }),
+				s: node("source"),
+				c: node("collector"),
+				t: node("typed"),
+			},
+			{ e1: whole("p", "m"), e2: whole("p", "g"), e3: edge("s", "value", "c", "items"), e4: edge("s", "value", "t", "a") }
+		)
 	);
 	const before = structuredClone(document);
 	const results = evaluate(document, kit);
@@ -134,8 +161,13 @@ test("only nodes downstream of a change re-evaluate, once per tick, in topologic
 
 	// a → b → c, and an unrelated d. Edge order lists c's feed first so order can't come from edges.
 	let document = doc(
-		{ c: node("typed", { name: "c" }), b: node("typed", { name: "b" }), a: node("source", { name: "a", value: 1 }), d: node("source", { name: "d", value: 9 }) },
-		{ e2: edge("b", "a", "c", "a"), e1: edge("a", "value", "b", "a") },
+		{
+			c: node("typed", { name: "c" }),
+			b: node("typed", { name: "b" }),
+			a: node("source", { name: "a", value: 1 }),
+			d: node("source", { name: "d", value: 9 }),
+		},
+		{ e2: edge("b", "a", "c", "a"), e1: edge("a", "value", "b", "a") }
 	);
 	evaluator.update(document);
 	assert.equal(ticks.length, 1);
@@ -175,7 +207,7 @@ const wave = {
 test("time is an input: a node that declares it gets the same outputs for the same time, and only time-fed nodes re-run as it advances", () => {
 	const document = doc(
 		{ w: node("wave"), t: node("typed", { name: "t" }), s: node("source", { name: "s", value: 1 }) },
-		{ e1: edge("w", "x", "t", "a") },
+		{ e1: edge("w", "x", "t", "a") }
 	);
 	assert.deepEqual(evaluate(document, { ...kit, wave }, { time: 2 }).t.outputs, { a: 200 });
 	assert.deepEqual(evaluate(document, { ...kit, wave }, { time: 2 }), evaluate(document, { ...kit, wave }, { time: 2 }));
@@ -211,4 +243,26 @@ test("advancing time does no work when no node declares it", () => {
 	ticks.shift()();
 	evaluator.setTime(3);
 	assert.equal(ticks.length, 0);
+});
+
+test("reloading component modules re-evaluates existing nodes and recovers missing components without changing the Document", () => {
+	const ticks = [];
+	const document = doc({ s: node("source", { value: 3 }), new: node("new") });
+	const before = structuredClone(document);
+	const evaluator = createEvaluator(kit, { schedule: (tick) => ticks.push(tick) });
+	evaluator.update(document);
+	ticks.shift()();
+	assert.match(evaluator.results().new.error, /unknown component/);
+	evaluator.reload({
+		...kit,
+		source: { ...source, transform: () => ({ value: 42 }) },
+		new: { ...source, transform: () => ({ value: 9 }) },
+	});
+	ticks.shift()();
+	assert.equal(evaluator.results().s.outputs.value, 42);
+	assert.equal(evaluator.results().new.outputs.value, 9);
+	evaluator.reload({ source }, { new: "new.js failed to load" });
+	ticks.shift()();
+	assert.match(evaluator.results().new.error, /failed to load/);
+	assert.deepEqual(document, before);
 });

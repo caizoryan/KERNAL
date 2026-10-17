@@ -8,6 +8,10 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { EDITS } from "./agent-tools.js";
 
 const documentName = { type: "string", description: "The Document's name, as listed on the Documents page." };
+const viewer = {
+	type: "string",
+	description: "Optional viewer id. Prefer this open browser; otherwise reproduce its saved view in a headless client.",
+};
 const author = {
 	type: "string",
 	description: 'Who the edit is from, shown on the Board (default "agent"). May not start with "tab-".',
@@ -61,13 +65,50 @@ const TOOLS = [
 		inputSchema: { type: "object", properties: { document: documentName } },
 		call: (tools, { document }) => tools.listComponents(document),
 	},
+
+	{
+		name: "get_outputs",
+		description:
+			"Read a node's evaluated outputs or error from an open browser, or a headless app client when none is available. Includes the viewer, source and clock time.",
+		inputSchema: {
+			type: "object",
+			properties: { document: documentName, node: { type: "string" }, viewer },
+			required: ["document", "node"],
+		},
+		call: (tools, { document, node, viewer }) => tools.getOutputs(document, { node, viewer }),
+	},
+	{
+		name: "screenshot",
+		description:
+			"Capture the current viewer viewport or a Frame's artwork as a PNG image. Uses an open browser first, otherwise a headless client. A frame target requires its node id.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				document: documentName,
+				target: { type: "string", enum: ["view", "frame"], default: "view" },
+				node: { type: "string" },
+				viewer,
+			},
+			required: ["document"],
+		},
+		call: (tools, { document, target, node, viewer }) => tools.screenshot(document, { target, node, viewer }),
+		image: true,
+	},
+	{
+		name: "reload_components",
+		description:
+			"Reload component modules from disk in connected app clients without reloading their Documents. Rebuilds controls and re-evaluates nodes, including newly added components. Starts a headless client if the requested Document has no viewer.",
+		inputSchema: { type: "object", properties: { document: documentName }, required: ["document"] },
+		call: (tools, { document }) => tools.reloadComponents(document),
+	},
+
 	{
 		name: "apply_transaction",
 		description:
 			"Edit a Document with one named transaction, applied all-or-nothing, logged and shown live to every viewer. " +
 			"Give either `operations`, or `edit` with `args` to use one of the Board's edits: " +
-			'addNode [{ id, component, x, y }], moveNodes [ids, dx, dy], removeNodes [ids] (also removes their edges), ' +
-			"connect [{ id, from: { node, output }, to: { node, input } }], removeEdges [ids], groupNodes [ids, { id, label }]. " +
+			"addNode [{ id, component, x, y }], moveNodes [ids, dx, dy], removeNodes [ids] (also removes their edges), " +
+			"connect [{ id, from: { node, output }, to: { node, input } }], removeEdges [ids], groupNodes [ids, { id, label }], resizeNode [id, { x, y, width, height }]. " +
 			"Returns the Log entry.",
 		inputSchema: {
 			type: "object",
@@ -101,6 +142,15 @@ function createMcpServer(tools) {
 		try {
 			if (!tool) throw new Error(`unknown tool "${params.name}"`);
 			const result = await tool.call(tools, params.arguments ?? {});
+			if (tool.image) {
+				const { data, mimeType, ...metadata } = result;
+				return {
+					content: [
+						{ type: "image", data, mimeType },
+						{ type: "text", text: JSON.stringify(metadata) },
+					],
+				};
+			}
 			return { content: [{ type: "text", text: JSON.stringify(result ?? null, null, "\t") }] };
 		} catch (error) {
 			return { isError: true, content: [{ type: "text", text: error.message }] };
@@ -116,7 +166,7 @@ export function createMcpHandler(tools, { port }) {
 			sessionIdGenerator: undefined,
 			enableJsonResponse: true,
 			enableDnsRebindingProtection: true,
-			allowedHosts: [`localhost:${port}`, `127.0.0.1:${port}`],
+			allowedHosts: [`localhost:${typeof port === "function" ? port() : port}`, `127.0.0.1:${typeof port === "function" ? port() : port}`],
 		});
 		const server = createMcpServer(tools);
 		response.on("close", () => {

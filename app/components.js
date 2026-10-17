@@ -2,9 +2,11 @@
 // load. A file that fails to load is reported in `failures`, keyed by its file name (which is
 // the component id by convention); Evaluation marks that component's nodes as errored with it.
 
-export async function loadComponents() {
+export async function loadComponents(version = "") {
 	const files = await (await fetch("/api/components")).json();
-	const loaded = await Promise.allSettled(files.map((file) => import(`/components/${file}`)));
+	const loaded = await Promise.allSettled(
+		files.map((file) => import(version ? `/modules/${encodeURIComponent(version)}/components/${file}` : `/components/${file}`))
+	);
 	const components = {};
 	const failures = {};
 	loaded.forEach((result, i) => {

@@ -2,7 +2,7 @@
 
 A component is a plain module under `components/`: `id`, `schema`, `inputs`, `outputs`, and a pure `transform(inputs, data, context)`. Schema fields generate controls; structured fields use JSON, points use the shared point pad, `fold-lines` uses the fold editor, and `ghost-layout` restores the paper editor with draggable paragraphs and word trails. Rich controls emit multi-field edits as one transaction per gesture. A field may be hidden when retained only for migration compatibility.
 
-Typed inputs take the last matching edge value, collect inputs preserve edge order, `ANY` merges packets, and `COLLECTS` groups values by key. Nodes expose an **all** port for whole packets, alongside named ports. Dynamic output names appear after evaluation.
+Typed inputs take the last matching edge value, collect inputs preserve edge order, `ANY` merges packets, and `COLLECTS` groups values by key. Nodes expose an **all** port for whole packets, alongside named ports. Dynamic output names appear after evaluation. Agents can inspect outputs, capture the current view or a Frame, and reload the component catalog through [MCP tools](mcp.md).
 
 Most transforms need only inputs and data. Components declaring `time` receive `context.time`. Components declaring `packetInputs` receive the ordered `context.packets` as well: Frames use this to combine ported drawing commands with marks per edge; the point component uses it to distinguish wired axes from legacy coordinate defaults. The context contains derived values only and never permits writes to a Document.
 

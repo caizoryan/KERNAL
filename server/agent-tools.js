@@ -13,7 +13,7 @@ import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resi
 // The Board's edits an agent can name (copy and paste are clipboard gestures, not offered).
 export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode };
 
-export function createAgentTools({ documents, views, components, broadcast }) {
+export function createAgentTools({ documents, views, components, broadcast, results }) {
 	async function commit(name, applied) {
 		const entry = await applied;
 		broadcast(name, entry);
@@ -47,6 +47,17 @@ export function createAgentTools({ documents, views, components, broadcast }) {
 
 		// Components are the same for every Document; the name is accepted for a uniform interface.
 		listComponents: (_name) => readComponents(components),
+
+		getOutputs: (name, { node, viewer } = {}) => {
+			if (typeof node !== "string" || !node) throw new Error("a node id is required");
+			return results.getOutputs(name, { node, viewer });
+		},
+		screenshot: (name, { target = "view", node, viewer } = {}) => {
+			if (!["view", "frame"].includes(target)) throw new Error("screenshot target must be view or frame");
+			if (target === "frame" && !node) throw new Error("a Frame node id is required");
+			return results.screenshot(name, { target, node, viewer });
+		},
+		reloadComponents: (name) => results.reloadComponents(name),
 	};
 }
 

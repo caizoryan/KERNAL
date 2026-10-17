@@ -12,11 +12,13 @@
 //                    { type: "undo", author } / { type: "redo", author }
 //                    { type: "view", view }                         this viewer's view state, after subscribe
 //                    { type: "snapshot" }
+//                    { type: "response", id, result?, error? }  reply to a result request
 //                    (subscribing again moves the socket to the new Document's channel)
 //   server → client  { type: "document", document, log }           on subscribe (log: recent entries)
 //                    { type: "view", view }                         on subscribe: the viewer's last view state, or null
 //                    { type: "transaction", entry }                 every applied transaction (undo/redo too), to every viewer
 //                    { type: "rejected", id, message }              to the sender of a transaction that failed
+//                    { type: "request", id, method, params, position }  outputs, screenshots or component reload
 
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
@@ -27,6 +29,8 @@ import { createStatic } from "./static.js";
 import { createViewStates } from "./view-states.js";
 import { createAgentTools } from "./agent-tools.js";
 import { createMcpHandler } from "./mcp.js";
+import { createViewerResults } from "./viewer-results.js";
+import { createHeadless } from "./headless.js";
 
 const repo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const PORT = Number(process.env.PORT ?? 4173);
@@ -51,7 +55,11 @@ const server = createServer((request, response) =>
 );
 
 async function route(request, response) {
-	const { pathname } = new URL(request.url, "http://localhost");
+	let { pathname } = new URL(request.url, "http://localhost");
+	// A generation gets a fresh module graph, including relative helper imports, without
+	// rewriting JavaScript or reloading the viewer's Document, clock or websocket.
+	const generation = pathname.match(/^\/modules\/[A-Za-z0-9-]+(\/.*)$/);
+	if (generation) return (await serveStatic(generation[1], response)) || notFound(response);
 	if (pathname === "/mcp") return mcp(request, response);
 	if (pathname === "/api/documents" && request.method === "POST") {
 		const { name } = JSON.parse(await readBody(request));
@@ -98,7 +106,11 @@ function broadcast(name, entry) {
 	for (const viewer of channels.get(name) ?? []) viewer.send(JSON.stringify({ type: "transaction", entry }));
 }
 
-const mcp = createMcpHandler(createAgentTools({ documents, views, components: repo("components"), broadcast }), { port: PORT });
+const headless = createHeadless({ origin: () => `http://127.0.0.1:${server.address().port}` });
+const results = createViewerResults({ documents, views, headless });
+const mcp = createMcpHandler(createAgentTools({ documents, views, components: repo("components"), broadcast, results }), {
+	port: () => server.address()?.port ?? PORT,
+});
 
 new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 	let name = null;
@@ -112,15 +124,29 @@ new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 			if (message.type === "subscribe") {
 				await documents.open(message.document);
 				channels.get(name)?.delete(socket);
+				results.detach(socket);
 				name = message.document;
 				viewer = String(message.viewer ?? "anonymous");
 				const document = await documents.read(name);
 				if (!channels.has(name)) channels.set(name, new Set());
 				channels.get(name).add(socket);
-				send({ type: "document", document, log: (await documents.log(name)).slice(-RECENT) });
+				results.attach(socket, name, viewer, message.headless === true);
+				const log = await documents.log(name);
+				send({ type: "document", document, log: log.slice(-RECENT), position: log.at(-1)?.position ?? 0 });
+				if (
+					!message.headless &&
+					Number.isInteger(message.viewport?.width) &&
+					Number.isInteger(message.viewport?.height) &&
+					message.viewport.width > 0 &&
+					message.viewport.height > 0
+				) {
+					views.set(name, viewer, { ...views.get(name, viewer), viewport: message.viewport });
+				}
 				send({ type: "view", view: views.get(name, viewer) });
 			} else if (!name) {
 				throw new Error("subscribe to a Document first");
+			} else if (message.type === "response") {
+				results.respond(socket, message);
 			} else if (message.type === "transaction") {
 				broadcast(name, await documents.apply(name, message.transaction));
 			} else if (message.type === "undo") {
@@ -137,7 +163,23 @@ new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 		}
 	});
 
-	socket.on("close", () => channels.get(name)?.delete(socket));
+	socket.on("close", () => {
+		channels.get(name)?.delete(socket);
+		results.detach(socket);
+	});
 });
 
-server.listen(PORT, () => console.log(`local-publisher on http://localhost:${PORT}`));
+server.listen(PORT, () => console.log(`local-publisher on http://localhost:${server.address().port}`));
+
+let stopping = false;
+async function stop() {
+	if (stopping) return;
+	stopping = true;
+	results.close();
+	await headless.close();
+	documents.close();
+	for (const sockets of channels.values()) for (const socket of sockets) socket.close();
+	server.close(() => process.exit(0));
+}
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);

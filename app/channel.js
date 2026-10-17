@@ -18,6 +18,18 @@ export function connect(name, viewer) {
 	const [recent, setRecent] = createSignal([]); // latest Log entries, newest last
 	const [view, setView] = createSignal(undefined); // undefined until the server answers; null if it has none
 	let sendViewTimer = null;
+	let requestHandler = null;
+	let position = -1;
+	const waiting = new Set();
+	const settle = () => {
+		if (!document() || view() === undefined) return;
+		for (const waiter of waiting)
+			if (position >= waiter.position) {
+				clearTimeout(waiter.timer);
+				waiting.delete(waiter);
+				waiter.resolve();
+			}
+	};
 	let confirmed = null;
 	let pending = [];
 	let preview = null; // operations of the gesture in progress, shown but not sent
@@ -30,24 +42,45 @@ export function connect(name, viewer) {
 				} catch {
 					return document;
 				}
-			}, confirmed),
+			}, confirmed)
 		);
 
-	const socket = new WebSocket(`ws://${location.host}/ws`);
+	const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 	const send = (message) => socket.send(JSON.stringify(message));
 
-	socket.addEventListener("open", () => send({ type: "subscribe", document: name, viewer }));
-	socket.addEventListener("message", ({ data }) => {
+	socket.addEventListener("open", () =>
+		send({
+			type: "subscribe",
+			document: name,
+			viewer,
+			headless: new URLSearchParams(location.search).has("headless"),
+			viewport: { width: innerWidth, height: innerHeight },
+		})
+	);
+	socket.addEventListener("message", async ({ data }) => {
 		const message = JSON.parse(data);
+		if (message.type === "request") {
+			try {
+				if (!requestHandler) throw new Error("browser client is still starting");
+				const result = await requestHandler(message);
+				if (socket.readyState === WebSocket.OPEN) send({ type: "response", id: message.id, result });
+			} catch (error) {
+				if (socket.readyState === WebSocket.OPEN) send({ type: "response", id: message.id, error: error.message });
+			}
+			return;
+		}
 		if (message.type === "document") {
 			confirmed = message.document;
+			position = message.position ?? message.log?.at(-1)?.position ?? 0;
 			pending = [];
 			setRecent(message.log ?? []);
 		} else if (message.type === "view") {
 			setView(message.view);
+			settle();
 			return;
 		} else if (message.type === "transaction") {
 			confirmed = applyTransaction(confirmed, message.entry);
+			position = message.entry.position;
 			pending = pending.filter((transaction) => transaction.id !== message.entry.id);
 			setRecent([...recent().slice(-(RECENT - 1)), message.entry]);
 		} else if (message.type === "rejected") {
@@ -55,9 +88,31 @@ export function connect(name, viewer) {
 			pending = pending.filter((transaction) => transaction.id !== message.id);
 		}
 		show();
+		settle();
+	});
+	socket.addEventListener("close", () => {
+		for (const waiter of waiting) {
+			clearTimeout(waiter.timer);
+			waiter.reject(new Error("Document channel disconnected"));
+		}
+		waiting.clear();
 	});
 
 	return {
+		onRequest(handler) {
+			requestHandler = handler;
+		},
+		waitForPosition(target) {
+			if (position >= target && document() && view() !== undefined) return Promise.resolve();
+			return new Promise((resolve, reject) => {
+				const waiter = { position: target, resolve, reject };
+				waiter.timer = setTimeout(() => {
+					waiting.delete(waiter);
+					reject(new Error("browser has not received the requested Document version"));
+				}, 15000);
+				waiting.add(waiter);
+			});
+		},
 		document,
 		recent,
 

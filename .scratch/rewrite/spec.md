@@ -1,6 +1,6 @@
 # Spec: local-publisher rewrite
 
-Status: ready-for-agent
+Status: done
 
 Read first: `GLOSSARY.md`, `docs/principles.md`, `docs/adr/0001`–`0007`. This spec uses the glossary's vocabulary throughout.
 

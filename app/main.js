@@ -11,14 +11,20 @@ import { Board } from "./board.js";
 import { Activity } from "./activity.js";
 import { clock } from "./clock.js";
 import { Transport } from "./transport.js";
+import { inspectBrowser } from "./agent.js";
 
 const name = decodeURIComponent(location.pathname.split("/")[2]);
 // One viewer per tab: the id lives in sessionStorage, so a reload keeps it (and its view state).
-const viewer = sessionStorage.getItem("viewer") ?? `tab-${crypto.randomUUID().slice(0, 8)}`;
+const viewer =
+	new URLSearchParams(location.search).get("headless") ?? sessionStorage.getItem("viewer") ?? `tab-${crypto.randomUUID().slice(0, 8)}`;
 sessionStorage.setItem("viewer", viewer);
 
 const { components, failures } = await loadComponents();
-const { document, recent, transact, preview, undo, redo, snapshot, view, setView } = connect(name, viewer);
+const channel = connect(name, viewer);
+const { document, recent, transact, preview, undo, redo, snapshot, view, setView } = channel;
+addEventListener("resize", () => {
+	if (view() !== undefined) setView({ ...view(), viewport: { width: innerWidth, height: innerHeight } });
+});
 
 addEventListener("keydown", (event) => {
 	if (!(event.metaKey || event.ctrlKey)) return;
@@ -38,10 +44,31 @@ const isTextField = (element) => element.matches?.("input, textarea, [contentedi
 render(() => {
 	const [results, setResults] = createSignal({});
 	const evaluator = createEvaluator(components, { failures, onResults: setResults });
+	const [generation, setGeneration] = createSignal(1);
+	let reloading = null;
+	const reload = () =>
+		(reloading ??= (async () => {
+			const loaded = await loadComponents(`${Date.now()}-${crypto.randomUUID()}`);
+			preview(null);
+			for (const key of Object.keys(components)) delete components[key];
+			Object.assign(components, loaded.components);
+			evaluator.reload(components, loaded.failures);
+			setGeneration((value) => value + 1);
+			await Promise.resolve();
+			return { components: Object.keys(components), failures: loaded.failures };
+		})().finally(() => {
+			reloading = null;
+		}));
+	channel.onRequest(inspectBrowser({ channel, components, results, reload }));
+	// Only the managed headless client exposes the view setter used for restoring a viewer's view.
+	if (new URLSearchParams(location.search).has("headless")) window.__publisherSetView = setView;
 	createEffect(() => document() && evaluator.update(document()));
 	createEffect(() => evaluator.setTime(clock.time()));
 	const ready = () => document() && view() !== undefined;
-	return h(Show, { when: ready }, () => [
+	createEffect(() => {
+		window.__publisherReady = Boolean(ready());
+	});
+	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
 		Board({ document, components, results, transact, preview, view, setView }),
 		Activity({ recent, author: viewer }),
 		Transport(),
