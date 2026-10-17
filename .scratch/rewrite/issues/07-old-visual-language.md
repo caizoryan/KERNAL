@@ -4,9 +4,9 @@
 
 **Blocked by:** 04 (Board editing and view state)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Reference screenshots of the old Board are captured and kept in the repo
-- [ ] One tokens CSS file holds the colours, font and spacing; nodes, edges, connectors and controls use it
-- [ ] The old font and connector-arrow style are reproduced
-- [ ] Side-by-side with the screenshots, the new Board reads as the same visual language
+- [x] Reference screenshots of the old Board are captured and kept in the repo
+- [x] One tokens CSS file holds the colours, font and spacing; nodes, edges, connectors and controls use it
+- [x] The old font and connector-arrow style are reproduced
+- [x] Side-by-side with the screenshots, the new Board reads as the same visual language

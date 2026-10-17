@@ -4,11 +4,11 @@
 
 **Blocked by:** 05 (Evaluation core); 06 (Marks and renderers)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Exactly one animation-frame loop runs in the app
-- [ ] A node can take the current time as an input; transforms stay pure (same time, same marks)
-- [ ] Play, pause and scrub controls; stepping to an exact time yields the same marks every time
-- [ ] Components can hand the clock a per-frame function for drawing or simulation work
-- [ ] Idle Documents (nothing changed, clock paused) do no per-frame work
-- [ ] A seam-1 test covers time as an input
+- [x] Exactly one animation-frame loop runs in the app
+- [x] A node can take the current time as an input; transforms stay pure (same time, same marks)
+- [x] Play, pause and scrub controls; stepping to an exact time yields the same marks every time
+- [x] Components can hand the clock a per-frame function for drawing or simulation work
+- [x] Idle Documents (nothing changed, clock paused) do no per-frame work
+- [x] A seam-1 test covers time as an input

@@ -9,30 +9,53 @@ export function evaluate(document, components, { time = 0, failures = {} } = {})
 }
 
 // Incremental evaluation for a live client. Each update marks the nodes it changed (component,
-// node data or incoming edges; never position) and everything downstream of them as dirty.
-// Updates coalesce into one tick, scheduled through `schedule`, which re-evaluates only the
-// dirty nodes, in topological order, and hands the new results to `onResults`.
+// node data or incoming edges; never position) and everything downstream of them as dirty;
+// each time change (from the Clock) marks the nodes that declare `time` and their downstream.
+// Changes coalesce into one tick, scheduled through `schedule`, which re-evaluates only the
+// dirty nodes, in topological order, and hands the new results to `onResults`. A time change
+// when no node declares `time` schedules nothing.
 export function createEvaluator(components, { failures = {}, schedule = queueMicrotask, onResults = () => {} } = {}) {
 	let evaluated = null; // the Document the current results were computed from
 	let latest = null;
 	let results = {};
+	let time = 0;
+	let timeChanged = false;
 	let pending = false;
 
 	function tick() {
 		pending = false;
-		const dirty = evaluated ? downstream(changedNodes(evaluated, latest), liveEdges(latest)) : null;
-		results = run(latest, components, { time: 0, failures }, dirty, results);
+		let dirty = null;
+		if (evaluated) {
+			const changed = changedNodes(evaluated, latest);
+			if (timeChanged) for (const id of timedNodes(latest, components)) changed.add(id);
+			dirty = downstream(changed, liveEdges(latest));
+		}
+		results = run(latest, components, { time, failures }, dirty, results);
 		evaluated = latest;
+		timeChanged = false;
 		onResults(results);
 	}
+
+	const request = () => pending || ((pending = true), schedule(tick));
 
 	return {
 		update(document) {
 			latest = document;
-			if (!pending) (pending = true), schedule(tick);
+			request();
+		},
+		setTime(next) {
+			if (next === time) return;
+			time = next;
+			if (!latest || timedNodes(latest, components).length === 0) return;
+			timeChanged = true;
+			request();
 		},
 		results: () => results,
 	};
+}
+
+function timedNodes(document, components) {
+	return Object.keys(document.nodes).filter((id) => components[document.nodes[id].component]?.time);
 }
 
 function changedNodes(before, after) {
@@ -82,7 +105,9 @@ function evaluateNode(id, node, components, edges, results, { time, failures }) 
 	try {
 		const data = withDefaults(component.schema, node.data);
 		const inputs = resolveInputs(id, component, data, edges, results);
-		return { outputs: component.transform(inputs, data, { time }) };
+		// Only a component that declares `time` sees it, so every other transform is pure in its
+		// inputs and data alone and need not re-run as the Clock advances.
+		return { outputs: component.transform(inputs, data, component.time ? { time } : {}) };
 	} catch (error) {
 		return { error: error?.message ?? String(error) };
 	}
