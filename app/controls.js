@@ -19,6 +19,7 @@ const controls = {
 				const next = event.target.value === "" && field.default === null ? null : parseFloat(event.target.value);
 				if (next === null || Number.isFinite(next)) edit(next);
 			},
+			onPointerDown: (event) => scrub(event, field, edit),
 		}),
 
 	string: (_field, value, edit) => h("input", { type: "text", value: () => value(), onChange: (event) => edit(event.target.value) }),
@@ -61,6 +62,50 @@ function structured(field, value, edit) {
 }
 for (const kind of ["any", "object", "array", "points", "point", "ghost-layout", "fold-lines"]) controls[kind] = structured;
 controls.slider = controls.number;
+
+// Dragging sideways on a number input scrubs its value: right raises it, left lowers it, one step
+// per 4 pixels (⇧ ×10, ⌥ ×0.1). A press that barely moves is an ordinary click into the input.
+// Live while dragging, one edit on release.
+const SCRUB_THRESHOLD = 3;
+function scrub(event, field, edit) {
+	if (event.button !== 0 || event.target === globalThis.document.activeElement) return;
+	const input = event.currentTarget;
+	const start = { x: event.clientX, value: parseFloat(input.value) || 0 };
+	const step = typeof field.step === "number" ? field.step : 1;
+	let scrubbing = false;
+	let last = null;
+	input.setPointerCapture(event.pointerId);
+	const at = (e) => {
+		const scale = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
+		const raw = start.value + (Math.round((e.clientX - start.x) / 4) * step * scale);
+		const bounded = Math.min(field.max ?? Infinity, Math.max(field.min ?? -Infinity, raw));
+		return Number(bounded.toFixed(6));
+	};
+	const move = (e) => {
+		if (!scrubbing && Math.abs(e.clientX - start.x) < SCRUB_THRESHOLD) return;
+		if (!scrubbing) {
+			scrubbing = true;
+			input.classList.add("scrubbing");
+		}
+		e.preventDefault();
+		last = at(e);
+		input.value = last;
+		edit(last, true);
+	};
+	const up = (e) => {
+		input.removeEventListener("pointermove", move);
+		input.removeEventListener("pointerup", up);
+		input.removeEventListener("pointercancel", up);
+		input.classList.remove("scrubbing");
+		input.releasePointerCapture?.(e.pointerId);
+		if (!scrubbing) return;
+		input.blur();
+		edit(last);
+	};
+	input.addEventListener("pointermove", move);
+	input.addEventListener("pointerup", up);
+	input.addEventListener("pointercancel", up);
+}
 
 // A number dragged along a range; `field.min`, `field.max` and `field.step` may be reactive.
 export function range(field, value, edit) {
