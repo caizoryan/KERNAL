@@ -83,3 +83,60 @@ test("several nodes: equal values share a row, wired and unwired never do, and a
 		{ value: 7, nodes: ["c3"], wired: false },
 	]);
 });
+
+import * as rect from "../components/rect.js";
+
+test("circle and rect with different fills: fill appears once with a row per node; radius links only the circle", () => {
+	const document = sketch();
+	document.nodes.r = { component: "rect", x: 0, y: 0, data: { fill: "green" } };
+	const entries = inspect(document, { ...components, rect }, ["c", "r"], {});
+
+	assert.equal(entries.filter((entry) => entry.name === "fill").length, 1);
+	assert.deepEqual(entries.find((entry) => entry.name === "fill").rows, [
+		{ value: "red", nodes: ["c"], wired: false },
+		{ value: "green", nodes: ["r"], wired: false },
+	]);
+	assert.deepEqual(entries.find((entry) => entry.name === "radius").rows, [{ value: 10, nodes: ["c"], wired: false }]);
+});
+
+test("two circles with the same fill and a rect with another give two rows, one linked to both circles", () => {
+	const document = sketch();
+	document.nodes.c2 = { component: "circle", x: 0, y: 0, data: { fill: "red" } };
+	document.nodes.r = { component: "rect", x: 0, y: 0, data: { fill: "green" } };
+	const fill = inspect(document, { ...components, rect }, ["c", "c2", "r"], {}).find((entry) => entry.name === "fill");
+
+	assert.deepEqual(fill.rows.map((row) => row.nodes), [["c", "c2"], ["r"]]);
+});
+
+test("a field of the same name but a different kind stays a separate entry", () => {
+	const left = { schema: { size: { kind: "number", default: 1 } } };
+	const right = { schema: { size: { kind: "string", default: "big" } } };
+	const document = { nodes: { a: { component: "left", data: {} }, b: { component: "right", data: {} } }, edges: {} };
+	const entries = inspect(document, { left, right }, ["a", "b"], {});
+
+	assert.deepEqual(entries.map((entry) => [entry.name, entry.kind, entry.rows.map((row) => row.nodes)]), [
+		["size", "number", [["a"]]],
+		["size", "string", [["b"]]],
+	]);
+});
+
+test("the editor declaration comes from the first node's field", () => {
+	const left = { schema: { size: { kind: "number", default: 1, max: 5 } } };
+	const right = { schema: { size: { kind: "number", default: 1, max: 99 } } };
+	const document = { nodes: { a: { component: "left", data: {} }, b: { component: "right", data: {} } }, edges: {} };
+
+	assert.equal(inspect(document, { left, right }, ["a", "b"], {})[0].field.max, 5);
+	assert.equal(inspect(document, { left, right }, ["b", "a"], {})[0].field.max, 99);
+});
+
+test("editing a shared row changes every linked node in one transaction that applies and undoes together", () => {
+	const document = sketch();
+	document.nodes.c2 = { component: "circle", x: 0, y: 0, data: { fill: "red" } };
+	document.nodes.r = { component: "rect", x: 0, y: 0, data: {} };
+	const row = inspectNodes(document, ["c", "c2"]).find((entry) => entry.name === "fill").rows[0];
+
+	const transaction = setField(document, row.nodes, "fill", "blue");
+	const after = applyTransaction(document, transaction);
+	assert.deepEqual([after.nodes.c.data.fill, after.nodes.c2.data.fill, after.nodes.r.data.fill], ["blue", "blue", undefined]);
+	assert.equal(transaction.operations.length, 2);
+});
