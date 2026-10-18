@@ -117,16 +117,18 @@ export function range(field, value, edit) {
 	});
 }
 
-// An {x, y} point dragged on a square pad, each axis between lo() and hi(), y growing downward.
-export function pad({ lo, hi }, value, edit) {
-	const span = () => hi() - lo() || 1;
-	const place = (point) => `left:${((point.x - lo()) / span()) * 100}%;top:${((point.y - lo()) / span()) * 100}%`;
+// An {x, y} point dragged on a square pad. Each axis has its own range, `x` and `y` as { lo, hi }
+// accessors; a reversed range (lo above hi) flips that axis. Down is y's `hi`.
+export function pad({ x: xr, y: yr }, value, edit) {
+	const span = ({ lo, hi }) => hi() - lo() || 1;
+	const along = ({ lo }, r, v) => ((v - lo()) / span(r)) * 100;
+	const place = (point) => `left:${along(xr, xr, point.x)}%;top:${along(yr, yr, point.y)}%`;
 	let dragging = null;
 	const read = (event, element) => {
 		const box = element.getBoundingClientRect();
 		const across = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
 		const down = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
-		return { x: lo() + across * span(), y: lo() + down * span() };
+		return { x: xr.lo() + across * span(xr), y: yr.lo() + down * span(yr) };
 	};
 	const dot = h("div.dot", { style: () => place(dragging ?? value()) })();
 	const element = h(
