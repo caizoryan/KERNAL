@@ -22,7 +22,7 @@ let origin;
 const document = {
 	nodes: {
 		n: { component: "number", x: 20, y: 20, data: { value: 30 } },
-		c: { component: "circle", x: 280, y: 20, data: { x: 50, y: 60, fill: "red" } },
+		c: { component: "circle", x: 280, y: 20, data: { x: 50, y: 60, fill: "#ff0000" } },
 		f: { component: "frame", x: 560, y: 20, data: { width: 300, height: 200 } },
 		tx: { component: "text", x: 1040, y: 700, data: { fontFamily: "serif", fill: "green" } },
 		t: { component: "time", x: 20, y: 300, data: {} },
@@ -468,12 +468,22 @@ try {
 	await page.waitForSelector(".inspector-body");
 	const panelOf = async () => (await json("get_view_state", { viewer: time.viewer }))?.panels ?? {};
 	await expectEventually(async () => (await panelOf()).inspector === true, "Inspector open state is in View state");
-	const fillInput = page.locator('.inspector label:text-is("fill") + .inspector-rows input');
-	assert.equal(await fillInput.inputValue(), "red");
-	await fillInput.fill("blue");
-	await fillInput.press("Enter");
-	await fillInput.blur();
-	await expectEventually(async () => (await field("c", "fill")) === "blue", "Inspector edit changes the node");
+	// The colour Control is a swatch; clicking it floats a picker, and a click elsewhere removes it.
+	const pickColour = async (swatch, hex) => {
+		await swatch.click();
+		const picker = page.locator(".colour-picker");
+		await picker.waitFor();
+		const input = picker.locator(".colour-hex");
+		await input.fill(hex);
+		await input.press("Enter");
+		await page.waitForTimeout(200); // an edit that merges rows removes the swatch, and its picker with it
+		if (await picker.count()) await page.keyboard.press("Escape");
+		await picker.waitFor({ state: "detached" });
+	};
+	const fillSwatches = page.locator('.inspector label:text-is("fill") + .inspector-rows .swatch');
+	assert.equal(await fillSwatches.first().evaluate((el) => getComputedStyle(el).backgroundColor), "rgb(255, 0, 0)", "a colour shows as a swatch");
+	await pickColour(fillSwatches.first(), "#0000ff");
+	await expectEventually(async () => (await field("c", "fill")) === "#0000ff", "Inspector edit changes the node");
 	const blueFrame = await screenshot("frame", "browser", 300, 200);
 	const bluePixel = await page.evaluate(async (data) => {
 		const img = new Image();
@@ -489,7 +499,7 @@ try {
 	assert.deepEqual(bluePixel, [0, 0, 255, 255], "the Frame shows the Inspector edit");
 	await page.locator("body").click({ position: { x: 5, y: 640 } });
 	await page.keyboard.press("Control+z");
-	await expectEventually(async () => (await field("c", "fill")) === "red", "an Inspector edit is one undo step");
+	await expectEventually(async () => (await field("c", "fill")) === "#ff0000", "an Inspector edit is one undo step");
 	// Kinds without a plain Control still show a fallback: nothing in the schema is hidden.
 	await page.locator('[data-id="sl"] .node-title').click();
 	await page.locator('.inspector label:text-is("value") + .inspector-rows input[type=number]').waitFor();
@@ -505,18 +515,16 @@ try {
 	});
 	await page.locator('[data-id="c"] .node-title').click();
 	await page.locator('[data-id="c2"] .node-title').click({ modifiers: ["Shift"] });
-	const fillRows = page.locator('.inspector label:text-is("fill") + .inspector-rows input');
+	const fillRows = fillSwatches;
 	await expectEventually(async () => (await fillRows.count()) === 2, "different fills give a row each");
-	await fillRows.nth(1).fill("red");
-	await fillRows.nth(1).press("Enter");
-	await expectEventually(async () => (await field("c2", "fill")) === "red", "editing a row changes its node");
+	await pickColour(fillRows.nth(1), "#ff0000");
+	await expectEventually(async () => (await field("c2", "fill")) === "#ff0000", "editing a row changes its node");
 	await expectEventually(async () => (await fillRows.count()) === 1, "equal fills merge into one shared row");
-	await fillRows.first().fill("green");
-	await fillRows.first().press("Enter");
-	await expectEventually(async () => (await field("c", "fill")) === "green" && (await field("c2", "fill")) === "green", "a shared row edits every linked node");
+	await pickColour(fillRows.first(), "#00ff00");
+	await expectEventually(async () => (await field("c", "fill")) === "#00ff00" && (await field("c2", "fill")) === "#00ff00", "a shared row edits every linked node");
 	await page.locator("body").click({ position: { x: 5, y: 640 } });
 	await page.keyboard.press("Control+z");
-	await expectEventually(async () => (await field("c", "fill")) === "red" && (await field("c2", "fill")) === "red", "a shared-row edit is one undo step");
+	await expectEventually(async () => (await field("c", "fill")) === "#ff0000" && (await field("c2", "fill")) === "#ff0000", "a shared-row edit is one undo step");
 	await page.keyboard.press("Control+z");
 	await expectEventually(async () => (await field("c2", "fill")) === "blue", "the earlier row edit undoes on its own");
 	await json("apply_transaction", {

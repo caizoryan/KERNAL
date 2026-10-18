@@ -6,6 +6,7 @@
 // edit(value, true) as it goes (shown live, not sent) and edit(value) once when it ends.
 
 import h from "solid-js/h";
+import { colourControl } from "./colour-picker.js";
 
 const controls = {
 	number: (field, value, edit) =>
@@ -32,13 +33,8 @@ const controls = {
 			field.options.map((option) => h("option", { value: option, selected: () => value() === option }, option))
 		),
 
-	// Any CSS colour; empty means none.
-	colour: (_field, value, edit) =>
-		h("input", {
-			type: "text",
-			value: () => value() ?? "",
-			onChange: (event) => edit(event.target.value.trim() || null),
-		}),
+	// Any CSS colour; null means none. A swatch that opens a picker (colour-picker.js).
+	colour: colourControl,
 };
 
 // Structured fields use JSON; an unquoted value in an arbitrary field is a string.
