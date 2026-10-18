@@ -12,12 +12,15 @@
 //   ⌫                         delete selection ⌘C ⌘V                  copy, paste
 //   ⌘G                        group selection  ⌘A                     select all
 //   I                         show / hide the Inspector
+//   ⌘K                        command bar: add a component, run an action
+//   ⌥ click a title           duplicate  ⌘⇧G  ungroup
 
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
 import { addNode, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode, ungroupNodes } from "/core/edits.js";
 import { Inspector } from "./inspector.js";
+import { CommandBar } from "./command-bar.js";
 
 // Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
 const TITLE = 3 + 24;
@@ -29,7 +32,7 @@ const ZOOM = { min: 0.1, max: 4 };
 
 const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [] }, panels: { palette: false, inspector: false } };
 
-export function Board({ document, components, results, transact, preview, view, setView }) {
+export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {} }) {
 	// ---- view state
 	const current = () => ({ ...BLANK_VIEW, ...view() });
 	const update = (changes) => setView({ ...current(), ...changes });
@@ -200,17 +203,19 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 	};
 
+	const duplicate = (ids) => {
+		const copy = duplicateNodes(document(), ids, { dx: 30, dy: 30, newId });
+		batch(() => {
+			run(copy.transaction);
+			select(copy.ids);
+		});
+	};
+
 	const onTitleDown = (event, id) => {
 		event.stopPropagation();
 		if (event.shiftKey) return select(toggle(selectedNodes(), id), selectedEdges());
 		const ids = selectedNodes().includes(id) ? selectedNodes() : [id];
-		if (event.altKey) {
-			const copy = duplicateNodes(document(), ids, { dx: 30, dy: 30, newId });
-			return batch(() => {
-				run(copy.transaction);
-				select(copy.ids);
-			});
-		}
+		if (event.altKey) return duplicate(ids);
 		if (!selectedNodes().includes(id)) select(ids);
 		moveSelection(event, ids);
 	};
@@ -268,17 +273,47 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 	};
 	const toggleInspector = () => update({ panels: { ...current().panels, inspector: !current().panels.inspector } });
+	const group = () => run(groupNodes(document(), selectedNodes(), { id: newId() }));
+	const ungroup = () => {
+		const edit = ungroupNodes(document(), selectedNodes());
+		if (edit.operations.length) run(edit);
+	};
+
+	// ---- the command bar (⌘K): every component to add, and the actions the keyboard also reaches
+	const [commandBarOpen, setCommandBarOpen] = createSignal(false);
+	const hasNodes = () => selectedNodes().length > 0;
+	const hasSelection = () => hasNodes() || selectedEdges().length > 0;
+	const inCluster = () => Object.values(document().clusters ?? {}).some((cluster) => cluster.nodes.some((node) => selectedNodes().includes(node)));
+	// A function, not a memo: reloading swaps components in place, and the bar reads this when it opens.
+	const commands = () => [
+		...Object.keys(components)
+			.sort()
+			.map((component) => ({ kind: "Add", label: component, run: () => add(component) })),
+		{ kind: "Action", label: "Undo", run: undo },
+		{ kind: "Action", label: "Redo", run: redo },
+		{ kind: "Action", label: "Select all", run: () => select(Object.keys(document().nodes)) },
+		{ kind: "Action", label: "Duplicate selection", run: () => duplicate(selectedNodes()), enabled: hasNodes },
+		{ kind: "Action", label: "Group selection", run: group, enabled: hasNodes },
+		{ kind: "Action", label: "Ungroup selection", run: ungroup, enabled: inCluster },
+		{ kind: "Action", label: "Delete selection", run: deleteSelection, enabled: hasSelection },
+		{ kind: "Action", label: "Show or hide the Inspector", run: toggleInspector },
+		{ kind: "Action", label: "Reset view", run: () => update({ pan: { x: 0, y: 0 }, zoom: 1 }) },
+		{ kind: "Action", label: "Clear selection", run: () => select([]), enabled: hasSelection },
+	];
+
 	const onKeyDown = (event) => {
+		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+			event.preventDefault();
+			return setCommandBarOpen(!commandBarOpen());
+		}
 		if (typing(event)) return;
 		const command = event.metaKey || event.ctrlKey;
 		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [] }, panels: { ...current().panels, palette: false } });
 		else if (command && event.key === "a") select(Object.keys(document().nodes));
-		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && selectedNodes().length > 0) {
-			const ungroup = ungroupNodes(document(), selectedNodes());
-			if (ungroup.operations.length) run(ungroup);
-		} else if (command && event.key === "g" && selectedNodes().length > 0) run(groupNodes(document(), selectedNodes(), { id: newId() }));
+		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && selectedNodes().length > 0) ungroup();
+		else if (command && event.key === "g" && selectedNodes().length > 0) group();
 		else return;
 		event.preventDefault();
 	};
@@ -390,6 +425,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				})
 			)
 		),
+		CommandBar({ open: commandBarOpen, setOpen: setCommandBarOpen, commands }),
 		Palette({
 			open: () => current().panels.palette,
 			setOpen: (palette) => update({ panels: { ...current().panels, palette } }),

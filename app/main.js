@@ -69,7 +69,7 @@ render(() => {
 		window.__publisherReady = Boolean(ready());
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
-		Board({ document, components, results, transact, preview, view, setView }),
+		Board({ document, components, results, transact, preview, view, setView, undo, redo }),
 		Activity({ recent, author: viewer }),
 		Transport(),
 	]);

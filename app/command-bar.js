@@ -1,0 +1,71 @@
+// The command bar (⌘K): type to find a component to add or an action to run, ↑ ↓ to choose,
+// ⏎ to run it, esc to close. It only lists and runs commands; what each does is the Board's business.
+// A command is { label, kind, run, enabled? }: `kind` is "Add" or "Action"; a disabled one is hidden.
+
+import h from "solid-js/h";
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+
+// Every word typed must appear in the label; labels that start with the first word come first.
+export function filterCommands(commands, query) {
+	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+	const matching = commands.filter((command) => words.every((word) => command.label.toLowerCase().includes(word)));
+	const starts = (command) => (words.length && command.label.toLowerCase().startsWith(words[0]) ? 0 : 1);
+	return matching.map((command, index) => ({ command, index })).sort((a, b) => starts(a.command) - starts(b.command) || a.index - b.index).map(({ command }) => command);
+}
+
+export function CommandBar({ open, setOpen, commands }) {
+	const [query, setQuery] = createSignal("");
+	const [active, setActive] = createSignal(0);
+	const shown = createMemo(() => filterCommands(commands().filter((command) => command.enabled?.() ?? true), query()));
+	let input;
+	createEffect(() => {
+		if (!open()) return;
+		setQuery("");
+		setActive(0);
+		queueMicrotask(() => input?.focus());
+	});
+	const run = (command) => {
+		if (!command) return;
+		setOpen(false);
+		command.run();
+	};
+	const onKeyDown = (event) => {
+		event.stopPropagation();
+		const count = shown().length;
+		if (event.key === "Escape") setOpen(false);
+		else if (event.key === "ArrowDown") setActive((active() + 1) % Math.max(count, 1));
+		else if (event.key === "ArrowUp") setActive((active() - 1 + Math.max(count, 1)) % Math.max(count, 1));
+		else if (event.key === "Enter") run(shown()[active()]);
+		else return;
+		event.preventDefault();
+	};
+	return h(Show, { when: open }, () =>
+		h(
+			"div.command-backdrop",
+			{ onPointerDown: (event) => (event.stopPropagation(), setOpen(false)) },
+			h(
+				"div.command-bar",
+				{ onPointerDown: (event) => event.stopPropagation(), onWheel: (event) => event.stopPropagation() },
+				h("input", {
+					ref: (element) => (input = element),
+					type: "text",
+					placeholder: "Add a component or run an action…",
+					value: query,
+					onInput: (event) => (setQuery(event.target.value), setActive(0)),
+					onKeyDown,
+				}),
+				h(
+					"ul.command-list",
+					h(For, { each: shown, fallback: h("li.command-empty", "Nothing matches") }, (command, index) =>
+						h(
+							"li.command",
+							{ classList: () => ({ active: index() === active() }), onPointerMove: () => setActive(index()), onClick: () => run(command) },
+							h("span.command-kind", command.kind),
+							h("span.command-label", command.label)
+						)
+					)
+				)
+			)
+		)
+	);
+}

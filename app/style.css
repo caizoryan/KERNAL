@@ -641,3 +641,60 @@ input[type="number"]:focus {
 input[type="number"].scrubbing {
 	user-select: none;
 }
+
+.command-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+	padding-top: 15vh;
+}
+
+.command-bar {
+	width: min(480px, calc(100vw - 2 * var(--space)));
+	background: var(--panel);
+	border: var(--border) solid var(--line);
+	box-shadow: var(--shadow);
+}
+
+.command-bar input {
+	width: 100%;
+	box-sizing: border-box;
+	padding: var(--space);
+	border: none;
+	border-bottom: var(--rule) solid var(--line);
+	background: var(--paper);
+	cursor: text;
+}
+
+.command-list {
+	margin: 0;
+	padding: var(--space-small);
+	list-style: none;
+	max-height: 40vh;
+	overflow-y: auto;
+}
+
+.command {
+	display: flex;
+	gap: var(--space);
+	padding: var(--space-small) var(--space);
+	cursor: pointer;
+}
+
+.command.active {
+	background: var(--line);
+	color: var(--background);
+}
+
+.command-kind {
+	min-width: 6ch;
+	opacity: 0.6;
+}
+
+.command-empty {
+	padding: var(--space-small) var(--space);
+	opacity: 0.6;
+}

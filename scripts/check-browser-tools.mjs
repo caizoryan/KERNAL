@@ -534,6 +534,19 @@ try {
 	await page.locator(".inspector-toggle").click();
 	await page.waitForSelector(".inspector-body");
 	console.log("inspector: toggle, edit, undo, wired fields and fallback controls verified");
+	const nodeCount = () => page.locator("[data-id].node").count();
+	const before = await nodeCount();
+	await page.keyboard.press("Control+k");
+	await page.waitForSelector(".command-bar input");
+	await page.keyboard.type("circle");
+	await page.keyboard.press("Enter");
+	await page.waitForSelector(".command-bar", { state: "detached" });
+	await expectEventually(async () => (await nodeCount()) === before + 1, "the command bar adds the component it runs");
+	await page.keyboard.press("Control+k");
+	await page.keyboard.type("select all");
+	await page.keyboard.press("Escape");
+	await page.waitForSelector(".command-bar", { state: "detached" });
+	console.log("command bar: opens, adds a component, closes on escape verified");
 	assert.deepEqual(pageErrors, []);
 	await page.close();
 	await browser.close();
@@ -567,7 +580,7 @@ try {
 	const failed = await json("get_outputs", { node: "probe" });
 	assert.match(failed.error, /failed to load/);
 	assert.equal((await json("get_outputs", { node: "c" })).outputs.marks[0].radius, 30);
-	assert.equal((await json("get_log", { limit: 100 })).length, 14, "inspection and reload must not append Document transactions");
+	assert.equal((await json("get_log", { limit: 100 })).length, 15, "inspection and reload must not append Document transactions");
 	assert.deepEqual((await json("get_document")).nodes.probe.data, {});
 	console.log("headless fallback: outputs, PNGs and isolated component-load errors verified");
 	console.log(`screenshots: ${artifacts}`);
