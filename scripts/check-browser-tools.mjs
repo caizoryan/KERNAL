@@ -238,6 +238,51 @@ try {
 		const point = await field("pt", "point");
 		return point.x === 100 && (await field("sl", "value")) === 7;
 	}, "pad drag is one undo step");
+	// The Inspector: nodes carry no schema Controls; the panel shows the selected node's fields.
+	assert.equal(await page.locator('[data-id="c"] .controls').count(), 0, "nodes render no schema Controls");
+	assert.equal(await page.locator(".inspector-body").count(), 0, "Inspector starts hidden");
+	await page.locator('[data-id="c"] .node-title').click();
+	await page.keyboard.press("i");
+	await page.waitForSelector(".inspector-body");
+	const panelOf = async () => (await json("get_view_state", { viewer: time.viewer }))?.panels ?? {};
+	await expectEventually(async () => (await panelOf()).inspector === true, "Inspector open state is in View state");
+	const fillInput = page.locator('.inspector label:text-is("fill") + .inspector-rows input');
+	assert.equal(await fillInput.inputValue(), "red");
+	await fillInput.fill("blue");
+	await fillInput.press("Enter");
+	await fillInput.blur();
+	await expectEventually(async () => (await field("c", "fill")) === "blue", "Inspector edit changes the node");
+	const blueFrame = await screenshot("frame", "browser", 300, 200);
+	const bluePixel = await page.evaluate(async (data) => {
+		const img = new Image();
+		img.src = `data:image/png;base64,${data}`;
+		await img.decode();
+		const canvas = document.createElement("canvas");
+		canvas.width = 300;
+		canvas.height = 200;
+		const context = canvas.getContext("2d");
+		context.drawImage(img, 0, 0);
+		return [...context.getImageData(50, 60, 1, 1).data];
+	}, blueFrame);
+	assert.deepEqual(bluePixel, [0, 0, 255, 255], "the Frame shows the Inspector edit");
+	await page.locator("body").click({ position: { x: 5, y: 640 } });
+	await page.keyboard.press("Control+z");
+	await expectEventually(async () => (await field("c", "fill")) === "red", "an Inspector edit is one undo step");
+	await json("apply_transaction", {
+		name: "wire x",
+		operations: [{ type: "insert", path: ["edges", "wx"], value: { from: { node: "n", output: "value" }, to: { node: "c", input: "x" } } }],
+	});
+	await page.locator('[data-id="c"] .node-title').click();
+	const xRow = page.locator('.inspector label:text-is("x") + .inspector-rows');
+	await xRow.locator(".wired-mark").waitFor();
+	assert.equal(await xRow.locator("input").count(), 0, "a wired field is read-only");
+	assert.equal(await xRow.locator(".wired-value").innerText(), "30", "a wired field shows the value it receives");
+	await page.keyboard.press("i");
+	await expectEventually(async () => (await panelOf()).inspector === false, "the shortcut hides the Inspector");
+	await page.locator('[data-id="c"] .node-title').click();
+	await page.locator(".inspector-toggle").click();
+	await page.waitForSelector(".inspector-body");
+	console.log("inspector: toggle, edit, undo and wired fields verified");
 	assert.deepEqual(pageErrors, []);
 	await page.close();
 	await browser.close();
@@ -271,7 +316,7 @@ try {
 	const failed = await json("get_outputs", { node: "probe" });
 	assert.match(failed.error, /failed to load/);
 	assert.equal((await json("get_outputs", { node: "c" })).outputs.marks[0].radius, 30);
-	assert.equal((await json("get_log", { limit: 100 })).length, 6, "inspection and reload must not append Document transactions");
+	assert.equal((await json("get_log", { limit: 100 })).length, 9, "inspection and reload must not append Document transactions");
 	assert.deepEqual((await json("get_document")).nodes.probe.data, {});
 	console.log("headless fallback: outputs, PNGs and isolated component-load errors verified");
 	console.log(`screenshots: ${artifacts}`);

@@ -1,0 +1,76 @@
+// The Inspector: a hideable panel beside the Board showing Controls for the selected nodes.
+// What it shows comes from the DOM-free model in /core/inspector.js. A Control only shows a
+// value and emits edits: live while gesturing (previewed, not sent) and one transaction when done.
+// A field fed by an edge is read-only, shows the value it receives and is marked as wired.
+
+import h from "solid-js/h";
+import { For, Show, createMemo } from "solid-js";
+import { inspect, setField } from "/core/inspector.js";
+import { control, hasControl } from "./controls.js";
+
+export function Inspector({ open, setOpen, document, components, results, selection, transact, preview }) {
+	const entries = createMemo(() => inspect(document(), components, selection(), results()));
+	// Controls are kept across edits (rebuilding one mid-gesture would drop it), so the list is
+	// keyed by name and kind, and rows by position; each reads its current entry reactively.
+	const keys = createMemo(
+		() => entries().filter((entry) => hasControl(entry.field)).map((entry) => `${entry.name}\0${entry.kind}`),
+		[],
+		{ equals: (a, b) => a.join() === b.join() }
+	);
+	const entry = (key) => entries().find((other) => `${other.name}\0${other.kind}` === key);
+
+	return h(
+		"div.inspector",
+		{ onPointerDown: (event) => event.stopPropagation(), onWheel: (event) => event.stopPropagation() },
+		h("button.inspector-toggle", { title: "Show or hide the Inspector (I)", onClick: () => setOpen(!open()) }, () => (open() ? "Inspector ×" : "Inspector")),
+		h(Show, { when: open }, () =>
+			h(
+				"div.inspector-body",
+				h(Show, { when: () => selection().length > 0, fallback: h("p.inspector-hint", "Select a node to edit its fields.") }, () =>
+					h(
+						"div.controls",
+						h(For, { each: keys }, (key) => Field({ entry: () => entry(key), document, transact, preview }))
+					)
+				)
+			)
+		)
+	);
+}
+
+function Field({ entry, document, transact, preview }) {
+	const rowCount = createMemo(() => entry()?.rows.length ?? 0);
+	// The Document as it was when the gesture began, so every live edit of it is shaped alike
+	// (set or insert) and the final edit matches.
+	let base = null;
+	const editRow = (index) => (value, live) => {
+		const row = entry()?.rows[index];
+		if (!row || row.wired) return;
+		base ??= document();
+		const { name, operations } = setField(base, row.nodes, entry().name, value);
+		if (live) return preview(operations);
+		base = null;
+		if (operations.length) transact(name, operations);
+		else preview(null);
+	};
+	return [
+		h("label", () => entry()?.name),
+		h(
+			"div.inspector-rows",
+			h(For, { each: () => Array.from({ length: rowCount() }, (_, i) => i) }, (index) => {
+				const row = () => entry()?.rows[index];
+				return h(
+					Show,
+					{ when: () => row()?.wired, fallback: control(entry().field, () => row()?.value, editRow(index)) },
+					() =>
+						h(
+							"div.wired",
+							h("span.wired-value", () => display(row()?.value)),
+							h("span.wired-mark", { title: "Fed by an edge, so read-only" }, "wired")
+						)
+				);
+			})
+		),
+	];
+}
+
+const display = (value) => (typeof value === "string" ? value : JSON.stringify(value) ?? "");
