@@ -2,7 +2,8 @@
 // ⏎ to run it, esc to close. It only lists and runs commands; what each does is the Board's business.
 // A command is { label, kind, run, enabled?, hint? }: `kind` is "Add" or "Action"; a disabled one is
 // hidden. `run` is told which modifiers were held ({ shift }), so ⇧⏎ can do a variant of ⏎; `hint` is an
-// optional accessor for small text under the label (null for none) saying what the modifiers do.
+// optional accessor for small text (null for none) saying what the modifiers do. The active command's
+// hint shows at the bottom of the bar.
 
 import h from "solid-js/h";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
@@ -19,6 +20,7 @@ export function CommandBar({ open, setOpen, commands }) {
 	const [query, setQuery] = createSignal("");
 	const [active, setActive] = createSignal(0);
 	const shown = createMemo(() => filterCommands(commands().filter((command) => command.enabled?.() ?? true), query()));
+	const hint = () => shown()[active()]?.hint?.();
 	let input;
 	createEffect(() => {
 		if (!open()) return;
@@ -63,10 +65,11 @@ export function CommandBar({ open, setOpen, commands }) {
 							"li.command",
 							{ classList: () => ({ active: index() === active() }), onPointerMove: () => setActive(index()), onClick: (event) => run(command, { shift: event.shiftKey }) },
 							h("span.command-kind", command.kind),
-							h("span.command-text", h("span.command-label", command.label), h(Show, { when: () => command.hint?.() }, () => h("small.command-hint", () => command.hint())))
+							h("span.command-label", command.label)
 						)
 					)
-				)
+				),
+				h(Show, { when: hint }, () => h("div.command-hint", hint))
 			)
 		)
 	);

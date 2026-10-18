@@ -792,13 +792,9 @@ input[type="number"].scrubbing {
 	pointer-events: none;
 }
 
-.command-text {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
-
 .command-hint {
+	padding: var(--space-small) var(--space);
+	border-top: var(--rule) solid var(--line);
 	font-size: var(--font-size-small);
-	opacity: 0.7;
+	opacity: 0.8;
 }
