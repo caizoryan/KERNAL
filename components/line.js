@@ -1,3 +1,4 @@
+import { loadDisplay } from "../core/display.js";
 // A line mark: a polyline through its points. Fed points draw through all of them;
 // otherwise a single segment from (x1, y1) to (x2, y2).
 
@@ -47,3 +48,5 @@ export const transform = (inputs, data) => ({
 		},
 	],
 });
+
+export const display = await loadDisplay(() => import("../app/displays/preview.js"), "LinePreviewDisplay");

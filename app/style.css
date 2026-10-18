@@ -277,6 +277,22 @@ a {
 	background: var(--paper);
 }
 
+.frame-stage {
+	position: relative;
+	width: fit-content;
+}
+
+.frame-handles {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.frame-handles > * {
+	pointer-events: auto;
+}
+
 .frame-exports {
 	display: flex;
 	gap: var(--space-small);
@@ -509,3 +525,5 @@ a {
 .wired-mark {
 	color: var(--blue);
 }
+
+.preview { display: block; width: 48px; height: 48px; line-height: 48px; text-align: center; overflow: hidden; }

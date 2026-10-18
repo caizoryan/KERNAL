@@ -5,7 +5,7 @@
 // Its buttons export the marks as SVG, or as PNG/JPEG at the Frame's DPI.
 
 import h from "solid-js/h";
-import { createEffect, createMemo } from "solid-js";
+import { createEffect, createMemo, createRoot, onCleanup, untrack } from "solid-js";
 import { clock } from "../clock.js";
 import { renderMarks, exportRaster, measureWith } from "../renderers/canvas.js";
 import { renderSVG } from "../renderers/svg.js";
@@ -34,7 +34,7 @@ const renderers = {
 
 const NO_MARKS = [];
 
-export function FrameDisplay({ data, result }) {
+export function FrameDisplay({ data, result, editor }) {
 	const surface = document.createElement("div");
 	// Evaluation keeps a node's result object while the node is clean, so this memo changes only
 	// when the marks do.
@@ -59,6 +59,60 @@ export function FrameDisplay({ data, result }) {
 		clock.next(draw);
 	});
 
+	// ---- editing: a Frame with Handles wired in is editable. The overlay sits over the marks, in
+	// the Frame's points; it is never part of what is drawn or exported.
+	const overlay = document.createElement("div");
+	overlay.className = "frame-handles";
+	const handles = createMemo(() => result()?.outputs?.handles ?? NO_MARKS);
+	// Client pixels to the Frame's points; the overlay's on-screen size against its size in points
+	// accounts for the Board's zoom.
+	const scale = () => overlay.getBoundingClientRect().width / data().width || 1;
+	const point = (clientX, clientY) => {
+		const rect = overlay.getBoundingClientRect();
+		return { x: (clientX - rect.left) / scale(), y: (clientY - rect.top) / scale() };
+	};
+	// Clicking selects the topmost node whose Handle is hit (the last wired draws on top); ⇧ toggles;
+	// empty space clears.
+	const selectAt = (event) => {
+		if (event.button !== 0 || !handles().length) return;
+		event.stopPropagation();
+		const at = point(event.clientX, event.clientY);
+		const hit = [...handles()].reverse().find(({ handle }) => handle.hit(at));
+		const selected = editor.selection();
+		if (event.shiftKey) {
+			if (hit) editor.select(selected.includes(hit.node) ? selected.filter((id) => id !== hit.node) : [...selected, hit.node]);
+		} else editor.select(hit ? [hit.node] : []);
+	};
+	// Only selected nodes' Handles are mounted, each once while it stays selected.
+	const mounted = createMemo(() => handles().map(({ node }) => node).filter((node) => editor?.selection().includes(node)).join("\n"));
+	createEffect(() => {
+		if (!editor) return;
+		const nodes = mounted() ? mounted().split("\n") : [];
+		const disposers = untrack(() =>
+			nodes.map((node) =>
+				createRoot((dispose) => {
+					const { handle } = handles().find((entry) => entry.node === node);
+					overlay.append(
+						handle.mount({
+							data: () => editor.data(node),
+							inputs: () => editor.results()[node]?.inputs ?? {},
+							wired: () => editor.results()[node]?.wired ?? [],
+							edit: editor.editFor(node),
+							point,
+							scale,
+							track: (run) => createEffect(run),
+						}),
+					);
+					return dispose;
+				}),
+			),
+		);
+		onCleanup(() => {
+			disposers.forEach((dispose) => dispose());
+			overlay.replaceChildren();
+		});
+	});
+
 	const exportAs = async (format) => {
 		const { width, height, dpi } = data();
 		const blob =
@@ -70,7 +124,7 @@ export function FrameDisplay({ data, result }) {
 
 	return h(
 		"div.frame",
-		surface,
+		h("div.frame-stage", { onPointerDown: editor && ((event) => selectAt(event)) }, surface, overlay),
 		h(
 			"div.frame-exports",
 			["svg", "png", "jpeg"].map((format) => h("button", { onClick: () => exportAs(format) }, format.toUpperCase())),

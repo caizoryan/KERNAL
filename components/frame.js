@@ -21,6 +21,7 @@ export const schema = {
 export const inputs = {
 	marks: { kind: "marks", collect: true },
 	draw: { kind: "drawing", collect: true },
+	handle: { kind: "handle", collect: true },
 };
 
 export const outputs = {
@@ -28,7 +29,11 @@ export const outputs = {
 };
 
 export const transform = (inputs, data, { packets } = {}) => {
-	const received = packets ?? [...(inputs.draw ?? []).map((draw) => ({ draw })), ...(inputs.marks ?? []).map((marks) => ({ marks }))];
+	// Handles are kept apart from the marks: an unenumerated `handles` on the outputs, so it makes
+	// no port, never reaches a downstream edge and never serialises. Each Handle is linked to the
+	// node it came from. A Frame with Handles wired in is editable.
+	const handles = (packets ?? []).filter((packet) => packet.handle).map((packet) => ({ node: packet.source, handle: packet.handle }));
+	const received = packets?.filter((packet) => !(packet.handle && packet.marks === undefined && packet.draw === undefined)) ?? [...(inputs.draw ?? []).map((draw) => ({ draw })), ...(inputs.marks ?? []).map((marks) => ({ marks }))];
 	let draw = received.map((packet) => packet.draw ?? ["Group", { draw: marksToCommands(packet.marks ?? []) }]);
 	if (data.index != null) {
 		if (draw.length === 1 && Array.isArray(draw[0])) draw = draw[0];
@@ -38,5 +43,6 @@ export const transform = (inputs, data, { packets } = {}) => {
 		data.index != null
 			? commandsToMarks(draw)
 			: received.flatMap((packet) => (packet.draw !== undefined ? commandsToMarks([packet.draw]) : packet.marks ?? []));
-	return { marks, ...(draw.length && { draw: ["Group", { draw }] }) };
+	const outputs = { marks, ...(draw.length && { draw: ["Group", { draw }] }) };
+	return Object.defineProperty(outputs, "handles", { value: handles });
 };

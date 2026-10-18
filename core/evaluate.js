@@ -246,8 +246,10 @@ function packets(id, edges, results) {
 		if (outputs === undefined) continue;
 		const value = edge.from.output === undefined ? outputs : outputs[edge.from.output];
 		const key = edge.to.input ?? edge.from.output;
-		if (key === undefined) delivered.push(value && typeof value === "object" ? value : {});
-		else delivered.push({ [key]: value });
+		const packet = key === undefined ? (value && typeof value === "object" ? value : {}) : { [key]: value };
+		// The source node rides along unenumerated, so a component can tell where a packet came from
+		// (a Frame links each Handle to its node) without it ever showing up as a key.
+		delivered.push(Object.create(Object.getPrototypeOf(packet), { ...Object.getOwnPropertyDescriptors(packet), source: { value: edge.from.node } }));
 	}
 	return delivered;
 }

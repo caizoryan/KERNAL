@@ -24,14 +24,20 @@ const document = {
 		n: { component: "number", x: 20, y: 20, data: { value: 30 } },
 		c: { component: "circle", x: 280, y: 20, data: { x: 50, y: 60, fill: "red" } },
 		f: { component: "frame", x: 560, y: 20, data: { width: 300, height: 200 } },
+		tx: { component: "text", x: 1040, y: 700, data: { fontFamily: "serif", fill: "green" } },
 		t: { component: "time", x: 20, y: 300, data: {} },
 		sl: { component: "slider", x: 20, y: 400, data: { min: 0, max: 10, step: 1, value: 2 } },
 		gh: { component: "ghost", x: 560, y: 400, data: { paragraphs: [{ text: "hello", x: 5, y: 5, width: 50, height: 20 }] } },
 		fo: { component: "fold", x: 800, y: 400, data: {} },
+		pc: { component: "circle", x: 20, y: 700, data: { x: 50, y: 50, fill: "blue", stroke: "black" } },
+		ps: { component: "string", x: 280, y: 700, data: { value: "rgb(0, 255, 0)", key: "fill" } },
+		pr: { component: "rect", x: 560, y: 700, data: { fill: "red", stroke: "black" } },
+		pl: { component: "line", x: 800, y: 700, data: { stroke: "red" } },
 		pt: { component: "slider2D", x: 280, y: 400, data: { point: { x: 100, y: 100 } } },
 	},
 	edges: {
 		a: { from: { node: "n", output: "value" }, to: { node: "c", input: "radius" } },
+		pw: { from: { node: "ps", output: "fill" }, to: { node: "pc", input: "fill" } },
 		b: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } },
 	},
 	variables: {},
@@ -39,6 +45,26 @@ const document = {
 };
 await mkdir(join(dir, "sketch"));
 await writeFile(join(dir, "sketch", "document.json"), JSON.stringify({ logPosition: 0, document }));
+// An editable Frame: two circles with Handles wired in; the second has `x` fed by an edge.
+const editing = {
+	nodes: {
+		a: { component: "circle", x: 20, y: 20, data: { x: 60, y: 70, radius: 30 } },
+		b: { component: "circle", x: 20, y: 200, data: { x: 0, y: 150, radius: 20 } },
+		n: { component: "number", x: 20, y: 400, data: { value: 200 } },
+		f: { component: "frame", x: 400, y: 20, data: { width: 300, height: 250 } },
+	},
+	edges: {
+		e1: { from: { node: "a", output: "marks" }, to: { node: "f", input: "marks" } },
+		e2: { from: { node: "a", output: "handle" }, to: { node: "f", input: "handle" } },
+		e3: { from: { node: "b", output: "marks" }, to: { node: "f", input: "marks" } },
+		e4: { from: { node: "b", output: "handle" }, to: { node: "f", input: "handle" } },
+		e5: { from: { node: "n", output: "value" }, to: { node: "b", input: "x" } },
+	},
+	variables: {},
+	functions: {},
+};
+await mkdir(join(dir, "editing"));
+await writeFile(join(dir, "editing", "document.json"), JSON.stringify({ logPosition: 0, document: editing }));
 const server = spawn(process.execPath, ["server/main.js"], {
 	cwd: root,
 	env: { ...process.env, PORT: String(port), DOCUMENTS_DIR: dir },
@@ -68,6 +94,14 @@ async function screenshot(target, source, width, height, viewer) {
 	assert.equal(bytes.readUInt32BE(20), height);
 	await writeFile(join(artifacts, `${source}-${target}${viewer ? `-${viewer}` : ""}.png`), bytes);
 	return image.data;
+}
+async function expectData(nodeData, id, expected) {
+	for (let attempt = 0; attempt < 50; attempt++) {
+		const data = await nodeData(id);
+		if (Object.entries(expected).every(([key, value]) => data[key] === value)) return;
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	}
+	assert.deepEqual(await nodeData(id), { ...(await nodeData(id)), ...expected });
 }
 async function expectEventually(check, message) {
 	for (let attempt = 0; attempt < 50; attempt++) {
@@ -205,6 +239,90 @@ try {
 
 	assert.equal(await page.locator(`[data-id="probe"]`).count(), 1);
 	console.log("component hot reload: new and modified modules evaluate without page reload");
+	// ---- editing in a Frame: select by clicking, drag the Handle's box, one undo step
+	{
+		const editor = await browser.newPage({ viewport: { width: 1100, height: 650 } });
+		const errors = [];
+		editor.on("pageerror", (error) => errors.push(error.message));
+		await editor.goto(`${origin}/d/editing`);
+		await editor.waitForFunction(() => window.__publisherReady);
+		await editor.waitForSelector('[data-id="f"] .frame canvas');
+		const nodeData = async (id) => (await json("get_document", { document: "editing" })).nodes[id].data;
+		const logLength = async () => (await json("get_log", { document: "editing", limit: 100 })).length;
+		const stage = async () => (await editor.locator('[data-id="f"] .frame-stage').boundingBox());
+		const selected = () => editor.locator(".node.selected").evaluateAll((nodes) => nodes.map((n) => n.dataset.id));
+		assert.equal(await editor.locator(".handle-box").count(), 0, "no Handle mounts until its node is selected");
+		let box = await stage();
+		await editor.mouse.click(box.x + 60, box.y + 70);
+		assert.deepEqual(await selected(), ["a"], "clicking a circle in the Frame selects it on the Board");
+		const handleBox = editor.locator(".handle-box");
+		await handleBox.waitFor();
+		const rect = await handleBox.boundingBox();
+		assert.ok(Math.abs(rect.x - (box.x + 30)) < 1.5 && Math.abs(rect.width - 60) < 1.5, "bounding box sits over the circle's marks");
+		const before = await logLength();
+		await editor.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+		await editor.mouse.down();
+		await editor.mouse.move(rect.x + rect.width / 2 + 20, rect.y + rect.height / 2 + 10, { steps: 4 });
+		await editor.mouse.move(rect.x + rect.width / 2 + 40, rect.y + rect.height / 2 + 20, { steps: 4 });
+		const live = await editor.locator(".handle-box").boundingBox();
+		assert.ok(Math.abs(live.x - rect.x - 40) < 1.5, "the box follows the pointer live");
+		assert.equal(await logLength(), before, "nothing is sent while dragging");
+		await editor.mouse.up();
+		await editor.waitForFunction(() => true);
+		await expectData(nodeData, "a", { x: 100, y: 90 });
+		assert.equal(await logLength(), before + 1, "a drag is one Transaction");
+		await editor.keyboard.press("Control+z");
+		await expectData(nodeData, "a", { x: 60, y: 70 });
+		assert.equal((await nodeData("a")).radius, 30);
+
+		// zoomed: pointer movement still maps to points
+		await editor.keyboard.down("Control");
+		await editor.mouse.move(box.x + 60, box.y + 70);
+		await editor.mouse.wheel(0, -70);
+		await editor.keyboard.up("Control");
+		await editor.waitForTimeout(100);
+		box = await stage();
+		const zoom = box.width / 300;
+		assert.ok(zoom > 1.2, `the Board zoomed (${zoom})`);
+		const zoomed = await editor.locator(".handle-box").boundingBox();
+		assert.ok(Math.abs(zoomed.width - 60 * zoom) < 2, "the box stays over its marks at any zoom");
+		await editor.mouse.move(zoomed.x + zoomed.width / 2, zoomed.y + zoomed.height / 2);
+		await editor.mouse.down();
+		await editor.mouse.move(zoomed.x + zoomed.width / 2 + 30 * zoom, zoomed.y + zoomed.height / 2, { steps: 5 });
+		await editor.mouse.up();
+		await editor.waitForTimeout(100);
+		const moved = await nodeData("a");
+		assert.ok(Math.abs(moved.x - 90) < 0.5 && moved.y === 70, `drag at zoom ${zoom} moved by points, got ${moved.x},${moved.y}`);
+		await editor.keyboard.press("Control+z");
+		await expectData(nodeData, "a", { x: 60, y: 70 });
+
+		// a wired axis stays locked
+		box = await stage();
+		await editor.mouse.click(box.x + 200 * zoom, box.y + 150 * zoom);
+		assert.deepEqual(await selected(), ["b"]);
+		const wiredBox = await editor.locator(".handle-box").boundingBox();
+		await editor.mouse.move(wiredBox.x + wiredBox.width / 2, wiredBox.y + wiredBox.height / 2);
+		await editor.mouse.down();
+		await editor.mouse.move(wiredBox.x + wiredBox.width / 2 + 30, wiredBox.y + wiredBox.height / 2 + 30, { steps: 5 });
+		await editor.mouse.up();
+		await editor.waitForTimeout(100);
+		const locked = await nodeData("b");
+		assert.equal(locked.x, 0, "a wired x is never edited");
+		assert.ok(Math.abs(locked.y - (150 + 30 / zoom)) < 0.5, `y follows the drag, got ${locked.y}`);
+
+		// ⇧ click toggles; empty space clears
+		await editor.keyboard.down("Shift");
+		await editor.mouse.click(box.x + 60 * zoom, box.y + 70 * zoom);
+		await editor.keyboard.up("Shift");
+		assert.deepEqual((await selected()).sort(), ["a", "b"]);
+		await editor.mouse.click(box.x + 290 * zoom, box.y + 240 * zoom);
+		assert.deepEqual(await selected(), [], "clicking empty Frame space clears the selection");
+		assert.equal(await editor.locator(".handle-box").count(), 0);
+		assert.deepEqual(errors, []);
+		await editor.close();
+		console.log("editable Frame: select by clicking, drag the Handle at any zoom, locked wired axis, one undo step verified");
+	}
+
 	// Displays on components: a slider drag is live, then one undo step; the pad likewise; no duplicate Controls.
 	const field = async (node, name) => (await json("get_document")).nodes[node].data[name];
 	assert.equal(await page.locator('[data-id="sl"] input[type=range]').count(), 1, "slider Display renders exactly one range input");
@@ -218,6 +336,16 @@ try {
 		return out;
 	});
 	assert.deepEqual(exported, { frame: "function", slider: "function", slider2D: "function", fold: "function", ghost: "function" });
+	// Preview Displays: fixed-size looks; a wired colour shows the received value.
+	const preview = (id) => page.locator(`[data-id="${id}"] .preview`);
+	for (const id of ["pc", "pr", "pl"]) assert.equal(await preview(id).count(), 1, `${id} shows one preview`);
+	assert.equal(await preview("pc").locator("circle").getAttribute("fill"), "rgb(0, 255, 0)", "circle preview shows its wired fill");
+	assert.equal(await preview("tx").count(), 1, "text shows one preview");
+	assert.equal(await preview("tx").textContent(), "Aa");
+	assert.match((await preview("tx").getAttribute("style")) ?? "", /serif/);
+	assert.equal(await preview("tx").evaluate((el) => getComputedStyle(el).color), "rgb(0, 128, 0)");
+	assert.equal(await preview("pr").locator("rect").getAttribute("fill"), "red");
+	assert.equal(await preview("pl").locator("line").getAttribute("stroke"), "red");
 	await page.locator('[data-id="sl"] input[type=range]').evaluate((input) => {
 		input.value = "7";
 		input.dispatchEvent(new Event("input", { bubbles: true }));
