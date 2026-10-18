@@ -171,7 +171,9 @@ function openPicker({ x, y, value, edit, onClose }) {
 	// Everything shown is redrawn from rgb/hsl here.
 	function sync() {
 		for (const [id, button] of Object.entries(tabButtons)) button.classList.toggle("active", id === tab);
-		body.replaceChildren(tab === "rgb" ? rgbPane : hslPane);
+		// Re-attaching the pane being dragged would drop its pointer capture, so only swap on a tab change.
+		const pane = tab === "rgb" ? rgbPane : hslPane;
+		if (body.firstChild !== pane) body.replaceChildren(pane);
 		for (const [key] of channels) {
 			sliders[key].input.value = rgb[key];
 			sliders[key].number.textContent = rgb[key];
