@@ -1,5 +1,6 @@
 import { loadDisplay } from "../core/display.js";
 import { marksToCommands } from "../core/drawing.js";
+import { mountBox, movedFields, resizedCircle } from "../core/handles.js";
 // A circle mark. Any field can be fed by an edge; otherwise node data is used.
 
 export const id = "circle";
@@ -49,41 +50,24 @@ export const transform = (inputs, data) => {
 
 // The Handle (ADR 0008): a closure a Frame mounts to edit this circle where it is drawn. It does
 // nothing until mounted. `hit` tells the Frame whether a point (in the Frame's points) is on the
-// circle; `mount` builds a bounding box that drags `x` and `y`, live while dragging and one
-// edit on release. A wired field is left alone, so the box only moves along the free axes.
+// circle; `mount` builds a bounding box that drags `x` and `y`; its edges and corners change `radius`.
+// Live while dragging, one edit on release. A wired field is left alone.
 const handle = (inputs) => ({
 	hit: ({ x, y }) => Math.hypot(x - inputs.x, y - inputs.y) <= Math.abs(inputs.radius),
-	mount({ inputs: current, wired, edit, point, track }) {
-		const box = document.createElement("div");
-		box.className = "handle-box";
-		box.style.cssText = "position:absolute;box-sizing:border-box;border:1px solid #08f;cursor:move;touch-action:none";
-		track(() => {
-			const { x, y, radius } = current();
-			const r = Math.abs(radius);
-			Object.assign(box.style, { left: `${x - r}px`, top: `${y - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
-		});
-		box.addEventListener("pointerdown", (event) => {
-			if (event.button !== 0) return;
-			event.preventDefault();
-			event.stopPropagation();
-			const free = ["x", "y"].filter((field) => !wired().includes(field));
-			const origin = { x: current().x, y: current().y };
-			const start = point(event.clientX, event.clientY);
-			let fields = null;
-			const move = (e) => {
-				const at = point(e.clientX, e.clientY);
-				fields = Object.fromEntries(free.map((field) => [field, origin[field] + at[field] - start[field]]));
-				if (free.length) edit(fields, true);
-			};
-			const up = () => {
-				removeEventListener("pointermove", move);
-				removeEventListener("pointerup", up);
-				if (fields && free.length) edit(fields);
-			};
-			addEventListener("pointermove", move);
-			addEventListener("pointerup", up);
-		});
-		return box;
+	mount(ctx) {
+		const { inputs: current, wired } = ctx;
+		return mountBox(
+			{ ...ctx, current },
+			{
+				bounds: () => {
+					const { x, y, radius } = current();
+					const r = Math.abs(radius);
+					return { left: x - r, top: y - r, width: 2 * r, height: 2 * r };
+				},
+				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				resize: (grip) => (origin, dx, dy) => resizedCircle(origin, grip, dx, dy, wired()),
+			},
+		);
 	},
 });
 
