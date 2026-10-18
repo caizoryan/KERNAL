@@ -86,8 +86,8 @@ async function readComponents(dir) {
 		const path = join(dir, file);
 		try {
 			const url = `${pathToFileURL(path)}?v=${(await stat(path)).mtimeMs}`;
-			const { id, display, schema = {}, inputs = {}, outputs = {} } = await import(url);
-			components.push({ id, ...(display && { display }), schema, inputs, outputs });
+			const { id, schema = {}, inputs = {}, outputs = {} } = await import(url);
+			components.push({ id, schema, inputs, outputs });
 		} catch (error) {
 			failures[file.replace(/\.js$/, "")] = `${file} failed to load: ${error.message}`;
 		}

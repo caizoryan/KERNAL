@@ -25,6 +25,10 @@ const document = {
 		c: { component: "circle", x: 280, y: 20, data: { x: 50, y: 60, fill: "red" } },
 		f: { component: "frame", x: 560, y: 20, data: { width: 300, height: 200 } },
 		t: { component: "time", x: 20, y: 300, data: {} },
+		sl: { component: "slider", x: 20, y: 400, data: { min: 0, max: 10, step: 1, value: 2 } },
+		gh: { component: "ghost", x: 560, y: 400, data: { paragraphs: [{ text: "hello", x: 5, y: 5, width: 50, height: 20 }] } },
+		fo: { component: "fold", x: 800, y: 400, data: {} },
+		pt: { component: "slider2D", x: 280, y: 400, data: { point: { x: 100, y: 100 } } },
 	},
 	edges: {
 		a: { from: { node: "n", output: "value" }, to: { node: "c", input: "radius" } },
@@ -64,6 +68,13 @@ async function screenshot(target, source, width, height, viewer) {
 	assert.equal(bytes.readUInt32BE(20), height);
 	await writeFile(join(artifacts, `${source}-${target}${viewer ? `-${viewer}` : ""}.png`), bytes);
 	return image.data;
+}
+async function expectEventually(check, message) {
+	for (let attempt = 0; attempt < 50; attempt++) {
+		if (await check()) return;
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	}
+	assert.fail(message);
 }
 try {
 	for (let attempt = 0; attempt < 100; attempt++) {
@@ -194,6 +205,39 @@ try {
 
 	assert.equal(await page.locator(`[data-id="probe"]`).count(), 1);
 	console.log("component hot reload: new and modified modules evaluate without page reload");
+	// Displays on components: a slider drag is live, then one undo step; the pad likewise; no duplicate Controls.
+	const field = async (node, name) => (await json("get_document")).nodes[node].data[name];
+	assert.equal(await page.locator('[data-id="sl"] input[type=range]').count(), 1, "slider Display renders exactly one range input");
+	assert.equal(await page.locator('[data-id="pt"] .pad').count(), 1, "slider2D Display renders exactly one pad");
+	assert.equal(await page.locator('[data-id="gh"] .ghost-layout').count(), 1, "ghost Display renders exactly one paper editor");
+	assert.equal(await page.locator('[data-id="fo"] .fold-lines').count(), 1, "fold Display renders exactly one fold-line editor");
+	assert.equal(await page.locator('[data-id="f"] .frame').count(), 1, "Frame Display renders its picture once");
+	const exported = await page.evaluate(async () => {
+		const out = {};
+		for (const id of ["frame", "slider", "slider2D", "fold", "ghost"]) out[id] = typeof (await import(`/components/${id}.js`)).display;
+		return out;
+	});
+	assert.deepEqual(exported, { frame: "function", slider: "function", slider2D: "function", fold: "function", ghost: "function" });
+	await page.locator('[data-id="sl"] input[type=range]').evaluate((input) => {
+		input.value = "7";
+		input.dispatchEvent(new Event("input", { bubbles: true }));
+		input.dispatchEvent(new Event("change", { bubbles: true }));
+	});
+	await expectEventually(async () => (await field("sl", "value")) === 7, "slider Display edits the node");
+	const pad = await page.locator('[data-id="pt"] .pad').boundingBox();
+	await page.mouse.move(pad.x + 5, pad.y + 5);
+	await page.mouse.down();
+	await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2, { steps: 4 });
+	await page.mouse.up();
+	await expectEventually(async () => {
+		const point = await field("pt", "point");
+		return point.x > 400 && point.x < 600;
+	}, "point pad Display edits the node");
+	await page.keyboard.press("Control+z");
+	await expectEventually(async () => {
+		const point = await field("pt", "point");
+		return point.x === 100 && (await field("sl", "value")) === 7;
+	}, "pad drag is one undo step");
 	assert.deepEqual(pageErrors, []);
 	await page.close();
 	await browser.close();
@@ -227,7 +271,7 @@ try {
 	const failed = await json("get_outputs", { node: "probe" });
 	assert.match(failed.error, /failed to load/);
 	assert.equal((await json("get_outputs", { node: "c" })).outputs.marks[0].radius, 30);
-	assert.equal((await json("get_log", { limit: 100 })).length, 3, "inspection and reload must not append Document transactions");
+	assert.equal((await json("get_log", { limit: 100 })).length, 6, "inspection and reload must not append Document transactions");
 	assert.deepEqual((await json("get_document")).nodes.probe.data, {});
 	console.log("headless fallback: outputs, PNGs and isolated component-load errors verified");
 	console.log(`screenshots: ${artifacts}`);
