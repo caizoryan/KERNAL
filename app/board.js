@@ -16,7 +16,7 @@
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
-import { addNode, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode } from "/core/edits.js";
+import { addNode, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode, ungroupNodes } from "/core/edits.js";
 import { Inspector } from "./inspector.js";
 
 // Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
@@ -275,7 +275,10 @@ export function Board({ document, components, results, transact, preview, view, 
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [] }, panels: { ...current().panels, palette: false } });
 		else if (command && event.key === "a") select(Object.keys(document().nodes));
-		else if (command && event.key === "g" && selectedNodes().length > 0) run(groupNodes(document(), selectedNodes(), { id: newId() }));
+		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && selectedNodes().length > 0) {
+			const ungroup = ungroupNodes(document(), selectedNodes());
+			if (ungroup.operations.length) run(ungroup);
+		} else if (command && event.key === "g" && selectedNodes().length > 0) run(groupNodes(document(), selectedNodes(), { id: newId() }));
 		else return;
 		event.preventDefault();
 	};

@@ -59,6 +59,15 @@ export function groupNodes(document, ids, { id, label = "Group" }) {
 	return { name: "group nodes", operations };
 }
 
+// Ungrouping dissolves every cluster that holds one of the nodes; the nodes stay where they are.
+export function ungroupNodes(document, ids) {
+	const selected = new Set(ids);
+	const operations = Object.entries(document.clusters ?? {})
+		.filter(([, cluster]) => cluster.nodes.some((node) => selected.has(node)))
+		.map(([id]) => remove(["clusters", id]));
+	return { name: "ungroup nodes", operations };
+}
+
 function leaveClusters(document, leaving) {
 	return Object.entries(document.clusters ?? {}).flatMap(([id, cluster]) => {
 		const staying = cluster.nodes.filter((node) => !leaving.has(node));
