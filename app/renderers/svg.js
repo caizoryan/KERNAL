@@ -10,10 +10,10 @@ const draw = {
 
 	rect: ({ x, y, width, height, ...style }) => element("rect", { x, y, width, height, ...paint(style) }),
 
-	line: ({ points, stroke, strokeWeight }) =>
+	line: ({ points, stroke, strokeWeight, lineCap, lineJoin }) =>
 		element("polyline", {
 			points: points.map((p) => `${p.x},${p.y}`).join(" "),
-			...paint({ fill: null, stroke, strokeWeight }),
+			...paint({ fill: null, stroke, strokeWeight, lineCap, lineJoin }),
 		}),
 
 	quad: ({ points = [], ...style }) =>
@@ -26,6 +26,9 @@ const draw = {
 						.join(" "),
 					...paint(style),
 			  }),
+
+	polygon: ({ points = [], ...style }) =>
+		points.length < 3 ? "" : element("polygon", { points: points.map((p) => `${p.x},${p.y}`).join(" "), ...paint(style) }),
 
 	text: (mark, measure) =>
 		layoutText(mark, measure)
@@ -52,8 +55,12 @@ const draw = {
 			? element("image", { href: sourceToDataURL(mark.source), x: mark.x, y: mark.y, width: mark.width, height: heightOf(mark) })
 			: element("image", { href: mark.src, x: mark.x, y: mark.y, width: mark.width, ...(mark.height !== undefined && { height: mark.height }) }),
 
-	group: ({ x = 0, y = 0, rotation = 0, scale = 1, marks = [] }, measure) =>
-		element("g", { transform: `translate(${x} ${y}) rotate(${rotation}) scale(${scale})` }, drawAll(marks, measure)),
+	group: ({ x = 0, y = 0, rotation = 0, scale = 1, scaleX, scaleY, marks = [] }, measure) =>
+		element(
+			"g",
+			{ transform: `translate(${x} ${y}) rotate(${rotation}) scale(${scaleX == null && scaleY == null ? scale : `${scale * (scaleX ?? 1)} ${scale * (scaleY ?? 1)}`})` },
+			drawAll(marks, measure)
+		),
 };
 
 function paint({ fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle }) {

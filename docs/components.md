@@ -23,6 +23,10 @@ A mark may carry pixels instead of a `src`: an image mark with `source`, a canva
 
 `shader` runs the marks it receives through a GLSL ES 1.00 `fragment` shader (`vUv`, `uTexture`, `uTime`, `uResolution`; documented in `components/shader/shader.js`) and outputs one bitmap image mark. Its `time` is an input: wire a `time` node to animate it. The GL runtime (`shader-gl.js`) loads lazily in the browser; elsewhere the node outputs no marks. A compile or link error errors only that node, with the GL log.
 
+`swirl` (a port of wilson-tool/swirl) draws a grid of glyphs turned by a wave from an origin: lines, words (in Cera, `app/assets/fonts`) or a slanted bar, or, when `marks` are wired, a copy of those marks in each cell. Modes are ripple, swirl, flow and a 3D swirl seen through a camera; its maths is pure, in `components/swirl/field.js`. Wire a `time` node to animate it. Its Handle drags the origin and, in 3D, orbits the camera from anywhere else in the area.
+
+Beyond the reference ports' marks: a `polygon` closes through any number of `points` (three or more), a `group` may stretch each axis with `scaleX`/`scaleY` (multiplying `scale`), a `text` mark may set `align` (`left`, `center`, `right`) to say which part of each line sits on `x`, and a `line` honours `lineCap` and `lineJoin`.
+
 Variables and functions declare a `relation`; evaluation handles their ordering, invalidation and cycles. Functions persist as entry/body/return node references, and each call evaluates a fresh subgraph. Incoming edges from outside a definition retain their current values. Editing a definition updates its callers without compiling or storing executable functions.
 
 Components exchange only marks. The reference ports emit `marks` like any other component, and Frames pass them to Canvas and SVG as they come, including quadrilateral polygons and groups with their transform. An old edge naming an output a component no longer has delivers nothing.

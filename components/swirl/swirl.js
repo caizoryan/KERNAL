@@ -1,0 +1,178 @@
+import { CONTENTS, MODES, SHAPE, camera, cells, field2D, field3D, offset } from "./field.js";
+import { swirlHandle } from "./swirl-handle.js";
+
+// A swirl: a grid of glyphs, each turned by a wave spreading from an origin. A port of
+// wilson-tool/swirl; its maths is in field.js.
+//
+//   mode        how the wave turns the glyphs: "ripple", "swirl", "flow", or "swirl3d", a
+//               volume of `layers` grids `depth` deep, seen through a camera (yaw, pitch, distance)
+//   content     the built-in glyph: "lines" `length` long, "words" (`text`, split on spaces,
+//               cycled through the cells left to right, top to bottom), or "shape", a slanted bar
+//               `length` tall and `shapeWidth` % as wide as its own proportions
+//   marks       when wired, these are the glyph instead: each cell gets a copy, turned about the
+//               marks' (0, 0) and stretched across by `shapeWidth` %. Their own strokes are kept.
+//   stroke, difference  a built-in glyph's stroke weight swings from `stroke` to `stroke + difference` with the wave
+//   angle       turns every glyph, in degrees
+//   strength    how far the wave turns them, %
+//   wavelength  in points
+//   speed       how fast the wave moves with `time` (wire a `time` node to animate)
+//   originX/Y   where the wave starts, as fractions of the area (0 to 1)
+// `width`/`height` are the area, drawn from (0, 0), with `background` behind and the glyphs in `colour`.
+//
+// In 3D, lines and shapes are projected exactly; words and wired marks get the nearest rotation and
+// scale for their place in the volume (no skew). Its `handle` drags the origin, and in 3D, dragging
+// anywhere else in the area orbits the camera; see swirl-handle.js.
+
+export const id = "swirl";
+
+export const schema = {
+	mode: { kind: "choice", options: MODES, default: "ripple" },
+	content: { kind: "choice", options: CONTENTS, default: "lines" },
+	text: { kind: "string", default: "TEST" },
+	fontSize: { kind: "number", default: 14, min: 1 },
+	fontFamily: { kind: "string", default: "Cera, sans-serif" },
+	width: { kind: "number", default: 500, min: 1 },
+	height: { kind: "number", default: 500, min: 1 },
+	stroke: { kind: "number", default: 1.4, min: 0, step: 0.1 },
+	difference: { kind: "number", default: 1.2, min: 0, step: 0.1 },
+	length: { kind: "number", default: 22, min: 0 },
+	shapeWidth: { kind: "number", default: 100, min: 0, step: 5 },
+	spacing: { kind: "number", default: 34, min: 1 },
+	angle: { kind: "number", default: -25 },
+	strength: { kind: "number", default: 65, min: 0, max: 100 },
+	wavelength: { kind: "number", default: 340, min: 1 },
+	speed: { kind: "number", default: 0.35, min: 0, step: 0.05 },
+	originX: { kind: "number", default: 0.57, min: 0, max: 1, step: 0.01 },
+	originY: { kind: "number", default: 0.52, min: 0, max: 1, step: 0.01 },
+	depth: { kind: "number", default: 240, min: 0 },
+	layers: { kind: "number", default: 5, min: 1, step: 1 },
+	cameraYaw: { kind: "number", default: -25, min: -75, max: 175 },
+	cameraPitch: { kind: "number", default: 25, min: -75, max: 175 },
+	cameraDistance: { kind: "number", default: 900, min: 0 },
+	colour: { kind: "colour", default: "white" },
+	background: { kind: "colour", default: "black" },
+	time: { kind: "number", default: 0 },
+};
+
+const NUMBERS = Object.keys(schema).filter((key) => schema[key].kind === "number");
+
+export const inputs = {
+	marks: { kind: "marks", collect: true },
+	...Object.fromEntries(NUMBERS.map((key) => [key, { kind: "number" }])),
+	text: { kind: "string" },
+	colour: { kind: "colour" },
+	background: { kind: "colour" },
+};
+
+export const outputs = {
+	marks: { kind: "marks" },
+	handle: { kind: "handle" },
+};
+
+export const transform = (inputs, data) => {
+	const values = { ...inputs, mode: data.mode, content: data.content, fontFamily: data.fontFamily };
+	const glyph = glyphFor(values, inputs.marks.flat(Infinity));
+	const phase = inputs.time * inputs.speed * 2;
+	const drawn = values.mode === "swirl3d" ? draw3D(values, glyph, phase) : draw2D(values, glyph, phase);
+	const backdrop = inputs.background == null ? [] : [{ type: "rect", x: 0, y: 0, width: inputs.width, height: inputs.height, fill: inputs.background, stroke: null }];
+	return { marks: [...backdrop, ...drawn], handle: swirlHandle(values) };
+};
+
+// What each cell draws, given where it is and how the field turns it. `flat` takes the 2D rotation
+// (radians); `projected` the cell's 3D point, frame and camera, giving null when it is out of view.
+function glyphFor(values, stamp) {
+	const { colour, length, shapeWidth } = values;
+	if (stamp.length) {
+		const group = (x, y, rotation, scaleX, scaleY) => ({ type: "group", x, y, rotation: degrees(rotation), scale: 1, scaleX, scaleY, marks: stamp });
+		return {
+			flat: (cell, { rotation }) => group(cell.x, cell.y, rotation, shapeWidth / 100, 1),
+			projected: (point, frame, view) => affine(point, frame, view, (x, y, rotation, scaleX, scaleY) => group(x, y, rotation, (scaleX * shapeWidth) / 100, scaleY)),
+		};
+	}
+	if (values.content === "words") {
+		const words = String(values.text ?? "").split(/\s+/).filter(Boolean);
+		const word = (cell, x, y, rotation, scaleX = 1, scaleY = 1) => ({
+			type: "group",
+			x,
+			y,
+			rotation: degrees(rotation),
+			scale: 1,
+			scaleX,
+			scaleY,
+			marks: words.length
+				? [{ type: "text", text: words[cell.index % words.length], x: 0, y: -values.fontSize / 2, align: "center", fontSize: values.fontSize, fontFamily: values.fontFamily, fontWeight: 400, fill: colour }]
+				: [],
+		});
+		return {
+			flat: (cell, { rotation }) => word(cell, cell.x, cell.y, rotation),
+			projected: (point, frame, view, cell) => affine(point, frame, view, (...placed) => word(cell, ...placed)),
+		};
+	}
+	if (values.content === "shape") {
+		const scale = length / SHAPE.height;
+		const across = (x) => (x - SHAPE.width / 2) * scale * (shapeWidth / 100);
+		const along = (y) => (y - SHAPE.height / 2) * scale;
+		const polygon = (points, strokeWeight) => ({ type: "polygon", points, fill: colour, stroke: colour, strokeWeight, lineJoin: "round" });
+		return {
+			flat: (cell, { rotation, weight }) => {
+				const [cos, sin] = [Math.cos(rotation), Math.sin(rotation)];
+				return polygon(
+					SHAPE.vertices.map(([vx, vy]) => {
+						const [px, py] = [across(vx), along(vy)];
+						return { x: cell.x + px * cos - py * sin, y: cell.y + px * sin + py * cos };
+					}),
+					weight,
+				);
+			},
+			projected: (point, frame, view, cell, center) => {
+				const points = SHAPE.vertices.map(([vx, vy]) => view.project(offset(point, frame, across(vx), along(vy))));
+				return points.every(Boolean) ? polygon(points.map(({ x, y }) => ({ x, y })), frame.weight * center.scale) : null;
+			},
+		};
+	}
+	const line = (points, strokeWeight) => ({ type: "line", points, stroke: colour, strokeWeight, lineCap: "round" });
+	return {
+		flat: (cell, { rotation, weight }) => {
+			const [ex, ey] = [(Math.cos(rotation) * length) / 2, (Math.sin(rotation) * length) / 2];
+			return line([{ x: cell.x - ex, y: cell.y - ey }, { x: cell.x + ex, y: cell.y + ey }], weight);
+		},
+		projected: (point, frame, view, cell, center) => {
+			const start = view.project(offset(point, frame, -length / 2));
+			const end = view.project(offset(point, frame, length / 2));
+			return start && end ? line([{ x: start.x, y: start.y }, { x: end.x, y: end.y }], frame.weight * center.scale) : null;
+		},
+	};
+}
+
+function draw2D(values, glyph, phase) {
+	return cells(values).map((cell) => glyph.flat(cell, field2D(cell, values, phase)));
+}
+
+// Back to front, so nearer glyphs cover farther ones.
+function draw3D(values, glyph, phase) {
+	const view = camera(values);
+	const centred = (cell) => ({ x: cell.x - values.width / 2, y: cell.y - values.height / 2, z: cell.z });
+	return cells(values)
+		.map((cell) => ({ cell, point: centred(cell), depth: view.rotate(centred(cell)).z }))
+		.sort((a, b) => a.depth - b.depth)
+		.flatMap(({ cell, point }) => {
+			const center = view.project(point);
+			if (!center) return [];
+			const drawn = glyph.projected(point, field3D(point, values, phase), view, cell, center);
+			return drawn ? [drawn] : [];
+		});
+}
+
+// A glyph's local axes, projected at its point, as the nearest rotation and per-axis scale (the
+// original used an affine matrix; group marks have no skew, so its shear is dropped).
+function affine(point, frame, view, place) {
+	const center = view.project(point);
+	const u = view.project(offset(point, frame, 1));
+	const v = view.project(offset(point, frame, 0, 1));
+	if (!center || !u || !v) return null;
+	const [a, b, c, d] = [u.x - center.x, u.y - center.y, v.x - center.x, v.y - center.y];
+	const rotation = Math.atan2(b, a);
+	return place(center.x, center.y, rotation, Math.hypot(a, b), d * Math.cos(rotation) - c * Math.sin(rotation));
+}
+
+const degrees = (rotation) => (rotation * 180) / Math.PI;

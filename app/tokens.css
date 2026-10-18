@@ -8,6 +8,13 @@
 	font-display: swap;
 }
 
+/* Cera, the swirl component's default face for words (from wilson-tool/swirl). */
+@font-face {
+	font-family: Cera;
+	src: url("/app/assets/fonts/cera-variable-demo.woff2") format("woff2");
+	font-display: swap;
+}
+
 :root {
 	/* colours: the two accents */
 	--blue: #68a0d4; /* outputs, things that send */

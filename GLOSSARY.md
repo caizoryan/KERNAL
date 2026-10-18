@@ -86,7 +86,7 @@ _Avoid_: rAF loop, ticker, timeline, frame loop
 ### Graphics
 
 **Mark**:
-One graphic primitive and its properties (circle, rect, line, text, image), described independently of how it will be rendered.
+One graphic primitive and its properties (circle, rect, line, polygon, text, image), described independently of how it will be rendered.
 _Avoid_: shape
 
 **Bitmap**:

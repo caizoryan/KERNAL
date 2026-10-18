@@ -161,3 +161,10 @@ test("an image's Handle hits its box", async () => {
 	assert.equal(handle.hit({ x: 50, y: 60 }), true);
 	assert.equal(handle.hit({ x: 5, y: 60 }), false);
 });
+
+test("a polygon's box is its points', and a group's scaleX and scaleY stretch its children's box", async () => {
+	const { markBounds } = await import("../core/handles.js");
+	const polygon = { type: "polygon", points: [{ x: -5, y: 0 }, { x: 5, y: -2 }, { x: 3, y: 4 }] };
+	assert.deepEqual(markBounds(polygon), { left: -5, top: -2, right: 5, bottom: 4 });
+	assert.deepEqual(markBounds({ type: "group", x: 0, y: 0, scaleX: 2, scaleY: 3, marks: [polygon] }), { left: -10, top: -6, right: 10, bottom: 12 });
+});

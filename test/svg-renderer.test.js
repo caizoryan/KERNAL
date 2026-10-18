@@ -118,3 +118,44 @@ test("legacy groups, quad polygons and unboxed words render with valid coordinat
 	assert.match(svg, /opacity="0.4"/);
 	assert.match(svg, /fill="rgb\(0, 255, 255\)"/);
 });
+
+test("a polygon closes through all its points, and a group scales each axis by scaleX and scaleY", () => {
+	const svg = renderSVG(
+		[
+			{
+				type: "group",
+				x: 10,
+				y: 20,
+				rotation: 0,
+				scale: 2,
+				scaleX: 0.5,
+				marks: [
+					{
+						type: "polygon",
+						points: [
+							{ x: 0, y: 0 },
+							{ x: 10, y: 0 },
+							{ x: 15, y: 5 },
+							{ x: 10, y: 10 },
+							{ x: 0, y: 10 },
+							{ x: -5, y: 5 },
+						],
+						fill: "red",
+						stroke: null,
+					},
+					{ type: "polygon", points: [{ x: 0, y: 0 }, { x: 1, y: 1 }], fill: "red" },
+				],
+			},
+		],
+		{ width: 100, height: 100 }
+	);
+	assert.ok(svg.includes('<g transform="translate(10 20) rotate(0) scale(1 2)">'));
+	assert.ok(svg.includes('<polygon points="0,0 10,0 15,5 10,10 0,10 -5,5" fill="red" stroke="none"/>'));
+	assert.equal(svg.match(/<polygon/g).length, 1, "fewer than three points draw nothing");
+});
+
+test("a centred text mark lines up the middle of each line on x", () => {
+	const measure = (text) => text.length * 10;
+	const svg = renderSVG([{ type: "text", text: "abcd", x: 50, y: 0, align: "center", fill: "black" }], { width: 100, height: 100, measure });
+	assert.ok(svg.includes('<text x="30" y="0" '));
+});

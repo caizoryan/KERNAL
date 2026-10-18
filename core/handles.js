@@ -59,19 +59,20 @@ export function resizedRect(origin, grip, dx, dy, wired) {
 
 // The box a mark covers, { left, top, right, bottom } in its own coordinates, or null when it covers
 // nothing. A circle is its centre ± radius; rects, text and images are x, y, width, height (an
-// image's height follows its aspect ratio once loaded, or its bitmap source's at once, and is square until then); a line is its points; a group is its
-// children's boxes carried through its own move, rotate and scale.
+// image's height follows its aspect ratio once loaded, or its bitmap source's at once, and is square until then); a line, quad or polygon is its points; a group is its
+// children's boxes carried through its own move, rotate and scale (`scaleX`/`scaleY` stretch each axis on top of `scale`).
 export function markBounds(mark) {
 	if (!mark) return null;
 	if (mark.type === "circle") return { left: mark.x - mark.radius, top: mark.y - mark.radius, right: mark.x + mark.radius, bottom: mark.y + mark.radius };
-	if (mark.type === "line") return pointsBounds(mark.points ?? []);
+	if (mark.type === "line" || mark.type === "quad" || mark.type === "polygon") return pointsBounds(mark.points ?? []);
 	if (mark.type === "group") {
 		const inner = unionBounds((mark.marks ?? []).map(markBounds));
 		if (!inner) return null;
-		const { x = 0, y = 0, rotation = 0, scale = 1 } = mark;
+		const { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1 } = mark;
 		const [sin, cos] = [Math.sin((rotation * Math.PI) / 180), Math.cos((rotation * Math.PI) / 180)];
 		const corners = [[inner.left, inner.top], [inner.right, inner.top], [inner.right, inner.bottom], [inner.left, inner.bottom]];
-		return pointsBounds(corners.map(([px, py]) => ({ x: x + scale * (px * cos - py * sin), y: y + scale * (px * sin + py * cos) })));
+		const stretched = corners.map(([px, py]) => [px * scale * scaleX, py * scale * scaleY]);
+		return pointsBounds(stretched.map(([px, py]) => ({ x: x + (px * cos - py * sin), y: y + (px * sin + py * cos) })));
 	}
 	if (typeof mark.x !== "number" || typeof mark.y !== "number" || typeof mark.width !== "number") return null;
 	const height = mark.height ?? (mark.type === "image" ? mark.width * (markAspect(mark) ?? 1) : mark.width);

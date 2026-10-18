@@ -18,16 +18,24 @@ const draw = {
 		paint(ctx, style);
 	},
 
-	line(ctx, { points, stroke, strokeWeight }) {
+	line(ctx, { points, stroke, strokeWeight, lineCap, lineJoin }) {
 		ctx.beginPath();
 		points.forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-		paint(ctx, { fill: null, stroke, strokeWeight });
+		paint(ctx, { fill: null, stroke, strokeWeight, lineCap, lineJoin });
 	},
 
 	quad(ctx, { points = [], ...style }) {
 		if (points.length < 4) return;
 		ctx.beginPath();
 		points.slice(0, 4).forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+		ctx.closePath();
+		paint(ctx, style);
+	},
+
+	polygon(ctx, { points = [], ...style }) {
+		if (points.length < 3) return;
+		ctx.beginPath();
+		points.forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
 		ctx.closePath();
 		paint(ctx, style);
 	},
@@ -48,11 +56,11 @@ const draw = {
 		ctx.drawImage(image, x, y, width, height ?? (width * image.naturalHeight) / image.naturalWidth);
 	},
 
-	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, marks = [] }, redraw) {
+	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, marks = [] }, redraw) {
 		ctx.save();
 		ctx.translate(x, y);
 		ctx.rotate((rotation * Math.PI) / 180);
-		ctx.scale(scale, scale);
+		ctx.scale(scale * scaleX, scale * scaleY);
 		drawAll(ctx, marks, redraw);
 		ctx.restore();
 	},

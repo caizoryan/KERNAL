@@ -1,6 +1,7 @@
 // Line breaking for text marks, shared by every renderer so text wraps the same everywhere.
 // Words wrap to the box width, newlines are kept, and lines that would start below the box
-// are dropped. Each line's y is the top of its em box.
+// are dropped. Each line's y is the top of its em box. `align` ("left", "center" or "right") says
+// which part of each line sits on x.
 
 export const font = ({ fontSize = 12, fontFamily = "sans-serif", fontWeight }) =>
 	`${fontWeight ? `${fontWeight} ` : ""}${fontSize}px ${fontFamily}`;
@@ -20,5 +21,7 @@ export function layoutText(mark, measure) {
 		}
 		lines.push(line);
 	}
-	return lines.map((text, i) => ({ text, x, y: y + i * leading })).filter((line, i) => i === 0 || line.y + fontSize <= y + height);
+	const shift = { center: 0.5, right: 1 }[mark.align] ?? 0;
+	return lines
+		.map((text, i) => ({ text, x: shift ? x - shift * measure(text, font(mark)) : x, y: y + i * leading })).filter((line, i) => i === 0 || line.y + fontSize <= y + height);
 }

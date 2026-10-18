@@ -856,3 +856,45 @@ input[type="number"].scrubbing {
 	pointer-events: all;
 	cursor: move;
 }
+
+/* The swirl's Handle: the origin ring, and in 3D the area that orbits the camera. */
+.swirl-handle {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.swirl-handle .swirl-orbit {
+	position: absolute;
+	left: 0;
+	top: 0;
+	pointer-events: auto;
+	cursor: grab;
+}
+
+.swirl-handle .swirl-origin {
+	position: absolute;
+	overflow: visible;
+	background: none;
+	pointer-events: auto;
+	cursor: move;
+}
+
+.swirl-origin .swirl-origin-halo {
+	fill: transparent;
+}
+
+.swirl-origin .swirl-origin-ring,
+.swirl-origin .swirl-origin-cross {
+	fill: none;
+	stroke: var(--blue);
+	stroke-width: 2;
+}
+
+.swirl-origin .swirl-origin-dot {
+	fill: var(--blue);
+}
