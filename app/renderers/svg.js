@@ -2,6 +2,7 @@
 // The SVG's size is in pt, so an exported file prints at the marks' true size.
 
 import { colour } from "./colour.js";
+import { sourceToDataURL, heightOf } from "../../core/bitmap.js";
 import { layoutText } from "./text-layout.js";
 
 const draw = {
@@ -45,7 +46,11 @@ const draw = {
 			)
 			.join(""),
 
-	image: ({ src, x, y, width }) => element("image", { href: src, x, y, width }),
+	// A bitmap source is rasterised to a data URL here, because an SVG file needs bytes.
+	image: (mark) =>
+		mark.source
+			? element("image", { href: sourceToDataURL(mark.source), x: mark.x, y: mark.y, width: mark.width, height: heightOf(mark) })
+			: element("image", { href: mark.src, x: mark.x, y: mark.y, width: mark.width, ...(mark.height !== undefined && { height: mark.height }) }),
 
 	group: ({ x = 0, y = 0, rotation = 0, scale = 1, marks = [] }, measure) =>
 		element("g", { transform: `translate(${x} ${y}) rotate(${rotation}) scale(${scale})` }, drawAll(marks, measure)),

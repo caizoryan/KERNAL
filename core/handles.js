@@ -2,7 +2,7 @@
 // when a drag began, the drag so far in points and the wired fields, each returns the fields to
 // edit. A wired field is never returned. The DOM helpers mount the boxes and dots a Handle draws.
 
-import { imageAspect } from "./image-size.js";
+import { markAspect } from "./image-size.js";
 
 const free = (wired, ...fields) => fields.every((field) => !wired.includes(field));
 
@@ -59,7 +59,7 @@ export function resizedRect(origin, grip, dx, dy, wired) {
 
 // The box a mark covers, { left, top, right, bottom } in its own coordinates, or null when it covers
 // nothing. A circle is its centre ± radius; rects, text and images are x, y, width, height (an
-// image's height follows its aspect ratio once loaded, and is square until then); a line is its points; a group is its
+// image's height follows its aspect ratio once loaded, or its bitmap source's at once, and is square until then); a line is its points; a group is its
 // children's boxes carried through its own move, rotate and scale.
 export function markBounds(mark) {
 	if (!mark) return null;
@@ -74,7 +74,7 @@ export function markBounds(mark) {
 		return pointsBounds(corners.map(([px, py]) => ({ x: x + scale * (px * cos - py * sin), y: y + scale * (px * sin + py * cos) })));
 	}
 	if (typeof mark.x !== "number" || typeof mark.y !== "number" || typeof mark.width !== "number") return null;
-	const height = mark.height ?? (mark.type === "image" ? mark.width * (imageAspect(mark.src) ?? 1) : mark.width);
+	const height = mark.height ?? (mark.type === "image" ? mark.width * (markAspect(mark) ?? 1) : mark.width);
 	return { left: mark.x, top: mark.y, right: mark.x + mark.width, bottom: mark.y + height };
 }
 
