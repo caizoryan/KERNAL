@@ -32,6 +32,24 @@ export function inspect(document, components, selection, results = {}) {
 	return [...entries.values()];
 }
 
+// The edges feeding each collecting input of the selected nodes that has more than one, in the order
+// the input gathers them: [{ node, input, edges: [{ id, from }] }]. Reordering them reorders what the
+// node receives (a Frame draws its marks in this order).
+export function connections(document, components, selection) {
+	const lists = [];
+	for (const node of selection) {
+		const inputs = components[document.nodes[node]?.component]?.inputs ?? {};
+		for (const [input, declaration] of Object.entries(inputs)) {
+			if (!declaration.collect) continue;
+			const edges = Object.entries(document.edges)
+				.filter(([, edge]) => edge.to.node === node && edge.to.input === input && edge.from.node in document.nodes)
+				.map(([id, edge]) => ({ id, from: edge.from }));
+			if (edges.length > 1) lists.push({ node, input, edges });
+		}
+	}
+	return lists;
+}
+
 // One transaction setting `field` to `value` on every listed node: a stored field is set, one
 // not yet stored (still at its default) is inserted.
 export function setField(document, nodes, field, value) {

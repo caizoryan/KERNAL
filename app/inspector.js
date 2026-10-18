@@ -5,8 +5,9 @@
 
 import h from "solid-js/h";
 import { For, Show, createMemo } from "solid-js";
-import { inspect, setField } from "/core/inspector.js";
+import { connections, inspect, setField } from "/core/inspector.js";
 import { control } from "./controls.js";
+import { reorderEdges } from "/core/edits.js";
 
 export function Inspector({ open, setOpen, document, components, results, selection, transact, preview }) {
 	const entries = createMemo(() => inspect(document(), components, selection(), results()));
@@ -18,6 +19,7 @@ export function Inspector({ open, setOpen, document, components, results, select
 		[],
 		{ equals: (a, b) => a.join() === b.join() }
 	);
+	const lists = createMemo(() => connections(document(), components, selection()));
 	const entry = (key) => entries().find((other) => key.endsWith(`\0${other.name}\0${other.kind}`));
 
 	return h(
@@ -31,7 +33,8 @@ export function Inspector({ open, setOpen, document, components, results, select
 					h(
 						"div.controls",
 						h(For, { each: keys }, (key) => Field({ entry: () => entry(key), document, transact, preview }))
-					)
+					),
+					h(For, { each: lists }, (list) => Connections({ list, document, transact }))
 				)
 			)
 		)
@@ -72,6 +75,39 @@ function Field({ entry, document, transact, preview }) {
 			})
 		),
 	];
+}
+
+// The edges feeding one collecting input, as rows that drag into a new order.
+function Connections({ list, document, transact }) {
+	let dragging = null;
+	const drop = (target) => {
+		const ids = list.edges.map((edge) => edge.id);
+		if (dragging === null || dragging === target) return;
+		const from = ids.indexOf(dragging);
+		const to = ids.indexOf(target);
+		ids.splice(to, 0, ...ids.splice(from, 1)); // dragged down lands after the target, up lands before it
+		const { name, operations } = reorderEdges(document(), ids);
+		transact(name, operations);
+	};
+	return h(
+		"div.connections",
+		h("label", `${list.input} order`),
+		h(
+			"ol.connection-rows",
+			list.edges.map((edge) =>
+				h(
+					"li.connection-row",
+					{
+						draggable: true,
+						onDragStart: () => (dragging = edge.id),
+						onDragOver: (event) => event.preventDefault(),
+						onDrop: (event) => (event.preventDefault(), drop(edge.id)),
+					},
+					() => `${document().nodes[edge.from.node]?.component ?? "?"} · ${edge.from.output ?? "all"}`
+				)
+			)
+		)
+	);
 }
 
 const display = (value) => (typeof value === "string" ? value : JSON.stringify(value) ?? "");

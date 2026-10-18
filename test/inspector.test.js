@@ -140,3 +140,22 @@ test("editing a shared row changes every linked node in one transaction that app
 	assert.deepEqual([after.nodes.c.data.fill, after.nodes.c2.data.fill, after.nodes.r.data.fill], ["blue", "blue", undefined]);
 	assert.equal(transaction.operations.length, 2);
 });
+
+test("a collecting input lists its edges in order, and reordering them changes the order it gathers", async () => {
+	const { connections } = await import("../core/inspector.js");
+	const { reorderEdges } = await import("../core/edits.js");
+	const circle = await import("../components/circle.js");
+	const frame = await import("../components/frame.js");
+	const components = { circle, frame };
+	const edge = (from) => ({ from: { node: from, output: "marks" }, to: { node: "f", input: "marks" } });
+	const document = {
+		nodes: { a: { component: "circle", data: {} }, b: { component: "circle", data: {} }, f: { component: "frame", data: {} } },
+		edges: { e1: edge("a"), e2: edge("b") },
+	};
+	const [list] = connections(document, components, ["f"]);
+	assert.deepEqual(list.edges.map((e) => e.id), ["e1", "e2"]);
+	const { operations } = reorderEdges(document, ["e2", "e1"]);
+	const reordered = applyTransaction(document, { operations });
+	assert.deepEqual(Object.keys(reordered.edges), ["e2", "e1"]);
+	assert.deepEqual(connections(reordered, components, ["f"])[0].edges.map((e) => e.id), ["e2", "e1"]);
+});

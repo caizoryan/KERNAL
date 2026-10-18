@@ -59,6 +59,14 @@ export function groupNodes(document, ids, { id, label = "Group" }) {
 	return { name: "group nodes", operations };
 }
 
+// Edge order is the order of the Document's edges, and a collecting input gathers its values in that
+// order. Putting the listed edges in a new order takes them out and puts them back one by one, so
+// they end up in the order given (after every edge not listed) with their ids and contents intact.
+export function reorderEdges(document, ids) {
+	const operations = [...ids.map((id) => remove(["edges", id])), ...ids.map((id) => insert(["edges", id], structuredClone(document.edges[id])))];
+	return { name: "reorder connections", operations };
+}
+
 // Ungrouping dissolves every cluster that holds one of the nodes; the nodes stay where they are.
 export function ungroupNodes(document, ids) {
 	const selected = new Set(ids);
