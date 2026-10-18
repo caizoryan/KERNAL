@@ -5,9 +5,10 @@
 // Browser tabs author as "tab-…" and the Board shows every other author as an agent, so an agent
 // may name itself (default "agent") but never as a tab.
 
-import { readdir, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { componentFiles, componentName } from "./component-files.js";
 import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode } from "../core/edits.js";
 
 // The Board's edits an agent can name (copy and paste are clipboard gestures, not offered).
@@ -79,7 +80,7 @@ export function createAgentTools({ documents, views, components, broadcast, resu
 // Imports every component file, fresh whenever it changes on disk. A file that fails to load is
 // reported in `failures` by its file name, as the browser does.
 async function readComponents(dir) {
-	const files = (await readdir(dir)).filter((file) => file.endsWith(".js")).sort();
+	const files = await componentFiles(dir);
 	const components = [];
 	const failures = {};
 	for (const file of files) {
@@ -89,7 +90,7 @@ async function readComponents(dir) {
 			const { id, schema = {}, inputs = {}, outputs = {} } = await import(url);
 			components.push({ id, schema, inputs, outputs });
 		} catch (error) {
-			failures[file.replace(/\.js$/, "")] = `${file} failed to load: ${error.message}`;
+			failures[componentName(file)] = `${file} failed to load: ${error.message}`;
 		}
 	}
 	return { components, failures };

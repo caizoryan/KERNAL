@@ -1,6 +1,6 @@
-import { loadDisplay } from "../core/display.js";
-import { marksToCommands } from "../core/drawing.js";
-import { mountBox, movedFields, resizedRect } from "../core/handles.js";
+import { loadDisplay } from "../../core/display.js";
+import { marksToCommands } from "../../core/drawing.js";
+import { mountBox, movedFields, resizedRect } from "../../core/handles.js";
 // A text mark: text wrapped inside the box at (x, y), width × height points.
 // The first line's top sits at y; lines are `leading` points apart.
 
@@ -92,4 +92,4 @@ const handle = (inputs) => ({
 	},
 });
 
-export const display = await loadDisplay(() => import("../app/displays/preview.js"), "TextPreviewDisplay");
+export const display = await loadDisplay(() => import("./text-display.js"), "TextPreviewDisplay");

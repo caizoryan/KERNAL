@@ -424,7 +424,7 @@ try {
 	assert.equal(await page.locator('[data-id="f"] .frame').count(), 1, "Frame Display renders its picture once");
 	const exported = await page.evaluate(async () => {
 		const out = {};
-		for (const id of ["frame", "slider", "slider2D", "fold", "ghost"]) out[id] = typeof (await import(`/components/${id}.js`)).display;
+		for (const id of ["frame", "slider", "slider2D", "fold", "ghost"]) out[id] = typeof (await import(`/components/${id}/${id}.js`)).display;
 		return out;
 	});
 	assert.deepEqual(exported, { frame: "function", slider: "function", slider2D: "function", fold: "function", ghost: "function" });

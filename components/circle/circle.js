@@ -1,6 +1,6 @@
-import { loadDisplay } from "../core/display.js";
-import { marksToCommands } from "../core/drawing.js";
-import { mountBox, movedFields, resizedCircle } from "../core/handles.js";
+import { loadDisplay } from "../../core/display.js";
+import { marksToCommands } from "../../core/drawing.js";
+import { mountBox, movedFields, resizedCircle } from "../../core/handles.js";
 // A circle mark. Any field can be fed by an edge; otherwise node data is used.
 
 export const id = "circle";
@@ -71,4 +71,4 @@ const handle = (inputs) => ({
 	},
 });
 
-export const display = await loadDisplay(() => import("../app/displays/preview.js"), "CirclePreviewDisplay");
+export const display = await loadDisplay(() => import("./circle-display.js"), "CirclePreviewDisplay");

@@ -4,7 +4,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { componentFiles, componentName } from "../server/component-files.js";
 import { fileURLToPath } from "node:url";
 import { evaluate } from "../core/evaluate.js";
 import { createDocumentService } from "../server/document-service.js";
@@ -48,7 +49,7 @@ for (const name of names) {
 // Every component file, as the browser loads them; a file that fails to load errors its nodes.
 async function loadComponents() {
 	const folder = new URL("../components/", import.meta.url);
-	const files = (await readdir(folder)).filter((file) => file.endsWith(".js"));
+	const files = await componentFiles(fileURLToPath(folder));
 	const components = {};
 	const failures = {};
 	for (const file of files) {
@@ -56,7 +57,7 @@ async function loadComponents() {
 			const component = await import(new URL(file, folder));
 			components[component.id] = component;
 		} catch (error) {
-			failures[file.replace(/\.js$/, "")] = `${file} failed to load: ${error.message}`;
+			failures[componentName(file)] = `${file} failed to load: ${error.message}`;
 		}
 	}
 	return { components, failures };

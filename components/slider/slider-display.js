@@ -2,7 +2,7 @@
 // the schema's). Shows live while dragging; one drag is one edit.
 
 import h from "solid-js/h";
-import { range } from "../controls.js";
+import { range } from "../../app/controls.js";
 
 export function SliderDisplay({ data, edit }) {
 	const field = { min: () => data().min ?? 0, max: () => data().max ?? 1, step: () => data().step ?? "any" };

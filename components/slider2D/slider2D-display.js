@@ -3,7 +3,7 @@
 // dragging; one drag is one edit.
 
 import h from "solid-js/h";
-import { pad } from "../controls.js";
+import { pad } from "../../app/controls.js";
 
 export function Slider2DDisplay({ data, edit }) {
 	const field = { lo: () => data().min ?? 0, hi: () => data().max ?? 1000 };

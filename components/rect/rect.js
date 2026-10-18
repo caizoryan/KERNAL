@@ -1,5 +1,5 @@
-import { loadDisplay } from "../core/display.js";
-import { mountBox, movedFields, resizedRect } from "../core/handles.js";
+import { loadDisplay } from "../../core/display.js";
+import { mountBox, movedFields, resizedRect } from "../../core/handles.js";
 // A rect mark: top-left corner (x, y), width × height points.
 
 export const id = "rect";
@@ -67,4 +67,4 @@ const handle = (inputs) => ({
 	},
 });
 
-export const display = await loadDisplay(() => import("../app/displays/preview.js"), "RectPreviewDisplay");
+export const display = await loadDisplay(() => import("./rect-display.js"), "RectPreviewDisplay");

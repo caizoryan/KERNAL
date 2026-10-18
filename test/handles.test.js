@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { movedFields, resizedCircle, resizedRect } from "../core/handles.js";
-import * as circle from "../components/circle.js";
-import * as rect from "../components/rect.js";
-import * as line from "../components/line.js";
-import * as frame from "../components/frame.js";
+import * as circle from "../components/circle/circle.js";
+import * as rect from "../components/rect/rect.js";
+import * as line from "../components/line/line.js";
+import * as frame from "../components/frame/frame.js";
 import { evaluate } from "../core/evaluate.js";
 
 test("resizing a circle's box changes only its radius, from any edge or corner", () => {
@@ -88,7 +88,7 @@ test("a line fed points is hit by its drawn segments, not its own endpoints", ()
 });
 
 test("a text node's Handle hits its box and stays out of the Frame's marks", async () => {
-	const text = await import("../components/text.js");
+	const text = await import("../components/text/text.js");
 	const document = {
 		nodes: {
 			t: { component: "text", data: { x: 10, y: 20, width: 100, height: 40 } },

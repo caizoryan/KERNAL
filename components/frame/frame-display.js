@@ -6,9 +6,9 @@
 
 import h from "solid-js/h";
 import { createEffect, createMemo, createRoot, onCleanup, untrack } from "solid-js";
-import { clock } from "../clock.js";
-import { renderMarks, exportRaster, measureWith } from "../renderers/canvas.js";
-import { renderSVG } from "../renderers/svg.js";
+import { clock } from "../../app/clock.js";
+import { renderMarks, exportRaster, measureWith } from "../../app/renderers/canvas.js";
+import { renderSVG } from "../../app/renderers/svg.js";
 
 const measure = measureWith(document.createElement("canvas").getContext("2d"));
 

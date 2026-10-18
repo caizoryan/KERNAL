@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
-import * as fold from "../components/fold.js";
+import * as fold from "../components/fold/fold.js";
 
 test("fold evaluation reflects the lower panel and leaves the saved fold lines untouched", () => {
 	const document = { nodes: { f: { component: "fold", data: { lines: [[10, 10]], width: 20, height: 30 } } }, edges: {} };

@@ -21,7 +21,7 @@
 //                    { type: "request", id, method, params, position }  outputs, screenshots or component reload
 
 import { createServer } from "node:http";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { createDocumentService } from "./document-service.js";
@@ -31,6 +31,7 @@ import { createAgentTools } from "./agent-tools.js";
 import { createMcpHandler } from "./mcp.js";
 import { createViewerResults } from "./viewer-results.js";
 import { createHeadless } from "./headless.js";
+import { componentFiles } from "./component-files.js";
 
 const repo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const PORT = Number(process.env.PORT ?? 4173);
@@ -82,7 +83,7 @@ async function route(request, response) {
 		return response.end(await readFile(repo("app/index.html")));
 	}
 	if (pathname === "/api/components") {
-		const files = (await readdir(repo("components"))).filter((file) => file.endsWith(".js"));
+		const files = await componentFiles(repo("components"));
 		response.writeHead(200, { "content-type": "application/json" });
 		return response.end(JSON.stringify(files));
 	}

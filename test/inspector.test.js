@@ -4,8 +4,8 @@ import { evaluate } from "../core/evaluate.js";
 import { applyTransaction } from "../core/operations.js";
 import { inspect, setField } from "../core/inspector.js";
 import * as number from "../components/number.js";
-import * as circle from "../components/circle.js";
-import * as ghost from "../components/ghost.js";
+import * as circle from "../components/circle/circle.js";
+import * as ghost from "../components/ghost/ghost.js";
 
 const components = { number, circle, ghost };
 
@@ -84,7 +84,7 @@ test("several nodes: equal values share a row, wired and unwired never do, and a
 	]);
 });
 
-import * as rect from "../components/rect.js";
+import * as rect from "../components/rect/rect.js";
 
 test("circle and rect with different fills: fill appears once with a row per node; radius links only the circle", () => {
 	const document = sketch();
@@ -144,8 +144,8 @@ test("editing a shared row changes every linked node in one transaction that app
 test("a collecting input lists its edges in order, and reordering them changes the order it gathers", async () => {
 	const { connections } = await import("../core/inspector.js");
 	const { reorderEdges } = await import("../core/edits.js");
-	const circle = await import("../components/circle.js");
-	const frame = await import("../components/frame.js");
+	const circle = await import("../components/circle/circle.js");
+	const frame = await import("../components/frame/frame.js");
 	const components = { circle, frame };
 	const edge = (from) => ({ from: { node: from, output: "marks" }, to: { node: "f", input: "marks" } });
 	const document = {

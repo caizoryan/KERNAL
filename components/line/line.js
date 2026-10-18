@@ -1,5 +1,5 @@
-import { loadDisplay } from "../core/display.js";
-import { mountDots, movedFields } from "../core/handles.js";
+import { loadDisplay } from "../../core/display.js";
+import { mountDots, movedFields } from "../../core/handles.js";
 // A line mark: a polyline through its points. Fed points draw through all of them;
 // otherwise a single segment from (x1, y1) to (x2, y2).
 
@@ -82,4 +82,4 @@ const handle = (inputs, data) => ({
 	},
 });
 
-export const display = await loadDisplay(() => import("../app/displays/preview.js"), "LinePreviewDisplay");
+export const display = await loadDisplay(() => import("./line-display.js"), "LinePreviewDisplay");

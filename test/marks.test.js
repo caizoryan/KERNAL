@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
-import * as circle from "../components/circle.js";
+import * as circle from "../components/circle/circle.js";
 import * as group from "../components/group.js";
-import * as frame from "../components/frame.js";
-import * as rect from "../components/rect.js";
-import * as line from "../components/line.js";
-import * as text from "../components/text.js";
+import * as frame from "../components/frame/frame.js";
+import * as rect from "../components/rect/rect.js";
+import * as line from "../components/line/line.js";
+import * as text from "../components/text/text.js";
 import * as image from "../components/image.js";
 
 const components = { circle, group, frame, rect, line, text, image };

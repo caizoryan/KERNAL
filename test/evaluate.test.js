@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
 import * as number from "../components/number.js";
-import * as circle from "../components/circle.js";
-import * as frame from "../components/frame.js";
+import * as circle from "../components/circle/circle.js";
+import * as frame from "../components/frame/frame.js";
 
 const components = { number, circle, frame };
 
@@ -28,7 +28,7 @@ test("a number feeding a circle's radius reaches the Frame as a circle mark in p
 });
 
 test("slider and slide2D offer their node data as numbers", async () => {
-	const slider = await import("../components/slider.js");
+	const slider = await import("../components/slider/slider.js");
 	const slide2D = await import("../components/slide2D.js");
 	const document = {
 		nodes: {
@@ -47,7 +47,7 @@ test("slider and slide2D offer their node data as numbers", async () => {
 });
 
 test("slider2D point edits replace legacy coordinates while wired axes override the point", async () => {
-	const slider2D = await import("../components/slider2D.js");
+	const slider2D = await import("../components/slider2D/slider2D.js");
 	const document = {
 		nodes: {
 			p: { component: "slider2D", data: { x: 10, y: 20, point: { x: 30, y: 40 } } },
