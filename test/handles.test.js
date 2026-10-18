@@ -109,7 +109,6 @@ test("a text node's Handle hits its box and stays out of the Frame's marks", asy
 
 test("a group's Handle hits the box of its children carried through the group's transform", async () => {
 	const group = await import("../components/group.js");
-	const rectMark = (x, y, width, height) => ({ type: "rect", x, y, width, height });
 	const document = {
 		nodes: {
 			r: { component: "rect", data: { x: 10, y: 10, width: 20, height: 20 } },
