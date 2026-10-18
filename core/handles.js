@@ -37,6 +37,54 @@ export function resizedRect(origin, grip, dx, dy, wired) {
 	return out;
 }
 
+// The box a mark covers, { left, top, right, bottom } in its own coordinates, or null when it covers
+// nothing. A circle is its centre ± radius; rects, text and images are x, y, width, height (an
+// image's height is not known here, so it counts as square); a line is its points; a group is its
+// children's boxes carried through its own move, rotate and scale.
+export function markBounds(mark) {
+	if (!mark) return null;
+	if (mark.type === "circle") return { left: mark.x - mark.radius, top: mark.y - mark.radius, right: mark.x + mark.radius, bottom: mark.y + mark.radius };
+	if (mark.type === "line") return pointsBounds(mark.points ?? []);
+	if (mark.type === "group") {
+		const inner = unionBounds((mark.marks ?? []).map(markBounds));
+		if (!inner) return null;
+		const { x = 0, y = 0, rotation = 0, scale = 1 } = mark;
+		const [sin, cos] = [Math.sin((rotation * Math.PI) / 180), Math.cos((rotation * Math.PI) / 180)];
+		const corners = [[inner.left, inner.top], [inner.right, inner.top], [inner.right, inner.bottom], [inner.left, inner.bottom]];
+		return pointsBounds(corners.map(([px, py]) => ({ x: x + scale * (px * cos - py * sin), y: y + scale * (px * sin + py * cos) })));
+	}
+	if (typeof mark.x !== "number" || typeof mark.y !== "number" || typeof mark.width !== "number") return null;
+	return { left: mark.x, top: mark.y, right: mark.x + mark.width, bottom: mark.y + (mark.height ?? mark.width) };
+}
+
+export function unionBounds(boxes) {
+	const present = boxes.filter(Boolean);
+	if (!present.length) return null;
+	return {
+		left: Math.min(...present.map((box) => box.left)),
+		top: Math.min(...present.map((box) => box.top)),
+		right: Math.max(...present.map((box) => box.right)),
+		bottom: Math.max(...present.map((box) => box.bottom)),
+	};
+}
+
+const pointsBounds = (points) =>
+	points.length ? { left: Math.min(...points.map((p) => p.x)), top: Math.min(...points.map((p) => p.y)), right: Math.max(...points.map((p) => p.x)), bottom: Math.max(...points.map((p) => p.y)) } : null;
+
+// A group's box scales it about its own origin (x, y): the held side(s) move with the drag and
+// `scale` becomes the ratio of the new reach to the old, averaged over the sides held.
+export function scaledGroup({ scale, x, y, box }, grip, dx, dy, wired) {
+	if (!free(wired, "scale") || !box) return {};
+	const { h, v } = sides(grip);
+	const ratios = [];
+	if (h) ratios.push(reach(h === 1 ? box.right - x : x - box.left, h * dx));
+	if (v) ratios.push(reach(v === 1 ? box.bottom - y : y - box.top, v * dy));
+	const ratio = ratios.reduce((sum, r) => sum + r, 0) / ratios.length;
+	return { scale: Math.max(0.01, scale * ratio) };
+}
+
+const reach = (old, d) => (old > 0 ? Math.max(0, old + d) / old : 1);
+
 // Runs a drag from a pointerdown: `fields(origin, dx, dy)` says what to edit. Live while the
 // pointer moves, one edit on release.
 // A drag in progress registers its stop in `ctx.dragging`, so unmounting mid-drag removes the

@@ -106,3 +106,37 @@ test("a text node's Handle hits its box and stays out of the Frame's marks", asy
 	assert.equal(handle.hit({ x: 150, y: 30 }), false);
 	assert.deepEqual(f.outputs.marks.map((mark) => mark.type), ["text"]);
 });
+
+test("a group's Handle hits the box of its children carried through the group's transform", async () => {
+	const group = await import("../components/group.js");
+	const rectMark = (x, y, width, height) => ({ type: "rect", x, y, width, height });
+	const document = {
+		nodes: {
+			r: { component: "rect", data: { x: 10, y: 10, width: 20, height: 20 } },
+			c: { component: "circle", data: { x: 60, y: 10, radius: 10 } },
+			g: { component: "group", data: { x: 100, y: 100, scale: 2 } },
+			f: { component: "frame", data: {} },
+		},
+		edges: {
+			a: { from: { node: "r", output: "marks" }, to: { node: "g", input: "marks" } },
+			b: { from: { node: "c", output: "marks" }, to: { node: "g", input: "marks" } },
+			m: { from: { node: "g", output: "marks" }, to: { node: "f", input: "marks" } },
+			h: { from: { node: "g", output: "handle" }, to: { node: "f", input: "handle" } },
+		},
+	};
+	const { f } = evaluate(document, { rect, circle, group, frame });
+	// children span x 10…70, y 0…30; at scale 2 about (100, 100) that is x 120…240, y 100…160
+	const [{ handle }] = f.outputs.handles;
+	assert.equal(handle.hit({ x: 130, y: 110 }), true);
+	assert.equal(handle.hit({ x: 100, y: 110 }), false);
+	assert.equal(handle.hit({ x: 130, y: 170 }), false);
+	assert.deepEqual(f.outputs.marks.map((mark) => mark.type), ["group"]);
+});
+
+test("scaling a group's box scales about its origin and respects a wired scale", async () => {
+	const { scaledGroup } = await import("../core/handles.js");
+	const group = { scale: 1, x: 0, y: 0, box: { left: 0, top: 0, right: 100, bottom: 50 } };
+	assert.deepEqual(scaledGroup(group, "e", 100, 0, []), { scale: 2 });
+	assert.deepEqual(scaledGroup(group, "w", 0, 0, []), { scale: 1 });
+	assert.deepEqual(scaledGroup(group, "e", 100, 0, ["scale"]), {});
+});
