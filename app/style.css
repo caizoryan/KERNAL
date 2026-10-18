@@ -585,7 +585,47 @@ a {
 }
 
 .connection-row {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-small);
 	padding: var(--space-small);
 	border: var(--border-thin) solid var(--rule);
+	background: var(--paper);
 	cursor: grab;
+	user-select: none;
+}
+
+.connection-row:hover {
+	border-color: var(--blue);
+}
+
+.connection-row.dragging {
+	opacity: 0.4;
+	cursor: grabbing;
+}
+
+.connection-row.drop-before {
+	box-shadow: 0 -2px 0 var(--blue);
+}
+
+.connection-row.drop-after {
+	box-shadow: 0 2px 0 var(--blue);
+}
+
+.connection-grip {
+	opacity: 0.5;
+	letter-spacing: -0.2em;
+}
+
+.connection-index {
+	opacity: 0.5;
+	min-width: 1.5ch;
+	text-align: right;
+}
+
+.connection-label {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }

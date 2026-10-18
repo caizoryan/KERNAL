@@ -109,3 +109,17 @@ test("a Frame with no Handle wired has no Handles", () => {
 	const document = { nodes: { c: { component: "circle", data: {} }, f: { component: "frame", data: {} } }, edges: { m: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } } } };
 	assert.deepEqual(evaluate(document, { circle, frame }).f.outputs.handles, []);
 });
+
+test("reordering the edges into a collecting input re-evaluates the node", async () => {
+	const { createEvaluator } = await import("../core/evaluate.js");
+	const edge = (node) => ({ from: { node, output: "marks" }, to: { node: "f", input: "marks" } });
+	const nodes = { a: { component: "circle", data: { x: 1 } }, b: { component: "circle", data: { x: 2 } }, f: { component: "frame", data: {} } };
+	const first = { nodes, edges: { e1: edge("a"), e2: edge("b") } };
+	const swapped = { nodes, edges: { e2: edge("b"), e1: edge("a") } };
+	let latest;
+	const evaluator = createEvaluator({ circle, frame }, { schedule: (run) => run(), onResults: (results) => (latest = results) });
+	evaluator.update(first);
+	assert.deepEqual(latest.f.outputs.marks.map((mark) => mark.x), [1, 2]);
+	evaluator.update(swapped);
+	assert.deepEqual(latest.f.outputs.marks.map((mark) => mark.x), [2, 1]);
+});

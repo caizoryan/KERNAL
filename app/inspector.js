@@ -4,7 +4,7 @@
 // A field fed by an edge is read-only, shows the value it receives and is marked as wired.
 
 import h from "solid-js/h";
-import { For, Show, createMemo } from "solid-js";
+import { For, Show, createMemo, createSignal } from "solid-js";
 import { connections, inspect, setField } from "/core/inspector.js";
 import { control } from "./controls.js";
 import { reorderEdges } from "/core/edits.js";
@@ -77,15 +77,21 @@ function Field({ entry, document, transact, preview }) {
 	];
 }
 
-// The edges feeding one collecting input, as rows that drag into a new order.
+// The edges feeding one collecting input, as rows that drag into a new order. While dragging, the
+// row under the pointer shows a line where the dragged row would land.
 function Connections({ list, document, transact }) {
-	let dragging = null;
+	const [dragging, setDragging] = createSignal(null);
+	const [over, setOver] = createSignal(null);
+	const index = (id) => list.edges.findIndex((edge) => edge.id === id);
+	// Dragged down it lands after the row it is dropped on, dragged up it lands before it.
+	const side = (id) => (index(dragging()) < index(id) ? "after" : "before");
+	const end = () => (setDragging(null), setOver(null));
 	const drop = (target) => {
+		const dragged = dragging();
+		end();
+		if (dragged === null || dragged === target) return;
 		const ids = list.edges.map((edge) => edge.id);
-		if (dragging === null || dragging === target) return;
-		const from = ids.indexOf(dragging);
-		const to = ids.indexOf(target);
-		ids.splice(to, 0, ...ids.splice(from, 1)); // dragged down lands after the target, up lands before it
+		ids.splice(ids.indexOf(target), 0, ...ids.splice(ids.indexOf(dragged), 1));
 		const { name, operations } = reorderEdges(document(), ids);
 		transact(name, operations);
 	};
@@ -94,16 +100,27 @@ function Connections({ list, document, transact }) {
 		h("label", `${list.input} order`),
 		h(
 			"ol.connection-rows",
-			list.edges.map((edge) =>
+			list.edges.map((edge, i) =>
 				h(
 					"li.connection-row",
 					{
 						draggable: true,
-						onDragStart: () => (dragging = edge.id),
-						onDragOver: (event) => event.preventDefault(),
+						classList: () => ({
+							dragging: dragging() === edge.id,
+							"drop-before": over() === edge.id && dragging() !== edge.id && side(edge.id) === "before",
+							"drop-after": over() === edge.id && dragging() !== edge.id && side(edge.id) === "after",
+						}),
+						onDragStart: (event) => {
+							event.dataTransfer.effectAllowed = "move";
+							setDragging(edge.id);
+						},
+						onDragEnd: end,
+						onDragOver: (event) => (event.preventDefault(), setOver(edge.id)),
 						onDrop: (event) => (event.preventDefault(), drop(edge.id)),
 					},
-					() => `${document().nodes[edge.from.node]?.component ?? "?"} · ${edge.from.output ?? "all"}`
+					h("span.connection-grip", { "aria-hidden": "true" }, "⋮⋮"),
+					h("span.connection-index", String(i + 1)),
+					h("span.connection-label", () => `${document().nodes[edge.from.node]?.component ?? "?"} · ${edge.from.output ?? "all"}`)
 				)
 			)
 		)

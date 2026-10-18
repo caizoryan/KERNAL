@@ -82,6 +82,14 @@ function changedNodes(before, after) {
 		if (JSON.stringify(old) === JSON.stringify(now)) continue;
 		for (const edge of [old, now]) if (edge && edge.to.node in after.nodes) changed.add(edge.to.node);
 	}
+	// Edge order is part of what a node receives: the same edges in a new order change it too.
+	const incoming = (edges) => {
+		const into = {};
+		for (const [id, edge] of Object.entries(edges)) (into[edge.to.node] ??= []).push(id);
+		return into;
+	};
+	const [orderBefore, orderAfter] = [incoming(edgesBefore), incoming(edgesAfter)];
+	for (const id of Object.keys(orderAfter)) if (id in after.nodes && orderBefore[id]?.join() !== orderAfter[id].join()) changed.add(id);
 	return changed;
 }
 
