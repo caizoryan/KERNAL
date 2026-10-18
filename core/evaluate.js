@@ -1,5 +1,6 @@
 // Evaluation (seam 1): computes every node's outputs from a Document. DOM-free and pure:
-// it never writes into the Document. Results are { [nodeId]: { outputs } | { error } }.
+// it never writes into the Document. Results are { [nodeId]: { outputs, inputs, wired } | { error } }:
+// `inputs` is what the Transform received and `wired` lists the input slots fed by an edge or variable.
 // One broken node never breaks the graph: a cycle, a throwing transform, or a missing component
 // (or one whose file failed to load, reported through `failures`) errors only its own nodes,
 // and nodes fed by an errored node see no value from it.
@@ -117,12 +118,13 @@ function evaluateNode(id, node, components, edges, results, options) {
 	try {
 		const data = withDefaults(component.schema, node.data);
 		const inputs = resolveInputs(id, component, data, edges, results);
+		const wired = wiredSlots(id, component, edges, results);
 		if (component.relation === "variable-reader") {
 			const writer = edges.find((edge) => edge.variable && edge.to.node === id);
-			return { outputs: writer ? results[writer.from.node]?.outputs ?? {} : {} };
+			return { outputs: writer ? results[writer.from.node]?.outputs ?? {} : {}, inputs, wired: [] };
 		}
 		if (component.relation === "function-call") {
-			return { outputs: callFunction(data.name, inputs, document, components, results, options) };
+			return { outputs: callFunction(data.name, inputs, document, components, results, options), inputs, wired };
 		}
 		// Only a component that declares `time` sees it, so every other transform is pure in its
 		// inputs and data alone and need not re-run as the Clock advances.
@@ -131,6 +133,8 @@ function evaluateNode(id, node, components, edges, results, options) {
 				...(component.time && { time }),
 				...(component.packetInputs && { packets: packets(id, edges, results) }),
 			}),
+			inputs,
+			wired,
 		};
 	} catch (error) {
 		return { error: error?.message ?? String(error) };
@@ -246,6 +250,18 @@ function packets(id, edges, results) {
 		else delivered.push({ [key]: value });
 	}
 	return delivered;
+}
+
+// The input slots currently fed by an edge, in first-delivered order. Derived, never stored.
+function wiredSlots(id, component, edges, results) {
+	const wired = new Set();
+	for (const packet of packets(id, edges, results)) {
+		for (const [key, value] of Object.entries(packet)) {
+			if (value === undefined) continue;
+			if (component.inputs === "ANY" || component.inputs === "COLLECTS" || key in component.inputs) wired.add(key);
+		}
+	}
+	return [...wired];
 }
 
 // The old input semantics. A typed slot takes the last delivered value, else node data (which
