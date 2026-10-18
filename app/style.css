@@ -453,3 +453,5 @@ a {
 	left: -5px;
 	cursor: nwse-resize;
 }
+
+.preview { display: block; width: 48px; height: 48px; line-height: 48px; text-align: center; overflow: hidden; }
