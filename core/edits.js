@@ -63,6 +63,52 @@ export function addNodeOnEdges(document, components, edgeIds, { component, newId
 	return { transaction: { name: `add ${component} on connections`, operations }, ids };
 }
 
+// Replaces nodes with a new component, each in place: same position and size, same cluster, and the
+// data fields the new schema shares by name and kind. A connection is kept where the node at its end
+// has a port of the same name and kind in the new component (an input or output the new one lacks, or
+// of another kind, drops its connection). Connections naming no port are kept. Returns null for a
+// component that cannot be replaced into (unknown, or one whose ports are open-ended).
+export function replaceNodes(document, components, ids, { component, newId }) {
+	const spec = components[component];
+	if (!spec) return null;
+	const renamed = {};
+	const operations = [];
+	for (const old of ids) {
+		const node = document.nodes[old];
+		if (!node) continue;
+		const oldSchema = components[node.component]?.schema ?? {};
+		const data = Object.fromEntries(
+			Object.entries(node.data ?? {}).filter(([field]) => oldSchema[field] && spec.schema?.[field] && oldSchema[field].kind === spec.schema[field].kind)
+		);
+		renamed[old] = `${component}-${unused(document.nodes, newId)}`;
+		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), component, data: structuredClone(data) }));
+	}
+	if (!Object.keys(renamed).length) return null;
+	const taken = { ...document.edges };
+	const keeps = (node, side, port) => {
+		if (port === undefined) return true;
+		const before = components[document.nodes[node]?.component]?.[side]?.[port]?.kind;
+		const after = spec[side]?.[port]?.kind;
+		return before !== undefined && before === after;
+	};
+	const edgeOperations = [];
+	for (const edge of Object.values(document.edges)) {
+		const [fromNew, toNew] = [renamed[edge.from.node], renamed[edge.to.node]];
+		if (!fromNew && !toNew) continue;
+		if (fromNew && !keeps(edge.from.node, "outputs", edge.from.output)) continue;
+		if (toNew && !keeps(edge.to.node, "inputs", edge.to.input)) continue;
+		const id = unused(taken, newId);
+		taken[id] = true;
+		edgeOperations.push(insert(["edges", id], { ...structuredClone(edge), from: { ...edge.from, node: fromNew ?? edge.from.node }, to: { ...edge.to, node: toNew ?? edge.to.node } }));
+	}
+	// Remove the old nodes with their connections, then put the new ones into the old ones' clusters.
+	const removal = removeNodes(document, Object.keys(renamed)).operations.filter((op) => op.path[0] !== "clusters");
+	const clusters = Object.entries(document.clusters ?? {})
+		.filter(([, cluster]) => cluster.nodes.some((node) => renamed[node]))
+		.map(([id, cluster]) => set(["clusters", id, "nodes"], cluster.nodes.map((node) => renamed[node] ?? node)));
+	return { transaction: { name: `replace with ${component}`, operations: [...removal, ...operations, ...edgeOperations, ...clusters] }, ids: Object.values(renamed) };
+}
+
 export function moveNodes(document, ids, dx, dy) {
 	const operations = ids.flatMap((id) => [
 		set(["nodes", id, "x"], document.nodes[id].x + dx),

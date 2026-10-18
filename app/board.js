@@ -18,7 +18,7 @@
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
-import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode, ungroupNodes } from "/core/edits.js";
+import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, replaceNodes, resizeNode, ungroupNodes } from "/core/edits.js";
 import { Inspector } from "./inspector.js";
 import { CommandBar } from "./command-bar.js";
 
@@ -254,7 +254,16 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- adding a node from the palette, in the middle of the visible Board
 	// With connections selected it goes in the middle of those it can splice (see addNodeOnEdges).
-	const add = (component, { each = false } = {}) => {
+	// With nodes selected (and no connections), `replace` puts it in their place instead (see replaceNodes).
+	const add = (component, { each = false, replace = false } = {}) => {
+		if (replace && !selectedEdges().length && selectedNodes().length) {
+			const replaced = replaceNodes(document(), components, selectedNodes(), { component, newId });
+			if (replaced)
+				return batch(() => {
+					run(replaced.transaction);
+					update({ selection: { nodes: replaced.ids, edges: [] }, panels: { ...current().panels, palette: false } });
+				});
+		}
 		if (selectedEdges().length) {
 			const spliced = addNodeOnEdges(document(), components, selectedEdges(), { component, newId, each });
 			if (spliced)
@@ -307,8 +316,8 @@ export function Board({ document, components, results, transact, preview, view, 
 			.map((component) => ({
 				kind: "Add",
 				label: component,
-				run: ({ shift } = {}) => add(component, { each: shift }),
-				hint: () => (selectedEdges().length > 1 ? "⏎ one for all selected connections · ⇧⏎ one per connection" : selectedEdges().length ? "⏎ goes in the middle of the selected connection" : null),
+				run: ({ shift } = {}) => add(component, { each: shift, replace: shift }),
+				hint: () => (selectedEdges().length > 1 ? "⏎ one for all selected connections · ⇧⏎ one per connection" : selectedEdges().length ? "⏎ goes in the middle of the selected connection" : selectedNodes().length ? "⏎ add in the middle of the view · ⇧⏎ replace the selected node, keeping compatible connections" : null),
 			})),
 		{ kind: "Action", label: "Undo", run: undo },
 		{ kind: "Action", label: "Redo", run: redo },

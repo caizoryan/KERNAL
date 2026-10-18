@@ -101,3 +101,35 @@ test("a node added on connections splices those it can take, one node for all or
 
 	assert.equal(addNodeOnEdges(document, components, ["rh"], { component: "group", newId }), null, "a group takes no handle");
 });
+
+test("replacing a node keeps its place, cluster, shared data and compatible connections", async () => {
+	const { replaceNodes } = await import("../core/edits.js");
+	const { applyTransaction } = await import("../core/operations.js");
+	const rect = await import("../components/rect/rect.js");
+	const circle = await import("../components/circle/circle.js");
+	const frame = await import("../components/frame/frame.js");
+	const number = await import("../components/number.js");
+	const components = { rect, circle, frame, number };
+	const document = {
+		nodes: {
+			n: { component: "number", x: 0, y: 0, data: { value: 5 } },
+			r: { component: "rect", x: 10, y: 20, data: { fill: "red", width: 30 } },
+			f: { component: "frame", x: 100, y: 0, data: {} },
+		},
+		edges: {
+			a: { from: { node: "n", output: "value" }, to: { node: "r", input: "width" } },
+			b: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" } },
+			c: { from: { node: "r", output: "handle" }, to: { node: "f", input: "handle" } },
+		},
+		clusters: { g: { label: "G", nodes: ["r", "f"] } },
+	};
+	let n = 0;
+	const result = replaceNodes(document, components, ["r"], { component: "circle", newId: () => `n${n++}` });
+	const after = applyTransaction(document, result.transaction);
+	const [id] = result.ids;
+	assert.equal(after.nodes.r, undefined);
+	assert.deepEqual([after.nodes[id].component, after.nodes[id].x, after.nodes[id].y, after.nodes[id].data], ["circle", 10, 20, { fill: "red" }]);
+	assert.deepEqual(after.clusters.g.nodes, [id, "f"]);
+	const links = Object.values(after.edges).map((e) => `${e.from.node}.${e.from.output}>${e.to.node}.${e.to.input}`).sort();
+	assert.deepEqual(links, [`${id}.handle>f.handle`, `${id}.marks>f.marks`].sort(), "the width connection has no port on a circle; handle and marks carry over");
+});
