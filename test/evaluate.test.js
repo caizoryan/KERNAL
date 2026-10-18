@@ -81,3 +81,31 @@ test("errored nodes have no inputs, and an unwired node has an empty wired set",
 	assert.equal(results.m.inputs, undefined);
 	assert.ok(results.m.error);
 });
+
+test("a Handle wired into a Frame reaches its result apart from its marks and never enters its marks output", () => {
+	const document = {
+		nodes: {
+			c: { component: "circle", data: { x: 50, y: 60, radius: 10 } },
+			f: { component: "frame", data: {} },
+		},
+		edges: {
+			m: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } },
+			h: { from: { node: "c", output: "handle" }, to: { node: "f", input: "handle" } },
+		},
+	};
+	const { f } = evaluate(document, { circle, frame });
+
+	assert.equal(f.outputs.handles.length, 1);
+	assert.equal(f.outputs.handles[0].node, "c");
+	assert.equal(typeof f.outputs.handles[0].handle.mount, "function");
+	assert.equal(f.outputs.handles[0].handle.hit({ x: 55, y: 60 }), true);
+	assert.equal(f.outputs.handles[0].handle.hit({ x: 80, y: 60 }), false);
+	assert.deepEqual(f.outputs.marks.map((mark) => mark.type), ["circle"]);
+	assert.ok(!Object.keys(f.outputs).includes("handles"), "Handles stay out of the Frame's enumerable outputs, so exports and downstream edges never see them");
+	assert.ok(!JSON.stringify(f.outputs).includes("handle"));
+});
+
+test("a Frame with no Handle wired has no Handles", () => {
+	const document = { nodes: { c: { component: "circle", data: {} }, f: { component: "frame", data: {} } }, edges: { m: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } } } };
+	assert.deepEqual(evaluate(document, { circle, frame }).f.outputs.handles, []);
+});

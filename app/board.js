@@ -65,6 +65,25 @@ export function Board({ document, components, results, transact, preview, view, 
 		return { x: x + (side === "output" ? size(id).width : 0), y: y + TITLE + row * ROW + ROW / 2 };
 	};
 
+	// What an editable Frame needs: the shared selection, results, and an `edit` for any node its
+	// Handles are from (the same live/final convention as a node's own editFields).
+	const editor = {
+		selection: selectedNodes,
+		select: (nodes) => select(nodes),
+		results,
+		data: (id) => withDefaults(components[document().nodes[id]?.component]?.schema ?? {}, document().nodes[id]?.data),
+		editFor(id) {
+			let types = null;
+			return (fields, live) => {
+				types ??= Object.fromEntries(Object.keys(fields).map((field) => [field, field in document().nodes[id].data ? "set" : "insert"]));
+				const operations = Object.entries(fields).map(([field, value]) => ({ type: types[field], path: ["nodes", id, "data", field], value }));
+				if (live) return preview(operations);
+				types = null;
+				transact(`set ${Object.keys(fields).join(" and ")}`, operations);
+			};
+		},
+	};
+
 	let element;
 	const toBoard = (clientX, clientY) => {
 		const rect = element.getBoundingClientRect();
@@ -342,6 +361,7 @@ export function Board({ document, components, results, transact, preview, view, 
 					setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
 					onTitleDown: (event) => onTitleDown(event, id),
 					onResizeDown: (event, direction) => onResizeDown(event, id, direction),
+					editor,
 					onOutputDown: (event, output) => onOutputDown(event, { node: id, ...(output !== undefined && { output }) }),
 				})
 			),
@@ -463,6 +483,7 @@ function NodeView({
 	onTitleDown,
 	onResizeDown,
 	onOutputDown,
+	editor,
 }) {
 	const component = () => components[node()?.component];
 	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
@@ -536,7 +557,7 @@ function NodeView({
 				h(
 					"div.node-content",
 					Controls({ schema: component().schema, data, edit }),
-					component().display?.({ data, result, edit, editFields, view, setView })
+					component().display?.({ data, result, edit, editFields, view, setView, editor })
 				),
 			])
 		),

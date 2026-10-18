@@ -277,6 +277,22 @@ a {
 	background: var(--paper);
 }
 
+.frame-stage {
+	position: relative;
+	width: fit-content;
+}
+
+.frame-handles {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.frame-handles > * {
+	pointer-events: auto;
+}
+
 .frame-exports {
 	display: flex;
 	gap: var(--space-small);

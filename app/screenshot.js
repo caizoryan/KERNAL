@@ -24,7 +24,7 @@ export async function screenshotFrame(id, node, components, result) {
 	if (node.component !== "frame") throw new Error("requested node is not a Frame");
 	if (result?.error) throw new Error(result.error);
 	await document.fonts.ready;
-	const surface = document.querySelector(`[data-id="${CSS.escape(id)}"] .frame > div`);
+	const surface = document.querySelector(`[data-id="${CSS.escape(id)}"] .frame-stage > div:first-child`);
 	const source = surface?.firstElementChild;
 	if (!source) throw new Error("Frame has not drawn yet");
 	const canvas = document.createElement("canvas");
