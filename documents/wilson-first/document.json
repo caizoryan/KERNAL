@@ -1,0 +1,168 @@
+{
+	"logPosition": 141,
+	"document": {
+		"nodes": {
+			"frame-a0a4cc4d": {
+				"component": "frame",
+				"x": 1443.0357867458906,
+				"y": 159.38094872612595,
+				"data": {
+					"width": 700,
+					"height": 800
+				}
+			},
+			"swirl-time": {
+				"component": "time",
+				"x": 6.651610270619287,
+				"y": 177.3659911407919,
+				"data": {
+					"speed": 1
+				}
+			},
+			"horizontal-line-3c84f2b4": {
+				"component": "horizontal-line",
+				"x": 65,
+				"y": 437,
+				"data": {
+					"stroke": "#ffe8",
+					"strokeWeight": 3
+				},
+				"height": 157
+			},
+			"swirl-lens": {
+				"component": "lens-blur",
+				"x": 468.4822320657868,
+				"y": 804.2852860842233,
+				"width": 300,
+				"height": 283,
+				"data": {
+					"width": 700,
+					"height": 800,
+					"radius": 26.263687746150076,
+					"blades": 6,
+					"curvature": 0.4,
+					"brightness": 0.4,
+					"threshold": 0.6,
+					"originX": 66.24302022804243,
+					"originY": 110.13187398194894,
+					"focus": 656.1726548821223
+				}
+			},
+			"swirl-title": {
+				"component": "text",
+				"x": 826.9093285781116,
+				"y": 1039.3583560947006,
+				"data": {
+					"text": "Wilson Landing",
+					"x": 53.76786350896819,
+					"y": 73.19623122198536,
+					"width": 562,
+					"height": 283.22289279710515,
+					"fontSize": 116,
+					"fontFamily": "Cera, sans-serif",
+					"fill": "#f8fff2"
+				}
+			},
+			"swirl-example": {
+				"component": "swirl",
+				"x": 639.6612435903351,
+				"y": 44.60669243973227,
+				"width": 300,
+				"height": 560,
+				"data": {
+					"mode": "swirl3d",
+					"content": "words",
+					"text": "TEST TEST TEST DIA TEST 03.05",
+					"width": 700,
+					"height": 800,
+					"originX": 0.022494285127761242,
+					"originY": 0,
+					"cameraYaw": -6.45,
+					"cameraPitch": 11.52,
+					"background": "#b59c92",
+					"colour": "#5d924e",
+					"difference": 1.5,
+					"strength": 96,
+					"depth": 288,
+					"layers": 5,
+					"spacing": 20,
+					"angle": -53
+				}
+			}
+		},
+		"edges": {
+			"lens-to-frame": {
+				"from": {
+					"node": "swirl-lens",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-a0a4cc4d",
+					"input": "marks"
+				}
+			},
+			"swirl-to-lens": {
+				"from": {
+					"node": "swirl-example",
+					"output": "marks"
+				},
+				"to": {
+					"node": "swirl-lens",
+					"input": "marks"
+				}
+			},
+			"534ad166": {
+				"from": {
+					"node": "horizontal-line-3c84f2b4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "swirl-example",
+					"input": "marks"
+				}
+			},
+			"swirl-time-to-swirl": {
+				"from": {
+					"node": "swirl-time",
+					"output": "seconds"
+				},
+				"to": {
+					"node": "swirl-example",
+					"input": "time"
+				}
+			},
+			"lens-handle-to-frame": {
+				"from": {
+					"node": "swirl-lens",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-a0a4cc4d",
+					"input": "handle"
+				}
+			},
+			"title-handle-to-frame": {
+				"from": {
+					"node": "swirl-title",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-a0a4cc4d",
+					"input": "handle"
+				}
+			},
+			"swirl-handle-to-frame": {
+				"from": {
+					"node": "swirl-example",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-a0a4cc4d",
+					"input": "handle"
+				}
+			}
+		},
+		"variables": {},
+		"functions": {}
+	}
+}

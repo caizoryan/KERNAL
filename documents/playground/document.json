@@ -1,0 +1,910 @@
+{
+	"logPosition": 461,
+	"document": {
+		"nodes": {
+			"p1-frame": {
+				"component": "frame",
+				"x": 3398.427281889736,
+				"y": -287.3047714255955,
+				"data": {
+					"width": 230,
+					"height": 830,
+					"renderer": "canvas",
+					"dpi": 300,
+					"index": null
+				}
+			},
+			"p1-top": {
+				"component": "rect",
+				"x": -186.39793063301008,
+				"y": -339.9021088013713,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 230,
+					"height": 414,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#1F4F8C"
+				}
+			},
+			"p1-bottom": {
+				"component": "rect",
+				"x": -186.39793063301008,
+				"y": -89.9021088013713,
+				"data": {
+					"x": 0,
+					"y": 414,
+					"width": 230,
+					"height": 416,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#B94E31"
+				}
+			},
+			"p1-arcs": {
+				"component": "clip",
+				"x": 746.4505669126149,
+				"y": 1531.3950059183023,
+				"data": {}
+			},
+			"p1-grid": {
+				"component": "grid",
+				"x": 680.1817670510478,
+				"y": 1080.5307317693905,
+				"data": {
+					"x": -4,
+					"y": 373,
+					"width": 234,
+					"height": 416,
+					"spacing": 17,
+					"strokeWeight": 1,
+					"stroke": "#CFC2A4"
+				}
+			},
+			"p1-grid-clip": {
+				"component": "clip",
+				"x": 869.561431313065,
+				"y": 1752.864142336013,
+				"data": {}
+			},
+			"p1-arc-432": {
+				"component": "circle",
+				"x": 216.90426349990145,
+				"y": 1564.2195050868904,
+				"data": {
+					"x": -4,
+					"y": 840,
+					"radius": 432,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#c94021"
+				}
+			},
+			"p1-arc-382": {
+				"component": "circle",
+				"x": 241.08219895081402,
+				"y": 1781.982257819007,
+				"data": {
+					"x": -4,
+					"y": 840,
+					"radius": 382,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#EDE2CA"
+				}
+			},
+			"p1-arc-354": {
+				"component": "circle",
+				"x": 361.97187620537693,
+				"y": 1974.1017456789434,
+				"data": {
+					"x": -4,
+					"y": 840,
+					"radius": 354,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#c94021"
+				}
+			},
+			"p1-arc-296": {
+				"component": "circle",
+				"x": 361.97187620537693,
+				"y": 2224.1017456789436,
+				"data": {
+					"x": -4,
+					"y": 840,
+					"radius": 296,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#D8BEC9"
+				},
+				"height": 186
+			},
+			"p1-arc-269": {
+				"component": "circle",
+				"x": 361.97187620537693,
+				"y": 2474.1017456789436,
+				"data": {
+					"x": -4,
+					"y": 840,
+					"radius": 269,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#c94021"
+				}
+			},
+			"p1-arc-216": {
+				"component": "circle",
+				"x": 688.2188494473182,
+				"y": 1994.5151925043283,
+				"data": {
+					"x": -4,
+					"y": 840,
+					"radius": 216,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#EDE2CA"
+				}
+			},
+			"p1-arc-192": {
+				"component": "circle",
+				"x": 785.8764882051075,
+				"y": 2524.6350465234505,
+				"data": {
+					"x": -4,
+					"y": 840,
+					"radius": 192,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#c94021"
+				}
+			},
+			"p1-arc-122": {
+				"component": "circle",
+				"x": 361.97187620537693,
+				"y": 3224.1017456789436,
+				"data": {
+					"x": -4,
+					"y": 840,
+					"radius": 122,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#F4F2EE"
+				}
+			},
+			"p1-step": {
+				"component": "path",
+				"x": 1660,
+				"y": 0,
+				"data": {
+					"d": "M203 -10 V83 H195 A74 74 0 0 0 121 157 V262 H57 V399 H-10",
+					"x": -0.4976919725436062,
+					"y": 5.447120895046339,
+					"strokeWeight": 15,
+					"stroke": "#49A1DE",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				}
+			},
+			"p1-badge-ring": {
+				"component": "circle",
+				"x": 1660,
+				"y": 250,
+				"data": {
+					"x": -4,
+					"y": 119,
+					"radius": 79,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#F4F2EE"
+				}
+			},
+			"p1-badge-disc": {
+				"component": "circle",
+				"x": 1660,
+				"y": 500,
+				"data": {
+					"x": -4,
+					"y": 119,
+					"radius": 56,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#D25A3C"
+				}
+			},
+			"p1-title": {
+				"component": "text",
+				"x": 2348.912818111891,
+				"y": 1265.534356265935,
+				"data": {
+					"text": "FIRE",
+					"x": 93.28508519150694,
+					"y": 257.15637857225846,
+					"width": 192.19971142766295,
+					"height": 55.612082670906204,
+					"fontSize": 49,
+					"leading": 50,
+					"fontFamily": "Cera Variable DEMO",
+					"fill": "#ECE9DA",
+					"weight": 700,
+					"align": "left"
+				}
+			},
+			"p1-bg": {
+				"component": "frame",
+				"x": 281.0929083397022,
+				"y": -59.74747399408568,
+				"data": {
+					"width": 230,
+					"height": 830,
+					"renderer": "canvas",
+					"dpi": 300,
+					"index": null
+				}
+			},
+			"p1-arcs-frame": {
+				"component": "frame",
+				"x": 1081.9718762053767,
+				"y": 1224.1017456789434,
+				"data": {
+					"width": 230,
+					"height": 830,
+					"renderer": "canvas",
+					"dpi": 300,
+					"index": null
+				}
+			},
+			"p1-ornaments": {
+				"component": "frame",
+				"x": 1920,
+				"y": 0,
+				"data": {
+					"width": 230,
+					"height": 830,
+					"renderer": "canvas",
+					"dpi": 300,
+					"index": null
+				}
+			},
+			"p1-type": {
+				"component": "frame",
+				"x": 2608.912818111891,
+				"y": 1015.534356265935,
+				"data": {
+					"width": 230,
+					"height": 830,
+					"renderer": "canvas",
+					"dpi": 300,
+					"index": null
+				}
+			},
+			"swirl-8f4da5bd": {
+				"component": "swirl",
+				"x": 817.2708041378878,
+				"y": -1026.8742692583146,
+				"data": {
+					"width": 605,
+					"height": 423,
+					"background": "#1f4f8c",
+					"mode": "swirl3d",
+					"cameraYaw": 39.81,
+					"cameraPitch": 2.61,
+					"layers": 4,
+					"originX": 0.22336555565269495,
+					"originY": 0.7035574850748768,
+					"spacing": 35,
+					"strength": 60
+				}
+			},
+			"frame-52eab6d9": {
+				"component": "frame",
+				"x": 1341.6389685545869,
+				"y": -1090.6092743235506,
+				"data": {
+					"width": 610,
+					"height": 420
+				}
+			},
+			"7cf8ad22": {
+				"component": "path",
+				"x": 335.562242352863,
+				"y": -1184.6662127114496,
+				"data": {
+					"d": "M203 -10 V83 H195 A74 74 0 0 0 121 157 V262 H57 V399 H-10",
+					"x": -146.0930920993422,
+					"y": 144.93362311442678,
+					"strokeWeight": 14,
+					"stroke": "#49A1DE",
+					"fill": null,
+					"lineCap": "square",
+					"lineJoin": "bevel"
+				}
+			},
+			"group-cee0ac1c": {
+				"component": "group",
+				"x": 576.8566824338996,
+				"y": -1106.5674793578755,
+				"data": {
+					"scale": 0.22969598690277981,
+					"x": -68.17087759689832,
+					"y": -145.0075447188261
+				}
+			},
+			"d7bb2342": {
+				"component": "clip",
+				"x": 2447.587876712094,
+				"y": -859.0998992302626,
+				"data": {}
+			},
+			"2d16c5f6": {
+				"component": "frame",
+				"x": 3097.411790334557,
+				"y": -1422.3660828723464,
+				"data": {
+					"width": 230,
+					"height": 830,
+					"renderer": "canvas",
+					"dpi": 300,
+					"index": null
+				}
+			},
+			"mul-94640607": {
+				"component": "mul",
+				"x": 360.96873631954827,
+				"y": -706.5804119569299,
+				"data": {
+					"start": 2
+				},
+				"height": 103
+			},
+			"time-a445e3e0": {
+				"component": "time",
+				"x": 106.67801698088692,
+				"y": -796.941579520668,
+				"data": {}
+			},
+			"wide-blue": {
+				"component": "rect",
+				"x": 2750,
+				"y": -1900,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 600,
+					"height": 400,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#1F4F8C"
+				}
+			},
+			"wide-clip": {
+				"component": "clip",
+				"x": 3000,
+				"y": -1900,
+				"data": {}
+			},
+			"wide-frame": {
+				"component": "frame",
+				"x": 4362.1894590825195,
+				"y": -1529.1477199446124,
+				"data": {
+					"width": 600,
+					"height": 400,
+					"renderer": "canvas",
+					"dpi": 300,
+					"index": null
+				},
+				"height": 495
+			}
+		},
+		"edges": {
+			"e-p1-grid": {
+				"from": {
+					"node": "p1-grid",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-grid-clip",
+					"input": "marks"
+				}
+			},
+			"e-p1-arc-432": {
+				"from": {
+					"node": "p1-arc-432",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "marks"
+				}
+			},
+			"e-p1-arc-382": {
+				"from": {
+					"node": "p1-arc-382",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "marks"
+				}
+			},
+			"e-p1-arc-354": {
+				"from": {
+					"node": "p1-arc-354",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "marks"
+				}
+			},
+			"e-p1-arc-296": {
+				"from": {
+					"node": "p1-arc-296",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "marks"
+				}
+			},
+			"e-p1-arc-269": {
+				"from": {
+					"node": "p1-arc-269",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "marks"
+				}
+			},
+			"e-p1-arc-216": {
+				"from": {
+					"node": "p1-arc-216",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "marks"
+				}
+			},
+			"e-p1-arcs-grid": {
+				"from": {
+					"node": "p1-grid-clip",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "marks"
+				}
+			},
+			"e-p1-arc-192": {
+				"from": {
+					"node": "p1-arc-192",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "marks"
+				}
+			},
+			"e-p1-arc-122": {
+				"from": {
+					"node": "p1-arc-122",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "marks"
+				}
+			},
+			"e-p1-grid-mask": {
+				"from": {
+					"node": "p1-arc-216",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-grid-clip",
+					"input": "mask"
+				}
+			},
+			"e-p1-arcs-mask": {
+				"from": {
+					"node": "p1-bottom",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs",
+					"input": "mask"
+				}
+			},
+			"94a269b6": {
+				"from": {
+					"node": "p1-title",
+					"output": "handle"
+				},
+				"to": {
+					"node": "p1-frame",
+					"input": "handle"
+				}
+			},
+			"e-bg-bottom": {
+				"from": {
+					"node": "p1-bottom",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-bg",
+					"input": "marks"
+				}
+			},
+			"e-arcsf-arcs": {
+				"from": {
+					"node": "p1-arcs",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-arcs-frame",
+					"input": "marks"
+				}
+			},
+			"e-orn-step": {
+				"from": {
+					"node": "p1-step",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-ornaments",
+					"input": "marks"
+				}
+			},
+			"e-orn-ring": {
+				"from": {
+					"node": "p1-badge-ring",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-ornaments",
+					"input": "marks"
+				}
+			},
+			"e-orn-disc": {
+				"from": {
+					"node": "p1-badge-disc",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-ornaments",
+					"input": "marks"
+				}
+			},
+			"e-type-title": {
+				"from": {
+					"node": "p1-title",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-type",
+					"input": "marks"
+				}
+			},
+			"e-type-handle-title": {
+				"from": {
+					"node": "p1-title",
+					"output": "handle"
+				},
+				"to": {
+					"node": "p1-type",
+					"input": "handle"
+				}
+			},
+			"e-final-bg": {
+				"from": {
+					"node": "p1-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-frame",
+					"input": "marks"
+				}
+			},
+			"e-final-ornaments": {
+				"from": {
+					"node": "p1-ornaments",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-frame",
+					"input": "marks"
+				}
+			},
+			"e-final-type": {
+				"from": {
+					"node": "p1-type",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-frame",
+					"input": "marks"
+				}
+			},
+			"e-final-arcs": {
+				"from": {
+					"node": "p1-arcs-frame",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-frame",
+					"input": "marks"
+				}
+			},
+			"fad257d9": {
+				"from": {
+					"node": "p1-step",
+					"output": "handle"
+				},
+				"to": {
+					"node": "p1-ornaments",
+					"input": "handle"
+				}
+			},
+			"15477a26": {
+				"from": {
+					"node": "swirl-8f4da5bd",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-52eab6d9",
+					"input": "marks"
+				}
+			},
+			"f0394b2c": {
+				"from": {
+					"node": "swirl-8f4da5bd",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-52eab6d9",
+					"input": "handle"
+				}
+			},
+			"e7e9d4bc": {
+				"from": {
+					"node": "7cf8ad22",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-cee0ac1c",
+					"input": "marks"
+				}
+			},
+			"559b3f12": {
+				"from": {
+					"node": "group-cee0ac1c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "swirl-8f4da5bd",
+					"input": "marks"
+				}
+			},
+			"495fc4b3": {
+				"from": {
+					"node": "group-cee0ac1c",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-52eab6d9",
+					"input": "handle"
+				}
+			},
+			"7e96ef73": {
+				"from": {
+					"node": "p1-top",
+					"output": "marks"
+				},
+				"to": {
+					"node": "d7bb2342",
+					"input": "mask"
+				}
+			},
+			"7a06a0bc": {
+				"from": {
+					"node": "p1-top",
+					"output": "marks"
+				},
+				"to": {
+					"node": "p1-bg",
+					"input": "marks"
+				}
+			},
+			"885e9a5d": {
+				"from": {
+					"node": "frame-52eab6d9",
+					"output": "marks"
+				},
+				"to": {
+					"node": "d7bb2342",
+					"input": "marks"
+				}
+			},
+			"83eaaa7c": {
+				"from": {
+					"node": "p1-title",
+					"output": "handle"
+				},
+				"to": {
+					"node": "2d16c5f6",
+					"input": "handle"
+				}
+			},
+			"fef56995": {
+				"from": {
+					"node": "d7bb2342",
+					"output": "marks"
+				},
+				"to": {
+					"node": "2d16c5f6",
+					"input": "marks"
+				}
+			},
+			"eed29b37": {
+				"from": {
+					"node": "time-a445e3e0",
+					"output": "seconds"
+				},
+				"to": {
+					"node": "mul-94640607",
+					"input": "value"
+				}
+			},
+			"c24d0045": {
+				"from": {
+					"node": "mul-94640607",
+					"output": "value"
+				},
+				"to": {
+					"node": "swirl-8f4da5bd",
+					"input": "cameraYaw"
+				}
+			},
+			"488ed7a4": {
+				"from": {
+					"node": "p1-arc-382",
+					"output": "handle"
+				},
+				"to": {
+					"node": "p1-arcs-frame",
+					"input": "handle"
+				}
+			},
+			"6bf34072": {
+				"from": {
+					"node": "p1-arcs-frame",
+					"output": "marks"
+				},
+				"to": {
+					"node": "2d16c5f6",
+					"input": "marks"
+				}
+			},
+			"4954d157": {
+				"from": {
+					"node": "p1-type",
+					"output": "marks"
+				},
+				"to": {
+					"node": "2d16c5f6",
+					"input": "marks"
+				}
+			},
+			"w-clip-swirl": {
+				"from": {
+					"node": "frame-52eab6d9",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wide-clip",
+					"input": "marks"
+				}
+			},
+			"w-clip-mask": {
+				"from": {
+					"node": "wide-blue",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wide-clip",
+					"input": "mask"
+				}
+			},
+			"w-frame-clip": {
+				"from": {
+					"node": "wide-clip",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wide-frame",
+					"input": "marks"
+				}
+			},
+			"w-frame-type": {
+				"from": {
+					"node": "p1-type",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wide-frame",
+					"input": "marks"
+				}
+			},
+			"b36e8b12": {
+				"from": {
+					"node": "swirl-8f4da5bd",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wide-frame",
+					"input": "handle"
+				}
+			},
+			"w-frame-handle": {
+				"from": {
+					"node": "p1-title",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wide-frame",
+					"input": "handle"
+				}
+			}
+		},
+		"variables": {},
+		"functions": {},
+		"clusters": {
+			"c-bg": {
+				"label": "background",
+				"nodes": [
+					"p1-top",
+					"p1-bottom",
+					"p1-bg"
+				]
+			},
+			"c-arcs": {
+				"label": "arcs",
+				"nodes": [
+					"p1-arc-432",
+					"p1-arc-382",
+					"p1-arc-354",
+					"p1-arc-296",
+					"p1-arc-269",
+					"p1-arc-216",
+					"p1-arc-192",
+					"p1-arc-122",
+					"p1-grid",
+					"p1-grid-clip",
+					"p1-arcs",
+					"p1-arcs-frame"
+				]
+			},
+			"c-orn": {
+				"label": "ornaments",
+				"nodes": [
+					"p1-step",
+					"p1-badge-ring",
+					"p1-badge-disc",
+					"p1-ornaments"
+				]
+			},
+			"c-type": {
+				"label": "type",
+				"nodes": [
+					"p1-title",
+					"p1-type"
+				]
+			}
+		}
+	}
+}

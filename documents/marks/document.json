@@ -1,227 +1,1935 @@
 {
-	"logPosition": 142,
+	"logPosition": 1783,
 	"document": {
 		"nodes": {
-			"rect": {
-				"component": "rect",
-				"x": 40,
-				"y": 40,
+			"hierarchy-title": {
+				"component": "text",
+				"x": 4893.545250089077,
+				"y": 330.80060862867583,
 				"data": {
-					"x": 20,
-					"y": 20,
-					"width": 120,
-					"height": 80,
-					"fill": "#68A0D4",
-					"strokeWeight": 3
+					"text": "PRIMARY TITLE",
+					"x": 40,
+					"y": 42,
+					"width": 430,
+					"height": 60,
+					"fontSize": 42,
+					"leading": 46,
+					"fontFamily": "Hermit",
+					"fill": "black"
 				}
 			},
-			"rect-frame": {
-				"component": "frame",
-				"x": 438,
-				"y": 3,
+			"hierarchy-subtitle": {
+				"component": "text",
+				"x": 5110.523554041995,
+				"y": 325.8581273975476,
 				"data": {
-					"width": 200,
-					"height": 160,
-					"renderer": "svg"
-				}
+					"text": "Secondary Section",
+					"x": 40,
+					"y": 145,
+					"width": 430,
+					"height": 50,
+					"fontSize": 26,
+					"leading": 31,
+					"fontFamily": "Hermit",
+					"fill": "black"
+				},
+				"height": 413.47711034728485
 			},
-			"line": {
-				"component": "line",
-				"x": -166.85752348069036,
-				"y": 420,
+			"hierarchy-body": {
+				"component": "text",
+				"x": 5337.764345344038,
+				"y": 313.585298059902,
 				"data": {
-					"x1": 10,
-					"y1": 10,
-					"x2": 190,
-					"y2": 150,
-					"stroke": "#D46883",
+					"text": "Supporting body copy establishes the third level of the hierarchy.",
+					"x": 40,
+					"y": 238,
+					"width": 410,
+					"height": 70,
+					"fontSize": 15,
+					"leading": 20,
+					"fontFamily": "Hermit",
+					"fill": "black"
+				},
+				"height": 449.44815826040855
+			},
+			"hierarchy-rule-title": {
+				"component": "horizontal-line",
+				"x": 4697.091920834408,
+				"y": 1189.7506592321777,
+				"data": {
+					"x": 40,
+					"y": 102,
+					"length": 430,
+					"stroke": "black",
 					"strokeWeight": 4
 				}
 			},
-			"line-frame": {
-				"component": "frame",
-				"x": 300,
-				"y": 420,
-				"data": {
-					"width": 200,
-					"height": 160
-				}
-			},
-			"group": {
-				"component": "group",
-				"x": 1574.1397576284635,
-				"y": -70.62558295222432,
+			"hierarchy-rule-subtitle": {
+				"component": "horizontal-line",
+				"x": 4903.807737438201,
+				"y": 1190.3651907349015,
 				"data": {
 					"x": 40,
-					"y": 20,
-					"rotation": 1,
-					"scale": 1.2
+					"y": 192,
+					"length": 330,
+					"stroke": "black",
+					"strokeWeight": 2
 				}
 			},
-			"group-frame": {
-				"component": "frame",
-				"x": 2200.997281109154,
-				"y": -353.884633442133,
+			"hierarchy-rule-body": {
+				"component": "horizontal-line",
+				"x": 5113.455693284603,
+				"y": 1171.92081716068,
 				"data": {
-					"width": 400,
-					"height": 460,
-					"renderer": "svg"
+					"x": 40,
+					"y": 315,
+					"length": 220,
+					"stroke": "black",
+					"strokeWeight": 1
 				}
 			},
-			"image": {
-				"component": "image",
-				"x": 591.3035535868427,
-				"y": 579.4108272833299,
+			"hierarchy-text-group": {
+				"component": "group",
+				"x": 5399.716794325653,
+				"y": 951.8698556941426,
 				"data": {
-					"x": 20,
-					"y": 20,
-					"width": 120,
-					"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Crect width='40' height='20' fill='%2368A0D4'/%3E%3Ccircle cx='20' cy='10' r='8' fill='%23D46883'/%3E%3C/svg%3E"
-				}
-			},
-			"text": {
-				"component": "text",
-				"x": 404.95144582980356,
-				"y": -590.3585643706202,
-				"data": {
-					"text": "A group rotates and scales the text it receives",
-					"x": 3,
+					"x": 0,
 					"y": 0,
-					"width": 120,
-					"height": 100,
-					"fontSize": 14
+					"rotation": 0,
+					"scale": 1
 				}
 			},
-			"image-frame": {
-				"component": "frame",
-				"x": 1024.7768184241218,
-				"y": 535.1431426105178,
+			"hierarchy-lines-group": {
+				"component": "group",
+				"x": 5458.3595791777925,
+				"y": 1503.6431910668077,
 				"data": {
-					"width": 200,
-					"height": 160
+					"x": 0,
+					"y": 0,
+					"rotation": 0,
+					"scale": 1
 				}
 			},
-			"time-79a31af4": {
-				"component": "time",
-				"x": 182.43639678643655,
-				"y": -132.5812046249746,
+			"hierarchy-frame": {
+				"component": "frame",
+				"x": 6237.322524273605,
+				"y": 867.0861378991553,
+				"data": {
+					"width": 520,
+					"height": 360,
+					"renderer": "svg",
+					"dpi": 300
+				}
+			},
+			"hierarchy-title-background": {
+				"component": "rect",
+				"x": 4982.059010311655,
+				"y": 798.1861603651001,
+				"data": {
+					"x": 30,
+					"y": 30,
+					"width": 460,
+					"height": 64,
+					"strokeWeight": 0,
+					"stroke": "white",
+					"fill": "white"
+				}
+			},
+			"layout-swiss-shape-1": {
+				"component": "rect",
+				"x": 7034.422854580091,
+				"y": -653.8960662075374,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 520,
+					"height": 360,
+					"fill": "#F2EBDD",
+					"strokeWeight": 0,
+					"stroke": "#F2EBDD"
+				}
+			},
+			"layout-swiss-shape-3": {
+				"component": "rect",
+				"x": 6649.021310352412,
+				"y": 320.6428379223392,
+				"data": {
+					"x": 45.46012687253452,
+					"y": 35.908821431953356,
+					"width": 276.94402708799703,
+					"height": 300.75141681864557,
+					"fill": "#fff",
+					"strokeWeight": 0,
+					"stroke": "#172B4D"
+				},
+				"height": 262.4952536998372
+			},
+			"layout-swiss-decor": {
+				"component": "group",
+				"x": 7497.270757595695,
+				"y": 68.3624545574171,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"rotation": 0,
+					"scale": 1
+				}
+			},
+			"layout-swiss-text-1": {
+				"component": "text",
+				"x": 7000,
+				"y": 1200,
+				"data": {
+					"text": "FORM\nFOLLOWS",
+					"x": 66.7751046044711,
+					"y": 52.806223848882226,
+					"width": 223.11827956989248,
+					"height": 116,
+					"fontSize": 48,
+					"leading": 50,
+					"fontFamily": "Arial Narrow",
+					"fill": "#172B4D"
+				}
+			},
+			"layout-swiss-text-2": {
+				"component": "text",
+				"x": 7200,
+				"y": 1200,
+				"data": {
+					"text": "A study in clear structure",
+					"x": 66.79276554909686,
+					"y": 278.0275564268539,
+					"width": 310,
+					"height": 24.14264341920989,
+					"fontSize": 19,
+					"fontFamily": "Arial Narrow",
+					"fill": "#172B4D"
+				}
+			},
+			"layout-swiss-text-3": {
+				"component": "text",
+				"x": 7625.49716450062,
+				"y": 1179.9065373811723,
+				"data": {
+					"text": "DESIGN NOTES   /   2025",
+					"x": 71.15106791360195,
+					"y": 304.588701357503,
+					"width": 380,
+					"height": 24,
+					"fontSize": 12,
+					"fontFamily": "Arial Narrow",
+					"fill": "#172B4D"
+				},
+				"height": 250.5703186793016
+			},
+			"layout-swiss-type": {
+				"component": "group",
+				"x": 7180.960908039584,
+				"y": 484.18383126836767,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"rotation": 0,
+					"scale": 1
+				}
+			},
+			"layout-swiss-frame": {
+				"component": "frame",
+				"x": 8123.753452660695,
+				"y": 292.8723982775415,
+				"data": {
+					"width": 520,
+					"height": 360,
+					"renderer": "svg",
+					"dpi": 300
+				}
+			},
+			"layout-night-poster-shape-1": {
+				"component": "rect",
+				"x": 9108.547300591059,
+				"y": -2535.3566595696066,
+				"data": {
+					"x": 120.75201067367158,
+					"y": 139.73497580712663,
+					"width": 114.36998254799306,
+					"height": 159.60907504363,
+					"fill": "#ffa4d1",
+					"strokeWeight": 0,
+					"stroke": "#17243A"
+				},
+				"height": 206.36927758682123
+			},
+			"layout-night-poster-decor": {
+				"component": "group",
+				"x": 10683.799089297512,
+				"y": -1960.055168130827,
+				"data": {
+					"x": 0,
+					"y": 6,
+					"rotation": 4,
+					"scale": 1
+				},
+				"height": 175
+			},
+			"layout-night-poster-text-1": {
+				"component": "text",
+				"x": 9936.501132184767,
+				"y": -1419.8376238552241,
+				"data": {
+					"text": "AFTER\nHOURS",
+					"x": 0,
+					"y": 62,
+					"width": 410,
+					"height": 130,
+					"fontSize": 52,
+					"leading": 55,
+					"fontFamily": "Hermit",
+					"fill": "#42614e"
+				}
+			},
+			"layout-night-poster-text-3": {
+				"component": "text",
+				"x": 10373.761608717505,
+				"y": -1489.0356517017385,
+				"data": {
+					"text": "FRIDAY  —  9 PM\nROOM 04",
+					"x": 46,
+					"y": 282,
+					"width": 250,
+					"height": 54,
+					"fontSize": 13,
+					"leading": 19,
+					"fontFamily": "monospace",
+					"fill": "#2b6529"
+				}
+			},
+			"layout-night-poster-type": {
+				"component": "group",
+				"x": 10639.94857987284,
+				"y": -1418.8935790246624,
+				"data": {
+					"x": 19.061000521104873,
+					"y": 22.078534582686643,
+					"rotation": 1,
+					"scale": 0.8696870688502746
+				}
+			},
+			"layout-night-poster-frame": {
+				"component": "frame",
+				"x": 11713.84892027735,
+				"y": -2961.7661125133272,
+				"data": {
+					"width": 520,
+					"height": 360,
+					"renderer": "svg",
+					"dpi": 300
+				},
+				"height": 481.13275625962586
+			},
+			"layout-playful-shape-1": {
+				"component": "rect",
+				"x": 12000,
+				"y": 0,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 520,
+					"height": 360,
+					"fill": "#b0eefa",
+					"strokeWeight": 0,
+					"stroke": "#F5EEFA"
+				}
+			},
+			"layout-playful-shape-2": {
+				"component": "rect",
+				"x": 12000,
+				"y": 320,
+				"data": {
+					"x": 490.76236574904857,
+					"y": 67.32192901486317,
+					"width": 186.0928480027644,
+					"height": 82,
+					"fill": "#fad6e9",
+					"strokeWeight": 0,
+					"stroke": "#F07855"
+				}
+			},
+			"layout-playful-shape-3": {
+				"component": "rect",
+				"x": 12000,
+				"y": 640,
+				"data": {
+					"x": 482.99938118769285,
+					"y": -0.10995448046955403,
+					"width": 38,
+					"height": 38,
+					"fill": "#c4e6d2",
+					"strokeWeight": 0,
+					"stroke": "#F5EEFA"
+				},
+				"height": 204
+			},
+			"layout-playful-shape-4": {
+				"component": "rect",
+				"x": 12000,
+				"y": 960,
+				"data": {
+					"x": 58,
+					"y": 274,
+					"width": 373.5760509312127,
+					"height": 5,
+					"fill": "#8C72B5",
+					"strokeWeight": 0,
+					"stroke": "#8ce4b5"
+				},
+				"height": 330.0819874321011
+			},
+			"layout-playful-text-1": {
+				"component": "text",
+				"x": 12400,
+				"y": 1800,
+				"data": {
+					"text": "MAKE A\nMARK!",
+					"x": 52,
+					"y": 54,
+					"width": 330,
+					"height": 130,
+					"fontSize": 49,
+					"leading": 52,
+					"fontFamily": "Hermit",
+					"fill": "#ffffff"
+				}
+			},
+			"layout-playful-text-2": {
+				"component": "text",
+				"x": 12400,
+				"y": 2120,
+				"data": {
+					"text": "Ideas start somewhere.",
+					"x": 58,
+					"y": 220,
+					"width": 350,
+					"height": 34,
+					"fontSize": 19,
+					"fontFamily": "Hermit",
+					"fill": "#ffffff"
+				}
+			},
+			"layout-playful-text-3": {
+				"component": "text",
+				"x": 12400,
+				"y": 2440,
+				"data": {
+					"text": "Garfunkel",
+					"x": 58,
+					"y": 310,
+					"width": 380,
+					"height": 22,
+					"fontSize": 12,
+					"fontFamily": "Hermit",
+					"fill": "#ffffff"
+				}
+			},
+			"layout-playful-type": {
+				"component": "group",
+				"x": 13151.85670911284,
+				"y": 1432.4133476086581,
+				"data": {
+					"x": 17.593157408917904,
+					"y": 21.991446761147387,
+					"rotation": 0,
+					"scale": 0.7257975382979747
+				}
+			},
+			"layout-playful-frame": {
+				"component": "frame",
+				"x": 13747.53682694441,
+				"y": 768.2267381410651,
+				"data": {
+					"width": 520,
+					"height": 360,
+					"renderer": "svg",
+					"dpi": 300
+				},
+				"height": 478.83011378450294,
+				"width": 542.5849431077485
+			},
+			"slider2D-d0ccbce8": {
+				"component": "slider2D",
+				"x": 12628.827013111608,
+				"y": 244.80935873955218,
+				"data": {
+					"point": {
+						"x": 74.4428033241107,
+						"y": 810.6473002541525
+					}
+				},
+				"height": 212.90346186554464
+			},
+			"null-98602017": {
+				"component": "null",
+				"x": 11442.893543904669,
+				"y": -393.1946265917315,
 				"data": {}
 			},
-			"slide2D-8669dc75": {
-				"component": "slide2D",
-				"x": 851.9189618978274,
-				"y": 108.58883967106598,
+			"mul-35236b56": {
+				"component": "mul",
+				"x": 12918.871791513846,
+				"y": 268.26647268040824,
 				"data": {
-					"max": 100,
-					"point": {
-						"x": 0,
-						"y": 100
-					}
+					"start": -1
 				}
 			},
-			"slider-e37bcb3c": {
+			"slider-84ba2a84": {
 				"component": "slider",
-				"x": 1010.6429760877157,
-				"y": -571.3221541350661,
+				"x": 7413.45459606515,
+				"y": 1450.9401659407379,
 				"data": {
-					"value": 92.82,
-					"max": 100
+					"max": 100,
+					"value": 70.28
 				}
+			},
+			"5e4b31a7": {
+				"component": "rect",
+				"x": 10014.015291495361,
+				"y": -1579.794784766422,
+				"data": {
+					"x": 197.66423302789778,
+					"y": 36.95151047460011,
+					"width": 123.46634159406341,
+					"height": 301.36395760661173,
+					"fill": "#263B59",
+					"strokeWeight": 0,
+					"stroke": "#263B59"
+				},
+				"height": 193
+			},
+			"layout-swiss-shape-2": {
+				"component": "rect",
+				"x": 7398.179905847159,
+				"y": -639.7633099479116,
+				"data": {
+					"x": -15.311335539367548,
+					"y": -41.64879274653609,
+					"width": 555.0869312925291,
+					"height": 613.540013503394,
+					"fill": "#E4572E",
+					"strokeWeight": 0,
+					"stroke": "white"
+				}
+			},
+			"frame-524bb711": {
+				"component": "frame",
+				"x": 10475.374798393015,
+				"y": -2750.3321671757035,
+				"data": {
+					"width": 463
+				},
+				"width": 470.8395890236751,
+				"height": 446.9375624460508
+			},
+			"repeat-83b0ec50": {
+				"component": "repeat",
+				"x": 11073.469027113963,
+				"y": -2738.384203428969,
+				"data": {
+					"stepY": 27,
+					"stepX": 43,
+					"count": 6
+				}
+			},
+			"group-cb33e8ef": {
+				"component": "group",
+				"x": 11280.744252149463,
+				"y": -2508.8996842054717,
+				"data": {
+					"x": 133.2861221311507,
+					"y": -127.82983452356058,
+					"scale": 1.0958760532349292
+				},
+				"height": 157
+			},
+			"slider2D-22a5e930": {
+				"component": "slider2D",
+				"x": 10056.738779181453,
+				"y": -3138.728586237382,
+				"data": {
+					"point": {
+						"x": -56.464980060619446,
+						"y": 40.33609561112176
+					},
+					"xMin": -59,
+					"xMax": 76,
+					"yMin": -10,
+					"yMax": 66
+				},
+				"width": 304.6159178107976,
+				"height": 336.4801962960116
+			},
+			"bcd3fc8e": {
+				"component": "rect",
+				"x": 9054.809121264569,
+				"y": -2016.533523798645,
+				"data": {
+					"x": 25.471429404188477,
+					"y": 178.35408575747095,
+					"width": 163.8571474912081,
+					"height": 17.944400687355255,
+					"fill": "#daecca",
+					"strokeWeight": 0,
+					"stroke": "#6888c8"
+				}
+			},
+			"417c96c8": {
+				"component": "rect",
+				"x": 8877.926766040724,
+				"y": -2303.9680646898028,
+				"data": {
+					"x": 251.9290564438504,
+					"y": 66.85893588704701,
+					"width": 114.36998254799306,
+					"height": 159.60907504363,
+					"fill": "#ffa4d1",
+					"strokeWeight": 0,
+					"stroke": "#17243A"
+				}
+			},
+			"group-04e7945a": {
+				"component": "group",
+				"x": 10069.348622876734,
+				"y": -2413.1453574944535,
+				"data": {
+					"rotation": 0,
+					"x": 0,
+					"y": 0
+				}
+			},
+			"layout-night-poster-shape-4": {
+				"component": "rect",
+				"x": 8875.45309549376,
+				"y": -2782.4615222171387,
+				"data": {
+					"x": 186.98735288476936,
+					"y": 46.86326610788128,
+					"width": 91.18523660704224,
+					"height": 247.7661431064572,
+					"fill": "#daecca",
+					"strokeWeight": 0,
+					"stroke": "#6888c8"
+				}
+			},
+			"layout-playful-tick": {
+				"component": "rect",
+				"x": 12000,
+				"y": 1367.663270712385,
+				"data": {
+					"x": 58,
+					"y": 284,
+					"width": 3,
+					"height": 12,
+					"fill": "#8C72B5",
+					"strokeWeight": 0,
+					"stroke": "#8C72B5"
+				}
+			},
+			"repeat-playful-ticks": {
+				"component": "repeat",
+				"x": 12400,
+				"y": 1280,
+				"data": {
+					"count": 14,
+					"stepX": 24,
+					"stepY": 0
+				}
+			},
+			"repeat-playful-squares": {
+				"component": "repeat",
+				"x": 12400,
+				"y": 480,
+				"data": {
+					"count": 17,
+					"stepX": -44,
+					"stepY": 40
+				}
+			},
+			"rect-9f48245e": {
+				"component": "rect",
+				"x": 13463.410949230545,
+				"y": 457.8628921771403,
+				"data": {
+					"fill": "#bbbbf1",
+					"strokeWeight": 0,
+					"x": 0,
+					"y": 0,
+					"width": 519,
+					"height": 500
+				}
+			},
+			"frame-a2a385a9": {
+				"component": "frame",
+				"x": 12762.287780794308,
+				"y": 663.9242677045006,
+				"data": {
+					"width": 520,
+					"height": 360
+				},
+				"width": 544.9693482724707,
+				"height": 465.33034810651753
+			},
+			"nightbus-bg": {
+				"component": "rect",
+				"x": 15471.607817354345,
+				"y": 2144.200161460627,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 360,
+					"height": 720,
+					"fill": "#1E2A44",
+					"strokeWeight": 0,
+					"stroke": "#1E2A44"
+				}
+			},
+			"nightbus-decor": {
+				"component": "group",
+				"x": 16271.607817354345,
+				"y": 2444.200161460627,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"rotation": 0,
+					"scale": 1
+				}
+			},
+			"nightbus-lines": {
+				"component": "rect",
+				"x": 15165.199266501913,
+				"y": 2446.607326004985,
+				"data": {
+					"x": -105,
+					"y": -174,
+					"width": 4,
+					"height": 300,
+					"fill": "#F6EBD3",
+					"strokeWeight": 0,
+					"stroke": "#F6EBD3"
+				}
+			},
+			"nightbus-lines-repeat": {
+				"component": "repeat",
+				"x": 15906.793488265628,
+				"y": 2527.2411551766777,
+				"data": {
+					"count": 17,
+					"stepX": 15,
+					"stepY": 14
+				}
+			},
+			"nightbus-short": {
+				"component": "rect",
+				"x": 15471.607817354345,
+				"y": 2784.200161460627,
+				"data": {
+					"x": 43,
+					"y": 60,
+					"width": 4,
+					"height": 190,
+					"fill": "#F07A63",
+					"strokeWeight": 0,
+					"stroke": "#F07A63"
+				}
+			},
+			"nightbus-short-repeat": {
+				"component": "repeat",
+				"x": 15871.607817354345,
+				"y": 2784.200161460627,
+				"data": {
+					"count": 29,
+					"stepX": 26,
+					"stepY": 0
+				}
+			},
+			"nightbus-dots": {
+				"component": "rect",
+				"x": 15471.607817354345,
+				"y": 3104.200161460627,
+				"data": {
+					"x": 30,
+					"y": 640,
+					"width": 24,
+					"height": 24,
+					"fill": "#F2B632",
+					"strokeWeight": 0,
+					"stroke": "#F2B632"
+				}
+			},
+			"nightbus-dots-repeat": {
+				"component": "repeat",
+				"x": 15871.607817354345,
+				"y": 3104.200161460627,
+				"data": {
+					"count": 8,
+					"stepX": 38,
+					"stepY": 0
+				}
+			},
+			"nightbus-type": {
+				"component": "group",
+				"x": 16271.607817354345,
+				"y": 3924.200161460627,
+				"data": {
+					"x": -4.73840088489932,
+					"y": -18.95360353959734,
+					"rotation": 0,
+					"scale": 1
+				}
+			},
+			"nightbus-t1": {
+				"component": "text",
+				"x": 15871.607817354345,
+				"y": 3624.200161460627,
+				"data": {
+					"text": "NIGHT\nBUS\nN9",
+					"x": 30,
+					"y": 385,
+					"width": 320,
+					"height": 210,
+					"fontSize": 68,
+					"fontFamily": "ABC Marist Variable Book Italic Unlicensed Trial",
+					"fill": "#ffffff",
+					"leading": 64
+				}
+			},
+			"nightbus-t2": {
+				"component": "text",
+				"x": 15871.607817354345,
+				"y": 3944.200161460627,
+				"data": {
+					"text": "LAST DEPARTURE 00:42",
+					"x": 30,
+					"y": 606,
+					"width": 300,
+					"height": 18,
+					"fontSize": 12,
+					"fontFamily": "ABC Marist Variable Book Italic Unlicensed Trial",
+					"fill": "#F2B632"
+				}
+			},
+			"nightbus-frame": {
+				"component": "frame",
+				"x": 16910.182888303374,
+				"y": 2896.8096552849793,
+				"data": {
+					"width": 360,
+					"height": 720,
+					"renderer": "canvas",
+					"dpi": 300
+				},
+				"width": 367.15363287568096,
+				"height": 819.610746816537
+			},
+			"grow-bg": {
+				"component": "rect",
+				"x": 18000,
+				"y": 0,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 720,
+					"height": 360,
+					"fill": "#E8F0E0",
+					"strokeWeight": 0,
+					"stroke": "#E8F0E0"
+				}
+			},
+			"grow-decor": {
+				"component": "group",
+				"x": 18800,
+				"y": 300,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"rotation": 0,
+					"scale": 1
+				}
+			},
+			"grow-green": {
+				"component": "rect",
+				"x": 18000,
+				"y": 320,
+				"data": {
+					"x": 40,
+					"y": 316,
+					"width": 26,
+					"height": 26,
+					"fill": "#1F4D3A",
+					"strokeWeight": 0,
+					"stroke": "#1F4D3A"
+				}
+			},
+			"grow-green-repeat": {
+				"component": "repeat",
+				"x": 18400,
+				"y": 320,
+				"data": {
+					"count": 20,
+					"stepX": 28,
+					"stepY": -11
+				}
+			},
+			"grow-pink": {
+				"component": "rect",
+				"x": 18000,
+				"y": 640,
+				"data": {
+					"x": 54,
+					"y": 328,
+					"width": 26,
+					"height": 26,
+					"fill": "#F7A8C4",
+					"strokeWeight": 0,
+					"stroke": "#F7A8C4"
+				}
+			},
+			"grow-pink-repeat": {
+				"component": "repeat",
+				"x": 18400,
+				"y": 640,
+				"data": {
+					"count": 19,
+					"stepX": 28,
+					"stepY": -11
+				}
+			},
+			"grow-type": {
+				"component": "group",
+				"x": 18800,
+				"y": 1460,
+				"data": {
+					"x": 2.9320935162072317,
+					"y": 10.262327306725282,
+					"rotation": 0,
+					"scale": 1
+				}
+			},
+			"grow-t1": {
+				"component": "text",
+				"x": 18229.935923928795,
+				"y": 1066.171544236576,
+				"data": {
+					"text": "GROW\nSLOWLY",
+					"x": 32.669766209481935,
+					"y": 69.71907543638318,
+					"width": 261.7748672070578,
+					"height": 147.8548884039687,
+					"fontSize": 56,
+					"fontFamily": "Hermit",
+					"fill": "#1F4D3A",
+					"leading": 56
+				}
+			},
+			"grow-t2": {
+				"component": "text",
+				"x": 18184.487765668386,
+				"y": 1339.2573163548639,
+				"data": {
+					"text": "SMALL STEPS / 2026",
+					"x": 40.18597256891553,
+					"y": 22.805579177067465,
+					"width": 200,
+					"height": 35.59256109724338,
+					"fontSize": 12,
+					"fontFamily": "Hermit",
+					"fill": "#1F4D3A"
+				}
+			},
+			"grow-frame": {
+				"component": "frame",
+				"x": 19553.02236043636,
+				"y": 991.8797486626482,
+				"data": {
+					"width": 720,
+					"height": 360,
+					"renderer": "svg",
+					"dpi": 300
+				},
+				"height": 463.796417727821
+			},
+			"group-e9be5d33": {
+				"component": "group",
+				"x": 15605.105925011252,
+				"y": 2541.6982691175335,
+				"data": {
+					"scale": 1,
+					"rotation": -4,
+					"x": 197,
+					"y": 210
+				}
+			},
+			"nightbus-lens": {
+				"component": "lens-blur",
+				"x": 16542.593690679638,
+				"y": 2663.24591995627,
+				"data": {
+					"width": 360,
+					"height": 726.104999,
+					"radius": 23.788484,
+					"blades": 115,
+					"curvature": 0.56,
+					"rotation": -115,
+					"brightness": 1,
+					"threshold": 0.28,
+					"resolution": 1,
+					"focus": 206,
+					"originX": 160.16407405250268,
+					"originY": 197.27416217647902
+				},
+				"height": 294.4660696213035
+			},
+			"frame-8d350b4d": {
+				"component": "frame",
+				"x": 20926.340690095036,
+				"y": 820.2611010410508,
+				"data": {
+					"height": 370,
+					"width": 670
+				}
+			},
+			"94ec1bd5": {
+				"component": "lens-blur",
+				"x": 20391.91244141996,
+				"y": 1089.2410482908804,
+				"data": {
+					"width": 668,
+					"height": 726.104999,
+					"radius": 40.50951338814732,
+					"blades": 115,
+					"curvature": 0.56,
+					"rotation": -122,
+					"brightness": 1,
+					"threshold": 0.3,
+					"resolution": 1,
+					"focus": 634.8354636170131,
+					"originX": 226.63269453161274,
+					"originY": 189.89470454861234
+				},
+				"height": 286.8921672395363
 			}
 		},
 		"edges": {
-			"rect-out": {
+			"hierarchy-title-to-text-group": {
 				"from": {
-					"node": "rect",
+					"node": "hierarchy-title",
 					"output": "marks"
 				},
 				"to": {
-					"node": "rect-frame",
+					"node": "hierarchy-text-group",
 					"input": "marks"
 				}
 			},
-			"line-out": {
+			"hierarchy-subtitle-to-text-group": {
 				"from": {
-					"node": "line",
+					"node": "hierarchy-subtitle",
 					"output": "marks"
 				},
 				"to": {
-					"node": "line-frame",
+					"node": "hierarchy-text-group",
 					"input": "marks"
 				}
 			},
-			"group-out": {
+			"hierarchy-body-to-text-group": {
 				"from": {
-					"node": "group",
+					"node": "hierarchy-body",
 					"output": "marks"
 				},
 				"to": {
-					"node": "group-frame",
+					"node": "hierarchy-text-group",
 					"input": "marks"
 				}
 			},
-			"36257e15": {
+			"hierarchy-title-rule-to-lines-group": {
 				"from": {
-					"node": "text",
+					"node": "hierarchy-rule-title",
 					"output": "marks"
 				},
 				"to": {
-					"node": "group",
+					"node": "hierarchy-lines-group",
 					"input": "marks"
 				}
 			},
-			"078c62eb": {
+			"hierarchy-subtitle-rule-to-lines-group": {
 				"from": {
-					"node": "image-frame",
+					"node": "hierarchy-rule-subtitle",
 					"output": "marks"
 				},
 				"to": {
-					"node": "group",
+					"node": "hierarchy-lines-group",
 					"input": "marks"
 				}
 			},
-			"image-out": {
+			"hierarchy-body-rule-to-lines-group": {
 				"from": {
-					"node": "image",
+					"node": "hierarchy-rule-body",
 					"output": "marks"
 				},
 				"to": {
-					"node": "image-frame",
+					"node": "hierarchy-lines-group",
 					"input": "marks"
 				}
 			},
-			"3799a4c5": {
+			"hierarchy-title-background-to-frame": {
 				"from": {
-					"node": "slide2D-8669dc75",
-					"output": "y"
+					"node": "hierarchy-title-background",
+					"output": "marks"
 				},
 				"to": {
-					"node": "group",
-					"input": "y"
+					"node": "hierarchy-frame",
+					"input": "marks"
 				}
 			},
-			"6d3afc3c": {
+			"hierarchy-text-group-to-frame-front": {
 				"from": {
-					"node": "slider-e37bcb3c",
-					"output": "value"
+					"node": "hierarchy-text-group",
+					"output": "marks"
 				},
 				"to": {
-					"node": "group",
-					"input": "x"
+					"node": "hierarchy-frame",
+					"input": "marks"
 				}
 			},
-			"ee756750": {
+			"hierarchy-lines-group-to-frame-front": {
 				"from": {
-					"node": "slide2D-8669dc75",
+					"node": "hierarchy-lines-group",
+					"output": "marks"
+				},
+				"to": {
+					"node": "hierarchy-frame",
+					"input": "marks"
+				}
+			},
+			"layout-swiss-text-1-to-layout-swiss-type": {
+				"from": {
+					"node": "layout-swiss-text-1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-swiss-type",
+					"input": "marks"
+				}
+			},
+			"layout-swiss-text-2-to-layout-swiss-type": {
+				"from": {
+					"node": "layout-swiss-text-2",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-swiss-type",
+					"input": "marks"
+				}
+			},
+			"layout-swiss-text-3-to-layout-swiss-type": {
+				"from": {
+					"node": "layout-swiss-text-3",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-swiss-type",
+					"input": "marks"
+				}
+			},
+			"layout-swiss-decor-to-layout-swiss-frame": {
+				"from": {
+					"node": "layout-swiss-decor",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-swiss-frame",
+					"input": "marks"
+				}
+			},
+			"layout-swiss-type-to-layout-swiss-frame": {
+				"from": {
+					"node": "layout-swiss-type",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-swiss-frame",
+					"input": "marks"
+				}
+			},
+			"layout-night-poster-shape-1-to-layout-night-poster-decor": {
+				"from": {
+					"node": "layout-night-poster-shape-1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-night-poster-decor",
+					"input": "marks"
+				}
+			},
+			"layout-night-poster-text-1-to-layout-night-poster-type": {
+				"from": {
+					"node": "layout-night-poster-text-1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-night-poster-type",
+					"input": "marks"
+				}
+			},
+			"layout-night-poster-text-3-to-layout-night-poster-type": {
+				"from": {
+					"node": "layout-night-poster-text-3",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-night-poster-type",
+					"input": "marks"
+				}
+			},
+			"layout-playful-text-1-to-layout-playful-type": {
+				"from": {
+					"node": "layout-playful-text-1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-playful-type",
+					"input": "marks"
+				}
+			},
+			"layout-playful-text-2-to-layout-playful-type": {
+				"from": {
+					"node": "layout-playful-text-2",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-playful-type",
+					"input": "marks"
+				}
+			},
+			"layout-playful-text-3-to-layout-playful-type": {
+				"from": {
+					"node": "layout-playful-text-3",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-playful-type",
+					"input": "marks"
+				}
+			},
+			"b4ff6d7e": {
+				"from": {
+					"node": "slider2D-d0ccbce8",
 					"output": "x"
 				},
 				"to": {
-					"node": "group",
+					"node": "mul-35236b56",
+					"input": "value"
+				}
+			},
+			"139f50e4": {
+				"from": {
+					"node": "layout-swiss-shape-3",
+					"output": "handle"
+				},
+				"to": {
+					"node": "layout-swiss-frame",
+					"input": "handle"
+				}
+			},
+			"951f9107": {
+				"from": {
+					"node": "layout-swiss-text-3",
+					"output": "handle"
+				},
+				"to": {
+					"node": "layout-swiss-frame",
+					"input": "handle"
+				}
+			},
+			"edfaf56e": {
+				"from": {
+					"node": "layout-swiss-text-2",
+					"output": "handle"
+				},
+				"to": {
+					"node": "layout-swiss-frame",
+					"input": "handle"
+				}
+			},
+			"155c508b": {
+				"from": {
+					"node": "slider-84ba2a84",
+					"output": "value"
+				},
+				"to": {
+					"node": "layout-swiss-text-3",
 					"input": "x"
+				}
+			},
+			"2d3aafa0": {
+				"from": {
+					"node": "layout-swiss-text-1",
+					"output": "handle"
+				},
+				"to": {
+					"node": "layout-swiss-frame",
+					"input": "handle"
+				}
+			},
+			"1dd9dbd2": {
+				"from": {
+					"node": "5e4b31a7",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-night-poster-decor",
+					"input": "marks"
+				}
+			},
+			"8842aa82": {
+				"from": {
+					"node": "slider-84ba2a84",
+					"output": "value"
+				},
+				"to": {
+					"node": "layout-swiss-text-2",
+					"input": "x"
+				}
+			},
+			"634c1088": {
+				"from": {
+					"node": "layout-swiss-shape-2",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-swiss-decor",
+					"input": "marks"
+				}
+			},
+			"39b8b2f0": {
+				"from": {
+					"node": "layout-swiss-shape-3",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-swiss-decor",
+					"input": "marks"
+				}
+			},
+			"10e70a8a": {
+				"from": {
+					"node": "layout-night-poster-type",
+					"output": "handle"
+				},
+				"to": {
+					"node": "layout-night-poster-frame",
+					"input": "handle"
+				}
+			},
+			"fb156c39": {
+				"from": {
+					"node": "layout-night-poster-shape-1",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-524bb711",
+					"input": "handle"
+				}
+			},
+			"d8fe170c": {
+				"from": {
+					"node": "frame-524bb711",
+					"output": "marks"
+				},
+				"to": {
+					"node": "repeat-83b0ec50",
+					"input": "marks"
+				}
+			},
+			"06896f36": {
+				"from": {
+					"node": "repeat-83b0ec50",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-cb33e8ef",
+					"input": "marks"
+				}
+			},
+			"8ba60ab7": {
+				"from": {
+					"node": "group-cb33e8ef",
+					"output": "handle"
+				},
+				"to": {
+					"node": "layout-night-poster-frame",
+					"input": "handle"
+				}
+			},
+			"a01ebe43": {
+				"from": {
+					"node": "group-cb33e8ef",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-night-poster-frame",
+					"input": "marks"
+				}
+			},
+			"layout-night-poster-type-to-layout-night-poster-frame": {
+				"from": {
+					"node": "layout-night-poster-type",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-night-poster-frame",
+					"input": "marks"
+				}
+			},
+			"01c2d764": {
+				"from": {
+					"node": "slider2D-22a5e930",
+					"output": "x"
+				},
+				"to": {
+					"node": "repeat-83b0ec50",
+					"input": "stepX"
+				}
+			},
+			"1116d768": {
+				"from": {
+					"node": "slider2D-22a5e930",
+					"output": "y"
+				},
+				"to": {
+					"node": "repeat-83b0ec50",
+					"input": "stepY"
+				}
+			},
+			"23e038c1": {
+				"from": {
+					"node": "417c96c8",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-night-poster-decor",
+					"input": "marks"
+				}
+			},
+			"cffbb35a": {
+				"from": {
+					"node": "bcd3fc8e",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-night-poster-decor",
+					"input": "marks"
+				}
+			},
+			"3b595907": {
+				"from": {
+					"node": "417c96c8",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-524bb711",
+					"input": "handle"
+				}
+			},
+			"f81a778e": {
+				"from": {
+					"node": "bcd3fc8e",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-524bb711",
+					"input": "handle"
+				}
+			},
+			"1ef1ab76": {
+				"from": {
+					"node": "group-04e7945a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-524bb711",
+					"input": "marks"
+				}
+			},
+			"b7400833": {
+				"from": {
+					"node": "layout-night-poster-shape-1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-04e7945a",
+					"input": "marks"
+				}
+			},
+			"f309ecce": {
+				"from": {
+					"node": "417c96c8",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-04e7945a",
+					"input": "marks"
+				}
+			},
+			"b5972d2c": {
+				"from": {
+					"node": "bcd3fc8e",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-04e7945a",
+					"input": "marks"
+				}
+			},
+			"c5f38423": {
+				"from": {
+					"node": "layout-night-poster-shape-4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-04e7945a",
+					"input": "marks"
+				}
+			},
+			"ebb3168b": {
+				"from": {
+					"node": "layout-night-poster-shape-4",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-524bb711",
+					"input": "handle"
+				}
+			},
+			"layout-night-poster-shape-4-to-layout-night-poster-decor": {
+				"from": {
+					"node": "layout-night-poster-shape-4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-night-poster-decor",
+					"input": "marks"
+				}
+			},
+			"playful-tick-to-repeat-ticks": {
+				"from": {
+					"node": "layout-playful-tick",
+					"output": "marks"
+				},
+				"to": {
+					"node": "repeat-playful-ticks",
+					"input": "marks"
+				}
+			},
+			"playful-shape-2-to-repeat-squares": {
+				"from": {
+					"node": "layout-playful-shape-2",
+					"output": "marks"
+				},
+				"to": {
+					"node": "repeat-playful-squares",
+					"input": "marks"
+				}
+			},
+			"fe1973a5": {
+				"from": {
+					"node": "repeat-playful-ticks",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-a2a385a9",
+					"input": "marks"
+				}
+			},
+			"9f8c404d": {
+				"from": {
+					"node": "layout-playful-shape-4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-a2a385a9",
+					"input": "marks"
+				}
+			},
+			"639e0fbb": {
+				"from": {
+					"node": "repeat-playful-squares",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-a2a385a9",
+					"input": "marks"
+				}
+			},
+			"2f59660f": {
+				"from": {
+					"node": "layout-playful-shape-3",
+					"output": "marks"
+				},
+				"to": {
+					"node": "repeat-playful-squares",
+					"input": "marks"
+				}
+			},
+			"a2050155": {
+				"from": {
+					"node": "layout-playful-shape-3",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-a2a385a9",
+					"input": "handle"
+				}
+			},
+			"5f05f878": {
+				"from": {
+					"node": "layout-playful-shape-4",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-a2a385a9",
+					"input": "handle"
+				}
+			},
+			"755b2f09": {
+				"from": {
+					"node": "layout-playful-shape-2",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-a2a385a9",
+					"input": "handle"
+				}
+			},
+			"88abd21e": {
+				"from": {
+					"node": "rect-9f48245e",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-playful-frame",
+					"input": "marks"
+				}
+			},
+			"b98592cd": {
+				"from": {
+					"node": "frame-a2a385a9",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-playful-frame",
+					"input": "marks"
+				}
+			},
+			"aae6184f": {
+				"from": {
+					"node": "layout-playful-type",
+					"output": "marks"
+				},
+				"to": {
+					"node": "layout-playful-frame",
+					"input": "marks"
+				}
+			},
+			"ffdd32bb": {
+				"from": {
+					"node": "layout-playful-type",
+					"output": "handle"
+				},
+				"to": {
+					"node": "layout-playful-frame",
+					"input": "handle"
+				}
+			},
+			"nightbus-bg-to-nightbus-decor": {
+				"from": {
+					"node": "nightbus-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-decor",
+					"input": "marks"
+				}
+			},
+			"nightbus-lines-repeat-to-nightbus-decor": {
+				"from": {
+					"node": "nightbus-lines-repeat",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-decor",
+					"input": "marks"
+				}
+			},
+			"nightbus-short-to-nightbus-short-repeat": {
+				"from": {
+					"node": "nightbus-short",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-short-repeat",
+					"input": "marks"
+				}
+			},
+			"nightbus-short-repeat-to-nightbus-decor": {
+				"from": {
+					"node": "nightbus-short-repeat",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-decor",
+					"input": "marks"
+				}
+			},
+			"nightbus-dots-to-nightbus-dots-repeat": {
+				"from": {
+					"node": "nightbus-dots",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-dots-repeat",
+					"input": "marks"
+				}
+			},
+			"nightbus-dots-repeat-to-nightbus-decor": {
+				"from": {
+					"node": "nightbus-dots-repeat",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-decor",
+					"input": "marks"
+				}
+			},
+			"nightbus-t1-to-nightbus-type": {
+				"from": {
+					"node": "nightbus-t1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-type",
+					"input": "marks"
+				}
+			},
+			"nightbus-t2-to-nightbus-type": {
+				"from": {
+					"node": "nightbus-t2",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-type",
+					"input": "marks"
+				}
+			},
+			"grow-bg-to-grow-decor": {
+				"from": {
+					"node": "grow-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grow-decor",
+					"input": "marks"
+				}
+			},
+			"grow-green-to-grow-green-repeat": {
+				"from": {
+					"node": "grow-green",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grow-green-repeat",
+					"input": "marks"
+				}
+			},
+			"grow-green-repeat-to-grow-decor": {
+				"from": {
+					"node": "grow-green-repeat",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grow-decor",
+					"input": "marks"
+				}
+			},
+			"grow-pink-to-grow-pink-repeat": {
+				"from": {
+					"node": "grow-pink",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grow-pink-repeat",
+					"input": "marks"
+				}
+			},
+			"grow-pink-repeat-to-grow-decor": {
+				"from": {
+					"node": "grow-pink-repeat",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grow-decor",
+					"input": "marks"
+				}
+			},
+			"grow-t1-to-grow-type": {
+				"from": {
+					"node": "grow-t1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grow-type",
+					"input": "marks"
+				}
+			},
+			"grow-t2-to-grow-type": {
+				"from": {
+					"node": "grow-t2",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grow-type",
+					"input": "marks"
+				}
+			},
+			"grow-decor-to-grow-frame": {
+				"from": {
+					"node": "grow-decor",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grow-frame",
+					"input": "marks"
+				}
+			},
+			"grow-type-to-grow-frame": {
+				"from": {
+					"node": "grow-type",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grow-frame",
+					"input": "marks"
+				}
+			},
+			"583d4c6e": {
+				"from": {
+					"node": "nightbus-lines",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-e9be5d33",
+					"input": "marks"
+				}
+			},
+			"39dd1ad9": {
+				"from": {
+					"node": "group-e9be5d33",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-lines-repeat",
+					"input": "marks"
+				}
+			},
+			"7d71d9a4": {
+				"from": {
+					"node": "grow-t2",
+					"output": "handle"
+				},
+				"to": {
+					"node": "grow-frame",
+					"input": "handle"
+				}
+			},
+			"b29af4ab": {
+				"from": {
+					"node": "grow-t1",
+					"output": "handle"
+				},
+				"to": {
+					"node": "grow-frame",
+					"input": "handle"
+				}
+			},
+			"nightbus-decor-to-nightbus-lens": {
+				"from": {
+					"node": "nightbus-decor",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-lens",
+					"input": "marks"
+				}
+			},
+			"nightbus-lens-to-nightbus-frame": {
+				"from": {
+					"node": "nightbus-lens",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-frame",
+					"input": "marks"
+				}
+			},
+			"e870ee84": {
+				"from": {
+					"node": "nightbus-type",
+					"output": "marks"
+				},
+				"to": {
+					"node": "nightbus-frame",
+					"input": "marks"
+				}
+			},
+			"nightbus-lens-handle-to-nightbus-frame": {
+				"from": {
+					"node": "nightbus-lens",
+					"output": "handle"
+				},
+				"to": {
+					"node": "nightbus-frame",
+					"input": "handle"
+				}
+			},
+			"a9fc1aad": {
+				"from": {
+					"node": "grow-frame",
+					"output": "marks"
+				},
+				"to": {
+					"node": "94ec1bd5",
+					"input": "marks"
+				}
+			},
+			"0ec2f358": {
+				"from": {
+					"node": "94ec1bd5",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-8d350b4d",
+					"input": "marks"
+				}
+			},
+			"0c03c0f3": {
+				"from": {
+					"node": "94ec1bd5",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-8d350b4d",
+					"input": "handle"
 				}
 			}
 		},
 		"variables": {},
-		"functions": {}
+		"functions": {},
+		"clusters": {}
 	}
 }
