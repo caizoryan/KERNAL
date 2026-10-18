@@ -96,9 +96,24 @@ export function measureWith(ctx) {
 // Images load once per src. A drawing that meets one still loading is redrawn when it arrives.
 const images = new Map();
 
+// An image is first asked for with CORS, so a canvas it is drawn on stays readable (a shader's input
+// is read back as a texture, and a canvas drawn with a cross-origin image without CORS is tainted
+// and refuses that). A server that sends no CORS headers fails that request, so the image is asked
+// for again without, and shows normally but marked `tainted`.
 function loadImage(src, onLoad) {
 	if (!images.has(src)) {
 		const image = new Image();
+		image.crossOrigin = "anonymous";
+		image.addEventListener(
+			"error",
+			() => {
+				if (image.crossOrigin === null) return;
+				image.crossOrigin = null;
+				image.tainted = true;
+				image.src = src;
+			},
+			{ once: true }
+		);
 		image.src = src;
 		images.set(src, image);
 	}

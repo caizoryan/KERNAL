@@ -59,7 +59,12 @@ export function createShaderRuntime() {
 			gl.viewport(0, 0, ...pixels);
 			gl.useProgram(program);
 			gl.bindTexture(gl.TEXTURE_2D, texture);
-			gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, raster);
+			try {
+				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, raster);
+			} catch (error) {
+				if (error.name !== "SecurityError") throw error;
+				throw new Error("an input image is from another site that does not allow it to be read (no CORS headers); host it with Access-Control-Allow-Origin, or use a local or data: image");
+			}
 			const position = gl.getAttribLocation(program, "aPosition");
 			gl.bindBuffer(gl.ARRAY_BUFFER, quad);
 			gl.enableVertexAttribArray(position);

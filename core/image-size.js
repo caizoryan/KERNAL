@@ -9,6 +9,16 @@ export function imageAspect(src, onLoad) {
 	if (typeof Image === "undefined" || !src) return null;
 	if (!images.has(src)) {
 		const image = new Image();
+		image.crossOrigin = "anonymous"; // as in the canvas renderer: share the browser's cached request
+		image.addEventListener(
+			"error",
+			() => {
+				if (image.crossOrigin === null) return;
+				image.crossOrigin = null;
+				image.src = src;
+			},
+			{ once: true }
+		);
 		image.src = src;
 		images.set(src, image);
 	}
