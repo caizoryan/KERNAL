@@ -1,6 +1,7 @@
 // Canvas renderer: draws marks (in points) through the Canvas 2D API, and exports them as
 // PNG or JPEG at a chosen DPI (one point is 1/72 inch, so DPI/72 pixels per point).
 
+import { heightOf } from "../../core/bitmap.js";
 import { colour } from "./colour.js";
 import { layoutText, font } from "./text-layout.js";
 
@@ -39,10 +40,12 @@ const draw = {
 		for (const { text, x, y } of layoutText(mark, measureWith(ctx))) ctx.fillText(text, x, y);
 	},
 
-	image(ctx, { src, x, y, width }, redraw) {
+	image(ctx, { src, source, x, y, width, height }, redraw) {
+		// A bitmap source is drawn as it is: no copy, no encoding.
+		if (source) return source.width && ctx.drawImage(source, x, y, width, heightOf({ source, width, height }));
 		const image = loadImage(src, redraw);
 		if (!image.complete || !image.naturalWidth) return;
-		ctx.drawImage(image, x, y, width, (width * image.naturalHeight) / image.naturalWidth);
+		ctx.drawImage(image, x, y, width, height ?? (width * image.naturalHeight) / image.naturalWidth);
 	},
 
 	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, marks = [] }, redraw) {
@@ -105,7 +108,7 @@ function loadImage(src, onLoad) {
 }
 
 function imageSources(marks) {
-	return marks.flatMap((mark) => (mark.type === "image" ? [mark.src] : mark.type === "group" ? imageSources(mark.marks ?? []) : []));
+	return marks.flatMap((mark) => (mark.type === "image" && !mark.source ? [mark.src] : mark.type === "group" ? imageSources(mark.marks ?? []) : []));
 }
 
 // scale: canvas pixels per point. redraw: called when an image the marks need finishes loading.

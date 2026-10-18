@@ -6,7 +6,48 @@
 // and nodes fed by an errored node see no value from it.
 
 export function evaluate(document, components, { time = 0, failures = {} } = {}) {
-	return run(document, components, { time, failures, calls: [] }, null, {});
+	return run(document, components, { time, failures, calls: [], resources: createResources() }, null, {});
+}
+
+// Node-owned resources (ADR 0009). A Transform is pure, but a node that makes pixels needs
+// something that outlives one evaluation (a canvas, a GL context). A Transform asks its context
+// for `resource(name, create, dispose)` and gets the same value on every evaluation of that
+// node, created on first use. The store belongs to the evaluator, which disposes a node's
+// resources when the node leaves the Document or changes component, and all of them when it is
+// discarded. `evaluate()` has an ephemeral store that is simply dropped.
+function createResources() {
+	const owners = new Map(); // node id -> { component, resources: Map<name, { value, dispose }> }
+	const disposeOwner = (id) => {
+		for (const { value, dispose } of owners.get(id)?.resources.values() ?? []) {
+			try {
+				dispose?.(value);
+			} catch {
+				// A resource failing to clean up must not stop the others.
+			}
+		}
+		owners.delete(id);
+	};
+	return {
+		// The `resource` function for the transform of node `id` (a component `component`). Nodes
+		// inside a Function call belong to the calling node (`owner`) and are told apart by name.
+		forNode(id, { owner = id, ownerComponent }) {
+			const prefix = owner === id ? "" : `${id}/`;
+			return (name, create, dispose) => {
+				if (owners.get(owner)?.component !== ownerComponent) disposeOwner(owner);
+				if (!owners.has(owner)) owners.set(owner, { component: ownerComponent, resources: new Map() });
+				const { resources } = owners.get(owner);
+				if (!resources.has(prefix + name)) resources.set(prefix + name, { value: create(), dispose });
+				return resources.get(prefix + name).value;
+			};
+		},
+		// Disposes the resources of nodes that are gone from `document` or no longer use their component.
+		sweep(document) {
+			for (const [id, { component }] of [...owners]) if (document.nodes[id]?.component !== component) disposeOwner(id);
+		},
+		disposeAll() {
+			for (const id of [...owners.keys()]) disposeOwner(id);
+		},
+	};
 }
 
 // Incremental evaluation for a live client. Each update marks the nodes it changed (component,
@@ -22,16 +63,18 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 	let time = 0;
 	let timeChanged = false;
 	let pending = false;
+	const resources = createResources();
 
 	function tick() {
 		pending = false;
+		resources.sweep(latest);
 		let dirty = null;
 		if (evaluated) {
 			const changed = changedNodes(evaluated, latest);
 			if (timeChanged) for (const id of timedNodes(latest, components)) changed.add(id);
 			dirty = downstream(changed, [...evaluationEdges(evaluated, components), ...evaluationEdges(latest, components)]);
 		}
-		results = run(latest, components, { time, failures, calls: [] }, dirty, results);
+		results = run(latest, components, { time, failures, calls: [], resources }, dirty, results);
 		evaluated = latest;
 		timeChanged = false;
 		onResults(results);
@@ -43,6 +86,7 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 		reload(next, nextFailures = {}) {
 			components = next;
 			failures = nextFailures;
+			resources.disposeAll();
 			evaluated = null;
 			if (latest) request();
 		},
@@ -58,6 +102,8 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 			request();
 		},
 		results: () => results,
+		// Releases every node's resources; the evaluator is not used afterwards.
+		dispose: () => resources.disposeAll(),
 	};
 }
 
@@ -132,12 +178,14 @@ function evaluateNode(id, node, components, edges, results, options) {
 			return { outputs: writer ? results[writer.from.node]?.outputs ?? {} : {}, inputs, wired: [] };
 		}
 		if (component.relation === "function-call") {
-			return { outputs: callFunction(data.name, inputs, document, components, results, options), inputs, wired };
+			return { outputs: callFunction(data.name, inputs, document, components, results, { ...options, owner: options.owner ?? id, ownerComponent: options.ownerComponent ?? node.component }), inputs, wired };
 		}
 		// Only a component that declares `time` sees it, so every other transform is pure in its
 		// inputs and data alone and need not re-run as the Clock advances.
 		return {
 			outputs: component.transform(inputs, data, {
+				id,
+				resource: options.resources.forNode(id, { owner: options.owner, ownerComponent: options.ownerComponent ?? node.component }),
 				...(component.time && { time }),
 				...(component.packetInputs && { packets: packets(id, edges, results) }),
 			}),

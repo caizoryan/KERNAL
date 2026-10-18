@@ -1,3 +1,5 @@
+import { sourceAspect } from "./bitmap.js";
+
 // The aspect ratio (height ÷ width) of the image at `src`, once the browser has loaded it; null
 // before that, and always null off the browser. `onLoad` is called when a still-loading image
 // arrives, so a caller can lay itself out again.
@@ -17,3 +19,7 @@ export function imageAspect(src, onLoad) {
 	}
 	return image.naturalWidth ? image.naturalHeight / image.naturalWidth : null;
 }
+
+// An image mark's aspect ratio (height ÷ width): from its bitmap `source` at once, else from the
+// loaded image at its `src` (null until then).
+export const markAspect = (mark, onLoad) => (mark.source ? sourceAspect(mark.source) : imageAspect(mark.src, onLoad));
