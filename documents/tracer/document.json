@@ -43,7 +43,7 @@
 				"data": {}
 			},
 			"slide2D-b0da77be": {
-				"component": "slide2D",
+				"component": "slider2D",
 				"x": 53,
 				"y": 351,
 				"data": {
