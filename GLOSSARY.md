@@ -27,8 +27,16 @@ A component's declaration of its node data's fields and their kinds (number with
 _Avoid_: props, params
 
 **Control**:
-A UI piece on a node that shows node data and emits edits; it never reads or writes state any other way. Generated from the schema, or supplied by a component for special interactions (e.g. a fold line editor).
+A UI piece that shows one field of node data and emits edits; it never reads or writes state any other way. Generated from the field's kind in the schema.
 _Avoid_: widget, render, input (which means an edge-fed value)
+
+**Display**:
+UI a component exports to show on its node's body, for interactions that belong on the node itself (a slider, a fold line editor, a Frame's picture, ghost's paper editor). Like a Control it emits edits and never writes state any other way; it may also show the node's evaluated outputs.
+_Avoid_: renderer (which turns marks into an output), view, face
+
+**Handle**:
+A UI piece a component offers for editing its node's data directly on the Board (e.g. a circle's bounding box), wired by an edge into a Frame, which shows it over the node's marks while the node is selected. Like a Control it emits edits and never writes state any other way; it leaves alone any field fed by an edge.
+_Avoid_: controller, gizmo, bounding box (which is only one kind of Handle)
 
 **Node data**:
 Every setting a node holds (values, key names, fold lines), set only by edits. The only place a node keeps state.
@@ -89,7 +97,7 @@ Something that turns marks into a specific output: canvas, SVG, PDF, PNG, MP4 an
 _Avoid_: exporter, backend
 
 **Frame**:
-A node that displays the marks it receives, rendered live through a chosen renderer.
+A node that displays the marks it receives, rendered live through a chosen renderer. A Frame with Handles wired in is editable: clicking a node's marks in it selects that node and activates its Handles. Handles are never part of what a Frame outputs or exports.
 _Avoid_: canvas (node), preview, pdfCanvas. Say "video frame" for one image of an animation.
 
 ### Viewing
@@ -104,6 +112,10 @@ _Avoid_: group (which is a mark), frame
 
 **Viewer**:
 One connected client looking at a Document: a browser tab, the headless client, or an agent.
+
+**Inspector**:
+The hideable panel beside the Board showing Controls for the selected nodes. With several selected, each field appears once with one row per distinct value; editing a row changes every node holding that value. Fields fed by an edge are shown read-only.
+_Avoid_: properties panel, sidebar
 
 **View state**:
 How a viewer is looking at a Document (pan, zoom, selection, open panels), as opposed to what the Document contains. Never undoable.
