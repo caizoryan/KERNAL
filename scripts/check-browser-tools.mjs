@@ -396,6 +396,28 @@ try {
 	await page.locator("body").click({ position: { x: 5, y: 640 } });
 	await page.keyboard.press("Control+z");
 	await expectEventually(async () => (await field("c", "fill")) === "red", "an Inspector edit is one undo step");
+	// Several nodes: the circles c (red) and c2 (blue) share one fill entry with a row each; a
+	// row shared by both circles edits both in one undo step.
+	await json("apply_transaction", {
+		name: "add second circle",
+		operations: [{ type: "insert", path: ["nodes", "c2"], value: { component: "circle", x: 280, y: 400, data: { fill: "blue" } } }],
+	});
+	await page.locator('[data-id="c"] .node-title').click();
+	await page.locator('[data-id="c2"] .node-title').click({ modifiers: ["Shift"] });
+	const fillRows = page.locator('.inspector label:text-is("fill") + .inspector-rows input');
+	await expectEventually(async () => (await fillRows.count()) === 2, "different fills give a row each");
+	await fillRows.nth(1).fill("red");
+	await fillRows.nth(1).press("Enter");
+	await expectEventually(async () => (await field("c2", "fill")) === "red", "editing a row changes its node");
+	await expectEventually(async () => (await fillRows.count()) === 1, "equal fills merge into one shared row");
+	await fillRows.first().fill("green");
+	await fillRows.first().press("Enter");
+	await expectEventually(async () => (await field("c", "fill")) === "green" && (await field("c2", "fill")) === "green", "a shared row edits every linked node");
+	await page.locator("body").click({ position: { x: 5, y: 640 } });
+	await page.keyboard.press("Control+z");
+	await expectEventually(async () => (await field("c", "fill")) === "red" && (await field("c2", "fill")) === "red", "a shared-row edit is one undo step");
+	await page.keyboard.press("Control+z");
+	await expectEventually(async () => (await field("c2", "fill")) === "blue", "the earlier row edit undoes on its own");
 	await json("apply_transaction", {
 		name: "wire x",
 		operations: [{ type: "insert", path: ["edges", "wx"], value: { from: { node: "n", output: "value" }, to: { node: "c", input: "x" } } }],
@@ -444,7 +466,7 @@ try {
 	const failed = await json("get_outputs", { node: "probe" });
 	assert.match(failed.error, /failed to load/);
 	assert.equal((await json("get_outputs", { node: "c" })).outputs.marks[0].radius, 30);
-	assert.equal((await json("get_log", { limit: 100 })).length, 9, "inspection and reload must not append Document transactions");
+	assert.equal((await json("get_log", { limit: 100 })).length, 14, "inspection and reload must not append Document transactions");
 	assert.deepEqual((await json("get_document")).nodes.probe.data, {});
 	console.log("headless fallback: outputs, PNGs and isolated component-load errors verified");
 	console.log(`screenshots: ${artifacts}`);
