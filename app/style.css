@@ -898,3 +898,34 @@ input[type="number"].scrubbing {
 .swirl-origin .swirl-origin-dot {
 	fill: var(--blue);
 }
+
+.grain-handle {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.grain-handle .grain-focus {
+	position: absolute;
+	overflow: visible;
+	background: none;
+	pointer-events: none;
+}
+
+.grain-handle .grain-focus path {
+	fill: none;
+	stroke: var(--blue);
+	stroke-width: var(--rule);
+	vector-effect: non-scaling-stroke;
+}
+
+.grain-handle .grain-focus-grab {
+	stroke: transparent;
+	stroke-width: 14px;
+	pointer-events: stroke;
+	cursor: grab;
+}
