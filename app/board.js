@@ -119,13 +119,20 @@ export function Board({ document, components, results, transact, preview, view, 
 				setBand(null);
 				const [left, right] = [Math.min(region.x0, region.x1), Math.max(region.x0, region.x1)];
 				const [top, bottom] = [Math.min(region.y0, region.y1), Math.max(region.y0, region.y1)];
-				select(
-					Object.keys(document().nodes).filter((id) => {
-						const { x, y } = position(id);
-						const { width, height } = size(id);
-						return x < right && x + width > left && y < bottom && y + height > top;
+				const nodes = Object.keys(document().nodes).filter((id) => {
+					const { x, y } = position(id);
+					const { width, height } = size(id);
+					return x < right && x + width > left && y < bottom && y + height > top;
+				});
+				// A connection is caught when any part of its curve passes through the region.
+				const edges = Object.entries(document().edges)
+					.filter(([, edge]) => edge.from.node in document().nodes && edge.to.node in document().nodes)
+					.filter(([, edge]) => {
+						const points = curvePoints(port(edge.from.node, "output", edge.from.output), port(edge.to.node, "input", edge.to.input));
+						return points.some((p) => p.x >= left && p.x <= right && p.y >= top && p.y <= bottom);
 					})
-				);
+					.map(([id]) => id);
+				select(nodes, edges);
 			},
 		});
 	};
@@ -502,6 +509,20 @@ function ClusterView({ id, cluster, position, size, transact, onLabelDown }) {
 }
 
 // An edge leaves an output and arrives at an input horizontally, as an S-curve.
+// Points along the curve below, for testing it against a region.
+function curvePoints(from, to, steps = 48) {
+	const bend = Math.max(40, Math.abs(to.x - from.x) / 2);
+	const [c1, c2] = [from.x + bend, to.x - bend];
+	return Array.from({ length: steps + 1 }, (_, i) => {
+		const t = i / steps;
+		const u = 1 - t;
+		return {
+			x: u ** 3 * from.x + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t ** 3 * to.x,
+			y: u ** 3 * from.y + 3 * u * u * t * from.y + 3 * u * t * t * to.y + t ** 3 * to.y,
+		};
+	});
+}
+
 function curve(from, to) {
 	const bend = Math.max(40, Math.abs(to.x - from.x) / 2);
 	return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
