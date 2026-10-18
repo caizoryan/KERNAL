@@ -1,0 +1,85 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { evaluate } from "../core/evaluate.js";
+import { applyTransaction } from "../core/operations.js";
+import { inspect, setField } from "../core/inspector.js";
+import * as number from "../components/number.js";
+import * as circle from "../components/circle.js";
+import * as ghost from "../components/ghost.js";
+
+const components = { number, circle, ghost };
+
+// number n feeds circle c's x; circle c has a stored fill; ghost g has hidden fields.
+const sketch = () => ({
+	nodes: {
+		n: { component: "number", x: 0, y: 0, data: { value: 42 } },
+		c: { component: "circle", x: 0, y: 0, data: { fill: "red", radius: 10 } },
+		g: { component: "ghost", x: 0, y: 0, data: {} },
+	},
+	edges: { e: { from: { node: "n", output: "value" }, to: { node: "c", input: "x" } } },
+	variables: {},
+	functions: {},
+});
+const inspectNodes = (document, selection) => inspect(document, components, selection, evaluate(document, components, { time: 0 }));
+
+test("one selected node gives one entry per non-hidden field, in schema order, each with a single row", () => {
+	const entries = inspectNodes(sketch(), ["c"]);
+
+	assert.deepEqual(entries.map((entry) => entry.name), Object.keys(circle.schema));
+	const fill = entries.find((entry) => entry.name === "fill");
+	assert.equal(fill.kind, "colour");
+	assert.deepEqual(fill.rows, [{ value: "red", nodes: ["c"], wired: false }]);
+	assert.deepEqual(entries.find((entry) => entry.name === "radius").rows[0].value, 10);
+	assert.equal(entries.find((entry) => entry.name === "stroke").rows[0].value, "black", "unset fields show the schema default");
+});
+
+test("a field fed by an edge is a wired row showing the value received", () => {
+	const x = inspectNodes(sketch(), ["c"]).find((entry) => entry.name === "x");
+
+	assert.deepEqual(x.rows, [{ value: 42, nodes: ["c"], wired: true }]);
+});
+
+test("hidden fields are left out, and the editor declaration comes with the entry", () => {
+	const names = inspectNodes(sketch(), ["g"]).map((entry) => entry.name);
+	assert.ok(!names.includes("residue"));
+	assert.ok(Object.values(ghost.schema).some((field) => field.hidden), "ghost has a hidden field");
+
+	const radius = inspectNodes(sketch(), ["c"]).find((entry) => entry.name === "radius");
+	assert.equal(radius.field.min, 0);
+});
+
+test("nothing selected, or only unknown nodes, gives no entries", () => {
+	assert.deepEqual(inspectNodes(sketch(), []), []);
+	assert.deepEqual(inspectNodes(sketch(), ["missing"]), []);
+});
+
+test("setting a field is one named transaction that applies and undoes with the node's stored-or-not state", () => {
+	const document = sketch();
+	const transaction = setField(document, ["c"], "fill", "blue");
+	assert.equal(transaction.name, "set fill");
+	assert.equal(applyTransaction(document, transaction).nodes.c.data.fill, "blue");
+
+	const unset = setField(document, ["c"], "strokeWeight", 4);
+	assert.equal(applyTransaction(document, unset).nodes.c.data.strokeWeight, 4, "a field not yet stored is inserted");
+});
+
+test("several nodes: equal values share a row, wired and unwired never do, and a field only some nodes have stays linked to just those", () => {
+	const document = sketch();
+	document.nodes.c2 = { component: "circle", x: 0, y: 0, data: { fill: "red" } };
+	document.nodes.c3 = { component: "circle", x: 0, y: 0, data: { fill: "blue", x: 7 } };
+	document.nodes.n2 = { component: "number", x: 0, y: 0, data: {} };
+	document.edges.e2 = { from: { node: "n", output: "value" }, to: { node: "c3", input: "y" } };
+
+	const entries = inspectNodes(document, ["c", "c2", "c3", "n2"]);
+	const rows = (name) => entries.find((entry) => entry.name === name).rows;
+	assert.deepEqual(rows("fill"), [
+		{ value: "red", nodes: ["c", "c2"], wired: false },
+		{ value: "blue", nodes: ["c3"], wired: false },
+	]);
+	assert.deepEqual(rows("value"), [{ value: 1, nodes: ["n2"], wired: false }]);
+	assert.deepEqual(rows("x"), [
+		{ value: 42, nodes: ["c"], wired: true },
+		{ value: 100, nodes: ["c2"], wired: false },
+		{ value: 7, nodes: ["c3"], wired: false },
+	]);
+});

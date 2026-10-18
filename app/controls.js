@@ -1,4 +1,4 @@
-// Controls generated from a component's schema, one per field kind. Fields whose kind has no
+// Controls generated from a component's schema, one per field kind, shown by the Inspector. Fields whose kind has no
 // Control here (slider, point, ghost-layout, fold-lines) are edited by their component's Display.
 // A control shows a value and emits edits; it has no other access to state. A gesture calls
 // edit(value, true) as it goes (shown live, not sent) and edit(value) once when it ends.
@@ -59,22 +59,9 @@ function structured(field, value, edit) {
 }
 for (const kind of ["any", "object", "array", "points"]) controls[kind] = structured;
 
-export function Controls({ schema, data, edit }) {
-	return h(
-		"div.controls",
-		Object.entries(schema).flatMap(([name, field]) => {
-			if (field.hidden) return [];
-			const control = controls[field.kind];
-			if (!control) return [];
-			return [
-				h("label", name),
-				control(
-					field,
-					() => data()[name],
-					(value, live) => edit(name, value, live),
-					data
-				),
-			];
-		})
-	);
+// The Control for a field's kind, or undefined when the kind is edited by a Display instead.
+export function control(field, value, edit) {
+	return controls[field.kind]?.(field, value, edit);
 }
+
+export const hasControl = (field) => field.kind in controls;
