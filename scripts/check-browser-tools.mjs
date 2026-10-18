@@ -114,6 +114,7 @@ try {
 	const result = await json("get_outputs", { node: "c" });
 	assert.equal(result.source, "browser");
 	assert.equal(result.outputs.marks[0].radius, 30);
+	assert.ok(result.inputs && Array.isArray(result.wired));
 	const frame = await screenshot("frame", "browser", 300, 200);
 	const framePixel = await page.evaluate(async (data) => {
 		const img = new Image();

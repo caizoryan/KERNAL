@@ -57,3 +57,27 @@ test("slider2D point edits replace legacy coordinates while wired axes override 
 	};
 	assert.deepEqual(evaluate(document, { slider2D, number }).p.outputs, { x: 60, y: 40 });
 });
+
+test("a node's result carries the inputs its Transform received and which slots are wired", () => {
+	const document = {
+		nodes: {
+			r: { component: "number", data: { value: 30 } },
+			c: { component: "circle", data: { x: 50, y: 60, radius: 5 } },
+		},
+		edges: { e: { from: { node: "r", output: "value" }, to: { node: "c", input: "radius" } } },
+	};
+	const { c } = evaluate(document, { number, circle });
+
+	assert.equal(c.inputs.radius, 30);
+	assert.equal(c.inputs.x, 50);
+	assert.deepEqual(c.wired, ["radius"]);
+	assert.deepEqual(evaluate(document, { number, circle }).r.wired, []);
+});
+
+test("errored nodes have no inputs, and an unwired node has an empty wired set", () => {
+	const document = { nodes: { c: { component: "circle", data: {} }, m: { component: "missing", data: {} } }, edges: {} };
+	const results = evaluate(document, { circle });
+	assert.deepEqual(results.c.wired, []);
+	assert.equal(results.m.inputs, undefined);
+	assert.ok(results.m.error);
+});
