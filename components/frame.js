@@ -1,3 +1,4 @@
+import { loadDisplay } from "../core/display.js";
 import { commandsToMarks, marksToCommands } from "../core/drawing.js";
 
 // A Frame: displays the marks it receives on the Board, at width × height points, through
@@ -5,7 +6,7 @@ import { commandsToMarks, marksToCommands } from "../core/drawing.js";
 
 export const id = "frame";
 
-export const display = "frame";
+export const display = await loadDisplay(() => import("../app/displays/frame.js"), "FrameDisplay");
 // Drawing aliases must be chosen per edge so mixed marks and commands keep edge order.
 export const packetInputs = true;
 

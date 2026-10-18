@@ -17,9 +17,6 @@ import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
 import { addNode, connect, copyNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode } from "/core/edits.js";
 import { Controls } from "./controls.js";
-import { FrameDisplay } from "./displays/frame.js";
-
-const displays = { frame: FrameDisplay };
 
 // Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
 const TITLE = 3 + 24;
@@ -538,8 +535,8 @@ function NodeView({
 				ports(),
 				h(
 					"div.node-content",
-					Controls({ schema: component().schema, data, edit, editFields, view, setView }),
-					displays[component().display]?.({ data, result })
+					Controls({ schema: component().schema, data, edit }),
+					component().display?.({ data, result, edit, editFields, view, setView })
 				),
 			])
 		),

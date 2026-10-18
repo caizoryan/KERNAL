@@ -1,5 +1,7 @@
 import { marksToCommands } from "../core/drawing.js";
+import { loadDisplay } from "../core/display.js";
 export const id = "ghost";
+export const display = await loadDisplay(() => import("../app/displays/ghost.js"), "GhostDisplay");
 export const schema = {
 	paragraphs: { kind: "ghost-layout", default: [] },
 	decay: { kind: "number", default: 0.0001 },
