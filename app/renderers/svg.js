@@ -30,6 +30,9 @@ const draw = {
 	polygon: ({ points = [], ...style }) =>
 		points.length < 3 ? "" : element("polygon", { points: points.map((p) => `${p.x},${p.y}`).join(" "), ...paint(style) }),
 
+	path: ({ d, x = 0, y = 0, ...style }) =>
+		!d ? "" : element("path", { d, ...((x || y) && { transform: `translate(${x} ${y})` }), ...paint(style) }),
+
 	text: (mark, measure) =>
 		layoutText(mark, measure)
 			.map(({ text, x, y }) =>
@@ -55,13 +58,24 @@ const draw = {
 			? element("image", { href: sourceToDataURL(mark.source), x: mark.x, y: mark.y, width: mark.width, height: heightOf(mark) })
 			: element("image", { href: mark.src, x: mark.x, y: mark.y, width: mark.width, ...(mark.height !== undefined && { height: mark.height }) }),
 
-	group: ({ x = 0, y = 0, rotation = 0, scale = 1, scaleX, scaleY, marks = [] }, measure) =>
+	group: ({ x = 0, y = 0, rotation = 0, scale = 1, scaleX, scaleY, clip, marks = [] }, measure) =>
 		element(
 			"g",
 			{ transform: `translate(${x} ${y}) rotate(${rotation}) scale(${scaleX == null && scaleY == null ? scale : `${scale * (scaleX ?? 1)} ${scale * (scaleY ?? 1)}`})` },
-			drawAll(marks, measure)
+			clip ? clipped(clip.flat(Infinity), drawAll(marks, measure)) : drawAll(marks, measure)
 		),
 };
+
+// A group's `clip`: its children drawn only where the clip marks' shapes are. A clipPath holds
+// shapes only, so lines, text, images and groups add nothing to it. Ids only need to be unique
+// within a page, which a counter gives.
+let clips = 0;
+const CLIP_SHAPES = new Set(["circle", "rect", "polygon", "quad", "path"]);
+function clipped(clip, children) {
+	const id = `clip-${++clips}`;
+	const shapes = clip.filter((mark) => CLIP_SHAPES.has(mark.type)).map((mark) => draw[mark.type](mark)).join("");
+	return element("clipPath", { id }, shapes) + element("g", { "clip-path": `url(#${id})` }, children);
+}
 
 function paint({ fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle }) {
 	const hasStroke = stroke != null && strokeWeight > 0;

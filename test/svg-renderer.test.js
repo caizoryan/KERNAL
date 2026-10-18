@@ -159,3 +159,18 @@ test("a centred text mark lines up the middle of each line on x", () => {
 	const svg = renderSVG([{ type: "text", text: "abcd", x: 50, y: 0, align: "center", fill: "black" }], { width: 100, height: 100, measure });
 	assert.ok(svg.includes('<text x="30" y="0" '));
 });
+
+test("a path mark draws its d moved by (x, y), and a group's clip keeps its children inside the clip's shapes", () => {
+	const square = { type: "path", d: "M0 0h10v10h-10z", x: 5, y: 0, fill: "red", stroke: null, strokeWeight: 1 };
+	const svg = renderSVG(
+		[
+			{ type: "path", d: "M0 0A10 10 0 0 1 10 10", x: 0, y: 0, fill: null, stroke: "blue", strokeWeight: 2, lineCap: "round" },
+			{ type: "group", x: 0, y: 0, clip: [square, { type: "text", text: "no" }], marks: [{ type: "circle", x: 0, y: 0, radius: 4, fill: "black" }] },
+		],
+		{ width: 100, height: 100 }
+	);
+
+	assert.ok(svg.includes('<path d="M0 0A10 10 0 0 1 10 10" fill="none" stroke="blue" stroke-linecap="round" stroke-width="2"/>'));
+	const [, id] = svg.match(/<clipPath id="([^"]+)"><path d="M0 0h10v10h-10z" transform="translate\(5 0\)" fill="red" stroke="none"\/><\/clipPath>/);
+	assert.ok(svg.includes(`<g clip-path="url(#${id})"><circle cx="0" cy="0" r="4" fill="black" stroke="none"/></g>`));
+});

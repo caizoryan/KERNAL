@@ -40,6 +40,12 @@ const draw = {
 		paint(ctx, style);
 	},
 
+	path(ctx, { d, x = 0, y = 0, ...style }) {
+		if (!d) return;
+		ctx.translate(x, y);
+		paint(ctx, style, new Path2D(d));
+	},
+
 	text(ctx, mark) {
 		if (mark.fill == null) return;
 		ctx.font = font(mark);
@@ -56,29 +62,49 @@ const draw = {
 		ctx.drawImage(image, x, y, width, height ?? (width * image.naturalHeight) / image.naturalWidth);
 	},
 
-	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, marks = [] }, redraw) {
+	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, clip, marks = [] }, redraw) {
 		ctx.save();
 		ctx.translate(x, y);
 		ctx.rotate((rotation * Math.PI) / 180);
 		ctx.scale(scale * scaleX, scale * scaleY);
+		if (clip) ctx.clip(outline(clip.flat(Infinity)));
 		drawAll(ctx, marks, redraw);
 		ctx.restore();
 	},
 };
 
-function paint(ctx, { fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle }) {
+// Paints the current path, or `path` (a Path2D) when given.
+function paint(ctx, { fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle }, path) {
 	ctx.lineJoin = lineJoin ?? "miter";
 	ctx.lineCap = lineCap ?? "butt";
 	ctx.setLineDash(strokeStyle ?? []);
 	if (fill != null) {
 		ctx.fillStyle = colour(fill);
-		ctx.fill();
+		path ? ctx.fill(path) : ctx.fill();
 	}
 	if (stroke != null && strokeWeight > 0) {
 		ctx.strokeStyle = colour(stroke);
 		ctx.lineWidth = strokeWeight;
-		ctx.stroke();
+		path ? ctx.stroke(path) : ctx.stroke();
 	}
+}
+
+// The area a group's `clip` marks cover, as one Path2D: circles, rects, polygons, quads and paths.
+// Other marks (lines, text, images, groups) add nothing.
+function outline(marks) {
+	const area = new Path2D();
+	for (const mark of marks) {
+		if (mark.type === "circle") {
+			area.moveTo(mark.x + mark.radius, mark.y);
+			area.arc(mark.x, mark.y, mark.radius, 0, 2 * Math.PI);
+		} else if (mark.type === "rect") area.rect(mark.x, mark.y, mark.width, mark.height);
+		else if ((mark.type === "polygon" || mark.type === "quad") && mark.points?.length >= 3) {
+			const points = mark.type === "quad" ? mark.points.slice(0, 4) : mark.points;
+			points.forEach(({ x, y }, i) => (i === 0 ? area.moveTo(x, y) : area.lineTo(x, y)));
+			area.closePath();
+		} else if (mark.type === "path" && mark.d) area.addPath(new Path2D(mark.d), new DOMMatrix().translate(mark.x ?? 0, mark.y ?? 0));
+	}
+	return area;
 }
 
 function drawAll(ctx, marks, redraw) {

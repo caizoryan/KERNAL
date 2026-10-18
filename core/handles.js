@@ -65,6 +65,7 @@ export function markBounds(mark) {
 	if (!mark) return null;
 	if (mark.type === "circle") return { left: mark.x - mark.radius, top: mark.y - mark.radius, right: mark.x + mark.radius, bottom: mark.y + mark.radius };
 	if (mark.type === "line" || mark.type === "quad" || mark.type === "polygon") return pointsBounds(mark.points ?? []);
+	if (mark.type === "path") return pointsBounds(pathPoints(mark.d ?? "").map(({ x, y }) => ({ x: x + (mark.x ?? 0), y: y + (mark.y ?? 0) })));
 	if (mark.type === "group") {
 		const inner = unionBounds((mark.marks ?? []).map(markBounds));
 		if (!inner) return null;
@@ -88,6 +89,34 @@ export function unionBounds(boxes) {
 		right: Math.max(...present.map((box) => box.right)),
 		bottom: Math.max(...present.map((box) => box.bottom)),
 	};
+}
+
+// The points an SVG path's commands pass through or pull towards: endpoints and control points.
+// An arc counts only its endpoints, so a bulging arc's box may fall short of the curve.
+const ARGS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
+export function pathPoints(d) {
+	const points = [];
+	let at = { x: 0, y: 0 };
+	let start = at;
+	for (const [, letter, args] of String(d).matchAll(/([MLHVCSQTAZ])([^MLHVCSQTAZ]*)/gi)) {
+		const command = letter.toUpperCase();
+		const relative = letter !== command;
+		const numbers = (args.match(/-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) ?? []).map(Number);
+		if (command === "Z") {
+			at = start;
+			continue;
+		}
+		for (let i = 0; i + ARGS[command] <= numbers.length; i += ARGS[command]) {
+			const n = numbers.slice(i, i + ARGS[command]);
+			const pairs =
+				command === "H" ? [[n[0], relative ? 0 : at.y]] : command === "V" ? [[relative ? 0 : at.x, n[0]]] : command === "A" ? [[n[5], n[6]]] : Array.from({ length: n.length / 2 }, (_, k) => [n[2 * k], n[2 * k + 1]]);
+			const placed = pairs.map(([x, y]) => (relative ? { x: at.x + x, y: at.y + y } : { x, y }));
+			points.push(...placed);
+			at = placed.at(-1);
+			if (command === "M" && i === 0) start = at;
+		}
+	}
+	return points;
 }
 
 const pointsBounds = (points) =>
