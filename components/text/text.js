@@ -15,6 +15,8 @@ export const schema = {
 	leading: { kind: "number", default: null, min: 0 },
 	fontFamily: { kind: "string", default: "sans-serif" },
 	fill: { kind: "colour", default: "black" },
+	weight: { kind: "number", default: null, min: 100, max: 900, step: 100 },
+	align: { kind: "choice", options: ["left", "center", "right"], default: "left" },
 };
 
 export const inputs = {
@@ -60,6 +62,8 @@ const graphicTransform = (inputs, data) => {
 				leading: data.leading ?? inputs.fontSize,
 				fontFamily: data.fontFamily,
 				fill: data.fill,
+				...(data.weight != null && { fontWeight: data.weight }),
+				...(data.align && data.align !== "left" && { align: data.align }),
 			},
 		],
 	};
