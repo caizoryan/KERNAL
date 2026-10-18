@@ -28,6 +28,7 @@ const EVALUATED = {
 	pdfCanvas: ["draw"],
 	canvasCollector: ["draw"],
 	physariumCanvas: ["draw"],
+	booklet: ["draw"],
 	mul: ["value"],
 	sub: ["value"],
 	"fold-typer": ["letter"],

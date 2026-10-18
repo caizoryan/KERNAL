@@ -1,5 +1,5 @@
 // Capture harness: runs the old app once, unmodified, in headless Chrome, and records the marks
-// (old draw commands) each of its canvases received for a document. Nothing inside `old/` is
+// (the old app's command lists) each of its canvases received for a document. Nothing inside `old/` is
 // written: the old app is served read-only by a small server here, with one extra page that
 // loads it alongside a probe module, and its only network import (pdf.js from esm.sh, used to
 // preview PDFs, never to make marks) is answered with a stub so the capture runs offline.
