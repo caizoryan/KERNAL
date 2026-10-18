@@ -51,7 +51,8 @@ export function createShaderRuntime() {
 	return {
 		canvas,
 		// Draws `marks` at width × height points × resolution pixels per point and runs `fragment` over them.
-		render({ fragment, marks, width, height, resolution = 1, time = 0 }) {
+		// `uniforms` sets further float uniforms by name, for a component that wraps its own fragment.
+		render({ fragment, marks, width, height, resolution = 1, time = 0, uniforms: extra = {} }) {
 			use(fragment);
 			const pixels = [Math.max(1, Math.round(width * resolution)), Math.max(1, Math.round(height * resolution))];
 			renderMarks(raster, marks, { width, height, scale: pixels[0] / width });
@@ -72,6 +73,7 @@ export function createShaderRuntime() {
 			gl.uniform1i(uniforms.uTexture, 0);
 			gl.uniform1f(uniforms.uTime, time ?? 0);
 			gl.uniform2f(uniforms.uResolution, ...pixels);
+			for (const [name, value] of Object.entries(extra)) gl.uniform1f(gl.getUniformLocation(program, name), value);
 			gl.clearColor(0, 0, 0, 0);
 			gl.clear(gl.COLOR_BUFFER_BIT);
 			gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

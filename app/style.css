@@ -798,3 +798,61 @@ input[type="number"].scrubbing {
 	font-size: var(--font-size-small);
 	opacity: 0.8;
 }
+
+.lens-handle {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.lens-handle .lens-iris {
+	position: absolute;
+	overflow: visible;
+	background: none;
+	pointer-events: none;
+}
+
+.lens-handle .lens-focus {
+	position: absolute;
+	overflow: visible;
+	background: none;
+	pointer-events: none;
+}
+
+.lens-handle .lens-focus path {
+	fill: none;
+	stroke: var(--blue);
+	stroke-width: var(--rule);
+	vector-effect: non-scaling-stroke;
+}
+
+.lens-handle .lens-iris-edge {
+	fill: none;
+	stroke: transparent;
+	stroke-width: 14px;
+	vector-effect: non-scaling-stroke;
+	pointer-events: stroke;
+	cursor: nesw-resize;
+}
+
+.lens-handle .lens-focus-grab {
+	fill: none;
+	stroke: transparent;
+	stroke-width: 14px;
+	vector-effect: non-scaling-stroke;
+	pointer-events: stroke;
+	cursor: grab;
+}
+
+.lens-handle .lens-iris-body {
+	fill: transparent;
+	stroke: var(--blue);
+	stroke-width: var(--rule);
+	vector-effect: non-scaling-stroke;
+	pointer-events: all;
+	cursor: move;
+}
