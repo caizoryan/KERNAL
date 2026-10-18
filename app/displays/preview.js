@@ -8,8 +8,8 @@ import { createEffect } from "solid-js";
 const SIZE = 48;
 const NS = "http://www.w3.org/2000/svg";
 
-// Resolved value of a field: what the Transform received, falling back to node data.
-const received = (result, data, field) => result()?.inputs?.[field] ?? data()[field];
+// Resolved value of a field: what the Transform received where an edge feeds it, else node data.
+const received = (result, data, field) => (result()?.wired?.includes(field) ? result().inputs?.[field] : data()[field]);
 const paint = (value) => (value == null || value === "" ? "none" : value);
 
 function Preview(shape) {

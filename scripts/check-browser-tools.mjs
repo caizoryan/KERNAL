@@ -34,11 +34,14 @@ const document = {
 		pr: { component: "rect", x: 560, y: 700, data: { fill: "red", stroke: "black" } },
 		pl: { component: "line", x: 800, y: 700, data: { stroke: "red" } },
 		pt: { component: "slider2D", x: 280, y: 400, data: { point: { x: 100, y: 100 } } },
+		pe: { component: "rect", x: 1040, y: 400, data: { fill: "red", stroke: "black" } },
+		pn: { component: "number", x: 1040, y: 560, data: { value: null } },
 	},
 	edges: {
 		a: { from: { node: "n", output: "value" }, to: { node: "c", input: "radius" } },
 		pw: { from: { node: "ps", output: "fill" }, to: { node: "pc", input: "fill" } },
 		b: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } },
+		pe: { from: { node: "pn", output: "value" }, to: { node: "pe", input: "fill" } },
 	},
 	variables: {},
 	functions: {},
@@ -73,10 +76,11 @@ const shapes = {
 		n: { component: "number", x: 20, y: 400, data: { value: 20 } },
 		r: { component: "rect", x: 20, y: 500, data: { x: 30, y: 200, width: 80, height: 50 } },
 		l: { component: "line", x: 20, y: 600, data: { x1: 20, y1: 20, x2: 260, y2: 20 } },
+		p: { component: "line", x: 20, y: 700, data: { points: [{ x: 20, y: 280 }, { x: 140, y: 280 }, { x: 140, y: 200 }] } },
 		f: { component: "frame", x: 400, y: 20, data: { width: 300, height: 300 } },
 	},
 	edges: {
-		...Object.fromEntries(["a", "w", "r", "l"].flatMap((id) => [[`m${id}`, { from: { node: id, output: "marks" }, to: { node: "f", input: "marks" } }], [`h${id}`, { from: { node: id, output: "handle" }, to: { node: "f", input: "handle" } }]])),
+		...Object.fromEntries(["a", "w", "r", "l", "p"].flatMap((id) => [[`m${id}`, { from: { node: id, output: "marks" }, to: { node: "f", input: "marks" } }], [`h${id}`, { from: { node: id, output: "handle" }, to: { node: "f", input: "handle" } }]])),
 		nw: { from: { node: "n", output: "value" }, to: { node: "w", input: "radius" } },
 	},
 	variables: {},
@@ -398,6 +402,14 @@ try {
 		assert.equal(await logLength(), before + 1, "an endpoint drag is one Transaction");
 		await shapesPage.keyboard.press("Control+z");
 		await expectData(nodeData, "l", { x2: 260, y2: 20 });
+
+		// a line drawn through points has no endpoint dots but is selected by its drawn segments
+		await shapesPage.mouse.click(box.x + 280, box.y + 280);
+		assert.equal(await shapesPage.locator(".node.selected").count(), 0, "empty space selects nothing");
+		await shapesPage.mouse.click(box.x + 140, box.y + 240);
+		assert.deepEqual(await shapesPage.locator(".node.selected").evaluateAll((nodes) => nodes.map((n) => n.dataset.id)), ["p"], "a points line is selected by clicking its drawn segment");
+		await shapesPage.locator(".handle-dots").waitFor({ state: "attached" });
+		assert.equal(await shapesPage.locator(".handle-dot").count(), 0, "a points line offers no endpoint dots");
 		assert.deepEqual(errors, []);
 		await shapesPage.close();
 		console.log("more Handles: circle resize, wired radius locked, rect move and resize, line endpoint, one undo step each verified");
@@ -420,6 +432,8 @@ try {
 	const preview = (id) => page.locator(`[data-id="${id}"] .preview`);
 	for (const id of ["pc", "pr", "pl"]) assert.equal(await preview(id).count(), 1, `${id} shows one preview`);
 	assert.equal(await preview("pc").locator("circle").getAttribute("fill"), "rgb(0, 255, 0)", "circle preview shows its wired fill");
+	assert.equal(await preview("pc").locator("circle").getAttribute("stroke"), "black", "an unwired field shows the node's own data");
+	assert.equal(await preview("pe").locator("rect").getAttribute("fill"), "none", "a wired field with no value shows none, not the node's own data");
 	assert.equal(await preview("tx").count(), 1, "text shows one preview");
 	assert.equal(await preview("tx").textContent(), "Aa");
 	assert.match((await preview("tx").getAttribute("style")) ?? "", /serif/);
@@ -476,6 +490,13 @@ try {
 	await page.locator("body").click({ position: { x: 5, y: 640 } });
 	await page.keyboard.press("Control+z");
 	await expectEventually(async () => (await field("c", "fill")) === "red", "an Inspector edit is one undo step");
+	// Kinds without a plain Control still show a fallback: nothing in the schema is hidden.
+	await page.locator('[data-id="sl"] .node-title').click();
+	await page.locator('.inspector label:text-is("value") + .inspector-rows input[type=number]').waitFor();
+	await page.locator('[data-id="pt"] .node-title').click();
+	await page.locator('.inspector label:text-is("point") + .inspector-rows textarea').waitFor();
+	await page.locator('[data-id="fo"] .node-title').click();
+	await page.locator('.inspector label:text-is("lines") + .inspector-rows textarea').waitFor();
 	// Several nodes: the circles c (red) and c2 (blue) share one fill entry with a row each; a
 	// row shared by both circles edits both in one undo step.
 	await json("apply_transaction", {
@@ -512,7 +533,7 @@ try {
 	await page.locator('[data-id="c"] .node-title').click();
 	await page.locator(".inspector-toggle").click();
 	await page.waitForSelector(".inspector-body");
-	console.log("inspector: toggle, edit, undo and wired fields verified");
+	console.log("inspector: toggle, edit, undo, wired fields and fallback controls verified");
 	assert.deepEqual(pageErrors, []);
 	await page.close();
 	await browser.close();

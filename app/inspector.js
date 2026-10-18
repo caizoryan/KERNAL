@@ -6,18 +6,19 @@
 import h from "solid-js/h";
 import { For, Show, createMemo } from "solid-js";
 import { inspect, setField } from "/core/inspector.js";
-import { control, hasControl } from "./controls.js";
+import { control } from "./controls.js";
 
 export function Inspector({ open, setOpen, document, components, results, selection, transact, preview }) {
 	const entries = createMemo(() => inspect(document(), components, selection(), results()));
 	// Controls are kept across edits (rebuilding one mid-gesture would drop it), so the list is
-	// keyed by name and kind, and rows by position; each reads its current entry reactively.
+	// keyed by selection, name and kind, and rows by position; each reads its current entry
+	// reactively. A new selection rebuilds them, so no control keeps a value from the last one.
 	const keys = createMemo(
-		() => entries().filter((entry) => hasControl(entry.field)).map((entry) => `${entry.name}\0${entry.kind}`),
+		() => entries().map((entry) => `${selection().join()}\0${entry.name}\0${entry.kind}`),
 		[],
 		{ equals: (a, b) => a.join() === b.join() }
 	);
-	const entry = (key) => entries().find((other) => `${other.name}\0${other.kind}` === key);
+	const entry = (key) => entries().find((other) => key.endsWith(`\0${other.name}\0${other.kind}`));
 
 	return h(
 		"div.inspector",

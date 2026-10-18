@@ -64,12 +64,18 @@ export function FrameDisplay({ data, result, editor }) {
 	const overlay = document.createElement("div");
 	overlay.className = "frame-handles";
 	const handles = createMemo(() => result()?.outputs?.handles ?? NO_MARKS);
-	// Client pixels to the Frame's points; the overlay's on-screen size against its size in points
-	// accounts for the Board's zoom.
+	// Client pixels to the Frame's points. `scale` is client pixels per point: the Board's zoom
+	// times the Frame's own (what the overlay's on-screen size against its size in points shows).
 	const scale = () => overlay.getBoundingClientRect().width / data().width || 1;
+	const boardZoom = () => editor.zoom();
+	const frameZoom = () => scale() / boardZoom();
 	const point = (clientX, clientY) => {
 		const rect = overlay.getBoundingClientRect();
 		return { x: (clientX - rect.left) / scale(), y: (clientY - rect.top) / scale() };
+	};
+	const client = (x, y) => {
+		const rect = overlay.getBoundingClientRect();
+		return { x: rect.left + x * scale(), y: rect.top + y * scale() };
 	};
 	// Clicking selects the topmost node whose Handle is hit (the last wired draws on top); ⇧ toggles;
 	// empty space clears.
@@ -99,7 +105,11 @@ export function FrameDisplay({ data, result, editor }) {
 							wired: () => editor.results()[node]?.wired ?? [],
 							edit: editor.editFor(node),
 							point,
+							client,
 							scale,
+							frameZoom,
+							boardZoom,
+							cleanup: onCleanup,
 							track: (run) => createEffect(run),
 						}),
 					);

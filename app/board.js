@@ -72,6 +72,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		selection: selectedNodes,
 		select: (nodes) => select(nodes),
 		results,
+		zoom: () => current().zoom,
 		data: (id) => withDefaults(components[document().nodes[id]?.component]?.schema ?? {}, document().nodes[id]?.data),
 		editFor(id) {
 			let types = null;
