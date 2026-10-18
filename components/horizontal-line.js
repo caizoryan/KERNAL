@@ -1,4 +1,3 @@
-import { marksToCommands } from "../core/drawing.js";
 export const id = "horizontal-line";
 export const schema = {
 	x: { kind: "number", default: 0 },
@@ -15,7 +14,7 @@ export const inputs = {
 	strokeWeight: { kind: "number" },
 };
 export const outputs = { marks: { kind: "marks" } };
-const graphicTransform = (props, data) => ({
+export const transform = (props) => ({
 	marks: [
 		{
 			type: "line",
@@ -28,9 +27,3 @@ const graphicTransform = (props, data) => ({
 		},
 	],
 });
-
-export const transform = (inputs, data) => {
-	const output = graphicTransform(inputs, data);
-	const commands = marksToCommands(output.marks);
-	return { ...output, draw: commands[0] };
-};

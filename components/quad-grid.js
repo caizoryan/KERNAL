@@ -13,7 +13,7 @@ export const schema = {
 };
 
 export const inputs = Object.fromEntries(Object.entries(schema).map(([key, field]) => [key, { kind: field.kind }]));
-export const outputs = { marks: { kind: "marks" }, draw: { kind: "drawing" } };
+export const outputs = { marks: { kind: "marks" } };
 
 export function transform(props) {
 	// Legacy transform uses capacity one and includes the parent rectangles.
@@ -31,8 +31,7 @@ export function transform(props) {
 	if (props.drawPoints) {
 		marks.push(...props.points.map(({ x, y }) => ({ type: "circle", x, y, fill: props.strokeColor, radius: 2 })));
 	}
-	const draw = marks.map(({ type, ...props }) => [type.charAt(0).toUpperCase() + type.slice(1), props]);
-	return { marks: [{ type: "group", marks }], draw: ["Group", { draw }] };
+	return { marks: [{ type: "group", marks }] };
 }
 
 function quad(x, y, w, h, depth = 0) {

@@ -14,7 +14,6 @@ export const schema = {
 
 export const inputs = {
 	marks: { kind: "marks", collect: true },
-	draw: { kind: "drawing", collect: true },
 	x: { kind: "number" },
 	y: { kind: "number" },
 	rotation: { kind: "number" },
@@ -22,14 +21,12 @@ export const inputs = {
 };
 
 export const outputs = {
-	draw: { kind: "drawing" },
 	marks: { kind: "marks" },
 	handle: { kind: "handle" },
 };
 
-export const transform = (inputs, data) => ({
+export const transform = (inputs) => ({
 	handle: handle(inputs),
-	...("fold" in data && { draw: ["Group", inputs.draw] }),
 	marks: [
 		{
 			type: "group",

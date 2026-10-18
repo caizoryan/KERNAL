@@ -1,4 +1,3 @@
-import { marksToCommands } from "../core/drawing.js";
 export const id = "type-grid";
 export const schema = {
 	margin: { kind: "object", default: { top: 3, bottom: 3, inside: 3, outside: 3 } },
@@ -25,189 +24,34 @@ export const inputs = {
 	drawGrid: { kind: "number" },
 };
 export const outputs = { marks: { kind: "marks" } };
-const legacyTransform = (props, _props) => {
-	let g = grid(props);
-	let crops = [
-		[
-			"Line",
-			{
-				points: [
-					{ x: g.leftPadding - 10, y: g.topPadding },
-					{ x: g.leftPadding - 3, y: g.topPadding },
-				],
-				stroke: "black",
-				strokeWeight: 1,
-			},
-		],
-		[
-			"Line",
-			{
-				points: [
-					{ x: g.leftPadding, y: g.topPadding - 10 },
-					{ x: g.leftPadding, y: g.topPadding - 3 },
-				],
-				stroke: "black",
-				strokeWeight: 1,
-			},
-		],
-		[
-			"Line",
-			{
-				points: [
-					{ x: g.leftPadding + g.props.spreadWidth + 3, y: g.topPadding },
-					{ x: g.leftPadding + g.props.spreadWidth + 10, y: g.topPadding },
-				],
-				stroke: "black",
-				strokeWeight: 1,
-			},
-		],
-		[
-			"Line",
-			{
-				points: [
-					{ x: g.leftPadding + g.props.spreadWidth, y: g.topPadding - 10 },
-					{ x: g.leftPadding + g.props.spreadWidth, y: g.topPadding - 3 },
-				],
-				stroke: "black",
-				strokeWeight: 1,
-			},
-		],
-		[
-			"Line",
-			{
-				points: [
-					{ x: g.leftPadding + g.props.spreadWidth, y: g.topPadding + g.props.spreadHeight + 3 },
-					{ x: g.leftPadding + g.props.spreadWidth, y: g.topPadding + g.props.spreadHeight + 10 },
-				],
-				stroke: "black",
-				strokeWeight: 1,
-			},
-		],
-		[
-			"Line",
-			{
-				points: [
-					{ x: g.leftPadding + g.props.spreadWidth + 3, y: g.topPadding + g.props.spreadHeight },
-					{ x: g.leftPadding + g.props.spreadWidth + 10, y: g.topPadding + g.props.spreadHeight },
-				],
-				stroke: "black",
-				strokeWeight: 1,
-			},
-		],
-		[
-			"Line",
-			{
-				points: [
-					{ x: g.leftPadding - 10, y: g.topPadding + g.props.spreadHeight },
-					{ x: g.leftPadding - 3, y: g.topPadding + g.props.spreadHeight },
-				],
-				stroke: "black",
-				strokeWeight: 1,
-			},
-		],
-		[
-			"Line",
-			{
-				points: [
-					{ x: g.leftPadding, y: g.topPadding + g.props.spreadHeight + 3 },
-					{ x: g.leftPadding, y: g.topPadding + g.props.spreadHeight + 10 },
-				],
-				stroke: "black",
-				strokeWeight: 1,
-			},
-		],
+const gridMarks = (props) => {
+	const g = grid(props);
+	const { leftPadding, topPadding } = g;
+	const { spreadWidth, spreadHeight, pageWidth, pageHeight } = props;
+	const crop = (x1, y1, x2, y2) => ({ type: "line", points: [{ x: x1, y: y1 }, { x: x2, y: y2 }], stroke: "black", strokeWeight: 1 });
+	const column = (e) => ({ type: "rect", x: e.x, y: e.y, width: e.w, height: e.h, stroke: "black", strokeWeight: 0.1 });
+	const black = (x, y, width, height) => ({ type: "rect", x, y, width, height, fill: "black" });
+
+	const crops = [
+		crop(leftPadding - 10, topPadding, leftPadding - 3, topPadding),
+		crop(leftPadding, topPadding - 10, leftPadding, topPadding - 3),
+		crop(leftPadding + spreadWidth + 3, topPadding, leftPadding + spreadWidth + 10, topPadding),
+		crop(leftPadding + spreadWidth, topPadding - 10, leftPadding + spreadWidth, topPadding - 3),
+		crop(leftPadding + spreadWidth, topPadding + spreadHeight + 3, leftPadding + spreadWidth, topPadding + spreadHeight + 10),
+		crop(leftPadding + spreadWidth + 3, topPadding + spreadHeight, leftPadding + spreadWidth + 10, topPadding + spreadHeight),
+		crop(leftPadding - 10, topPadding + spreadHeight, leftPadding - 3, topPadding + spreadHeight),
+		crop(leftPadding, topPadding + spreadHeight + 3, leftPadding, topPadding + spreadHeight + 10),
 	];
-	let rcols = g.rectoColumns.map((e) => {
-		return [
-			"Rect",
-			{
-				x: e.x,
-				y: e.y,
-				width: e.w,
-				height: e.h,
-				stroke: "black",
-				strokeWeight: 0.1,
-			},
-		];
-	});
-
-	let vcols = g.versoColumns.map((e) => {
-		return [
-			"Rect",
-			{
-				x: e.x,
-				y: e.y,
-				width: e.w,
-				height: e.h,
-				stroke: "black",
-				strokeWeight: 0.1,
-			},
-		];
-	});
-
-	let frame = [
-		[
-			"Rect",
-			{
-				x: 0,
-				y: 0,
-				width: g.leftPadding,
-				height: g.props.pageHeight,
-				fill: "black",
-			},
-		],
-
-		[
-			"Rect",
-			{
-				x: 0,
-				y: 0,
-				width: g.props.pageWidth,
-				height: g.topPadding,
-				fill: "black",
-			},
-		],
-
-		[
-			"Rect",
-			{
-				x: g.leftPadding + g.props.spreadWidth,
-				y: 0,
-				width: g.leftPadding,
-				height: g.props.pageHeight,
-				fill: "black",
-			},
-		],
-
-		[
-			"Rect",
-			{
-				y: g.topPadding + g.props.spreadHeight,
-				x: 0,
-				width: g.props.pageWidth,
-				height: g.topPadding,
-				fill: "black",
-			},
-		],
-	];
-
-	if (!props.frame) {
-		frame = [];
-	}
-
-	if (!props.drawGrid) {
-		rcols = [];
-		vcols = [];
-	}
-
-	let f = [
-		"Group",
-		{
-			draw: [...crops, ...rcols, ...vcols, ...frame],
-		},
-	];
-
-	return { draw: f };
+	const columns = props.drawGrid ? [...g.rectoColumns.map(column), ...g.versoColumns.map(column)] : [];
+	const frame = props.frame
+		? [
+				black(0, 0, leftPadding, pageHeight),
+				black(0, 0, pageWidth, topPadding),
+				black(leftPadding + spreadWidth, 0, leftPadding, pageHeight),
+				black(0, topPadding + spreadHeight, pageWidth, topPadding),
+			]
+		: [];
+	return [...crops, ...columns, ...frame];
 };
 let grid = (props) => {
 	let columnWidth = (() => {
@@ -268,12 +112,4 @@ let grid = (props) => {
 	};
 };
 
-const graphicTransform = (props) => ({
-	marks: legacyTransform(props).draw[1].draw.map(([type, props]) => ({ type: type.toLowerCase(), ...props })),
-});
-
-export const transform = (inputs, data) => {
-	const output = graphicTransform(inputs, data);
-	const commands = marksToCommands(output.marks);
-	return { ...output, draw: ["Group", { draw: commands }] };
-};
+export const transform = (inputs) => ({ marks: gridMarks(inputs) });

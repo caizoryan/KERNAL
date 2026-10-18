@@ -25,14 +25,12 @@ export const inputs = {
 };
 
 export const outputs = {
-	draw: { kind: "drawing" },
 	marks: { kind: "marks" },
 	handle: { kind: "handle" },
 };
 
 export const transform = (inputs, data) => ({
 	handle: handle(inputs),
-	draw: ["Rect", { ...inputs }],
 	marks: [
 		{
 			type: "rect",

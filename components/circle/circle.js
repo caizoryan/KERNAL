@@ -1,5 +1,4 @@
 import { loadDisplay } from "../../core/display.js";
-import { marksToCommands } from "../../core/drawing.js";
 import { mountBox, movedFields, resizedCircle } from "../../core/handles.js";
 // A circle mark. Any field can be fed by an edge; otherwise node data is used.
 
@@ -28,7 +27,8 @@ export const outputs = {
 	handle: { kind: "handle" },
 };
 
-const graphicTransform = (inputs, data) => ({
+export const transform = (inputs) => ({
+	handle: handle(inputs),
 	marks: [
 		{
 			type: "circle",
@@ -41,12 +41,6 @@ const graphicTransform = (inputs, data) => ({
 		},
 	],
 });
-
-export const transform = (inputs, data) => {
-	const output = graphicTransform(inputs, data);
-	const commands = marksToCommands(output.marks);
-	return { ...output, draw: commands[0], handle: handle(inputs) };
-};
 
 // The Handle (ADR 0008): a closure a Frame mounts to edit this circle where it is drawn. It does
 // nothing until mounted. `hit` tells the Frame whether a point (in the Frame's points) is on the

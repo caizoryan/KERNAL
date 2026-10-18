@@ -1,5 +1,4 @@
 import { loadDisplay } from "../../core/display.js";
-import { marksToCommands } from "../../core/drawing.js";
 import { mountBox, movedFields, resizedRect } from "../../core/handles.js";
 // A text mark: text wrapped inside the box at (x, y), width × height points.
 // The first line's top sits at y; lines are `leading` points apart.
@@ -68,8 +67,7 @@ const graphicTransform = (inputs, data) => {
 
 export const transform = (inputs, data) => {
 	const output = graphicTransform(inputs, data);
-	const commands = marksToCommands(output.marks);
-	return { ...output, draw: commands[0], handle: handle(inputs) };
+	return { ...output, handle: handle(inputs) };
 };
 
 // The Handle (ADR 0008): a box over the text's frame that moves `x`/`y` and, from its edges and
