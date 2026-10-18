@@ -65,6 +65,25 @@ const editing = {
 };
 await mkdir(join(dir, "editing"));
 await writeFile(join(dir, "editing", "document.json"), JSON.stringify({ logPosition: 0, document: editing }));
+// More Handles: a circle to resize, a circle whose radius is wired, a rect, and a line.
+const shapes = {
+	nodes: {
+		a: { component: "circle", x: 20, y: 20, data: { x: 100, y: 100, radius: 40 } },
+		w: { component: "circle", x: 20, y: 200, data: { x: 250, y: 250, radius: 5 } },
+		n: { component: "number", x: 20, y: 400, data: { value: 20 } },
+		r: { component: "rect", x: 20, y: 500, data: { x: 30, y: 200, width: 80, height: 50 } },
+		l: { component: "line", x: 20, y: 600, data: { x1: 20, y1: 20, x2: 260, y2: 20 } },
+		f: { component: "frame", x: 400, y: 20, data: { width: 300, height: 300 } },
+	},
+	edges: {
+		...Object.fromEntries(["a", "w", "r", "l"].flatMap((id) => [[`m${id}`, { from: { node: id, output: "marks" }, to: { node: "f", input: "marks" } }], [`h${id}`, { from: { node: id, output: "handle" }, to: { node: "f", input: "handle" } }]])),
+		nw: { from: { node: "n", output: "value" }, to: { node: "w", input: "radius" } },
+	},
+	variables: {},
+	functions: {},
+};
+await mkdir(join(dir, "shapes"));
+await writeFile(join(dir, "shapes", "document.json"), JSON.stringify({ logPosition: 0, document: shapes }));
 const server = spawn(process.execPath, ["server/main.js"], {
 	cwd: root,
 	env: { ...process.env, PORT: String(port), DOCUMENTS_DIR: dir },
@@ -321,6 +340,67 @@ try {
 		assert.deepEqual(errors, []);
 		await editor.close();
 		console.log("editable Frame: select by clicking, drag the Handle at any zoom, locked wired axis, one undo step verified");
+	}
+
+	// ---- more Handles: resize a circle, a wired radius, resize a rect, drag a line endpoint
+	{
+		const shapesPage = await browser.newPage({ viewport: { width: 1100, height: 650 } });
+		const errors = [];
+		shapesPage.on("pageerror", (error) => errors.push(error.message));
+		await shapesPage.goto(`${origin}/d/shapes`);
+		await shapesPage.waitForFunction(() => window.__publisherReady);
+		await shapesPage.waitForSelector('[data-id="f"] .frame canvas');
+		const nodeData = async (id) => (await json("get_document", { document: "shapes" })).nodes[id].data;
+		const logLength = async () => (await json("get_log", { document: "shapes", limit: 100 })).length;
+		const box = await shapesPage.locator('[data-id="f"] .frame-stage').boundingBox();
+		const dragFrom = async (x, y, dx, dy) => {
+			await shapesPage.mouse.move(box.x + x, box.y + y);
+			await shapesPage.mouse.down();
+			await shapesPage.mouse.move(box.x + x + dx / 2, box.y + y + dy / 2, { steps: 3 });
+			await shapesPage.mouse.move(box.x + x + dx, box.y + y + dy, { steps: 3 });
+			await shapesPage.mouse.up();
+			await shapesPage.waitForTimeout(100);
+		};
+
+		await shapesPage.mouse.click(box.x + 100, box.y + 100);
+		await shapesPage.locator(".handle-box").waitFor();
+		let before = await logLength();
+		await dragFrom(140, 100, 20, 0);
+		await expectData(nodeData, "a", { radius: 60 });
+		assert.equal((await nodeData("a")).x, 100, "resizing leaves x alone");
+		assert.equal((await nodeData("a")).y, 100, "resizing leaves y alone");
+		assert.equal(await logLength(), before + 1, "a resize is one Transaction");
+		await shapesPage.keyboard.press("Control+z");
+		await expectData(nodeData, "a", { radius: 40 });
+
+		await shapesPage.mouse.click(box.x + 250, box.y + 250);
+		await shapesPage.locator(".handle-box").waitFor();
+		await dragFrom(270, 250, 30, 0);
+		assert.equal((await nodeData("w")).radius, 5, "a wired radius can't be resized");
+
+		await shapesPage.mouse.click(box.x + 60, box.y + 225);
+		await shapesPage.locator(".handle-box").waitFor();
+		before = await logLength();
+		await dragFrom(110, 225, 10, 0);
+		await expectData(nodeData, "r", { width: 90 });
+		assert.equal(await logLength(), before + 1, "a rect resize is one Transaction");
+		await dragFrom(60, 225, 15, 5);
+		await expectData(nodeData, "r", { x: 45, y: 205 });
+		assert.equal((await nodeData("r")).width, 90);
+
+		await shapesPage.mouse.click(box.x + 140, box.y + 20);
+		await shapesPage.locator(".handle-dot").first().waitFor();
+		before = await logLength();
+		await dragFrom(260, 20, -30, 40);
+		await expectData(nodeData, "l", { x2: 230, y2: 60 });
+		assert.equal((await nodeData("l")).x1, 20, "the other endpoint stays");
+		assert.equal((await nodeData("l")).y1, 20);
+		assert.equal(await logLength(), before + 1, "an endpoint drag is one Transaction");
+		await shapesPage.keyboard.press("Control+z");
+		await expectData(nodeData, "l", { x2: 260, y2: 20 });
+		assert.deepEqual(errors, []);
+		await shapesPage.close();
+		console.log("more Handles: circle resize, wired radius locked, rect move and resize, line endpoint, one undo step each verified");
 	}
 
 	// Displays on components: a slider drag is live, then one undo step; the pad likewise; no duplicate Controls.
