@@ -24,14 +24,20 @@ const document = {
 		n: { component: "number", x: 20, y: 20, data: { value: 30 } },
 		c: { component: "circle", x: 280, y: 20, data: { x: 50, y: 60, fill: "red" } },
 		f: { component: "frame", x: 560, y: 20, data: { width: 300, height: 200 } },
+		tx: { component: "text", x: 1040, y: 700, data: { fontFamily: "serif", fill: "green" } },
 		t: { component: "time", x: 20, y: 300, data: {} },
 		sl: { component: "slider", x: 20, y: 400, data: { min: 0, max: 10, step: 1, value: 2 } },
 		gh: { component: "ghost", x: 560, y: 400, data: { paragraphs: [{ text: "hello", x: 5, y: 5, width: 50, height: 20 }] } },
 		fo: { component: "fold", x: 800, y: 400, data: {} },
+		pc: { component: "circle", x: 20, y: 700, data: { x: 50, y: 50, fill: "blue", stroke: "black" } },
+		ps: { component: "string", x: 280, y: 700, data: { value: "rgb(0, 255, 0)", key: "fill" } },
+		pr: { component: "rect", x: 560, y: 700, data: { fill: "red", stroke: "black" } },
+		pl: { component: "line", x: 800, y: 700, data: { stroke: "red" } },
 		pt: { component: "slider2D", x: 280, y: 400, data: { point: { x: 100, y: 100 } } },
 	},
 	edges: {
 		a: { from: { node: "n", output: "value" }, to: { node: "c", input: "radius" } },
+		pw: { from: { node: "ps", output: "fill" }, to: { node: "pc", input: "fill" } },
 		b: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } },
 	},
 	variables: {},
@@ -218,6 +224,16 @@ try {
 		return out;
 	});
 	assert.deepEqual(exported, { frame: "function", slider: "function", slider2D: "function", fold: "function", ghost: "function" });
+	// Preview Displays: fixed-size looks; a wired colour shows the received value.
+	const preview = (id) => page.locator(`[data-id="${id}"] .preview`);
+	for (const id of ["pc", "pr", "pl"]) assert.equal(await preview(id).count(), 1, `${id} shows one preview`);
+	assert.equal(await preview("pc").locator("circle").getAttribute("fill"), "rgb(0, 255, 0)", "circle preview shows its wired fill");
+	assert.equal(await preview("tx").count(), 1, "text shows one preview");
+	assert.equal(await preview("tx").textContent(), "Aa");
+	assert.match((await preview("tx").getAttribute("style")) ?? "", /serif/);
+	assert.equal(await preview("tx").evaluate((el) => getComputedStyle(el).color), "rgb(0, 128, 0)");
+	assert.equal(await preview("pr").locator("rect").getAttribute("fill"), "red");
+	assert.equal(await preview("pl").locator("line").getAttribute("stroke"), "red");
 	await page.locator('[data-id="sl"] input[type=range]').evaluate((input) => {
 		input.value = "7";
 		input.dispatchEvent(new Event("input", { bubbles: true }));

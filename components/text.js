@@ -1,3 +1,4 @@
+import { loadDisplay } from "../core/display.js";
 import { marksToCommands } from "../core/drawing.js";
 // A text mark: text wrapped inside the box at (x, y), width × height points.
 // The first line's top sits at y; lines are `leading` points apart.
@@ -68,3 +69,5 @@ export const transform = (inputs, data) => {
 	const commands = marksToCommands(output.marks);
 	return { ...output, draw: commands[0] };
 };
+
+export const display = await loadDisplay(() => import("../app/displays/preview.js"), "TextPreviewDisplay");

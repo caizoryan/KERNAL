@@ -1,3 +1,4 @@
+import { loadDisplay } from "../core/display.js";
 // A rect mark: top-left corner (x, y), width × height points.
 
 export const id = "rect";
@@ -42,3 +43,5 @@ export const transform = (inputs, data) => ({
 		},
 	],
 });
+
+export const display = await loadDisplay(() => import("../app/displays/preview.js"), "RectPreviewDisplay");
