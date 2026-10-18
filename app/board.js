@@ -18,7 +18,7 @@
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
-import { addNode, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode, ungroupNodes } from "/core/edits.js";
+import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode, ungroupNodes } from "/core/edits.js";
 import { Inspector } from "./inspector.js";
 import { CommandBar } from "./command-bar.js";
 
@@ -246,7 +246,16 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 
 	// ---- adding a node from the palette, in the middle of the visible Board
-	const add = (component) => {
+	// With connections selected it goes in the middle of those it can splice (see addNodeOnEdges).
+	const add = (component, { each = false } = {}) => {
+		if (selectedEdges().length) {
+			const spliced = addNodeOnEdges(document(), components, selectedEdges(), { component, newId, each });
+			if (spliced)
+				return batch(() => {
+					run(spliced.transaction);
+					update({ selection: { nodes: spliced.ids, edges: [] }, panels: { ...current().panels, palette: false } });
+				});
+		}
 		const rect = element.getBoundingClientRect();
 		const { x, y } = toBoard(rect.left + rect.width / 2, rect.top + rect.height / 2);
 		const id = `${component}-${newId()}`;
@@ -288,7 +297,12 @@ export function Board({ document, components, results, transact, preview, view, 
 	const commands = () => [
 		...Object.keys(components)
 			.sort()
-			.map((component) => ({ kind: "Add", label: component, run: () => add(component) })),
+			.map((component) => ({
+				kind: "Add",
+				label: component,
+				run: ({ shift } = {}) => add(component, { each: shift }),
+				hint: () => (selectedEdges().length > 1 ? "⏎ one for all selected connections · ⇧⏎ one per connection" : selectedEdges().length ? "⏎ goes in the middle of the selected connection" : null),
+			})),
 		{ kind: "Action", label: "Undo", run: undo },
 		{ kind: "Action", label: "Redo", run: redo },
 		{ kind: "Action", label: "Select all", run: () => select(Object.keys(document().nodes)) },

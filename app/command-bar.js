@@ -1,6 +1,8 @@
 // The command bar (⌘K): type to find a component to add or an action to run, ↑ ↓ to choose,
 // ⏎ to run it, esc to close. It only lists and runs commands; what each does is the Board's business.
-// A command is { label, kind, run, enabled? }: `kind` is "Add" or "Action"; a disabled one is hidden.
+// A command is { label, kind, run, enabled?, hint? }: `kind` is "Add" or "Action"; a disabled one is
+// hidden. `run` is told which modifiers were held ({ shift }), so ⇧⏎ can do a variant of ⏎; `hint` is an
+// optional accessor for small text under the label (null for none) saying what the modifiers do.
 
 import h from "solid-js/h";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
@@ -24,10 +26,10 @@ export function CommandBar({ open, setOpen, commands }) {
 		setActive(0);
 		queueMicrotask(() => input?.focus());
 	});
-	const run = (command) => {
+	const run = (command, modifiers = {}) => {
 		if (!command) return;
 		setOpen(false);
-		command.run();
+		command.run(modifiers);
 	};
 	const onKeyDown = (event) => {
 		event.stopPropagation();
@@ -35,7 +37,7 @@ export function CommandBar({ open, setOpen, commands }) {
 		if (event.key === "Escape") setOpen(false);
 		else if (event.key === "ArrowDown") setActive((active() + 1) % Math.max(count, 1));
 		else if (event.key === "ArrowUp") setActive((active() - 1 + Math.max(count, 1)) % Math.max(count, 1));
-		else if (event.key === "Enter") run(shown()[active()]);
+		else if (event.key === "Enter") run(shown()[active()], { shift: event.shiftKey });
 		else return;
 		event.preventDefault();
 	};
@@ -59,9 +61,9 @@ export function CommandBar({ open, setOpen, commands }) {
 					h(For, { each: shown, fallback: h("li.command-empty", "Nothing matches") }, (command, index) =>
 						h(
 							"li.command",
-							{ classList: () => ({ active: index() === active() }), onPointerMove: () => setActive(index()), onClick: () => run(command) },
+							{ classList: () => ({ active: index() === active() }), onPointerMove: () => setActive(index()), onClick: (event) => run(command, { shift: event.shiftKey }) },
 							h("span.command-kind", command.kind),
-							h("span.command-label", command.label)
+							h("span.command-text", h("span.command-label", command.label), h(Show, { when: () => command.hint?.() }, () => h("small.command-hint", () => command.hint())))
 						)
 					)
 				)

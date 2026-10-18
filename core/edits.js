@@ -5,6 +5,64 @@ export function addNode(document, { id, component, x, y }) {
 	return { name: `add ${component}`, operations: [insert(["nodes", id], { component, x, y, data: {} })] };
 }
 
+// Adds a node in the middle of the selected connections. A connection is spliced when the new node
+// has an input that takes what it carries and an output of that kind the target input takes: A → B
+// becomes A → new → B. Any other connection is left as it is. With `each` false one node takes all
+// the connections it can (a second connection into an input that doesn't collect stays as it was,
+// and connections that would reach the same target input share one connection out); with `each`
+// true every connection gets a node of its own. Returns null when no connection can be spliced.
+export function addNodeOnEdges(document, components, edgeIds, { component, newId, each = false }) {
+	const spec = components[component];
+	if (!spec || typeof spec.inputs !== "object" || typeof spec.outputs !== "object") return null;
+	const kindOf = (node, side, port) => components[document.nodes[node]?.component]?.[side]?.[port]?.kind;
+	const pick = (ports, kind, ...preferred) => {
+		const matching = Object.entries(ports).filter(([, port]) => port.kind === kind).map(([name]) => name);
+		return preferred.find((name) => matching.includes(name)) ?? matching[0];
+	};
+	const operations = [];
+	const ids = [];
+	let group = null; // the node shared by all connections, when not `each`
+	const sharedOut = new Set();
+	const usedIn = new Set();
+	const edgeIdsTaken = { ...document.edges };
+	const newEdgeId = () => {
+		const id = unused(edgeIdsTaken, newId);
+		edgeIdsTaken[id] = true;
+		return id;
+	};
+	for (const edgeId of edgeIds) {
+		const edge = document.edges[edgeId];
+		if (!edge?.from.output || !edge.to.input) continue;
+		const kind = kindOf(edge.from.node, "outputs", edge.from.output);
+		if (!kind || kindOf(edge.to.node, "inputs", edge.to.input) !== kind) continue;
+		const input = pick(spec.inputs, kind, edge.to.input, edge.from.output);
+		const output = pick(spec.outputs, kind, edge.from.output, edge.to.input);
+		if (!input || !output) continue;
+		if (!each && group && usedIn.has(input) && !spec.inputs[input].collect) continue;
+		if (each || !group) {
+			const a = document.nodes[edge.from.node];
+			const b = document.nodes[edge.to.node];
+			const id = `${component}-${unused(document.nodes, newId)}`;
+			operations.push(insert(["nodes", id], { component, x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2), data: {} }));
+			ids.push(id);
+			if (!each) group = id;
+			usedIn.clear();
+			sharedOut.clear();
+		}
+		const node = each ? ids.at(-1) : group;
+		usedIn.add(input);
+		operations.push(remove(["edges", edgeId]));
+		operations.push(insert(["edges", newEdgeId()], { from: edge.from, to: { node, input } }));
+		const outKey = `${edge.to.node}\0${edge.to.input}\0${output}`;
+		if (each || !sharedOut.has(outKey)) {
+			sharedOut.add(outKey);
+			operations.push(insert(["edges", newEdgeId()], { from: { node, output }, to: edge.to }));
+		}
+	}
+	if (!ids.length) return null;
+	return { transaction: { name: `add ${component} on connections`, operations }, ids };
+}
+
 export function moveNodes(document, ids, dx, dy) {
 	const operations = ids.flatMap((id) => [
 		set(["nodes", id, "x"], document.nodes[id].x + dx),

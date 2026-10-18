@@ -65,3 +65,39 @@ test("grouping nodes makes a labelled cluster of them, and deleting a node drops
 	const afterDeletingAll = applyTransaction(afterDelete, removeNodes(afterDelete, ["a"]));
 	assert.deepEqual(afterDeletingAll.clusters, {});
 });
+
+test("a node added on connections splices those it can take, one node for all or one each", async () => {
+	const { addNodeOnEdges } = await import("../core/edits.js");
+	const { applyTransaction } = await import("../core/operations.js");
+	const rect = await import("../components/rect/rect.js");
+	const circle = await import("../components/circle/circle.js");
+	const frame = await import("../components/frame/frame.js");
+	const group = await import("../components/group.js");
+	const components = { rect, circle, frame, group };
+	const document = {
+		nodes: {
+			r: { component: "rect", x: 0, y: 0, data: {} },
+			c: { component: "circle", x: 100, y: 0, data: {} },
+			f: { component: "frame", x: 100, y: 100, data: {} },
+		},
+		edges: {
+			rm: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" } },
+			rh: { from: { node: "r", output: "handle" }, to: { node: "f", input: "handle" } },
+			cm: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } },
+		},
+	};
+	let n = 0;
+	const newId = () => `n${n++}`;
+	const links = (doc) => Object.values(doc.edges).map((e) => `${e.from.node}.${e.from.output}>${e.to.node}.${e.to.input}`).sort();
+
+	const all = addNodeOnEdges(document, components, ["rm", "rh", "cm"], { component: "group", newId });
+	assert.equal(all.ids.length, 1);
+	const [g] = all.ids;
+	assert.deepEqual(links(applyTransaction(document, all.transaction)), [`${g}.marks>f.marks`, `c.marks>${g}.marks`, "r.handle>f.handle", `r.marks>${g}.marks`].sort());
+
+	const each = addNodeOnEdges(document, components, ["rm", "cm"], { component: "group", newId, each: true });
+	assert.equal(each.ids.length, 2);
+	assert.equal(links(applyTransaction(document, each.transaction)).filter((l) => l.endsWith(">f.marks")).length, 2);
+
+	assert.equal(addNodeOnEdges(document, components, ["rh"], { component: "group", newId }), null, "a group takes no handle");
+});
