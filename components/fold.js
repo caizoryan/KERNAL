@@ -1,6 +1,8 @@
 import { marksToCommands } from "../core/drawing.js";
 import { letter } from "../core/fold-geometry.js";
+import { loadDisplay } from "../core/display.js";
 export const id = "fold";
+export const display = await loadDisplay(() => import("../app/displays/fold.js"), "FoldDisplay");
 export const schema = {
 	lines: {
 		kind: "fold-lines",

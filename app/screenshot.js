@@ -21,7 +21,7 @@ const png = async (blob, width, height) => {
 };
 
 export async function screenshotFrame(id, node, components, result) {
-	if (components[node.component]?.display !== "frame") throw new Error("requested node is not a Frame");
+	if (node.component !== "frame") throw new Error("requested node is not a Frame");
 	if (result?.error) throw new Error(result.error);
 	await document.fonts.ready;
 	const surface = document.querySelector(`[data-id="${CSS.escape(id)}"] .frame-stage > div:first-child`);

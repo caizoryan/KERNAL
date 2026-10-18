@@ -1,6 +1,8 @@
 // A number set by dragging a slider between min and max, offered to other nodes.
 
+import { loadDisplay } from "../core/display.js";
 export const id = "slider";
+export const display = await loadDisplay(() => import("../app/displays/slider.js"), "SliderDisplay");
 
 export const schema = {
 	min: { kind: "number", default: 0 },

@@ -1,3 +1,4 @@
+import { loadDisplay } from "../core/display.js";
 import { marksToCommands } from "../core/drawing.js";
 // A circle mark. Any field can be fed by an edge; otherwise node data is used.
 
@@ -85,3 +86,5 @@ const handle = (inputs) => ({
 		return box;
 	},
 });
+
+export const display = await loadDisplay(() => import("../app/displays/preview.js"), "CirclePreviewDisplay");
