@@ -470,4 +470,60 @@ a {
 	cursor: nwse-resize;
 }
 
+/* ---- the Inspector */
+
+.inspector {
+	position: fixed;
+	top: var(--space);
+	right: var(--space);
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	max-height: calc(100vh - 2 * var(--space));
+}
+
+.inspector-body {
+	width: 280px;
+	margin-top: var(--space-small);
+	overflow: auto;
+	background: var(--panel);
+	border: var(--border) solid var(--line);
+	box-shadow: var(--shadow);
+	user-select: text;
+}
+
+.inspector-body .controls {
+	border-top: none;
+}
+
+.inspector-hint {
+	margin: 0;
+	padding: var(--space);
+	opacity: 0.6;
+}
+
+.inspector-rows {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+}
+
+.wired {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-small);
+}
+
+.wired-value {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wired-mark {
+	color: var(--blue);
+}
+
 .preview { display: block; width: 48px; height: 48px; line-height: 48px; text-align: center; overflow: hidden; }

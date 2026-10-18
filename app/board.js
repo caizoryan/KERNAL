@@ -11,12 +11,13 @@
 //   drag output → input      draw an edge     click an edge          select it
 //   ⌫                         delete selection ⌘C ⌘V                  copy, paste
 //   ⌘G                        group selection  ⌘A                     select all
+//   I                         show / hide the Inspector
 
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
 import { addNode, connect, copyNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode } from "/core/edits.js";
-import { Controls } from "./controls.js";
+import { Inspector } from "./inspector.js";
 
 // Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
 const TITLE = 3 + 24;
@@ -26,7 +27,7 @@ const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 const ZOOM = { min: 0.1, max: 4 };
 
-const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [] }, panels: { palette: false } };
+const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [] }, panels: { palette: false, inspector: false } };
 
 export function Board({ document, components, results, transact, preview, view, setView }) {
 	// ---- view state
@@ -258,10 +259,12 @@ export function Board({ document, components, results, transact, preview, view, 
 			select([]);
 		});
 	};
+	const toggleInspector = () => update({ panels: { ...current().panels, inspector: !current().panels.inspector } });
 	const onKeyDown = (event) => {
 		if (typing(event)) return;
 		const command = event.metaKey || event.ctrlKey;
 		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
+		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [] }, panels: { ...current().panels, palette: false } });
 		else if (command && event.key === "a") select(Object.keys(document().nodes));
 		else if (command && event.key === "g" && selectedNodes().length > 0) run(groupNodes(document(), selectedNodes(), { id: newId() }));
@@ -381,6 +384,16 @@ export function Board({ document, components, results, transact, preview, view, 
 			setOpen: (palette) => update({ panels: { ...current().panels, palette } }),
 			components,
 			add,
+		}),
+		Inspector({
+			open: () => Boolean(current().panels.inspector),
+			setOpen: (inspector) => update({ panels: { ...current().panels, inspector } }),
+			document,
+			components,
+			results,
+			selection: selectedNodes,
+			transact,
+			preview,
 		})
 	)();
 	return element;
@@ -556,7 +569,6 @@ function NodeView({
 				ports(),
 				h(
 					"div.node-content",
-					Controls({ schema: component().schema, data, edit }),
 					component().display?.({ data, result, edit, editFields, view, setView, editor })
 				),
 			])
