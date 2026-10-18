@@ -82,8 +82,8 @@ _Avoid_: rAF loop, ticker, timeline, frame loop
 ### Graphics
 
 **Mark**:
-One graphic primitive and its properties (circle, rect, line, text, image), described independently of how it will be drawn.
-_Avoid_: draw op, shape, drawable
+One graphic primitive and its properties (circle, rect, line, text, image), described independently of how it will be rendered.
+_Avoid_: shape
 
 **Point**:
 The one unit of mark coordinates and sizes: 1/72 inch. Shown as one CSS pixel at 100% zoom; exports convert via a DPI.
@@ -107,7 +107,7 @@ The infinite, pannable, zoomable workspace on which a viewer sees and arranges a
 _Avoid_: canvas, workspace, stage
 
 **Cluster**:
-A labelled set of nodes grouped on the Board, drawn as a box around them and selected and moved together. Part of the Document (`clusters`); a node is in at most one cluster.
+A labelled set of nodes grouped on the Board, shown as a box around them and selected and moved together. Part of the Document (`clusters`); a node is in at most one cluster.
 _Avoid_: group (which is a mark), frame
 
 **Viewer**:

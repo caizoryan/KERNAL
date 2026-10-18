@@ -1,5 +1,4 @@
 import { loadDisplay } from "../../core/display.js";
-import { commandsToMarks, marksToCommands } from "../../core/drawing.js";
 
 // A Frame: displays the marks it receives on the Board, at width × height points, through
 // the renderer chosen in its node data. Exports SVG, and PNG or JPEG at `dpi`.
@@ -7,7 +6,7 @@ import { commandsToMarks, marksToCommands } from "../../core/drawing.js";
 export const id = "frame";
 
 export const display = await loadDisplay(() => import("./frame-display.js"), "FrameDisplay");
-// Drawing aliases must be chosen per edge so mixed marks and commands keep edge order.
+// Packets are kept per edge so `index` can pick one received set of marks.
 export const packetInputs = true;
 
 export const schema = {
@@ -20,7 +19,6 @@ export const schema = {
 
 export const inputs = {
 	marks: { kind: "marks", collect: true },
-	draw: { kind: "drawing", collect: true },
 	handle: { kind: "handle", collect: true },
 };
 
@@ -33,16 +31,16 @@ export const transform = (inputs, data, { packets } = {}) => {
 	// no port, never reaches a downstream edge and never serialises. Each Handle is linked to the
 	// node it came from. A Frame with Handles wired in is editable.
 	const handles = (packets ?? []).filter((packet) => packet.handle).map((packet) => ({ node: packet.source, handle: packet.handle }));
-	const received = packets?.filter((packet) => !(packet.handle && packet.marks === undefined && packet.draw === undefined)) ?? [...(inputs.draw ?? []).map((draw) => ({ draw })), ...(inputs.marks ?? []).map((marks) => ({ marks }))];
-	let draw = received.map((packet) => packet.draw ?? ["Group", { draw: marksToCommands(packet.marks ?? []) }]);
+	const received = packets?.filter((packet) => !(packet.handle && packet.marks === undefined)) ?? (inputs.marks ?? []).map((marks) => ({ marks }));
+	// Each received packet is one set of marks, a list of marks (or of lists, when a collector
+	// gathered several Frames' marks) kept flat in edge order.
+	let shown = received.map((packet) => (packet.marks ?? []).flat(Infinity));
 	if (data.index != null) {
-		if (draw.length === 1 && Array.isArray(draw[0])) draw = draw[0];
-		draw = [draw[data.index]];
+		// A single packet holding a list of mark lists (a collector's spreads) is picked within;
+		// otherwise the Nth received packet is shown.
+		const spreads = received.length === 1 && received[0].marks?.some(Array.isArray) ? received[0].marks : shown;
+		shown = [spreads[data.index] ?? []];
 	}
-	const marks =
-		data.index != null
-			? commandsToMarks(draw)
-			: received.flatMap((packet) => (packet.draw !== undefined ? commandsToMarks([packet.draw]) : packet.marks ?? []));
-	const outputs = { marks, ...(draw.length && { draw: ["Group", { draw }] }) };
+	const outputs = { marks: shown.flat(Infinity) };
 	return Object.defineProperty(outputs, "handles", { value: handles });
 };

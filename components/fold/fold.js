@@ -1,4 +1,3 @@
-import { marksToCommands } from "../../core/drawing.js";
 import { letter } from "../../core/fold-geometry.js";
 import { loadDisplay } from "../../core/display.js";
 export const id = "fold";
@@ -27,7 +26,6 @@ export const transform = (p) => {
 	const marks = letter(p.x, p.y, p.width, p.height, p.lines, { rotate: [p.rotate] }, p.stroke, p.fill, p.strokeWeight, p.bounding);
 	return {
 		marks,
-		draw: ["Group", { draw: marksToCommands(marks) }],
 		lines: structuredClone(p.lines),
 		letter: { letter: p.letter, width: p.width, height: p.height, lines: structuredClone(p.lines), rotate: p.rotate },
 	};

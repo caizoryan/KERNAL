@@ -1,4 +1,3 @@
-import { marksToCommands } from "../core/drawing.js";
 import { word } from "../core/fold-geometry.js";
 export const id = "fold-typer";
 export const schema = {
@@ -24,8 +23,7 @@ export const transform = (p) => {
 	const map = Object.fromEntries(letters.map((l) => [l.letter, l]));
 	const result = word(p.string, p.x, p.y, map, p.scale, p.tracking, p.stroke, p.fill, p.strokeWeight, p.bounding);
 	return {
-		draw: ["Group", { draw: marksToCommands(result.draw.filter(Boolean)) }],
-		marks: result.draw.filter(Boolean),
+		marks: result.marks.filter(Boolean),
 		bounds: { width: result.width, height: result.height, x: result.x, y: result.y },
 	};
 };

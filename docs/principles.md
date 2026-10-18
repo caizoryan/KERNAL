@@ -17,7 +17,7 @@ The server holds the Document and is its source of truth. Browsers and agents ar
 4. **Relations are first-class.** Edges, variables and functions are all understood by evaluation itself, never implemented as side effects inside components.
 5. **No build step.** The code that runs is the code in the repo: plain ES modules, vendored Solid core, no JSX, no compiler. (ADR 0004)
 6. **Readable and easy to traverse.** A newcomer, human or agent, can find where anything happens by following file names. No dead code, no duplicated logic, no archives.
-7. **One clock.** A single animation-frame loop provides time as an input; components hand it drawing work instead of running their own loops. Time-based output is reproducible. (ADR 0005)
+7. **One clock.** A single animation-frame loop provides time as an input; components hand it per-frame work instead of running their own loops. Time-based output is reproducible. (ADR 0005)
 8. **One broken node never breaks the graph.** A throwing transform, a component file that fails to load, or a cycle marks only the affected nodes as errored, visible on the Board and to agents; downstream nodes see "no value" and carry on.
 9. **Keep the old look, not the old layout.** Output is held to the reference documents' marks. The editor keeps the old visual language (blue `#68A0D4`, red `#D46883`, `font.otf`, the connector arrows, the node style and restraint) as design tokens in one CSS file, captured once from screenshots of the old Board; layouts may improve where the new model needs it.
 10. **Minimal tests, aimed at what matters.** Reference documents prove the old logic survived; a small number of tests cover the environment's core (evaluation, transactions). Not every component needs its own test.

@@ -1,4 +1,3 @@
-import { marksToCommands } from "../../core/drawing.js";
 import { loadDisplay } from "../../core/display.js";
 export const id = "ghost";
 export const display = await loadDisplay(() => import("./ghost-display.js"), "GhostDisplay");
@@ -25,7 +24,7 @@ export const inputs = {
 	leading: { kind: "number" },
 };
 export const outputs = { marks: { kind: "marks" } };
-const graphicTransform = (props, data) => ({
+export const transform = (props) => ({
 	marks: [
 		...props.paragraphs.map((p) => ({
 			type: "text",
@@ -52,9 +51,3 @@ const graphicTransform = (props, data) => ({
 	],
 	residue: props.residue,
 });
-
-export const transform = (inputs, data) => {
-	const output = graphicTransform(inputs, data);
-	const commands = marksToCommands(output.marks);
-	return { ...output, draw: ["Group", { draw: commands }] };
-};

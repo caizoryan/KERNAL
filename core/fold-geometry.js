@@ -207,7 +207,7 @@ export const word = (
 			return lett;
 		});
 	return {
-		draw: letters.flat(),
+		marks: letters.flat(),
 		x: og_x,
 		y: og_y,
 		width,
