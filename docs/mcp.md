@@ -6,7 +6,7 @@ Every result request names a Document. Results are derived by the same browser a
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
-| `get_outputs` | `document`, `node`, optional `viewer` | Node outputs, resolved `inputs` and `wired` slots (or its evaluation error), clock time, viewer id, and `source` (`browser` or `headless`). |
+| `get_outputs` | `document`, `node`, optional `viewer` | Node outputs, resolved `inputs` and `wired` slots (or its evaluation error), clock time, viewer id, and `source` (`browser` or `headless`). A bitmap mark (a shader's output) appears as a descriptor, `{ type: "image", x, y, width, height, source: "bitmap", sourceWidth, sourceHeight }`; its pixels stay in the browser, visible through a Frame screenshot. |
 | `screenshot` | `document`, optional `target` (`view` or `frame`), Frame `node`, optional `viewer` | PNG MCP image plus dimensions and viewer/source metadata. |
 | `reload_components` | `document` | Reloaded component ids and load failures for each connected viewer. |
 

@@ -1,6 +1,6 @@
 // Opt-in browser integration check: runs a separate server and temporary Document, never live files.
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
@@ -88,6 +88,26 @@ const shapes = {
 };
 await mkdir(join(dir, "shapes"));
 await writeFile(join(dir, "shapes", "document.json"), JSON.stringify({ logPosition: 0, document: shapes }));
+// A shader: a red rect through a fragment shader that inverts red and blue, with green set by the Clock's time.
+const glFragment = "precision mediump float; varying vec2 vUv; uniform sampler2D uTexture; uniform float uTime; void main() { vec4 c = texture2D(uTexture, vUv); gl_FragColor = vec4(1.0 - c.r, uTime >= 1.0 ? 1.0 : 0.0, 1.0 - c.b, 1.0); }";
+const gl = {
+	nodes: {
+		r: { component: "rect", x: 20, y: 20, data: { x: 0, y: 0, width: 100, height: 100, fill: "red" } },
+		t: { component: "time", x: 20, y: 200, data: {} },
+		s: { component: "shader", x: 300, y: 20, data: { width: 100, height: 100, fragment: glFragment } },
+		f: { component: "frame", x: 600, y: 20, data: { width: 100, height: 100 } },
+		b: { component: "number", x: 20, y: 400, data: { value: 1 } },
+	},
+	edges: {
+		a: { from: { node: "r", output: "marks" }, to: { node: "s", input: "marks" } },
+		b: { from: { node: "t", output: "seconds" }, to: { node: "s", input: "time" } },
+		c: { from: { node: "s", output: "marks" }, to: { node: "f", input: "marks" } },
+	},
+	variables: {},
+	functions: {},
+};
+await mkdir(join(dir, "gl"));
+await writeFile(join(dir, "gl", "document.json"), JSON.stringify({ logPosition: 0, document: gl }));
 const server = spawn(process.execPath, ["server/main.js"], {
 	cwd: root,
 	env: { ...process.env, PORT: String(port), DOCUMENTS_DIR: dir },
@@ -555,6 +575,57 @@ try {
 	await page.keyboard.press("Escape");
 	await page.waitForSelector(".command-bar", { state: "detached" });
 	console.log("command bar: opens, adds a component, closes on escape verified");
+	// ---- a shader node: pixels stay in browser memory, outputs are descriptors, exports rasterise
+	{
+		const glPage = await browser.newPage({ viewport: { width: 900, height: 500 }, acceptDownloads: true });
+		const errors = [];
+		glPage.on("pageerror", (error) => errors.push(error.message));
+		await glPage.goto(`${origin}/d/gl`);
+		await glPage.waitForFunction(() => window.__publisherReady);
+		await glPage.waitForSelector('[data-id="f"] .frame canvas');
+		const outputs = async (node) => json("get_outputs", { document: "gl", node });
+		const centre = (selector) =>
+			glPage.evaluate((selector) => {
+				const canvas = document.querySelector(selector);
+				return [...canvas.getContext("2d").getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1).data];
+			}, selector);
+		const decode = (url) =>
+			glPage.evaluate(async (url) => {
+				const img = new Image();
+				img.src = url;
+				await img.decode();
+				const canvas = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height });
+				const context = canvas.getContext("2d");
+				context.drawImage(img, 0, 0);
+				return [...context.getImageData(img.width >> 1, img.height >> 1, 1, 1).data];
+			}, url);
+		const webgl = await glPage.evaluate(() => !!document.createElement("canvas").getContext("webgl"));
+		console.log(`WEBGL AVAILABLE IN TEST BROWSER: ${webgl}`);
+		assert.ok(webgl, "WebGL is unavailable in this headless browser: the shader checks cannot run");
+		const described = (await outputs("s")).outputs.marks[0];
+		assert.deepEqual(described, { type: "image", x: 0, y: 0, width: 100, height: 100, source: "bitmap", sourceWidth: 100, sourceHeight: 100 });
+		await expectEventually(async () => (await centre('[data-id="f"] .frame canvas')).join() === "0,0,255,255", "the Frame shows the shader's output");
+		await glPage.evaluate(async () => (await import("/app/clock.js")).clock.seek(5));
+		await expectEventually(async () => (await centre('[data-id="f"] .frame canvas')).join() === "0,255,255,255", "an animated shader redraws its Frame as the Clock moves");
+		const downloadOf = async (format) => {
+			const [download] = await Promise.all([glPage.waitForEvent("download"), glPage.locator('[data-id="f"] .frame-exports button', { hasText: format }).click()]);
+			return readFile(await download.path());
+		};
+		const png = await downloadOf("PNG");
+		assert.deepEqual(await decode(`data:image/png;base64,${png.toString("base64")}`), [0, 255, 255, 255], "the PNG export holds the shader's pixels");
+		const svg = (await downloadOf("SVG")).toString();
+		const href = svg.match(/<image href="(data:image\/png;base64,[^"]+)"/)?.[1];
+		assert.ok(href, "the SVG export embeds the rasterised bitmap");
+		assert.deepEqual(await decode(href), [0, 255, 255, 255]);
+		await json("apply_transaction", { document: "gl", name: "break shader", operations: [{ type: "set", path: ["nodes", "s", "data", "fragment"], value: "void main() { nope }" }] });
+		await expectEventually(async () => /fragment shader failed to compile/.test((await outputs("s")).error ?? ""), "a broken fragment errors only the shader node, with the GL log");
+		assert.equal((await outputs("r")).outputs.marks[0].type, "rect");
+		await json("apply_transaction", { document: "gl", name: "fix shader", operations: [{ type: "set", path: ["nodes", "s", "data", "fragment"], value: glFragment }] });
+		await expectEventually(async () => (await outputs("s")).outputs?.marks?.[0]?.source === "bitmap", "fixing the fragment recovers the node");
+		assert.deepEqual(errors, []);
+		await glPage.close();
+		console.log("shader: WebGL output in a Frame, animation, bitmap descriptor, PNG/SVG export and error isolation verified");
+	}
 	assert.deepEqual(pageErrors, []);
 	await page.close();
 	await browser.close();

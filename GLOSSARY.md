@@ -75,6 +75,10 @@ _Avoid_: global, send/receive, channel
 A named subgraph that evaluation can run many times, each run with its own inputs, returning what its return node receives.
 _Avoid_: macro, subroutine, compiled function
 
+**Resource**:
+Something a node needs to outlive one evaluation (a canvas, a GL context), asked for through the Transform's context and owned by the evaluator, which disposes it when the node is removed or changes component. Never part of the Document.
+_Avoid_: cache, state (a node's only state is its node data)
+
 **Clock**:
 The single animation-frame loop, and the current time it provides as an input to any node. Live playback advances it in real time; renderers like MP4 step it to exact times.
 _Avoid_: rAF loop, ticker, timeline, frame loop
@@ -84,6 +88,10 @@ _Avoid_: rAF loop, ticker, timeline, frame loop
 **Mark**:
 One graphic primitive and its properties (circle, rect, line, text, image), described independently of how it will be rendered.
 _Avoid_: shape
+
+**Bitmap**:
+Pixels a node makes and keeps in browser memory (a canvas or image bitmap it owns), referenced by an image mark's `source`. Drawn directly by the canvas renderer, turned into bytes only when exported, and shown to agents as a descriptor, never as data.
+_Avoid_: texture, blob, data URL (which is only how an export carries one)
 
 **Point**:
 The one unit of mark coordinates and sizes: 1/72 inch. Shown as one CSS pixel at 100% zoom; exports convert via a DPI.

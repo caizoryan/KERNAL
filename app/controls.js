@@ -23,7 +23,9 @@ const controls = {
 			onPointerDown: (event) => scrub(event, field, edit),
 		}),
 
-	string: (_field, value, edit) => h("input", { type: "text", value: () => value(), onChange: (event) => edit(event.target.value) }),
+	// A `multiline` string (source code) gets a textarea, which keeps its line breaks.
+	string: (field, value, edit) =>
+		h(field.multiline ? "textarea" : "input", { ...(!field.multiline && { type: "text" }), value: () => value(), onChange: (event) => edit(event.target.value) }),
 
 	// One of field.options.
 	choice: (field, value, edit) =>
