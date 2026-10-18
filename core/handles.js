@@ -2,6 +2,8 @@
 // when a drag began, the drag so far in points and the wired fields, each returns the fields to
 // edit. A wired field is never returned. The DOM helpers mount the boxes and dots a Handle draws.
 
+import { imageAspect } from "./image-size.js";
+
 const free = (wired, ...fields) => fields.every((field) => !wired.includes(field));
 
 // Moving: each free field follows the drag along its axis (`x…` by dx, `y…` by dy).
@@ -18,6 +20,24 @@ export function resizedCircle({ radius }, grip, dx, dy, wired) {
 	const { h, v } = sides(grip);
 	const held = Math.abs(h) + Math.abs(v);
 	return { radius: Math.max(0, radius + (h * dx + v * dy) / held) };
+}
+
+// An image's box keeps its aspect ratio (`aspect` is height ÷ width), so only `width` is edited: a
+// side grip changes it by the drag across that side, a top or bottom grip by the drag scaled by the
+// aspect. Holding the west or north side moves `x` or `y` to keep the opposite edge still.
+export function resizedImage({ x, y, width }, aspect, grip, dx, dy, wired) {
+	const { h, v } = sides(grip);
+	if (!free(wired, "width") || (!h && !v)) return {};
+	const next = Math.max(0, h ? width + h * dx : width + (v * dy) / aspect);
+	const out = { width: next };
+	if (h === -1) {
+		if (!free(wired, "x")) return {};
+		out.x = x + width - next;
+	} else if (!h && v === -1) {
+		if (!free(wired, "y")) return {};
+		out.y = y + (width - next) * aspect;
+	}
+	return out;
 }
 
 // A rect's box: the held side moves, the opposite one stays, and a size never goes below zero.
@@ -39,7 +59,7 @@ export function resizedRect(origin, grip, dx, dy, wired) {
 
 // The box a mark covers, { left, top, right, bottom } in its own coordinates, or null when it covers
 // nothing. A circle is its centre ± radius; rects, text and images are x, y, width, height (an
-// image's height is not known here, so it counts as square); a line is its points; a group is its
+// image's height follows its aspect ratio once loaded, and is square until then); a line is its points; a group is its
 // children's boxes carried through its own move, rotate and scale.
 export function markBounds(mark) {
 	if (!mark) return null;
@@ -54,7 +74,8 @@ export function markBounds(mark) {
 		return pointsBounds(corners.map(([px, py]) => ({ x: x + scale * (px * cos - py * sin), y: y + scale * (px * sin + py * cos) })));
 	}
 	if (typeof mark.x !== "number" || typeof mark.y !== "number" || typeof mark.width !== "number") return null;
-	return { left: mark.x, top: mark.y, right: mark.x + mark.width, bottom: mark.y + (mark.height ?? mark.width) };
+	const height = mark.height ?? (mark.type === "image" ? mark.width * (imageAspect(mark.src) ?? 1) : mark.width);
+	return { left: mark.x, top: mark.y, right: mark.x + mark.width, bottom: mark.y + height };
 }
 
 export function unionBounds(boxes) {

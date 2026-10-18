@@ -139,3 +139,25 @@ test("scaling a group's box scales about its origin and respects a wired scale",
 	assert.deepEqual(scaledGroup(group, "w", 0, 0, []), { scale: 1 });
 	assert.deepEqual(scaledGroup(group, "e", 100, 0, ["scale"]), {});
 });
+
+test("resizing an image's box edits only width, keeping the aspect ratio and the opposite edge still", async () => {
+	const { resizedImage } = await import("../core/handles.js");
+	const image = { x: 10, y: 20, width: 100 };
+	assert.deepEqual(resizedImage(image, 0.5, "e", 30, 0, []), { width: 130 });
+	assert.deepEqual(resizedImage(image, 0.5, "w", -30, 0, []), { width: 130, x: -20 });
+	assert.deepEqual(resizedImage(image, 0.5, "s", 0, 10, []), { width: 120 });
+	assert.deepEqual(resizedImage(image, 0.5, "n", 0, -10, []), { width: 120, y: 10 });
+	assert.deepEqual(resizedImage(image, 0.5, "e", 30, 0, ["width"]), {});
+	assert.deepEqual(resizedImage(image, 0.5, "w", -30, 0, ["x"]), {});
+});
+
+test("an image's Handle hits its box", async () => {
+	const image = await import("../components/image.js");
+	const document = {
+		nodes: { i: { component: "image", data: { x: 10, y: 20, width: 100, src: "a.png" } }, f: { component: "frame", data: {} } },
+		edges: { h: { from: { node: "i", output: "handle" }, to: { node: "f", input: "handle" } } },
+	};
+	const [{ handle }] = evaluate(document, { image, frame }).f.outputs.handles;
+	assert.equal(handle.hit({ x: 50, y: 60 }), true);
+	assert.equal(handle.hit({ x: 5, y: 60 }), false);
+});
