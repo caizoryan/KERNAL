@@ -93,6 +93,29 @@ export function pasteNodes(document, { nodes, edges }, { dx, dy, newId }) {
 	return { transaction: { name: "paste nodes", operations }, ids: Object.values(renamed) };
 }
 
+// Duplicates nodes offset by (dx, dy), keeping their connections: an edge between two duplicated
+// nodes joins the copies, and an edge to a node left behind is repeated to the copy.
+export function duplicateNodes(document, ids, { dx, dy, newId }) {
+	const duplicating = new Set(ids);
+	const renamed = {};
+	const operations = [];
+	for (const old of ids) {
+		const node = document.nodes[old];
+		renamed[old] = unused(document.nodes, newId);
+		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
+	}
+	const taken = { ...document.edges };
+	for (const edge of Object.values(document.edges)) {
+		if (!duplicating.has(edge.from.node) && !duplicating.has(edge.to.node)) continue;
+		const from = { ...edge.from, node: renamed[edge.from.node] ?? edge.from.node };
+		const to = { ...edge.to, node: renamed[edge.to.node] ?? edge.to.node };
+		const id = unused(taken, newId);
+		taken[id] = true;
+		operations.push(insert(["edges", id], { ...structuredClone(edge), from, to }));
+	}
+	return { transaction: { name: "duplicate nodes", operations }, ids: ids.map((old) => renamed[old]) };
+}
+
 function unused(taken, newId) {
 	let id;
 	do id = newId();

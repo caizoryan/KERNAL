@@ -16,7 +16,7 @@
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
-import { addNode, connect, copyNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode } from "/core/edits.js";
+import { addNode, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, resizeNode } from "/core/edits.js";
 import { Inspector } from "./inspector.js";
 
 // Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
@@ -204,6 +204,13 @@ export function Board({ document, components, results, transact, preview, view, 
 		event.stopPropagation();
 		if (event.shiftKey) return select(toggle(selectedNodes(), id), selectedEdges());
 		const ids = selectedNodes().includes(id) ? selectedNodes() : [id];
+		if (event.altKey) {
+			const copy = duplicateNodes(document(), ids, { dx: 30, dy: 30, newId });
+			return batch(() => {
+				run(copy.transaction);
+				select(copy.ids);
+			});
+		}
 		if (!selectedNodes().includes(id)) select(ids);
 		moveSelection(event, ids);
 	};
