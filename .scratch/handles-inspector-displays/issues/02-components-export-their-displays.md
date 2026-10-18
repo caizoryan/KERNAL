@@ -4,10 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Frame, slider, slider2D, fold and ghost each export a Display; the app no longer has a name lookup for displays or special-cases ghost-layout and fold-lines in the generic Controls
-- [ ] These special field kinds don't also render a duplicate Control on the node
-- [ ] Frame draws and exports exactly as before
-- [ ] Dragging the slider, the point pad, fold lines and ghost paragraphs (with residue words) behaves exactly as before: live while dragging, one undo step on release
-- [ ] The browser check (`npm run test:browser`) still passes and drives at least one Display edit
+- [x] Frame, slider, slider2D, fold and ghost each export a Display; the app no longer has a name lookup for displays or special-cases ghost-layout and fold-lines in the generic Controls
+- [x] These special field kinds don't also render a duplicate Control on the node
+- [x] Frame draws and exports exactly as before
+- [x] Dragging the slider, the point pad, fold lines and ghost paragraphs (with residue words) behaves exactly as before: live while dragging, one undo step on release
+- [x] The browser check (`npm run test:browser`) still passes and drives at least one Display edit
+
+## Answer
+
+Implemented on branch `handles-inspector-displays`.

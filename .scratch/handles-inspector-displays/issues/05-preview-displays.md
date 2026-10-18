@@ -4,10 +4,14 @@
 
 **Blocked by:** 01, 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Each of text, rect, circle and line shows a fixed-size preview on its node
-- [ ] Text's preview is "Aa" in its typeface and fill colour; size is not shown
-- [ ] Shapes show their fill and stroke; size is not shown
-- [ ] A wired colour shows the received value and updates as it changes
-- [ ] Browser check: a circle with a wired fill shows the received colour in its preview
+- [x] Each of text, rect, circle and line shows a fixed-size preview on its node
+- [x] Text's preview is "Aa" in its typeface and fill colour; size is not shown
+- [x] Shapes show their fill and stroke; size is not shown
+- [x] A wired colour shows the received value and updates as it changes
+- [x] Browser check: a circle with a wired fill shows the received colour in its preview
+
+## Answer
+
+Implemented on branch `handles-inspector-displays`.

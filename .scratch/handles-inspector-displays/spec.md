@@ -1,6 +1,6 @@
 # Spec: Handles, the Inspector, and Displays
 
-Status: ready-for-agent
+Status: resolved
 
 Read first: `GLOSSARY.md` (especially Control, Display, Handle, Inspector, Frame, View state), `docs/adr/0008-handles-are-closures-sent-over-edges.md`, and ADRs 0001–0007. This spec uses the glossary's vocabulary throughout.
 

@@ -4,10 +4,14 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Resizing a circle's box changes `radius` (not `x`/`y`); a wired `radius` can't be resized
-- [ ] A rect's box moves it and resizes `width`/`height`, each respecting wired fields
-- [ ] A line's endpoints drag independently, each respecting wired fields
-- [ ] Every Handle gesture is one undo step
-- [ ] Browser check: resize a circle and drag a line endpoint, asserting node data
+- [x] Resizing a circle's box changes `radius` (not `x`/`y`); a wired `radius` can't be resized
+- [x] A rect's box moves it and resizes `width`/`height`, each respecting wired fields
+- [x] A line's endpoints drag independently, each respecting wired fields
+- [x] Every Handle gesture is one undo step
+- [x] Browser check: resize a circle and drag a line endpoint, asserting node data
+
+## Answer
+
+Implemented on branch `handles-inspector-displays`.

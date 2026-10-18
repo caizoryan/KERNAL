@@ -4,13 +4,17 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A circle's `handle` output can be wired into a Frame's `handle` input
-- [ ] Clicking the circle in the Frame selects it on the Board too; clicking empty Frame space clears the selection
-- [ ] The selected circle's bounding box appears over its marks, positioned correctly at any Board zoom
-- [ ] Dragging the box moves the circle live and is one undo step on release
-- [ ] With `x` wired, dragging only changes `y`
-- [ ] A Frame with no Handles wired behaves exactly as before; its marks output and SVG/PNG/JPEG exports never contain Handles
-- [ ] Node `--test` test: a Handle wired into a Frame reaches its result apart from its marks
-- [ ] Browser check: select by clicking in the Frame, drag the box, assert the circle's `x`/`y` and a single undo
+- [x] A circle's `handle` output can be wired into a Frame's `handle` input
+- [x] Clicking the circle in the Frame selects it on the Board too; clicking empty Frame space clears the selection
+- [x] The selected circle's bounding box appears over its marks, positioned correctly at any Board zoom
+- [x] Dragging the box moves the circle live and is one undo step on release
+- [x] With `x` wired, dragging only changes `y`
+- [x] A Frame with no Handles wired behaves exactly as before; its marks output and SVG/PNG/JPEG exports never contain Handles
+- [x] Node `--test` test: a Handle wired into a Frame reaches its result apart from its marks
+- [x] Browser check: select by clicking in the Frame, drag the box, assert the circle's `x`/`y` and a single undo
+
+## Answer
+
+Implemented on branch `handles-inspector-displays`.

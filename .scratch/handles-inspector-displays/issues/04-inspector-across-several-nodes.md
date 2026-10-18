@@ -4,12 +4,16 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Circle and rect with different fills: `fill` appears once with two rows, each linked to one node
-- [ ] Two circles with the same fill and a rect with another: two rows, one linked to both circles
-- [ ] A circle's `radius` appears linked only to the circle
-- [ ] A field named the same but of a different kind stays a separate entry
-- [ ] A field wired on one node and not another shows a read-only row and an editable row
-- [ ] Editing a row changes every linked node in one Transaction that applies and undoes together
-- [ ] Node `--test` tests cover the grouping and the multi-node edit; the browser check edits a shared row
+- [x] Circle and rect with different fills: `fill` appears once with two rows, each linked to one node
+- [x] Two circles with the same fill and a rect with another: two rows, one linked to both circles
+- [x] A circle's `radius` appears linked only to the circle
+- [x] A field named the same but of a different kind stays a separate entry
+- [x] A field wired on one node and not another shows a read-only row and an editable row
+- [x] Editing a row changes every linked node in one Transaction that applies and undoes together
+- [x] Node `--test` tests cover the grouping and the multi-node edit; the browser check edits a shared row
+
+## Answer
+
+Implemented on branch `handles-inspector-displays`.
