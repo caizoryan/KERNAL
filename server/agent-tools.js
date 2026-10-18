@@ -45,6 +45,21 @@ export function createAgentTools({ documents, views, components, broadcast, resu
 		// One viewer's view state (null if it has none), or every viewer's, keyed by viewer.
 		getViewState: async (name, { viewer } = {}) => (viewer === undefined ? views.all(name) : views.get(name, viewer)),
 
+		listDocuments: () => documents.list(),
+
+		// Connected viewers, most recently active first, each with its view state (pan, zoom,
+		// selection). `active` marks the most recently active real browser: what the user is on now.
+		listViewers: ({ document } = {}) => {
+			let active = true;
+			return (results?.viewers() ?? [])
+				.filter((v) => document === undefined || v.document === document)
+				.map((v) => {
+					const isActive = active && !v.headless;
+					if (isActive) active = false;
+					return { ...v, active: isActive, view: views.get(v.document, v.viewer) };
+				});
+		},
+
 		// Components are the same for every Document; the name is accepted for a uniform interface.
 		listComponents: (_name) => readComponents(components),
 

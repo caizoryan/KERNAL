@@ -59,6 +59,19 @@ const TOOLS = [
 		call: (tools, { document, viewer }) => tools.getViewState(document, { viewer }),
 	},
 	{
+		name: "list_documents",
+		description: "List the names of all Documents.",
+		inputSchema: { type: "object", properties: {} },
+		call: (tools) => tools.listDocuments(),
+	},
+	{
+		name: "list_viewers",
+		description:
+			"List connected viewers (open browsers and headless clients), most recently active first: document, viewer id, headless, lastActive (ms epoch), `active` (true for the real browser the user most recently interacted with: their current Document) and its view state including selection. Optionally filter by Document.",
+		inputSchema: { type: "object", properties: { document: { type: "string", description: "Only viewers of this Document." } } },
+		call: (tools, { document }) => tools.listViewers({ document }),
+	},
+	{
 		name: "list_components",
 		description:
 			"List the available components: id, schema (node data fields with kind and default), inputs and outputs. Also `failures`: component files that failed to load.",

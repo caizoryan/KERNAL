@@ -10,6 +10,8 @@ Every result request names a Document. Results are derived by the same browser a
 | `screenshot` | `document`, optional `target` (`view` or `frame`), Frame `node`, optional `viewer` | PNG MCP image plus dimensions and viewer/source metadata. |
 | `reload_components` | `document` | Reloaded component ids and load failures for each connected viewer. |
 
+`list_documents` returns every Document name. `list_viewers` (optional `document`) returns connected viewers, most recently active first, each with `document`, `viewer`, `headless`, `lastActive`, `active` and `view` (pan, zoom, selection). `active` marks the real browser the user last interacted with, so its `document` is the current Document. Activity is the last view-state update, so it is a proxy for focus.
+
 The existing read/edit tools are `get_document`, `get_log`, `get_view_state`, `list_components`, `apply_transaction`, and `undo`. Transactions can use primitive operations or named Board edits, including `resizeNode`.
 
 ## Browser selection

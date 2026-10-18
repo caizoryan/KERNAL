@@ -126,3 +126,22 @@ test("an agent cannot author as a browser tab", async () => {
 	await assert.rejects(tools.applyTransaction("sketch", { name: "sneaky", author: "tab-1234", operations: [] }), /tab-/);
 	assert.deepEqual(broadcasts, []);
 });
+
+test("an agent lists Documents and connected viewers, marking the active browser", async () => {
+	const { documents, views } = await setup();
+	const results = {
+		viewers: () => [
+			{ document: "sketch", viewer: "headless-1", headless: true, lastActive: 3 },
+			{ document: "sketch", viewer: "tab-a", headless: false, lastActive: 2 },
+			{ document: "other", viewer: "tab-b", headless: false, lastActive: 1 },
+		],
+	};
+	views.set("sketch", "tab-a", { selection: ["n1"] });
+	const tools = createAgentTools({ documents, views, components: componentsDir, broadcast() {}, results });
+
+	assert.deepEqual(await tools.listDocuments(), await documents.list());
+	const all = tools.listViewers();
+	assert.deepEqual(all.map((v) => [v.viewer, v.active]), [["headless-1", false], ["tab-a", true], ["tab-b", false]]);
+	assert.deepEqual(all[1].view, { selection: ["n1"] });
+	assert.deepEqual(tools.listViewers({ document: "other" }).map((v) => v.viewer), ["tab-b"]);
+});

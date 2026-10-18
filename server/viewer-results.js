@@ -93,9 +93,19 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 				socket.close();
 				return;
 			}
-			clients.set(socket, { socket, document, viewer, headless: isHeadless });
+			clients.set(socket, { socket, document, viewer, headless: isHeadless, lastActive: Date.now() });
 		},
 		detach,
+		// A viewer showed signs of life (it sent its view state): it is the most recently active.
+		touch(socket) {
+			const client = clients.get(socket);
+			if (client) client.lastActive = Date.now();
+		},
+		// Connected viewers, most recently active first.
+		viewers: () =>
+			[...clients.values()]
+				.map(({ document, viewer, headless, lastActive }) => ({ document, viewer, headless, lastActive }))
+				.sort((a, b) => b.lastActive - a.lastActive),
 		respond(socket, message) {
 			const entry = pending.get(message.id);
 			if (!entry || entry.socket !== socket) return;

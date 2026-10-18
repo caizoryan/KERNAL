@@ -155,6 +155,7 @@ new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
 				broadcast(name, await documents.redo(name, message.author));
 			} else if (message.type === "view") {
 				views.set(name, viewer, message.view);
+				results.touch(socket);
 			} else if (message.type === "snapshot") {
 				await documents.snapshot(name);
 			}
