@@ -1,5 +1,6 @@
 import { loadDisplay } from "../core/display.js";
 import { marksToCommands } from "../core/drawing.js";
+import { mountBox, movedFields, resizedRect } from "../core/handles.js";
 // A text mark: text wrapped inside the box at (x, y), width × height points.
 // The first line's top sits at y; lines are `leading` points apart.
 
@@ -30,6 +31,7 @@ export const inputs = {
 
 export const outputs = {
 	marks: { kind: "marks" },
+	handle: { kind: "handle" },
 };
 
 const graphicTransform = (inputs, data) => {
@@ -67,7 +69,27 @@ const graphicTransform = (inputs, data) => {
 export const transform = (inputs, data) => {
 	const output = graphicTransform(inputs, data);
 	const commands = marksToCommands(output.marks);
-	return { ...output, draw: commands[0] };
+	return { ...output, draw: commands[0], handle: handle(inputs) };
 };
+
+// The Handle (ADR 0008): a box over the text's frame that moves `x`/`y` and, from its edges and
+// corners, resizes `width`/`height`. Wired fields are left alone.
+const handle = (inputs) => ({
+	hit: ({ x, y }) => x >= inputs.x && x <= inputs.x + inputs.width && y >= inputs.y && y <= inputs.y + inputs.height,
+	mount(ctx) {
+		const { inputs: current, wired } = ctx;
+		return mountBox(
+			{ ...ctx, current },
+			{
+				bounds: () => {
+					const { x, y, width, height } = current();
+					return { left: x, top: y, width, height };
+				},
+				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				resize: (grip) => (origin, dx, dy) => resizedRect(origin, grip, dx, dy, wired()),
+			},
+		);
+	},
+});
 
 export const display = await loadDisplay(() => import("../app/displays/preview.js"), "TextPreviewDisplay");

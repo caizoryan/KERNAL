@@ -86,3 +86,23 @@ test("a line fed points is hit by its drawn segments, not its own endpoints", ()
 	assert.equal(handle.hit({ x: 198, y: 150 }), true);
 	assert.equal(handle.hit({ x: 5, y: 0 }), false, "the node's own endpoints are not drawn");
 });
+
+test("a text node's Handle hits its box and stays out of the Frame's marks", async () => {
+	const text = await import("../components/text.js");
+	const document = {
+		nodes: {
+			t: { component: "text", data: { x: 10, y: 20, width: 100, height: 40 } },
+			f: { component: "frame", data: {} },
+		},
+		edges: {
+			m: { from: { node: "t", output: "marks" }, to: { node: "f", input: "marks" } },
+			h: { from: { node: "t", output: "handle" }, to: { node: "f", input: "handle" } },
+		},
+	};
+	const { f } = evaluate(document, { text, frame });
+	const [{ node, handle }] = f.outputs.handles;
+	assert.equal(node, "t");
+	assert.equal(handle.hit({ x: 50, y: 30 }), true);
+	assert.equal(handle.hit({ x: 150, y: 30 }), false);
+	assert.deepEqual(f.outputs.marks.map((mark) => mark.type), ["text"]);
+});
