@@ -193,7 +193,10 @@ function evaluateNode(id, node, components, edges, results, options) {
 			wired,
 		};
 	} catch (error) {
-		return { error: error?.message ?? String(error) };
+		// A transform may attach the `outputs` it last produced to the error it throws (a shader whose
+		// source no longer compiles keeps showing its last image): the node still shows its error, but
+		// downstream nodes keep receiving those outputs rather than "no value".
+		return { error: error?.message ?? String(error), ...(error?.outputs && { outputs: error.outputs }) };
 	}
 }
 

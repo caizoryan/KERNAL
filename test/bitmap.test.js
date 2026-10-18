@@ -138,3 +138,24 @@ test("a shader node evaluates to no marks where there is no WebGL (server, tests
 	const results = evaluate(document, { shader });
 	assert.deepEqual(results.s.outputs, { marks: [] });
 });
+
+test("a transform's error can carry the outputs downstream keeps receiving", async () => {
+	const { evaluate } = await import("../core/evaluate.js");
+	const broken = {
+		id: "broken",
+		schema: {},
+		inputs: {},
+		outputs: { value: { kind: "number" } },
+		transform: () => {
+			throw Object.assign(new Error("nope"), { outputs: { value: 7 } });
+		},
+	};
+	const echo = { id: "echo", schema: {}, inputs: { value: { kind: "number" } }, outputs: { value: { kind: "number" } }, transform: (inputs) => ({ value: inputs.value }) };
+	const document = {
+		nodes: { b: { component: "broken", data: {} }, e: { component: "echo", data: {} } },
+		edges: { x: { from: { node: "b", output: "value" }, to: { node: "e", input: "value" } } },
+	};
+	const results = evaluate(document, { broken, echo });
+	assert.equal(results.b.error, "nope");
+	assert.equal(results.e.outputs.value, 7);
+});

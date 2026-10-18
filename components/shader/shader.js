@@ -46,9 +46,17 @@ export const outputs = {
 export const transform = (inputs, data, { resource }) => {
 	if (!runtime) return { marks: [] };
 	const gl = resource("gl", runtime, (created) => created.dispose());
+	const last = resource("last", () => ({ outputs: null }));
 	const { x, y, width, height } = inputs;
-	gl.render({ fragment: data.fragment, marks: inputs.marks.flat(Infinity), width, height, resolution: data.resolution, time: inputs.time });
-	return { marks: [bitmapMark(gl.canvas, { x, y, width, height })] };
+	try {
+		gl.render({ fragment: data.fragment, marks: inputs.marks.flat(Infinity), width, height, resolution: data.resolution, time: inputs.time });
+	} catch (error) {
+		// A fragment that does not compile (say, half-typed) errors the node but keeps its last image on show.
+		if (last.outputs) error.outputs = last.outputs;
+		throw error;
+	}
+	last.outputs = { marks: [bitmapMark(gl.canvas, { x, y, width, height })] };
+	return last.outputs;
 };
 
 function defaultFragment() {
