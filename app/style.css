@@ -293,6 +293,53 @@ a {
 	pointer-events: auto;
 }
 
+.inspector-field {
+	display: contents;
+}
+
+.handle-box,
+.handle-grip,
+.handle-dots,
+.handle-dot {
+	position: absolute;
+	box-sizing: border-box;
+	touch-action: none;
+}
+
+.handle-box {
+	border: var(--rule) solid var(--blue);
+}
+
+.handle-box-movable {
+	cursor: move;
+}
+
+.handle-grip {
+	width: 8px;
+	height: 8px;
+	margin: -4px;
+	background: var(--paper);
+	border: var(--rule) solid var(--blue);
+}
+
+.handle-dots {
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	overflow: visible;
+}
+
+.handle-dot {
+	width: 10px;
+	height: 10px;
+	margin: -5px;
+	border-radius: 50%;
+	background: var(--paper);
+	border: var(--border-thin) solid var(--blue);
+	cursor: move;
+}
+
 .frame-exports {
 	display: flex;
 	gap: var(--space-small);

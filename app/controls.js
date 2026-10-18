@@ -1,5 +1,7 @@
-// Controls generated from a component's schema, one per field kind, shown by the Inspector. Fields whose kind has no
-// Control here (slider, point, ghost-layout, fold-lines) are edited by their component's Display.
+// Controls generated from a component's schema, one per field kind, shown by the Inspector. Kinds a
+// component's Display edits richly (slider, point, ghost-layout, fold-lines) fall back here to a
+// plain number input or JSON editor, so the Inspector hides no field. The range and pad Controls
+// are shared with those Displays.
 // A control shows a value and emits edits; it has no other access to state. A gesture calls
 // edit(value, true) as it goes (shown live, not sent) and edit(value) once when it ends.
 
@@ -57,11 +59,63 @@ function structured(field, value, edit) {
 		},
 	});
 }
-for (const kind of ["any", "object", "array", "points"]) controls[kind] = structured;
+for (const kind of ["any", "object", "array", "points", "point", "ghost-layout", "fold-lines"]) controls[kind] = structured;
+controls.slider = controls.number;
 
-// The Control for a field's kind, or undefined when the kind is edited by a Display instead.
+// A number dragged along a range; `field.min`, `field.max` and `field.step` may be reactive.
+export function range(field, value, edit) {
+	const read = (event) => parseFloat(event.target.value);
+	return h("input", {
+		type: "range",
+		min: field.min,
+		max: field.max,
+		step: field.step,
+		value: () => value(),
+		onInput: (event) => Number.isFinite(read(event)) && edit(read(event), true),
+		onChange: (event) => Number.isFinite(read(event)) && edit(read(event)),
+	});
+}
+
+// An {x, y} point dragged on a square pad, each axis between lo() and hi(), y growing downward.
+export function pad({ lo, hi }, value, edit) {
+	const span = () => hi() - lo() || 1;
+	const place = (point) => `left:${((point.x - lo()) / span()) * 100}%;top:${((point.y - lo()) / span()) * 100}%`;
+	let dragging = null;
+	const read = (event, element) => {
+		const box = element.getBoundingClientRect();
+		const across = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+		const down = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
+		return { x: lo() + across * span(), y: lo() + down * span() };
+	};
+	const dot = h("div.dot", { style: () => place(dragging ?? value()) })();
+	const element = h(
+		"div.pad",
+		{
+			onPointerDown: (event) => {
+				element.setPointerCapture(event.pointerId);
+				dragging = read(event, element);
+				dot.style.cssText = place(dragging);
+				edit(dragging, true);
+			},
+			onPointerMove: (event) => {
+				if (!dragging) return;
+				dragging = read(event, element);
+				dot.style.cssText = place(dragging);
+				edit(dragging, true);
+			},
+			onPointerUp: () => {
+				if (!dragging) return;
+				const next = dragging;
+				dragging = null;
+				edit(next);
+			},
+		},
+		dot
+	)();
+	return element;
+}
+
+// The Control for a field's kind.
 export function control(field, value, edit) {
 	return controls[field.kind]?.(field, value, edit);
 }
-
-export const hasControl = (field) => field.kind in controls;

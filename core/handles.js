@@ -39,7 +39,9 @@ export function resizedRect(origin, grip, dx, dy, wired) {
 
 // Runs a drag from a pointerdown: `fields(origin, dx, dy)` says what to edit. Live while the
 // pointer moves, one edit on release.
-export function drag(event, { current, point, edit }, fields) {
+// A drag in progress registers its stop in `ctx.dragging`, so unmounting mid-drag removes the
+// global listeners without an edit.
+export function drag(event, { current, point, edit, dragging }, fields) {
 	if (event.button !== 0) return;
 	event.preventDefault();
 	event.stopPropagation();
@@ -51,13 +53,25 @@ export function drag(event, { current, point, edit }, fields) {
 		last = fields(origin, at.x - start.x, at.y - start.y);
 		if (Object.keys(last).length) edit(last, true);
 	};
-	const up = () => {
+	const stop = () => {
 		removeEventListener("pointermove", move);
 		removeEventListener("pointerup", up);
+		dragging?.delete(stop);
+	};
+	const up = () => {
+		stop();
 		if (last && Object.keys(last).length) edit(last);
 	};
 	addEventListener("pointermove", move);
 	addEventListener("pointerup", up);
+	dragging?.add(stop);
+}
+
+// Drags a mounted element starts are stopped when the Handle unmounts.
+function trackDrags(ctx) {
+	const dragging = new Set();
+	ctx.cleanup(() => [...dragging].forEach((stop) => stop()));
+	return { ...ctx, dragging };
 }
 
 const GRIPS = {
@@ -67,15 +81,15 @@ const GRIPS = {
 
 // A bounding box over `bounds()` (left, top, width, height in points). Dragging its body runs
 // `move` (or nothing); dragging a grip runs `resize(grip)`. Both are `(origin, dx, dy) => fields`.
-export function mountBox(ctx, { bounds, move, resize }) {
+export function mountBox(base, { bounds, move, resize }) {
+	const ctx = trackDrags(base);
 	const box = document.createElement("div");
-	box.className = "handle-box";
-	box.style.cssText = `position:absolute;box-sizing:border-box;border:1px solid #08f;touch-action:none;${move ? "cursor:move" : ""}`;
+	box.className = move ? "handle-box handle-box-movable" : "handle-box";
 	if (move) box.addEventListener("pointerdown", (event) => drag(event, ctx, move));
 	for (const [grip, [fx, fy, cursor]] of Object.entries(GRIPS)) {
 		const el = document.createElement("div");
 		el.className = `handle-grip handle-grip-${grip}`;
-		el.style.cssText = `position:absolute;box-sizing:border-box;width:8px;height:8px;margin:-4px;left:${fx * 100}%;top:${fy * 100}%;background:#fff;border:1px solid #08f;cursor:${cursor}`;
+		el.style.cssText = `left:${fx * 100}%;top:${fy * 100}%;cursor:${cursor}`;
 		el.addEventListener("pointerdown", (event) => drag(event, ctx, resize(grip)));
 		box.append(el);
 	}
@@ -88,10 +102,10 @@ export function mountBox(ctx, { bounds, move, resize }) {
 
 // Dots at points, each dragging its own fields. `dots()` lists { key, x, y, fields } where
 // `fields(origin, dx, dy)` says what dragging it edits.
-export function mountDots(ctx, { dots }) {
+export function mountDots(base, { dots }) {
+	const ctx = trackDrags(base);
 	const layer = document.createElement("div");
 	layer.className = "handle-dots";
-	layer.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;overflow:visible";
 	const els = new Map();
 	ctx.track(() => {
 		for (const { key, x, y, fields } of dots()) {
@@ -99,7 +113,6 @@ export function mountDots(ctx, { dots }) {
 			if (!el) {
 				el = document.createElement("div");
 				el.className = `handle-dot handle-dot-${key}`;
-				el.style.cssText = "position:absolute;box-sizing:border-box;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;border:2px solid #08f;cursor:move;touch-action:none";
 				el.addEventListener("pointerdown", (event) => drag(event, ctx, (...args) => els.get(key).fields(...args)));
 				els.set(key, el);
 				layer.append(el);

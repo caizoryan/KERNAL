@@ -33,42 +33,44 @@ export const transform = (inputs, data) => ({
 		"Line",
 		{
 			...inputs,
-			points: inputs.points ?? [
-				{ x: data.x1, y: data.y1 },
-				{ x: data.x2, y: data.y2 },
-			],
+			points: drawn(inputs.points, data),
 		},
 	],
 	marks: [
 		{
 			type: "line",
-			points: inputs.points ?? [
-				{ x: data.x1, y: data.y1 },
-				{ x: data.x2, y: data.y2 },
-			],
+			points: drawn(inputs.points, data),
 			stroke: inputs.stroke,
 			strokeWeight: inputs.strokeWeight,
 		},
 	],
 });
 
-// The Handle (ADR 0008): a dot on each endpoint of the single segment, each dragging its own
-// `x`/`y` pair. A line fed `points` has no endpoints of its own to edit. Wired fields are left alone.
+// The polyline drawn: the fed points, otherwise the single segment from the node's own endpoints.
+const drawn = (points, data) => points ?? [{ x: data.x1, y: data.y1 }, { x: data.x2, y: data.y2 }];
+
+const distanceToSegment = ({ x, y }, a, b) => {
+	const length2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+	const t = length2 ? Math.max(0, Math.min(1, ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / length2)) : 0;
+	return Math.hypot(x - (a.x + t * (b.x - a.x)), y - (a.y + t * (b.y - a.y)));
+};
+
+// The Handle (ADR 0008): hit by the segments drawn (from the resolved inputs). A dot on each
+// endpoint of the single segment drags its own `x`/`y` pair; a line drawing through fed `points`
+// has no endpoints of its own to edit, so it offers no dots but can still be selected.
+// Wired fields are left alone.
 const handle = (inputs, data) => ({
-	hit: ({ x, y }) => {
-		if (inputs.points) return false;
-		const { x1, y1, x2, y2 } = data;
-		const length2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
-		const t = length2 ? Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / length2)) : 0;
-		return Math.hypot(x - (x1 + t * (x2 - x1)), y - (y1 + t * (y2 - y1))) <= 6;
+	hit: (at) => {
+		const points = drawn(inputs.points, data);
+		return points.slice(1).some((point, i) => distanceToSegment(at, points[i], point) <= 6);
 	},
 	mount(ctx) {
-		const { data: current, wired } = ctx;
+		const { data: current, wired, inputs: resolved } = ctx;
 		return mountDots(
 			{ ...ctx, current },
 			{
 				dots: () => {
-					if (wired().includes("points")) return [];
+					if (wired().includes("points") || resolved().points) return [];
 					const d = current();
 					return [
 						{ key: "1", x: d.x1, y: d.y1, fields: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x1", "y1"]) },

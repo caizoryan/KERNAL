@@ -66,3 +66,23 @@ test("rect and line offer a Handle that hits their marks", () => {
 	assert.equal(l.hit({ x: 50, y: 3 }), true);
 	assert.equal(l.hit({ x: 50, y: 30 }), false);
 });
+
+test("a line fed points is hit by its drawn segments, not its own endpoints", () => {
+	const document = {
+		nodes: {
+			l: { component: "line", data: { x1: 0, y1: 0, x2: 10, y2: 0 } },
+			p: { component: "points", data: {} },
+			f: { component: "frame", data: {} },
+		},
+		edges: {
+			a: { from: { node: "l", output: "handle" }, to: { node: "f", input: "handle" } },
+			b: { from: { node: "p", output: "points" }, to: { node: "l", input: "points" } },
+		},
+	};
+	const points = [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 200 }];
+	const { f } = evaluate(document, { line, frame, points: { id: "points", schema: {}, inputs: {}, outputs: { points: { kind: "points" } }, transform: () => ({ points }) } });
+	const [{ handle }] = f.outputs.handles;
+	assert.equal(handle.hit({ x: 150, y: 102 }), true);
+	assert.equal(handle.hit({ x: 198, y: 150 }), true);
+	assert.equal(handle.hit({ x: 5, y: 0 }), false, "the node's own endpoints are not drawn");
+});
