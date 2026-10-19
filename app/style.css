@@ -929,3 +929,65 @@ input[type="number"].scrubbing {
 	pointer-events: stroke;
 	cursor: grab;
 }
+
+.colour-display {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+}
+
+.colour-display .colour-display-square {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.colour-display-readout {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+}
+
+.colour-display-preview {
+	width: 3em;
+	height: 1.2em;
+	border: var(--border-thin) solid var(--line);
+}
+
+.colour-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-small);
+}
+
+.colour-swatch {
+	width: 1.6em;
+	height: 1.6em;
+	padding: 0;
+	border: var(--border-thin) solid var(--line);
+	cursor: pointer;
+}
+
+.colour-swatch.active {
+	outline: var(--rule) solid var(--blue);
+	outline-offset: 1px;
+}
+
+.colour-swatch-add,
+.colour-swatch-remove {
+	width: 1.6em;
+	height: 1.6em;
+	padding: 0;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.colour-swatch-add:disabled,
+.colour-swatch-remove:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.colour-display-readout .colour-hex {
+	flex: 1;
+	min-width: 0;
+}

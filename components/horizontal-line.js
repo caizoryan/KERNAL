@@ -3,14 +3,14 @@ export const schema = {
 	x: { kind: "number", default: 0 },
 	y: { kind: "number", default: 10 },
 	length: { kind: "number", default: 100 },
-	stroke: { kind: "string", default: "black" },
+	stroke: { kind: "colour", default: "black" },
 	strokeWeight: { kind: "number", default: 5 },
 };
 export const inputs = {
 	x: { kind: "number" },
 	y: { kind: "number" },
 	length: { kind: "number" },
-	stroke: { kind: "string" },
+	stroke: { kind: "colour" },
 	strokeWeight: { kind: "number" },
 };
 export const outputs = { marks: { kind: "marks" } };

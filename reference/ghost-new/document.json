@@ -661,7 +661,7 @@
 				}
 			},
 			"hr1s2b": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": 12050,
 				"y": 7550,
 				"width": 53.639846743293674,

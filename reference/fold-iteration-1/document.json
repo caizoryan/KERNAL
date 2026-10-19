@@ -78,7 +78,7 @@
 				}
 			},
 			"5gfuqd": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 11750,
 				"y": 3450,
 				"width": 100,
@@ -439,7 +439,7 @@
 				}
 			},
 			"iozsms": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 12900,
 				"y": 16250,
 				"width": 100,
@@ -458,7 +458,7 @@
 				}
 			},
 			"kg7aq4": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": 12100,
 				"y": 11700,
 				"width": 200,
@@ -499,7 +499,7 @@
 				}
 			},
 			"3if33f": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 13350,
 				"y": 17200,
 				"width": 100,
@@ -518,7 +518,7 @@
 				}
 			},
 			"06cf6w": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": 13100,
 				"y": 16950,
 				"width": 200,
@@ -1228,7 +1228,7 @@
 				}
 			},
 			"uoy5t8": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": 15350,
 				"y": 14250,
 				"width": 209.5400340715496,
@@ -1932,7 +1932,7 @@
 				}
 			},
 			"2jrbks": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 12650,
 				"y": 11800,
 				"width": 260.44226044225934,
@@ -2216,7 +2216,7 @@
 				}
 			},
 			"cn8urr": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": 20426.851910104506,
 				"y": 15371.390479186332,
 				"width": 209.5400340715496,
@@ -2313,7 +2313,7 @@
 				}
 			},
 			"6t2243": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 15500,
 				"y": 16950,
 				"width": 138.6363636363658,
@@ -2335,7 +2335,7 @@
 				}
 			},
 			"h32jjr": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 16000,
 				"y": 16000,
 				"width": 138.6363636363658,
@@ -2400,7 +2400,7 @@
 				}
 			},
 			"l9276a": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": 19908.056186853,
 				"y": 13214.98481400779,
 				"width": 300,
@@ -2511,7 +2511,7 @@
 				}
 			},
 			"dllxf4": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 16150,
 				"y": 16650,
 				"width": 138.6363636363658,
@@ -2541,7 +2541,7 @@
 				}
 			},
 			"isqp8t": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 17850,
 				"y": 16500,
 				"width": 138.6363636363658,
@@ -2597,7 +2597,7 @@
 				}
 			},
 			"2d5ykt": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 15750,
 				"y": 15750,
 				"width": 100,
@@ -2778,7 +2778,7 @@
 				}
 			},
 			"hr5t2n": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": 20500,
 				"y": 15600,
 				"width": 209.5400340715496,
@@ -2930,7 +2930,7 @@
 				}
 			},
 			"fyjate": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": 21590.50327417134,
 				"y": 12274.873865331396,
 				"width": 209.5400340715496,

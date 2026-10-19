@@ -200,7 +200,7 @@
 				}
 			},
 			"h80ja7": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 5900,
 				"y": 7700,
 				"width": 100,
@@ -768,7 +768,7 @@
 				}
 			},
 			"bdkgoq": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": -150,
 				"y": 8600,
 				"width": 202.9597022351779,
@@ -778,7 +778,7 @@
 				}
 			},
 			"tq13a8": {
-				"component": "mul",
+				"component": "keyed-mul",
 				"x": -100,
 				"y": 8750,
 				"width": 202.9597022351779,
@@ -1523,7 +1523,7 @@
 				}
 			},
 			"60ahub": {
-				"component": "add",
+				"component": "keyed-add",
 				"x": 7850,
 				"y": 3400,
 				"width": 100,

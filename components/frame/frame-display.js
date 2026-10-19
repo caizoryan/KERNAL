@@ -9,6 +9,7 @@ import { createEffect, createMemo, createRoot, onCleanup, untrack } from "solid-
 import { clock } from "../../app/clock.js";
 import { renderMarks, exportRaster, measureWith } from "../../app/renderers/canvas.js";
 import { renderSVG } from "../../app/renderers/svg.js";
+import { font } from "../../app/renderers/text-layout.js";
 
 const measure = measureWith(document.createElement("canvas").getContext("2d"));
 
@@ -34,16 +35,31 @@ const renderers = {
 
 const NO_MARKS = [];
 
+// The fonts the text marks name, nested groups included.
+function fontsOf(marks, found = new Set()) {
+	for (const mark of marks) {
+		if (mark?.type === "text") found.add(font(mark));
+		else if (mark?.type === "group") fontsOf(mark.marks ?? [], found);
+	}
+	return found;
+}
+
 export function FrameDisplay({ data, result, editor }) {
 	const surface = document.createElement("div");
 	// Evaluation keeps a node's result object while the node is clean, so this memo changes only
 	// when the marks do.
 	const marks = createMemo(() => result()?.outputs?.marks ?? NO_MARKS);
+	// The size drawn: what is wired into `width` and `height`, else the node's data. The result's
+	// inputs already hold data for an unwired slot; a result without inputs (an error) falls back to it.
+	const size = () => {
+		const inputs = result()?.inputs;
+		return { width: inputs?.width ?? data().width, height: inputs?.height ?? data().height };
+	};
 	// Moving or editing the node elsewhere leaves this unchanged, so it doesn't redraw.
 	const look = createMemo(
 		() => {
-			const { renderer, width, height } = data();
-			return { renderer, width, height };
+			const { width, height } = size();
+			return { renderer: data().renderer, width, height };
 		},
 		undefined,
 		{ equals: (a, b) => a.renderer === b.renderer && a.width === b.width && a.height === b.height },
@@ -55,8 +71,12 @@ export function FrameDisplay({ data, result, editor }) {
 
 	createEffect(() => {
 		look();
-		marks();
+		const shown = marks();
 		clock.next(draw);
+		// A canvas draws a web font that has not loaded yet in its fallback and never redraws, so
+		// the fonts the marks need are asked for and the Frame drawn again once they have arrived.
+		const missing = [...fontsOf(shown.flat(Infinity))].filter((face) => !document.fonts.check(face));
+		if (missing.length) Promise.all(missing.map((face) => document.fonts.load(face).catch(() => {}))).then(() => clock.next(draw));
 	});
 
 	// ---- editing: a Frame with Handles wired in is editable. The overlay sits over the marks, in
@@ -66,7 +86,7 @@ export function FrameDisplay({ data, result, editor }) {
 	const handles = createMemo(() => result()?.outputs?.handles ?? NO_MARKS);
 	// Client pixels to the Frame's points. `scale` is client pixels per point: the Board's zoom
 	// times the Frame's own (what the overlay's on-screen size against its size in points shows).
-	const scale = () => overlay.getBoundingClientRect().width / data().width || 1;
+	const scale = () => overlay.getBoundingClientRect().width / size().width || 1;
 	const boardZoom = () => editor.zoom();
 	const frameZoom = () => scale() / boardZoom();
 	const point = (clientX, clientY) => {
@@ -124,7 +144,8 @@ export function FrameDisplay({ data, result, editor }) {
 	});
 
 	const exportAs = async (format) => {
-		const { width, height, dpi } = data();
+		const { width, height } = size();
+		const { dpi } = data();
 		const blob =
 			format === "svg"
 				? new Blob([renderSVG(marks(), { width, height, measure })], { type: "image/svg+xml" })

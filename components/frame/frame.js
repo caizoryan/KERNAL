@@ -1,7 +1,8 @@
 import { loadDisplay } from "../../core/display.js";
 
 // A Frame: displays the marks it receives on the Board, at width × height points, through
-// the renderer chosen in its node data. Exports SVG, and PNG or JPEG at `dpi`.
+// the renderer chosen in its node data. Exports SVG, and PNG or JPEG at `dpi`. `width` and `height`
+// may be wired in from other nodes; unwired, they are node data.
 
 export const id = "frame";
 
@@ -18,6 +19,8 @@ export const schema = {
 };
 
 export const inputs = {
+	width: { kind: "number" },
+	height: { kind: "number" },
 	marks: { kind: "marks", collect: true },
 	handle: { kind: "handle", collect: true },
 };

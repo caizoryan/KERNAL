@@ -35,6 +35,9 @@ const EVALUATED = {
 	"read-variable": ["value"],
 };
 
+// The old add and mul sum and multiply named values; they stay as keyed-add and keyed-mul.
+const RENAMED = { add: "keyed-add", mul: "keyed-mul" };
+
 // Old canvases that become Frames, with the renderer closest to how each drew.
 const FRAMES = { canvas: "canvas", pdfCanvas: "svg", canvasCollector: "canvas" };
 
@@ -43,7 +46,7 @@ export function migrate(old, { components } = {}) {
 	for (const node of old.nodes) {
 		const frame = node.type in FRAMES;
 		nodes[node.id] = {
-			component: frame ? "frame" : node.type,
+			component: frame ? "frame" : (RENAMED[node.type] ?? node.type),
 			x: node.x,
 			y: node.y,
 			width: node.width,

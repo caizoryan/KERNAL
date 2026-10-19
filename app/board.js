@@ -13,6 +13,7 @@
 //   ⌘G                        group selection  ⌘A                     select all
 //   I                         show / hide the Inspector
 //   ⌘K                        command bar: add a component, run an action
+//   ⌘= / ⌘-                   zoom in / out about the middle of the view
 //   ⌥ click a title           duplicate  ⌘⇧G  ungroup
 
 import h from "solid-js/h";
@@ -29,6 +30,8 @@ const CLUSTER_PADDING = 16;
 const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 const ZOOM = { min: 0.1, max: 4 };
+const WHEEL_STEP = 10; // the most one wheel event zooms by: e^0.1, about 10%
+const KEY_STEP = 1.2; // one ⌘= or ⌘- press
 
 const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [] }, panels: { palette: false, inspector: false } };
 
@@ -137,6 +140,14 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 	};
 
+	// Zooms to `target` (held within ZOOM), keeping the point under (clientX, clientY) in place.
+	const zoomAt = (clientX, clientY, target) => {
+		const { pan, zoom } = current();
+		const next = Math.min(ZOOM.max, Math.max(ZOOM.min, target));
+		const at = toBoard(clientX, clientY);
+		update({ zoom: next, pan: { x: pan.x + at.x * (zoom - next), y: pan.y + at.y * (zoom - next) } });
+	};
+
 	const onWheel = (event) => {
 		const content = event.target.closest?.(".node-content");
 		if (
@@ -149,9 +160,9 @@ export function Board({ document, components, results, transact, preview, view, 
 		event.preventDefault();
 		const { pan, zoom } = current();
 		if (event.ctrlKey || event.metaKey) {
-			const next = Math.min(ZOOM.max, Math.max(ZOOM.min, zoom * Math.exp(-event.deltaY * 0.01)));
-			const at = toBoard(event.clientX, event.clientY); // keep the point under the cursor in place
-			update({ zoom: next, pan: { x: pan.x + at.x * (zoom - next), y: pan.y + at.y * (zoom - next) } });
+			// A mouse wheel notch reports ±100, a pinch a few: capping the delta keeps a notch to a small step.
+			const delta = Math.max(-WHEEL_STEP, Math.min(WHEEL_STEP, event.deltaY));
+			zoomAt(event.clientX, event.clientY, zoom * Math.exp(-delta * 0.01));
 		} else {
 			update({ pan: { x: pan.x - event.deltaX, y: pan.y - event.deltaY } });
 		}
@@ -336,8 +347,13 @@ export function Board({ document, components, results, transact, preview, view, 
 			event.preventDefault();
 			return setCommandBarOpen(!commandBarOpen());
 		}
-		if (typing(event)) return;
 		const command = event.metaKey || event.ctrlKey;
+		if (command && (event.key === "=" || event.key === "+" || event.key === "-")) {
+			event.preventDefault();
+			const rect = element.getBoundingClientRect();
+			return zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, current().zoom * (event.key === "-" ? 1 / KEY_STEP : KEY_STEP));
+		}
+		if (typing(event)) return;
 		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [] }, panels: { ...current().panels, palette: false } });

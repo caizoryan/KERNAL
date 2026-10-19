@@ -1,5 +1,5 @@
 {
-	"logPosition": 461,
+	"logPosition": 481,
 	"document": {
 		"nodes": {
 			"p1-frame": {
@@ -355,7 +355,7 @@
 				"x": 360.96873631954827,
 				"y": -706.5804119569299,
 				"data": {
-					"start": 2
+					"amount": 2
 				},
 				"height": 103
 			},
@@ -397,6 +397,27 @@
 					"index": null
 				},
 				"height": 495
+			},
+			"grain-109e874a": {
+				"component": "grain",
+				"x": 3953.9481344078113,
+				"y": -1521.1993913713243,
+				"data": {}
+			},
+			"grain-9eebd100": {
+				"component": "grain",
+				"x": 3681,
+				"y": -1717.0189651799465,
+				"data": {
+					"width": 596,
+					"height": 390,
+					"amount": 0.12,
+					"softness": 0.2,
+					"size": 0.1,
+					"colour": 0,
+					"midtones": 0.64,
+					"seed": 36
+				}
 			}
 		},
 		"edges": {
@@ -820,16 +841,6 @@
 					"input": "mask"
 				}
 			},
-			"w-frame-clip": {
-				"from": {
-					"node": "wide-clip",
-					"output": "marks"
-				},
-				"to": {
-					"node": "wide-frame",
-					"input": "marks"
-				}
-			},
 			"w-frame-type": {
 				"from": {
 					"node": "p1-type",
@@ -858,6 +869,26 @@
 				"to": {
 					"node": "wide-frame",
 					"input": "handle"
+				}
+			},
+			"4ca561f6": {
+				"from": {
+					"node": "wide-clip",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grain-9eebd100",
+					"input": "marks"
+				}
+			},
+			"0874bf15": {
+				"from": {
+					"node": "grain-9eebd100",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wide-frame",
+					"input": "marks"
 				}
 			}
 		},

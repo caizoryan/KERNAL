@@ -6,7 +6,7 @@ import { evaluate } from "../core/evaluate.js";
 test("collected graphic dimensions can be extracted and added by name", async () => {
 	const components = Object.fromEntries(
 		await Promise.all(
-			["number", "ObjectCollect", "ObjectGet", "add", "NamedObject", "colorSliders", "quad-grid", "booklet"].map(async (id) => [
+			["number", "ObjectCollect", "ObjectGet", "keyed-add", "NamedObject", "colorSliders", "quad-grid", "booklet"].map(async (id) => [
 				id,
 				await import(`../components/${id}.js`),
 			])
@@ -16,7 +16,7 @@ test("collected graphic dimensions can be extracted and added by name", async ()
 		nodes: {
 			a: { component: "number", data: { key: "width", value: 30 } },
 			b: { component: "number", data: { key: "width", value: 12 } },
-			sum: { component: "add", data: {} },
+			sum: { component: "keyed-add", data: {} },
 			collect: { component: "ObjectCollect", data: {} },
 			get: { component: "ObjectGet", data: { key: "width" } },
 		},

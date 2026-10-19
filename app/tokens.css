@@ -8,6 +8,29 @@
 	font-display: swap;
 }
 
+/* Coxx Collection VF-TRIAL, the variable face installed on this machine. Its default instance
+   carries stencil gaps in its rounds, so each weight names the gap-free instance (GAPS 0). */
+@font-face {
+	font-family: "Coxx Collection VF-TRIAL";
+	font-weight: 300;
+	src: local("Coxx Collection VF-TRIAL Light");
+}
+@font-face {
+	font-family: "Coxx Collection VF-TRIAL";
+	font-weight: 400;
+	src: local("Coxx Collection VF-TRIAL Regular");
+}
+@font-face {
+	font-family: "Coxx Collection VF-TRIAL";
+	font-weight: 600;
+	src: local("Coxx Collection VF-TRIAL SemiBold");
+}
+@font-face {
+	font-family: "Coxx Collection VF-TRIAL";
+	font-weight: 700;
+	src: local("Coxx Collection VF-TRIAL Bold");
+}
+
 /* Cera, the swirl component's default face for words (from wilson-tool/swirl). */
 @font-face {
 	font-family: Cera;
