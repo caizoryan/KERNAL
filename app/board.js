@@ -19,11 +19,12 @@
 //   ⌥ click a title           duplicate  ⌘⇧G  ungroup
 
 import h from "solid-js/h";
-import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
+import { For, Show, batch, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, muteEdges, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
+import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { Inspector } from "./inspector.js";
 import { CommandBar } from "./command-bar.js";
 
@@ -80,7 +81,18 @@ export function Board({ document, components, results, transact, preview, view, 
 		setSizes(next);
 	});
 
+	// ---- view level (view state): how much of the Board shows. At the lowest, Frames are laid out in
+	// a grid that exists only in this view: their saved positions are untouched and they can't be dragged.
+	const level = () => current().level ?? FULL;
+	const flags = createMemo(() => levelFlags(level()));
+	const grid = createMemo(() => {
+		if (!flags().grid) return null;
+		const frames = Object.keys(document().nodes).filter((id) => document().nodes[id].component === "frame");
+		return gridLayout(frames, sizes(), gridOrigin(frames.map((id) => document().nodes[id])));
+	});
+
 	const position = (id) => {
+		if (grid()?.[id]) return grid()[id];
 		const node = document().nodes[id];
 		return { x: node?.x ?? 0, y: node?.y ?? 0 };
 	};
@@ -191,7 +203,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- moving nodes: the whole drag is previewed in this tab and sent as one "move nodes" transaction
 	const moveSelection = (event, ids) => {
-		if (event.button !== 0) return;
+		if (event.button !== 0 || flags().grid) return;
 		event.preventDefault();
 		const { zoom } = current();
 		const before = document();
@@ -207,7 +219,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- resizing nodes: screen deltas become Board units; one release is one transaction.
 	const onResizeDown = (event, id, direction) => {
-		if (event.button !== 0) return;
+		if (event.button !== 0 || flags().grid) return;
 		event.preventDefault();
 		event.stopPropagation();
 		select([id]);
@@ -435,7 +447,19 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	element = h(
 		"div.board",
-		{ onPointerDown: onBackgroundDown, onWheel },
+		{
+			onPointerDown: onBackgroundDown,
+			onWheel,
+			classList: () => ({
+				"dim-edges": flags().dimEdges,
+				"no-port-names": flags().noPortNames,
+				"no-edges": flags().noEdges,
+				"previews-only": flags().previewsOnly,
+				"frames-only": flags().framesOnly,
+				"bare-frames": flags().bareFrames,
+				"frame-grid": flags().grid,
+			}),
+		},
 		h(
 			"div.board-content",
 			{ style: () => ({ transform: `translate(${current().pan.x}px, ${current().pan.y}px) scale(${current().zoom})` }) },
@@ -511,6 +535,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			components,
 			add,
 		}),
+		ViewLevel({ level, setLevel: (next) => update({ level: next }) }),
 		Inspector({
 			open: () => Boolean(current().panels.inspector),
 			setOpen: (inspector) => update({ panels: { ...current().panels, inspector } }),
@@ -523,6 +548,24 @@ export function Board({ document, components, results, transact, preview, view, 
 		})
 	)();
 	return element;
+}
+
+// The view level slider, bottom right: full is everything, each step left shows less.
+function ViewLevel({ level, setLevel }) {
+	return h(
+		"div.view-level",
+		{ onPointerDown: (event) => event.stopPropagation(), onWheel: (event) => event.stopPropagation() },
+		h("span.view-level-name", () => LEVELS[level()]),
+		h("input", {
+			type: "range",
+			min: 0,
+			max: FULL,
+			step: 1,
+			value: level,
+			title: "How much of the Board to show",
+			onInput: (event) => setLevel(Number(event.target.value)),
+		})
+	);
 }
 
 function Palette({ open, setOpen, components, add }) {
@@ -720,7 +763,12 @@ function NodeView({
 		"div.node",
 		{
 			"data-id": id,
-			classList: () => ({ errored: Boolean(result()?.error), selected: selected() }),
+			classList: () => ({
+				errored: Boolean(result()?.error),
+				selected: selected(),
+				"has-display": Boolean(component()?.display),
+				"is-frame": node()?.component === "frame",
+			}),
 			style: () => ({
 				left: `${position().x}px`,
 				top: `${position().y}px`,

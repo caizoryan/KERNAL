@@ -1298,3 +1298,55 @@ input[type="number"].scrubbing {
 .command .icon { margin-right: var(--space-small); vertical-align: middle; }
 .inspector-kinds { display: flex; flex-wrap: wrap; gap: var(--space); margin-bottom: var(--space); }
 .inspector-kind { display: flex; align-items: center; gap: var(--space-small); }
+
+/* The view level panel (bottom right) and what each level hides (core/view-level.js). Hidden nodes keep
+   their size, so wires and ports stay put when they come back. */
+.view-level {
+	position: fixed;
+	right: var(--space);
+	bottom: var(--space);
+	box-sizing: border-box;
+	height: 32px;
+	display: flex;
+	align-items: center;
+	gap: var(--space);
+	padding: 0 var(--space);
+	background: var(--panel);
+	border: var(--border) solid var(--line);
+	box-shadow: var(--shadow);
+	font-size: var(--font-size-small);
+}
+.view-level input[type="range"] {
+	border: none;
+	accent-color: var(--blue);
+}
+.view-level-name {
+	min-width: 18ch;
+	text-align: right;
+}
+.activity {
+	bottom: calc(2 * var(--space) + 32px);
+}
+
+.dim-edges svg.edges { opacity: 0.6; }
+.no-port-names .port { font-size: 0; }
+.no-edges svg.edges { display: none; }
+.previews-only .cluster { display: none; }
+.previews-only .node:not(.has-display),
+.frames-only .node:not(.is-frame) {
+	visibility: hidden;
+	pointer-events: none;
+}
+.bare-frames .node.is-frame {
+	min-width: 0;
+	min-height: 0 !important;
+	background: none;
+	border: none;
+	box-shadow: none;
+}
+.bare-frames .node.is-frame > .node-title,
+.bare-frames .node.is-frame > .ports,
+.bare-frames .node.is-frame > .node-resize,
+.bare-frames .node.is-frame .frame-exports {
+	display: none;
+}
