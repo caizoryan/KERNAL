@@ -3,6 +3,7 @@ import { boxHandle } from "../../core/handles.js";
 // A rect mark: top-left corner (x, y), width × height points. Its Handle is a box (boxHandle).
 
 export const id = "rect";
+export const icon = "./rect.svg";
 
 export const schema = {
 	x: { kind: "number", default: 50 },

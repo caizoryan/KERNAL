@@ -1,5 +1,6 @@
 import { loadDisplay } from "../../core/display.js";
 export const id = "ghost";
+export const icon = "./ghost.svg";
 export const display = await loadDisplay(() => import("./ghost-display.js"), "GhostDisplay");
 export const schema = {
 	paragraphs: { kind: "ghost-layout", default: [] },

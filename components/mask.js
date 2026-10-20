@@ -11,6 +11,7 @@ import * as shader from "./shader/shader.js";
 // outputs no marks.
 
 export const id = "mask";
+export const icon = "./icons/mask.svg";
 
 export const schema = {
 	width: { kind: "number", default: 300, min: 1 },

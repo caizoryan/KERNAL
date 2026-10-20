@@ -1,5 +1,5 @@
 {
-	"logPosition": 1785,
+	"logPosition": 1795,
 	"document": {
 		"nodes": {
 			"hierarchy-title": {
@@ -1008,6 +1008,23 @@
 					"originY": 189.89470454861234
 				},
 				"height": 286.8921672395363
+			},
+			"apply-function-63b47837": {
+				"component": "apply-function",
+				"x": 18620.545775769766,
+				"y": 929.6482906882966,
+				"data": {}
+			},
+			"create-function-abe043c9": {
+				"component": "create-function",
+				"x": 17702.786158193077,
+				"y": 923.6514589323862,
+				"data": {
+					"name": "gremlin",
+					"args": [
+						"sox"
+					]
+				}
 			}
 		},
 		"edges": {
@@ -1919,6 +1936,16 @@
 				"to": {
 					"node": "frame-8d350b4d",
 					"input": "handle"
+				}
+			},
+			"a32f029d": {
+				"from": {
+					"node": "create-function-abe043c9",
+					"output": "sox"
+				},
+				"to": {
+					"node": "grow-t1",
+					"input": "text"
 				}
 			}
 		},

@@ -1,5 +1,5 @@
 {
-	"logPosition": 47,
+	"logPosition": 56,
 	"document": {
 		"nodes": {
 			"poster-width": {
@@ -259,8 +259,8 @@
 			},
 			"poster-b-photo-img": {
 				"component": "image",
-				"x": 8100,
-				"y": 2300,
+				"x": 8136.245340610282,
+				"y": 2043.576662566797,
 				"data": {
 					"x": 636,
 					"y": -0.979999999999984,
@@ -270,8 +270,8 @@
 			},
 			"poster-b-photo-mask": {
 				"component": "rect",
-				"x": 8350,
-				"y": 2300,
+				"x": 8093.843649945372,
+				"y": 2223.720984353715,
 				"data": {
 					"x": 706,
 					"y": 0,
@@ -289,8 +289,8 @@
 			},
 			"poster-b-tag-light": {
 				"component": "text",
-				"x": 8646.164549234234,
-				"y": 2149.294943806285,
+				"x": 8586.541598378253,
+				"y": 2169.529393519056,
 				"data": {
 					"text": "Where People",
 					"x": 40,
@@ -323,8 +323,8 @@
 			},
 			"poster-c-bg": {
 				"component": "apply-function",
-				"x": 8650,
-				"y": 2500,
+				"x": 8263.23666204941,
+				"y": 2574.519360411001,
 				"data": {
 					"name": "swirl-poster"
 				}
@@ -355,14 +355,14 @@
 			},
 			"poster-c-photo": {
 				"component": "clip",
-				"x": 8650,
-				"y": 2760,
+				"x": 8631.224292998615,
+				"y": 2842.881541359685,
 				"data": {}
 			},
 			"poster-c-title": {
 				"component": "text",
-				"x": 8650,
-				"y": 3160,
+				"x": 8745.227903649988,
+				"y": 3076.87311888703,
 				"data": {
 					"text": "WILSON\nLANDING",
 					"x": 40,
@@ -378,8 +378,8 @@
 			},
 			"poster-d-bg": {
 				"component": "apply-function",
-				"x": 8650,
-				"y": 3400,
+				"x": 8661.321708026584,
+				"y": 3508.1515359480204,
 				"data": {
 					"name": "swirl-poster"
 				}

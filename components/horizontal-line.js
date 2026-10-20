@@ -1,4 +1,5 @@
 export const id = "horizontal-line";
+export const icon = "./icons/horizontal-line.svg";
 export const schema = {
 	x: { kind: "number", default: 0 },
 	y: { kind: "number", default: 10 },

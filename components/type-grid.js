@@ -1,4 +1,5 @@
 export const id = "type-grid";
+export const icon = "./icons/type-grid.svg";
 export const schema = {
 	margin: { kind: "object", default: { top: 3, bottom: 3, inside: 3, outside: 3 } },
 	columns: { kind: "number", default: 6 },

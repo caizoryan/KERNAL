@@ -28,6 +28,7 @@ import { swirlHandle } from "./swirl-handle.js";
 // anywhere else in the area orbits the camera; see swirl-handle.js.
 
 export const id = "swirl";
+export const icon = "./swirl.svg";
 
 export const schema = {
 	mode: { kind: "choice", options: MODES, default: "ripple" },

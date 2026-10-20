@@ -6,6 +6,7 @@ import { boxHandle } from "../core/handles.js";
 // passes through and its side of the box stays put.
 
 export const id = "dimension";
+export const icon = "./icons/dimension.svg";
 
 export const schema = {
 	x: { kind: "number", default: 50 },

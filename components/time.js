@@ -2,6 +2,7 @@
 // component asks Evaluation for it; the transform stays pure (same time, same outputs).
 
 export const id = "time";
+export const icon = "./icons/time.svg";
 
 export const time = true;
 

@@ -1,4 +1,5 @@
 export const id = "quad-grid";
+export const icon = "./icons/quad-grid.svg";
 
 export const schema = {
 	width: { kind: "number", default: 500 },

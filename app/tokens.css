@@ -75,5 +75,5 @@
 	--space: 8px;
 	--space-small: 4px;
 	--row: 18px; /* port row height, mirrored by ROW in board.js */
-	--title: 24px; /* node title height, mirrored by TITLE in board.js */
+	--title: 40px; /* node title height, room for a 32px icon; mirrored by TITLE in board.js */
 }

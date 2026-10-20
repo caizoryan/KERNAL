@@ -1,5 +1,6 @@
 import { paragraphWordWidth } from "../core/paragraph-metrics.js";
 export const id = "paragraph";
+export const icon = "./icons/paragraph.svg";
 export const schema = {
 	text: { kind: "string", default: "Hello world" },
 	x: { kind: "number", default: 0 },

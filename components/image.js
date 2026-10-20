@@ -5,6 +5,7 @@ import { markAspect } from "../core/image-size.js";
 import { mountBox, movedFields, resizedImage } from "../core/handles.js";
 
 export const id = "image";
+export const icon = "./icons/image.svg";
 
 export const schema = {
 	src: { kind: "string", default: "" },

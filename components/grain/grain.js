@@ -22,6 +22,7 @@ import { originOf } from "../lens-blur/iris.js";
 import * as shader from "../shader/shader.js";
 
 export const id = "grain";
+export const icon = "./grain.svg";
 
 export const schema = {
 	width: { kind: "number", default: 300, min: 1 },

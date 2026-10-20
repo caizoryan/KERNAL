@@ -1,5 +1,6 @@
 // The legacy booklet was an unfinished display with no evaluation outputs.
 export const id = "booklet";
+export const icon = "./icons/booklet.svg";
 export const schema = {
 	sheets: { kind: "array", default: [] },
 	index: { kind: "number", default: 0 },

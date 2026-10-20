@@ -2,6 +2,7 @@
 
 import { loadDisplay } from "../../core/display.js";
 export const id = "slider";
+export const icon = "./slider.svg";
 export const display = await loadDisplay(() => import("./slider-display.js"), "SliderDisplay");
 
 export const schema = {

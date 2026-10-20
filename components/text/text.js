@@ -4,6 +4,7 @@ import { boxHandle } from "../../core/handles.js";
 // The first line's top sits at y; lines are `leading` points apart.
 
 export const id = "text";
+export const icon = "./text.svg";
 
 export const schema = {
 	text: { kind: "string", default: "text" },

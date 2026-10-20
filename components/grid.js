@@ -3,6 +3,7 @@
 // are not drawn.
 
 export const id = "grid";
+export const icon = "./icons/grid.svg";
 
 export const schema = {
 	x: { kind: "number", default: 0 },

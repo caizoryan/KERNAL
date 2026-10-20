@@ -1,6 +1,7 @@
 import { letter } from "../../core/fold-geometry.js";
 import { loadDisplay } from "../../core/display.js";
 export const id = "fold";
+export const icon = "./fold.svg";
 export const display = await loadDisplay(() => import("./fold-display.js"), "FoldDisplay");
 export const schema = {
 	lines: {

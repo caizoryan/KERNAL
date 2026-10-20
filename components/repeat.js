@@ -3,6 +3,7 @@
 // their own coordinates.
 
 export const id = "repeat";
+export const icon = "./icons/repeat.svg";
 
 export const schema = {
 	count: { kind: "number", default: 3, min: 0, step: 1 },

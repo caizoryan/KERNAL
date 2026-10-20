@@ -4,6 +4,7 @@ import { mountDots, movedFields } from "../../core/handles.js";
 // otherwise a single segment from (x1, y1) to (x2, y2).
 
 export const id = "line";
+export const icon = "./line.svg";
 
 export const schema = {
 	x1: { kind: "number", default: 50 },

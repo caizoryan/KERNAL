@@ -1,5 +1,6 @@
 import { word } from "../core/fold-geometry.js";
 export const id = "fold-typer";
+export const icon = "./icons/fold-typer.svg";
 export const schema = {
 	...Object.fromEntries(
 		Object.entries({ rotate: 0, x: 0, y: 0, tracking: 0, scale: 1, bounding: 0, strokeWeight: 2 }).map(([key, value]) => [

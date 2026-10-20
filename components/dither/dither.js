@@ -22,6 +22,7 @@ import { originOf } from "../lens-blur/iris.js";
 import * as shader from "../shader/shader.js";
 
 export const id = "dither";
+export const icon = "./dither.svg";
 
 export const PATTERNS = ["bayer2", "bayer4", "bayer8", "noise"];
 

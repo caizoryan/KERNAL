@@ -3,6 +3,7 @@
 // nothing). Wire the same shape into the mask and into a Frame to draw it and fill it in.
 
 export const id = "clip";
+export const icon = "./icons/clip.svg";
 
 export const schema = {};
 

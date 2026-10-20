@@ -5,6 +5,7 @@ import { loadDisplay } from "../../core/display.js";
 // may be wired in from other nodes; unwired, they are node data.
 
 export const id = "frame";
+export const icon = "./frame.svg";
 
 export const display = await loadDisplay(() => import("./frame-display.js"), "FrameDisplay");
 // Packets are kept per edge so `index` can pick one received set of marks.

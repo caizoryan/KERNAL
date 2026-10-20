@@ -204,7 +204,9 @@ a {
 	box-sizing: border-box;
 	height: var(--title);
 	padding: 0 var(--space);
-	line-height: calc(var(--title) - var(--rule));
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
 	border-bottom: var(--rule) solid var(--faint);
 	cursor: grab;
 }
@@ -627,6 +629,7 @@ a {
 }
 
 .preview { display: block; width: 48px; height: 48px; line-height: 48px; text-align: center; overflow: hidden; }
+.text-preview { width: auto; max-width: calc(100% - 16px); box-sizing: border-box; background: var(--paper); border: 1px solid var(--line); padding: 0 8px; margin: 8px; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
 
 .connection-rows {
 	margin: 0;
@@ -1272,3 +1275,23 @@ input[type="number"].scrubbing {
 	background: var(--red);
 	pointer-events: none;
 }
+
+/* A component's icon (app/icon.js): its SVG drawn as it is, colours and all. */
+.icon {
+	display: inline-block;
+	flex-shrink: 0;
+	width: var(--icon-size, 24px);
+	height: var(--icon-size, 24px);
+	background: var(--icon) center / contain no-repeat;
+}
+.icon-letter {
+	background: none;
+	box-sizing: border-box;
+	border: var(--rule) solid currentColor;
+	text-align: center;
+	line-height: calc(var(--icon-size, 24px) - 2 * var(--rule));
+	text-transform: uppercase;
+}
+.command .icon { margin-right: var(--space-small); vertical-align: middle; }
+.inspector-kinds { display: flex; flex-wrap: wrap; gap: var(--space); margin-bottom: var(--space); }
+.inspector-kind { display: flex; align-items: center; gap: var(--space-small); }

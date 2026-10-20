@@ -7,6 +7,7 @@ import h from "solid-js/h";
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { connections, inspect, setField } from "/core/inspector.js";
 import { control } from "./controls.js";
+import { Icon } from "./icon.js";
 import { reorderEdges } from "/core/edits.js";
 
 export function Inspector({ open, setOpen, document, components, results, selection, transact, preview }) {
@@ -29,13 +30,20 @@ export function Inspector({ open, setOpen, document, components, results, select
 		h(Show, { when: open }, () =>
 			h(
 				"div.inspector-body",
-				h(Show, { when: () => selection().length > 0, fallback: h("p.inspector-hint", "Select a node to edit its fields.") }, () =>
+				h(Show, { when: () => selection().length > 0, fallback: h("p.inspector-hint", "Select a node to edit its fields.") }, () => [
+					// One row per kind of selected node: its icon and component name.
+					h(
+						"div.inspector-kinds",
+						h(For, { each: () => [...new Set(selection().map((id) => document().nodes[id]?.component).filter(Boolean))] }, (id) =>
+							h("div.inspector-kind", Icon(components[id], 24), id)
+						)
+					),
 					h(
 						"div.controls",
 						h(For, { each: keys }, (key) => Field({ entry: () => entry(key), document, transact, preview }))
 					),
-					h(For, { each: lists }, (list) => Connections({ list, document, transact }))
-				)
+					h(For, { each: lists }, (list) => Connections({ list, document, transact })),
+				])
 			)
 		)
 	);

@@ -21,13 +21,14 @@
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { functionPorts, withDefaults } from "/core/evaluate.js";
+import { Icon } from "./icon.js";
 import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, muteEdges, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { Inspector } from "./inspector.js";
 import { CommandBar } from "./command-bar.js";
 
 // Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
-const TITLE = 3 + 24;
+const TITLE = 3 + 40;
 const ROW = 18;
 const CLUSTER_PADDING = 16;
 const MIN_NODE_WIDTH = 180;
@@ -353,6 +354,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			.map((component) => ({
 				kind: "Add",
 				label: component,
+				icon: () => Icon(components[component], 24),
 				run: ({ shift } = {}) => add(component, { each: shift, replace: shift }),
 				hint: () => (selectedEdges().length > 1 ? "⏎ one for all selected connections · ⇧⏎ one per connection" : selectedEdges().length ? "⏎ goes in the middle of the selected connection" : selectedNodes().length ? "⏎ add in the middle of the view · ⇧⏎ replace the selected node, keeping compatible connections" : null),
 			})),
@@ -727,7 +729,7 @@ function NodeView({
 				"min-height": `${nodeMinHeight(nodePorts())}px`,
 			}),
 		},
-		h("div.node-title", { onPointerDown: onTitleDown }, () => node()?.component),
+		h("div.node-title", { onPointerDown: onTitleDown }, () => Icon(component(), 24), () => node()?.component),
 		// Untracked: reading `component()` here would rebuild the controls on every edit, which
 		// would drop a control mid-gesture.
 		h(Show, { when: component }, () =>

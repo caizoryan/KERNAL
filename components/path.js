@@ -4,6 +4,7 @@ import { markBounds, mountBox, movedFields } from "../core/handles.js";
 // polygons cannot make.
 
 export const id = "path";
+export const icon = "./icons/path.svg";
 
 export const schema = {
 	d: { kind: "string", default: "M0 100 A100 100 0 0 1 100 0 L100 100 Z" },

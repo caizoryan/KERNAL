@@ -4,6 +4,7 @@
 import { markBounds, mountBox, movedFields, scaledGroup } from "../core/handles.js";
 
 export const id = "group";
+export const icon = "./icons/group.svg";
 
 export const schema = {
 	x: { kind: "number", default: 0 },

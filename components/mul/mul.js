@@ -4,6 +4,7 @@
 import { loadDisplay } from "../../core/display.js";
 
 export const id = "mul";
+export const icon = "./mul.svg";
 export const display = await loadDisplay(() => import("../add/arithmetic-display.js"), "MulDisplay");
 
 export const schema = { amount: { kind: "number", default: 1 } };

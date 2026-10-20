@@ -17,6 +17,7 @@ import { bitmapMark } from "../../core/bitmap.js";
 // tests, where the transform returns no marks.
 
 export const id = "shader";
+export const icon = "./shader.svg";
 
 export const runtime = await loadDisplay(() => import("./shader-gl.js"), "createShaderRuntime");
 

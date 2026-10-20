@@ -23,6 +23,7 @@ import { originOf } from "../lens-blur/iris.js";
 import * as shader from "../shader/shader.js";
 
 export const id = "duotone-dither";
+export const icon = "./duotone-dither.svg";
 
 export const schema = {
 	pattern: { kind: "choice", options: PATTERNS, default: "bayer4" },

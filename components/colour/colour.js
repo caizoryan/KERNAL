@@ -9,6 +9,7 @@ import { loadDisplay } from "../../core/display.js";
 import { hslToRgb, toHex } from "../../core/colour.js";
 
 export const id = "colour";
+export const icon = "./colour.svg";
 export const display = await loadDisplay(() => import("./colour-display.js"), "ColourDisplay");
 
 export const schema = {

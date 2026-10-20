@@ -1,6 +1,7 @@
 // The pad edits one point value, each axis within its own range; old documents may still supply x and y.
 import { loadDisplay } from "../../core/display.js";
 export const id = "slider2D";
+export const icon = "./slider2D.svg";
 export const display = await loadDisplay(() => import("./slider2D-display.js"), "Slider2DDisplay");
 export const schema = {
 	x: { kind: "number", default: 10, hidden: true },

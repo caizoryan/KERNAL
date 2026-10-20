@@ -1,5 +1,5 @@
 {
-	"logPosition": 481,
+	"logPosition": 485,
 	"document": {
 		"nodes": {
 			"p1-frame": {
@@ -357,7 +357,8 @@
 				"data": {
 					"amount": 2
 				},
-				"height": 103
+				"height": 179.85347367654035,
+				"width": 261.24017852932917
 			},
 			"time-a445e3e0": {
 				"component": "time",
@@ -398,16 +399,10 @@
 				},
 				"height": 495
 			},
-			"grain-109e874a": {
-				"component": "grain",
-				"x": 3953.9481344078113,
-				"y": -1521.1993913713243,
-				"data": {}
-			},
 			"grain-9eebd100": {
 				"component": "grain",
-				"x": 3681,
-				"y": -1717.0189651799465,
+				"x": 3681.293561025114,
+				"y": -1891.8388727091392,
 				"data": {
 					"width": 596,
 					"height": 390,

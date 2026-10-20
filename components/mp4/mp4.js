@@ -12,6 +12,7 @@ import { loadDisplay } from "../../core/display.js";
 // It has no schema field, so unwired it stays undefined.
 
 export const id = "mp4";
+export const icon = "./mp4.svg";
 
 export const display = await loadDisplay(() => import("./mp4-display.js"), "Mp4Display");
 

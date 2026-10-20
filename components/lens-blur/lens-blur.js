@@ -25,6 +25,7 @@ import { irisScale, irisDrag, originOf } from "./iris.js";
 import * as shader from "../shader/shader.js";
 
 export const id = "lens-blur";
+export const icon = "./lens-blur.svg";
 
 const SAMPLES = 128;
 

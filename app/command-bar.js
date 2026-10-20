@@ -65,6 +65,7 @@ export function CommandBar({ open, setOpen, commands }) {
 							"li.command",
 							{ classList: () => ({ active: index() === active() }), onPointerMove: () => setActive(index()), onClick: (event) => run(command, { shift: event.shiftKey }) },
 							h("span.command-kind", command.kind),
+							command.icon?.(),
 							h("span.command-label", command.label)
 						)
 					)

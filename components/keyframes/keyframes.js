@@ -9,6 +9,7 @@ import { AFTER, tracksFrom, valueAt } from "./curve.js";
 // `{ name, keys }` or an object of keys by track name. While it is wired the timeline only shows them.
 
 export const id = "keyframes";
+export const icon = "./keyframes.svg";
 
 export const display = await loadDisplay(() => import("./keyframes-display.js"), "KeyframesDisplay");
 

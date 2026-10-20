@@ -3,6 +3,7 @@ import { mountBox, movedFields, resizedCircle } from "../../core/handles.js";
 // A circle mark. Any field can be fed by an edge; otherwise node data is used.
 
 export const id = "circle";
+export const icon = "./circle.svg";
 
 export const schema = {
 	x: { kind: "number", default: 100 },
