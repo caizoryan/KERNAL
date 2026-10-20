@@ -4,6 +4,9 @@
 //       GET /d/<name>         the Board for one Document
 //       GET /api/documents    JSON list of Document names
 //       POST /api/documents   { name } creates an empty Document
+//       GET  /api/documents/details   JSON list of { name, created, updated } (ISO dates)
+//       GET  /api/documents/<name>/preview   the Document's preview PNG (404 if none)
+//       POST /api/documents/<name>/preview   a PNG body replaces it
 //       /mcp                  the MCP server for agents (Streamable HTTP; see mcp.js)
 //
 // Websocket protocol (JSON messages):
@@ -68,11 +71,34 @@ async function route(request, response) {
 		response.writeHead(201, { "content-type": "application/json" });
 		return response.end(JSON.stringify(name));
 	}
+	const preview = pathname.match(/^\/api\/documents\/([^/]+)\/preview$/);
+	if (preview && request.method === "POST") {
+		try {
+			await documents.savePreview(decodeURIComponent(preview[1]), await readBytes(request));
+			response.writeHead(204);
+			return response.end();
+		} catch (error) {
+			response.writeHead(400, { "content-type": "text/plain" });
+			return response.end(error.message);
+		}
+	}
 	if (request.method !== "GET") return notFound(response);
+	if (preview) {
+		const png = await documents.readPreview(decodeURIComponent(preview[1])).catch(() => null);
+		if (!png) return notFound(response);
+		response.writeHead(200, { "content-type": "image/png", "cache-control": "no-cache" });
+		return response.end(png);
+	}
 
 	if (pathname === "/") {
 		response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
 		return response.end(await readFile(repo("app/documents.html")));
+	}
+	if (pathname === "/api/documents/details") {
+		const names = await documents.list();
+		const details = await Promise.all(names.map(async (name) => ({ name, ...(await documents.dates(name)) })));
+		response.writeHead(200, { "content-type": "application/json" });
+		return response.end(JSON.stringify(details));
 	}
 	if (pathname === "/api/documents") {
 		response.writeHead(200, { "content-type": "application/json" });
@@ -94,6 +120,12 @@ async function readBody(request) {
 	let body = "";
 	for await (const chunk of request) body += chunk;
 	return body;
+}
+
+async function readBytes(request) {
+	const chunks = [];
+	for await (const chunk of request) chunks.push(chunk);
+	return Buffer.concat(chunks);
 }
 
 function notFound(response) {

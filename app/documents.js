@@ -1,18 +1,92 @@
-// The Documents page (/): lists the server's Documents and creates new ones.
-// Opening a Document is navigation to /d/<name>, never a merge into an open one.
+// The Documents page (/): the server's Documents as a grid of squares, searched by name and sorted
+// by last updated, created or name, with a form to create one.
+// Each square shows the Document's preview image (saved from the Board), or a pastel mosaic made
+// from its name until it has one. Opening a Document is navigation to /d/<name>, never a merge.
 
-const list = document.querySelector("ul");
-const form = document.querySelector("form");
+const grid = document.querySelector(".document-grid");
+const form = document.querySelector(".documents-new");
+const search = document.querySelector(".documents-search");
+const sort = document.querySelector(".documents-sort select");
+const empty = document.querySelector(".documents-empty");
 const error = document.querySelector(".documents-error");
 
 const open = (name) => (location.href = `/d/${encodeURIComponent(name)}`);
 
-for (const name of await (await fetch("/api/documents")).json()) {
-	const link = Object.assign(document.createElement("a"), { href: `/d/${encodeURIComponent(name)}`, textContent: name });
-	const item = document.createElement("li");
-	item.append(link);
-	list.append(item);
+// A small, stable hash of a name, so its mosaic is the same on every visit.
+const hash = (text) => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+
+// A 4 × 4 mosaic of pastel squares, picked from the name's hash: soft hues, high lightness.
+function mosaic(name) {
+	let seed = hash(name);
+	const next = () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822507) >>> 0), seed / 2 ** 32);
+	const base = next() * 360;
+	const cells = [];
+	for (let y = 0; y < 4; y++)
+		for (let x = 0; x < 4; x++) {
+			const hue = (base + (next() - 0.5) * 140 + 360) % 360;
+			cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="hsl(${hue.toFixed(0)} ${(45 + next() * 30).toFixed(0)}% ${(80 + next() * 10).toFixed(0)}%)"/>`);
+		}
+	const svg = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4" shape-rendering="crispEdges">${cells.join("")}</svg>`, "image/svg+xml").documentElement;
+	return document.importNode(svg, true);
 }
+
+// "3 hours ago", "yesterday"…, for a recent date; the day itself for an older one.
+const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+function ago(iso) {
+	const seconds = (Date.parse(iso) - Date.now()) / 1000;
+	for (const [unit, size] of [["minute", 60], ["hour", 3600], ["day", 86400]]) {
+		const next = { minute: 3600, hour: 86400, day: 7 * 86400 }[unit];
+		if (Math.abs(seconds) < next) return relative.format(Math.round(seconds / size), unit);
+	}
+	return day.format(new Date(iso));
+}
+const line = (text, title) => Object.assign(document.createElement("small"), { textContent: text, title });
+
+// One square: the preview image once it loads, a mosaic until then (or for good).
+function card({ name, created, updated }) {
+	const card = Object.assign(document.createElement("a"), { className: "document-card", href: `/d/${encodeURIComponent(name)}` });
+	const picture = mosaic(name);
+	const image = Object.assign(new Image(), { alt: "", src: `/api/documents/${encodeURIComponent(name)}/preview` });
+	image.addEventListener("load", () => picture.replaceWith(image));
+	const label = document.createElement("span");
+	label.append(
+		Object.assign(document.createElement("strong"), { textContent: name }),
+		line(`[u] ${ago(updated)}`, `updated ${new Date(updated).toLocaleString()}`),
+		line(`[c] ${ago(created)}`, `created ${new Date(created).toLocaleString()}`)
+	);
+	card.append(picture, label);
+	const item = document.createElement("li");
+	item.append(card);
+	return item;
+}
+
+const documents = await (await fetch("/api/documents/details")).json();
+const items = new Map(documents.map((entry) => [entry.name, card(entry)]));
+const orders = {
+	updated: (a, b) => b.updated.localeCompare(a.updated),
+	created: (a, b) => b.created.localeCompare(a.created),
+	name: (a, b) => a.name.localeCompare(b.name),
+};
+
+// Every word typed must appear in the name. The chosen sort is remembered in this browser.
+function show() {
+	const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+	const shown = documents.filter(({ name }) => words.every((word) => name.toLowerCase().includes(word))).sort(orders[sort.value]);
+	grid.replaceChildren(...shown.map(({ name }) => items.get(name)));
+	empty.hidden = shown.length > 0;
+}
+try {
+	if (localStorage.getItem("documents-sort") in orders) sort.value = localStorage.getItem("documents-sort");
+} catch {}
+sort.addEventListener("change", () => {
+	try {
+		localStorage.setItem("documents-sort", sort.value);
+	} catch {}
+	show();
+});
+search.addEventListener("input", show);
+show();
 
 form.addEventListener("submit", async (event) => {
 	event.preventDefault();

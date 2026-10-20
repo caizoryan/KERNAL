@@ -4,7 +4,7 @@ import { evaluate } from "../core/evaluate.js";
 import * as add from "../components/add/add.js";
 import * as mul from "../components/mul/mul.js";
 import * as divide from "../components/divide/divide.js";
-import { id as numberId, schema, inputs, outputs, transform } from "../components/number.js";
+import { id as numberId, schema, inputs, outputs, transform } from "../components/number/number.js";
 
 const number = { id: numberId, schema, inputs, outputs, transform };
 const result = (component, data, wired = []) => {

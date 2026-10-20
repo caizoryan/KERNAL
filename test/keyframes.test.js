@@ -5,7 +5,7 @@ import { applyTransaction } from "../core/operations.js";
 import { EASINGS, fitRange, sortedKeys, tracksFrom, valueAt, wrapTime } from "../components/keyframes/curve.js";
 import * as keyframes from "../components/keyframes/keyframes.js";
 import { addKey, addTrack, changeKey, removeKey, removeTrack, renameTrack, uniqueName } from "../components/keyframes/tracks.js";
-import { id as numberId, schema, inputs, outputs, transform } from "../components/number.js";
+import { id as numberId, schema, inputs, outputs, transform } from "../components/number/number.js";
 import * as timeNode from "../components/time.js";
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
@@ -284,4 +284,31 @@ test("edges stay while another track still carries the output name", () => {
 	const own = [["e", { from: { node: "k", output: "a" }, to: { node: "s", input: "x" } }]];
 	assert.deepEqual(removeTrack(twins, 0, own).operations, []);
 	assert.deepEqual(renameTrack(twins, 0, "b", own).operations, []);
+});
+
+test("the standard easings start at 0 and end at 1; inExpo is 2^(10u − 10)", async () => {
+	const { EASINGS } = await import("../components/keyframes/curve.js");
+	for (const [name, fn] of Object.entries(EASINGS)) {
+		if (name === "hold") continue;
+		near(fn(0), 0, `${name}(0)`);
+		near(fn(1), 1, `${name}(1)`);
+	}
+	near(EASINGS.inExpo(0.5), 2 ** -5);
+	near(ease("inExpo")(1), 100 * 2 ** -5, "a key eased inExpo is about 3% of the way at the halfway time");
+	assert.ok(EASINGS.outBack(0.8) > 1, "back overshoots the end");
+	assert.ok(EASINGS.inBack(0.2) < 0, "and pulls back below the start");
+});
+
+test("a key's ease may be a CSS linear(…): its points, evenly spaced or placed by percentage", async () => {
+	const { linearEasing } = await import("../components/keyframes/curve.js");
+	const even = linearEasing("linear(0, 0.5, 1)");
+	near(even(0.25), 0.25);
+	near(even(0.75), 0.75);
+	const placed = linearEasing("linear(0, 0.8 20%, 1)");
+	near(placed(0.2), 0.8);
+	near(placed(0.6), 0.9);
+	assert.equal(linearEasing("linear(0)"), null);
+	assert.equal(linearEasing("cubic-bezier(0,0,1,1)"), null);
+	assert.equal(linearEasing("linear(0, x, 1)"), null);
+	near(valueAt([{ t: 0, value: 0, ease: "linear(0, 0.8 20%, 1)" }, { t: 1, value: 10 }], 0.2, {}), 8);
 });

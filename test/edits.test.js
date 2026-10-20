@@ -108,7 +108,7 @@ test("replacing a node keeps its place, cluster, shared data and compatible conn
 	const rect = await import("../components/rect/rect.js");
 	const circle = await import("../components/circle/circle.js");
 	const frame = await import("../components/frame/frame.js");
-	const number = await import("../components/number.js");
+	const number = await import("../components/number/number.js");
 	const components = { rect, circle, frame, number };
 	const document = {
 		nodes: {
@@ -139,7 +139,7 @@ test("swapping two nodes' connections moves each to the same port on the other, 
 	const rect = await import("../components/rect/rect.js");
 	const circle = await import("../components/circle/circle.js");
 	const frame = await import("../components/frame/frame.js");
-	const number = await import("../components/number.js");
+	const number = await import("../components/number/number.js");
 	const components = { rect, circle, frame, number };
 	const links = (document) => Object.entries(document.edges).map(([id, e]) => `${id}:${e.from.node}.${e.from.output}>${e.to.node}.${e.to.input}`).sort();
 	const document = {
@@ -165,7 +165,7 @@ test("swapping two nodes' connections moves each to the same port on the other, 
 
 test("swapping turns a connection between the two around, and finds outputs only evaluation names", async () => {
 	const { swapConnections } = await import("../core/edits.js");
-	const number = await import("../components/number.js");
+	const number = await import("../components/number/number.js");
 	const document = {
 		nodes: { p: { component: "number", x: 0, y: 0, data: { key: "width" } }, q: { component: "number", x: 0, y: 0, data: { key: "width" } } },
 		edges: { e: { from: { node: "p", output: "width" }, to: { node: "q", input: "value" } } },

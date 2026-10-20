@@ -1,7 +1,7 @@
 // Document service (seam 2): owns Documents and their Logs.
 // Each Document is a folder in `dir` holding document.json (snapshot) and log.jsonl (Log).
 
-import { readFile, writeFile, appendFile, mkdir, rename, readdir } from "node:fs/promises";
+import { readFile, writeFile, appendFile, mkdir, rename, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { applyTransaction, applyWithInverse } from "../core/operations.js";
 
@@ -122,6 +122,15 @@ export function createDocumentService({ dir, snapshotInterval = 10_000 }) {
 			return names.sort();
 		},
 
+		// When a Document was created (its folder) and last changed (its Log or snapshot), as ISO dates.
+		// Taken from the files, so they cover changes made before the server started.
+		async dates(name) {
+			const times = await Promise.all(["log.jsonl", "document.json"].map((file) => stat(join(folder(name), file)).then((s) => s.mtimeMs, () => 0)));
+			const { birthtimeMs, ctimeMs } = await stat(folder(name));
+			const created = birthtimeMs || ctimeMs;
+			return { created: new Date(created).toISOString(), updated: new Date(Math.max(created, ...times)).toISOString() };
+		},
+
 		// Creates an empty Document; fails if one by that name exists.
 		async create(name) {
 			await mkdir(dir, { recursive: true });
@@ -130,6 +139,17 @@ export function createDocumentService({ dir, snapshotInterval = 10_000 }) {
 			});
 			await writeSnapshot(name, { logPosition: 0, document: EMPTY });
 		},
+
+		// A Document's preview image: a PNG of a viewer's screen, shown on the Documents page. Not part
+		// of the Document or its Log; saving one replaces the last.
+		async savePreview(name, png) {
+			if (!(await readFile(join(folder(name), "document.json")).then(() => true, () => false))) throw new Error(`no Document "${name}"`);
+			if (!png.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) throw new Error("a preview must be a PNG");
+			await writeFile(join(folder(name), "preview.png.tmp"), png);
+			await rename(join(folder(name), "preview.png.tmp"), join(folder(name), "preview.png"));
+		},
+		// The preview's bytes, or null when the Document has none.
+		readPreview: (name) => readFile(join(folder(name), "preview.png")).catch(() => null),
 
 		close: () => clearInterval(timer),
 	};

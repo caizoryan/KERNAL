@@ -38,3 +38,32 @@ test("applying a transaction updates the Document and appends it to the Log", as
 	assert.equal(logLines.length, 1);
 	assert.equal(JSON.parse(logLines[0]).name, "set value");
 });
+
+test("a Document's preview image is saved, replaced and read back, and only as a PNG", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "documents-"));
+	const service = createDocumentService({ dir });
+	await service.create("sketch");
+	assert.equal(await service.readPreview("sketch"), null);
+	const png = (byte) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from([byte])]);
+	await service.savePreview("sketch", png(1));
+	await service.savePreview("sketch", png(2));
+	assert.deepEqual(await service.readPreview("sketch"), png(2));
+	await assert.rejects(service.savePreview("sketch", Buffer.from("not a png")), /PNG/);
+	await assert.rejects(service.savePreview("missing", png(1)), /no Document/);
+	await assert.rejects(service.savePreview("../escape", png(1)), /invalid Document name/);
+	service.close();
+});
+
+test("a Document's dates: created with its folder, updated by its latest write", async () => {
+	const dir = await mkdtemp(join(tmpdir(), "documents-"));
+	const service = createDocumentService({ dir });
+	await service.create("sketch");
+	const first = await service.dates("sketch");
+	assert.ok(!Number.isNaN(Date.parse(first.created)) && first.updated >= first.created);
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	await service.apply("sketch", { name: "add", author: "tab-1", operations: [{ type: "insert", path: ["nodes", "a"], value: { component: "number", x: 0, y: 0, data: {} } }] });
+	const after = await service.dates("sketch");
+	assert.equal(after.created, first.created);
+	assert.ok(after.updated > first.updated, "a transaction moves the updated date on");
+	service.close();
+});

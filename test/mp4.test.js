@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
 import * as mp4 from "../components/mp4/mp4.js";
 import { frameTiming, placeFrame, videoLength } from "../components/mp4/timing.js";
-import { id as numberId, schema, inputs, outputs, transform } from "../components/number.js";
+import { id as numberId, schema, inputs, outputs, transform } from "../components/number/number.js";
 
 test("without a time, frames follow each other 1/fps apart", () => {
 	assert.deepEqual(frameTiming([null, null, null], 25), [

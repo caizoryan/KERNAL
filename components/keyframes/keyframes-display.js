@@ -6,13 +6,15 @@
 // selected and the ruler still seeks, but nothing is added, moved, renamed or deleted.
 
 import h from "solid-js/h";
-import { createSignal } from "solid-js";
+import { Show, createSignal } from "solid-js";
 // The app's own Clock, by absolute path: a reloaded component's relative import would get a fresh
 // copy of the module, whose time is not the one the transport moves.
 import { clock } from "/app/clock.js";
 import { snap } from "../../core/clock-step.js";
-import { EASINGS, fitRange, tracksFrom, valueAt, wrapTime } from "./curve.js";
+import { EASINGS, fitRange, linearEasing, tracksFrom, valueAt, wrapTime } from "./curve.js";
 import { addKey, addTrack, changeKey, removeKey, removeTrack, renameTrack } from "./tracks.js";
+
+const CUSTOM = "\0custom"; // the ease menu's "custom linear(…)…" entry
 
 const SAMPLES = 160;
 const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
@@ -179,6 +181,11 @@ export function KeyframesDisplay({ data, result, editFields, outgoing }) {
 			}),
 		);
 
+	// The selected key's ease when it is a pasted CSS linear(…) rather than a named one.
+	const customEase = () => {
+		const ease = keysOf(current())[selected()]?.ease;
+		return typeof ease === "string" && !Object.hasOwn(EASINGS, ease) && linearEasing(ease) ? ease : null;
+	};
 	const setEase = (ease) => {
 		if (locked()) return;
 		const item = current();
@@ -272,8 +279,20 @@ export function KeyframesDisplay({ data, result, editFields, outgoing }) {
 			h("button", { onClick: () => addKeyAt(index(), playhead()), disabled: () => locked() || !current(), title: "Add a keyframe at the playhead" }, "Key"),
 			h(
 				"select",
-				{ disabled: () => locked() || selected() === null, title: "How the selected keyframe travels to the next", onChange: (event) => setEase(event.target.value) },
+				{
+					disabled: () => locked() || selected() === null,
+					title: "How the selected keyframe travels to the next",
+					onChange: (event) => {
+						// "custom" asks for a CSS linear(…) easing, pasted as it is.
+						if (event.target.value !== CUSTOM) return setEase(event.target.value);
+						const text = prompt("A CSS linear() easing, e.g. linear(0, 0.25 40%, 1)", customEase() ?? "linear(0, 1)");
+						if (text && linearEasing(text)) setEase(text.trim());
+						else event.target.value = keysOf(current())[selected()]?.ease ?? "linear";
+					},
+				},
 				Object.keys(EASINGS).map((ease) => h("option", { value: ease, selected: () => (keysOf(current())[selected()]?.ease ?? "linear") === ease }, ease)),
+				h(Show, { when: customEase }, () => h("option", { value: customEase(), selected: true, title: customEase() }, "linear(…)")),
+				h("option", { value: CUSTOM }, "custom linear(…)…"),
 			),
 			keyField("t", "t", "The selected keyframe's time, in seconds"),
 			keyField("value", "value", "The selected keyframe's value"),

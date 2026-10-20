@@ -25,6 +25,7 @@ import h from "solid-js/h";
 import { For, Show, batch, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
+import { screenshotView } from "./screenshot.js";
 import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, muteEdges, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
@@ -35,6 +36,20 @@ import { CommandBar } from "./command-bar.js";
 
 // Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
 const TITLE = 3 + 60;
+// A Frame's title bar is a slim drag strip, no icon or name; mirrored by .is-frame > .node-title.
+const FRAME_TITLE = 3 + 24;
+const titleHeight = (component) => (component === "frame" ? FRAME_TITLE : TITLE);
+
+// A node's colour says what kind of thing it is: reads the Clock, a variable or function, makes
+// marks, is a markdown note (sticky yellow), or anything else (grey).
+function category(component) {
+	if (!component) return "other";
+	if (component.id === "markdown") return "note";
+	if (component.time) return "time";
+	if (component.relation) return "relation";
+	if (Object.values(component.outputs ?? {}).some((port) => port.kind === "marks")) return "marks";
+	return "other";
+}
 const ROW = 18;
 const CLUSTER_PADDING = 16;
 const MIN_NODE_WIDTH = 180;
@@ -128,7 +143,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		const names = portsOf(document(), components, id, results()[id])[side === "output" ? "outputs" : "inputs"];
 		const row = Math.max(0, names.indexOf(name));
 		// With port names hidden the port rows collapse, so every wire meets the node at its title.
-		const offset = { x: side === "output" ? size(id).width : 0, y: flags().noPortNames ? TITLE / 2 : TITLE + row * ROW + ROW / 2 };
+		const offset = { x: side === "output" ? size(id).width : 0, y: flags().noPortNames ? TITLE / 2 : titleHeight(document().nodes[id]?.component) + row * ROW + ROW / 2 };
 		if (isPinned(id)) return pinnedPort(pinned()[id], offset, current());
 		const { x, y } = position(id);
 		return { x: x + offset.x, y: y + offset.y };
@@ -259,7 +274,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		const box = event.currentTarget.closest(".node");
 		const initial = { width: box.offsetWidth, height: box.offsetHeight };
 		const zoom = current().zoom;
-		const minHeight = nodeMinHeight(portsOf(before, components, id, results()[id]));
+		const minHeight = nodeMinHeight(portsOf(before, components, id, results()[id]), node.component);
 		let resized = null;
 		drag(event, {
 			move(dx, dy) {
@@ -683,11 +698,36 @@ function ViewLevel({ level, setLevel, focus, setFocus, mode }) {
 	);
 }
 
+// Saves what is on screen now, without the panels, as this Document's preview on the Documents page.
+function PreviewButton() {
+	const [state, setState] = createSignal("idle"); // idle | saving | saved | failed
+	const name = decodeURIComponent(location.pathname.split("/")[2] ?? "");
+	const save = async () => {
+		setState("saving");
+		globalThis.document.body.classList.add("capturing");
+		try {
+			const { data } = await screenshotView();
+			const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+			const response = await fetch(`/api/documents/${encodeURIComponent(name)}/preview`, { method: "POST", headers: { "content-type": "image/png" }, body: bytes });
+			if (!response.ok) throw new Error(await response.text());
+			setState("saved");
+		} catch (error) {
+			console.warn("preview image not saved:", error);
+			setState("failed");
+		} finally {
+			globalThis.document.body.classList.remove("capturing");
+			setTimeout(() => setState("idle"), 1500);
+		}
+	};
+	const labels = { idle: "use as preview image", saving: "saving…", saved: "saved", failed: "couldn't save" };
+	return h("button", { onClick: save, disabled: () => state() === "saving" }, () => labels[state()]);
+}
+
 function Palette({ open, setOpen, components, add }) {
 	return h(
 		"div.palette",
 		{ onPointerDown: (event) => event.stopPropagation() },
-		h("button", { onClick: () => setOpen(!open()) }, () => (open() ? "×" : "+")),
+		h("div.palette-buttons", h("button", { onClick: () => setOpen(!open()) }, () => (open() ? "×" : "+")), PreviewButton()),
 		h(Show, { when: open }, () =>
 			h(
 				"ul",
@@ -795,8 +835,8 @@ function portsOf(document, components, id, result) {
 // The old connector arrow (old/public/svg.js svgArrow, pointing east): a shaft and an open head.
 const Arrow = () => h("svg.arrow", { viewBox: "0 0 12 12" }, h("path", { d: "M 1 6 L 11 6 M 6 1 L 11 6 L 6 11" }));
 
-function nodeMinHeight({ inputs, outputs }) {
-	return TITLE + Math.max(inputs.length, outputs.length) * ROW + 40;
+function nodeMinHeight({ inputs, outputs }, component) {
+	return titleHeight(component) + Math.max(inputs.length, outputs.length) * ROW + 40;
 }
 
 function NodeView({
@@ -890,14 +930,15 @@ function NodeView({
 				"has-display": Boolean(component()?.display),
 				"is-frame": node()?.component === "frame",
 				pinned: pinned(),
+				[`category-${category(component())}`]: true,
 			}),
 			style: () => ({
 				left: `${position().x}px`,
 				top: `${position().y}px`,
 				"z-index": layer(),
 				width: node()?.width == null ? undefined : `${Math.max(MIN_NODE_WIDTH, node().width)}px`,
-				height: node()?.height == null ? undefined : `${Math.max(nodeMinHeight(nodePorts()), node().height)}px`,
-				"min-height": `${nodeMinHeight(nodePorts())}px`,
+				height: node()?.height == null ? undefined : `${Math.max(nodeMinHeight(nodePorts(), node()?.component), node().height)}px`,
+				"min-height": `${nodeMinHeight(nodePorts(), node()?.component)}px`,
 			}),
 		},
 		h(

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { markBounds, pathPoints } from "../core/handles.js";
-import * as path from "../components/path.js";
+import * as path from "../components/path/path.js";
 import * as clip from "../components/clip.js";
 import * as grid from "../components/grid.js";
 

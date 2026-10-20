@@ -171,7 +171,7 @@ test("a polygon's box is its points', and a group's scaleX and scaleY stretch it
 
 test("a dimension outputs its box as numbers, a wired value passing through, and offers the box as its Handle", async () => {
 	const dimension = await import("../components/dimension.js");
-	const number = await import("../components/number.js");
+	const number = await import("../components/number/number.js");
 	const document = {
 		nodes: {
 			w: { component: "number", x: 0, y: 0, data: { value: 40 } },

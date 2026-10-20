@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
 import { applyTransaction } from "../core/operations.js";
 import { inspect, setField } from "../core/inspector.js";
-import * as number from "../components/number.js";
+import * as number from "../components/number/number.js";
 import * as circle from "../components/circle/circle.js";
 import * as ghost from "../components/ghost/ghost.js";
 

@@ -12,6 +12,19 @@ const NS = "http://www.w3.org/2000/svg";
 export const received = (result, data, field) => (result()?.wired?.includes(field) ? result().inputs?.[field] : data()[field]);
 export const paint = (value) => (value == null || value === "" ? "none" : value);
 
+// The opposite of a CSS colour (each channel flipped), as hex, so a preview's text always stands out
+// from its background. Any CSS colour works, names included: a canvas resolves it. Null for none.
+let context;
+export function inverse(colour) {
+	if (paint(colour) === "none") return null;
+	context ??= document.createElement("canvas").getContext("2d");
+	context.fillStyle = "#000";
+	context.fillStyle = colour;
+	const hex = context.fillStyle; // "#rrggbb", or "rgba(r, g, b, a)" for a translucent colour
+	const [r, g, b] = hex.startsWith("#") ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : hex.match(/[\d.]+/g).map(Number);
+	return `#${[r, g, b].map((channel) => (255 - channel).toString(16).padStart(2, "0")).join("")}`;
+}
+
 export function Preview(shape) {
 	return function PreviewDisplay({ data, result }) {
 		const svg = document.createElementNS(NS, "svg");

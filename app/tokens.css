@@ -45,7 +45,11 @@
 
 	/* colours: ground and ink */
 	--background: #c8d2d4; /* blue-hinted white */
-	--node: #e3d5c5; /* beigey brown */
+	--node: #e3d5c5; /* beigey brown: components that read the Clock */
+	--node-relation: #c9d6c6; /* muted sage: variables and functions */
+	--node-marks: #e3c6c6; /* muted rose: components that make marks */
+	--node-note: #f0e4a0; /* sticky-note yellow: markdown */
+	--node-other: #d8d6d2; /* warm grey: everything else */
 	--panel: #eaeaea;
 	--pressed: #d5d5d5;
 	--paper: #ffffff; /* Frames show their output on white */

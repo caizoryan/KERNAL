@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
-import * as number from "../components/number.js";
+import * as number from "../components/number/number.js";
 import * as circle from "../components/circle/circle.js";
 import * as frame from "../components/frame/frame.js";
 

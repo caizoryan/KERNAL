@@ -10,12 +10,24 @@
 	<body>
 		<main class="documents">
 			<h1>Documents</h1>
-			<ul></ul>
-			<form>
-				<input name="name" placeholder="new Document name" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" required />
-				<button>Create</button>
-			</form>
+			<div class="documents-bar">
+				<input type="search" class="documents-search" placeholder="search" aria-label="Search Documents" />
+				<label class="documents-sort">
+					sort by
+					<select>
+						<option value="updated">last updated</option>
+						<option value="created">created</option>
+						<option value="name">name</option>
+					</select>
+				</label>
+				<form class="documents-new">
+					<input name="name" placeholder="new Document name" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" required />
+					<button>Create</button>
+				</form>
+			</div>
 			<p class="documents-error"></p>
+			<ul class="document-grid"></ul>
+			<p class="documents-empty" hidden>No Documents match.</p>
 		</main>
 	</body>
 </html>
