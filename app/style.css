@@ -431,21 +431,30 @@ a {
 	box-shadow: none;
 }
 
+/* Above the Clock (.transport), bottom left. */
 .activity {
 	position: fixed;
-	right: var(--space);
-	bottom: var(--space);
-	margin: 0;
+	left: var(--space);
+	bottom: calc(2 * var(--space) + 36px);
 	padding: var(--space-small) var(--space);
-	list-style: none;
 	background: var(--panel);
 	border: var(--border) solid var(--line);
 	box-shadow: var(--shadow);
 	font-size: var(--font-size-small);
 }
 
-.activity:empty {
-	display: none;
+.activity ol {
+	margin: var(--space-small) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.activity-toggle {
+	border: none;
+	background: none;
+	padding: 0;
+	font-size: inherit;
+	color: var(--line);
 }
 
 .activity .activity-author {
@@ -1306,32 +1315,68 @@ input[type="number"].scrubbing {
 	right: var(--space);
 	bottom: var(--space);
 	box-sizing: border-box;
-	height: 32px;
 	display: flex;
 	align-items: center;
 	gap: var(--space);
-	padding: 0 var(--space);
+	padding: 4px;
 	background: var(--panel);
 	border: var(--border) solid var(--line);
 	box-shadow: var(--shadow);
 	font-size: var(--font-size-small);
 }
-.view-level input[type="range"] {
-	border: none;
-	accent-color: var(--blue);
-}
-.view-level-name {
-	min-width: 18ch;
-	text-align: right;
-}
-.activity {
-	bottom: calc(2 * var(--space) + 32px);
-}
-
 .dim-edges svg.edges { opacity: 0.6; }
 .no-port-names .node > .ports { display: none; }
 .no-port-names .node { min-height: 0 !important; }
 .no-edges svg.edges { display: none; }
+/* Focus (core/focus.js): nodes and wires outside the focus set hide, keeping their size. */
+.node.focus-hidden,
+g.edge.focus-hidden {
+	visibility: hidden;
+	pointer-events: none;
+}
+.view-level { opacity: 0.6; }
+.view-level.view-mode { opacity: 1; border-color: var(--blue); }
+/* One dot per (view level, focus) pair, centred in its cell, drawn as a background. */
+.view-grid {
+	position: relative;
+	cursor: pointer;
+	touch-action: none;
+	background-image: radial-gradient(circle, var(--line) 1.5px, transparent 2px);
+	background-size: var(--cell) var(--cell);
+}
+.view-grid-cursor {
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	margin: -5px 0 0 -5px;
+	background: var(--blue);
+	border: var(--border) solid var(--line);
+	pointer-events: none;
+	transition: left 80ms, top 80ms;
+}
+
+/* Normal or view mode, bottom centre. */
+.mode-switch {
+	position: fixed;
+	left: 50%;
+	bottom: var(--space);
+	transform: translateX(-50%);
+	height: 32px;
+	box-sizing: border-box;
+	display: flex;
+	background: var(--panel);
+	border: var(--border) solid var(--line);
+	box-shadow: var(--shadow);
+}
+.mode-switch button {
+	width: 32px;
+	border: none;
+	background: none;
+}
+.mode-switch button.active {
+	background: var(--blue);
+	color: var(--panel);
+}
 .previews-only .cluster { display: none; }
 .previews-only .node:not(.has-display):not(.pinned),
 .frames-only .node:not(.is-frame):not(.pinned) {

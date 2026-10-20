@@ -17,6 +17,9 @@
 //   ⌘K                        command bar: add a component, run an action
 //   ⌘= / ⌘-                   zoom in / out about the middle of the view
 //   ⌥ click a title           duplicate  ⌘⇧G  ungroup
+//   S / V                     normal mode / view mode   ⌘⌥⇧⏎  reset focus
+//   view mode: → ←            less / more      ↓ ↑                    narrower / wider focus (see /core/focus.js)
+//   view mode: Esc            back to normal mode, keeping the selection
 
 import h from "solid-js/h";
 import { For, Show, batch, createMemo, createSignal, onCleanup, untrack } from "solid-js";
@@ -25,6 +28,7 @@ import { Icon } from "./icon.js";
 import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, muteEdges, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
+import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
 import { boardToScreen, pinnedPort, screenToBoard } from "/core/pinned.js";
 import { Inspector } from "./inspector.js";
 import { CommandBar } from "./command-bar.js";
@@ -103,6 +107,14 @@ export function Board({ document, components, results, transact, preview, view, 
 		return gridLayout(frames, sizes(), gridOrigin(frames.map((id) => document().nodes[id])));
 	});
 
+	// ---- mode and focus (view state). Normal mode edits; view mode turns the arrows into the two view
+	// axes, moving the view grid's cursor the way they point: → and ↓ show less. Focus outlives view mode until ⌘⌥⇧⏎ resets it.
+	const mode = () => current().mode ?? "normal";
+	const focus = () => Math.min(FOCUS.length - 1, current().focus ?? NO_FOCUS); // a view saved with more focus steps
+	const visible = createMemo(() => focusSet(document(), selectedNodes(), focus()));
+	// Pinned nodes always show: pinning is asking to keep a node on screen.
+	const shown = (id) => !visible() || visible().has(id) || isPinned(id);
+
 	// Where a node is in Board units: its grid slot, the Board point under its pin, or its saved place.
 	const position = (id) => {
 		if (isPinned(id)) return screenToBoard(pinned()[id], current());
@@ -173,7 +185,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				const [left, right] = [Math.min(region.x0, region.x1), Math.max(region.x0, region.x1)];
 				const [top, bottom] = [Math.min(region.y0, region.y1), Math.max(region.y0, region.y1)];
 				const nodes = Object.keys(document().nodes).filter((id) => {
-					if (isPinned(id)) return false;
+					if (isPinned(id) || !shown(id)) return false;
 					const { x, y } = position(id);
 					const { width, height } = size(id);
 					return x < right && x + width > left && y < bottom && y + height > top;
@@ -181,6 +193,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				// A connection is caught when any part of its curve passes through the region.
 				const edges = Object.entries(document().edges)
 					.filter(([, edge]) => edge.from.node in document().nodes && edge.to.node in document().nodes)
+					.filter(([, edge]) => shown(edge.from.node) && shown(edge.to.node))
 					.filter(([, edge]) => {
 						const points = curvePoints(port(edge.from.node, "output", edge.from.output), port(edge.to.node, "input", edge.to.input));
 						return points.some((p) => p.x >= left && p.x <= right && p.y >= top && p.y <= bottom);
@@ -441,8 +454,16 @@ export function Board({ document, components, results, transact, preview, view, 
 		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (command && !event.altKey && event.key.toLowerCase() === "i") swap();
+		else if (!command && !event.altKey && event.key === "s") update({ mode: "normal" });
+		else if (!command && !event.altKey && event.key === "v") update({ mode: "view" });
+		else if (command && event.altKey && event.shiftKey && event.key === "Enter") update({ focus: NO_FOCUS });
+		else if (mode() === "view" && event.key === "Escape") update({ mode: "normal" });
+		else if (mode() === "view" && !command && (event.key === "ArrowLeft" || event.key === "ArrowRight"))
+			update({ level: Math.max(0, Math.min(FULL, level() + (event.key === "ArrowRight" ? -1 : 1))) });
+		else if (mode() === "view" && !command && (event.key === "ArrowUp" || event.key === "ArrowDown"))
+			update({ focus: Math.max(0, Math.min(FOCUS.length - 1, focus() + (event.key === "ArrowDown" ? 1 : -1))) });
 		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [] }, panels: { ...current().panels, palette: false } });
-		else if (command && event.key === "a") select(Object.keys(document().nodes));
+		else if (command && event.key === "a") select(Object.keys(document().nodes).filter(shown));
 		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && selectedNodes().length > 0) ungroup();
 		else if (command && event.key === "g" && selectedNodes().length > 0) group();
 		else return;
@@ -452,9 +473,10 @@ export function Board({ document, components, results, transact, preview, view, 
 	const CLIPBOARD = "local-publisher/nodes";
 	let lastPaste = { text: null, count: 0 };
 	const onCopy = (event) => {
-		if (typing(event) || selectedNodes().length === 0) return;
+		const ids = selectedNodes().filter(shown);
+		if (typing(event) || ids.length === 0) return;
 		event.preventDefault();
-		event.clipboardData.setData("text/plain", JSON.stringify({ [CLIPBOARD]: copyNodes(document(), selectedNodes()) }));
+		event.clipboardData.setData("text/plain", JSON.stringify({ [CLIPBOARD]: copyNodes(document(), ids) }));
 	};
 	const onPaste = (event) => {
 		if (typing(event)) return;
@@ -495,6 +517,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			layer: () => stack()[id] ?? 0,
 			onRaise: () => raise(id),
 			selected: () => selectedNodes().includes(id),
+			hidden: () => !shown(id),
 			components,
 			connected: (input) => Object.values(document().edges).some((edge) => !edge.muted && edge.to.node === id && edge.to.input === input),
 			result: () => results()[id],
@@ -555,6 +578,7 @@ export function Board({ document, components, results, transact, preview, view, 
 						edge: () => document().edges[id],
 						port,
 						selected: () => selectedEdges().includes(id),
+						hidden: () => !shown(document().edges[id]?.from.node) || !shown(document().edges[id]?.to.node),
 						related: () => [document().edges[id]?.from.node, document().edges[id]?.to.node].some((node) => selectedNodes().includes(node)),
 						onPointerDown: (event) => onEdgeDown(event, id),
 						onMute: () => run(muteEdges(document(), [id])),
@@ -585,7 +609,8 @@ export function Board({ document, components, results, transact, preview, view, 
 			components,
 			add,
 		}),
-		ViewLevel({ level, setLevel: (next) => update({ level: next }) }),
+		ModeSwitch({ mode, setMode: (next) => update({ mode: next }) }),
+		ViewLevel({ level, setLevel: (next) => update({ level: next }), focus, setFocus: (next) => update({ focus: next }), mode }),
 		Inspector({
 			open: () => Boolean(current().panels.inspector),
 			setOpen: (inspector) => update({ panels: { ...current().panels, inspector } }),
@@ -600,21 +625,61 @@ export function Board({ document, components, results, transact, preview, view, 
 	return element;
 }
 
-// The view level slider, bottom right: full is everything, each step left shows less.
-function ViewLevel({ level, setLevel }) {
+// Normal or view mode, bottom centre (also S and V).
+function ModeSwitch({ mode, setMode }) {
+	const button = (name, glyph, title) =>
+		h("button", { classList: () => ({ active: mode() === name }), title, onClick: () => setMode(name) }, glyph);
+	return h(
+		"div.mode-switch",
+		{ onPointerDown: (event) => event.stopPropagation() },
+		button("normal", "✎", "Normal mode: edit (S)"),
+		button("view", "◉", "View mode: ←/→ view level, ↑/↓ focus (V)")
+	);
+}
+
+// The view grid, bottom right: one dot per view level (columns) and Focus (rows). The top-left is
+// everything showing; each step right or down shows less, down to frames in a grid, selection only. Dragging the cursor jumps it from dot to dot, always
+// the nearest one, and the view follows live.
+const CELL = 14;
+function ViewLevel({ level, setLevel, focus, setFocus, mode }) {
+	const rows = FOCUS.length;
+	const clamp = (value, max) => Math.max(0, Math.min(max, value));
+	const at = (grid, event) => {
+		const rect = grid.getBoundingClientRect();
+		return { x: clamp(event.clientX - rect.left - CELL / 2, FULL * CELL), y: clamp(event.clientY - rect.top - CELL / 2, (rows - 1) * CELL) };
+	};
+	const settle = ({ x, y }) => {
+		const nextLevel = FULL - Math.round(x / CELL);
+		const nextFocus = Math.round(y / CELL);
+		if (nextLevel !== level()) setLevel(nextLevel);
+		if (nextFocus !== focus()) setFocus(nextFocus);
+	};
+	const onGridDown = (event) => {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		const grid = event.currentTarget;
+		settle(at(grid, event));
+		drag(event, { move: (dx, dy, e) => settle(at(grid, e)) });
+	};
+	const cursor = () => ({ x: (FULL - level()) * CELL, y: focus() * CELL });
 	return h(
 		"div.view-level",
-		{ onPointerDown: (event) => event.stopPropagation(), onWheel: (event) => event.stopPropagation() },
-		h("span.view-level-name", () => LEVELS[level()]),
-		h("input", {
-			type: "range",
-			min: 0,
-			max: FULL,
-			step: 1,
-			value: level,
-			title: "How much of the Board to show",
-			onInput: (event) => setLevel(Number(event.target.value)),
-		})
+		{
+			classList: () => ({ "view-mode": mode() === "view" }),
+			onPointerDown: (event) => event.stopPropagation(),
+			onWheel: (event) => event.stopPropagation(),
+		},
+		h(
+			"div.view-grid",
+			{
+				title: () => `${LEVELS[level()]} · focus: ${FOCUS[focus()]}`,
+				style: { width: `${(FULL + 1) * CELL}px`, height: `${rows * CELL}px`, "--cell": `${CELL}px` },
+				onPointerDown: onGridDown,
+			},
+			h("div.view-grid-cursor", {
+				style: () => ({ left: `${cursor().x + CELL / 2}px`, top: `${cursor().y + CELL / 2}px` }),
+			})
+		)
 	);
 }
 
@@ -692,13 +757,13 @@ function EdgeMarkers() {
 // Near its end an edge has a dot that mutes it: a muted edge is drawn dashed and evaluates as no connection.
 const MUTE_AT = 0.85;
 
-function EdgeView({ edge, port, selected, related, onPointerDown, onMute }) {
+function EdgeView({ edge, port, selected, hidden = () => false, related, onPointerDown, onMute }) {
 	const ends = () => [port(edge().from.node, "output", edge().from.output), port(edge().to.node, "input", edge().to.input)];
 	const d = () => curve(...ends());
 	const dot = () => curveAt(...ends(), MUTE_AT);
 	return h(
 		"g.edge",
-		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted }), onPointerDown },
+		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, "focus-hidden": hidden() }), onPointerDown },
 		h("path.edge-hit", { d }),
 		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
 		h(
@@ -739,6 +804,7 @@ function NodeView({
 	node,
 	position,
 	selected,
+	hidden = () => false,
 	components,
 	connected,
 	result,
@@ -820,6 +886,7 @@ function NodeView({
 			classList: () => ({
 				errored: Boolean(result()?.error),
 				selected: selected(),
+				"focus-hidden": hidden(),
 				"has-display": Boolean(component()?.display),
 				"is-frame": node()?.component === "frame",
 				pinned: pinned(),
