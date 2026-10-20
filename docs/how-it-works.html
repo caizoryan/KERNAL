@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How local-publisher works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+	body { margin: 0; background: #fff; color: #000; font: 14px/1.6 "Roboto Mono", monospace; }
+	main { max-width: 720px; margin: 0 auto; padding: 48px 16px 96px; }
+	h1 { font-size: 26px; font-weight: 600; margin: 0 0 8px; }
+	h2 { font-size: 18px; font-weight: 600; margin: 48px 0 8px; padding-top: 12px; border-top: 2px solid #000; }
+	h3 { font-size: 14px; font-weight: 600; margin: 24px 0 4px; }
+	pre { border: 2px solid #000; padding: 12px; overflow-x: auto; font: 12.5px/1.5 "Roboto Mono", monospace; }
+	code { font-family: inherit; }
+	blockquote { margin: 16px 0; padding: 4px 16px; border-left: 2px solid #000; }
+	mark, .note { background: #fff6b3; }
+	.note { padding: 8px 12px; border: 2px solid #000; margin: 16px 0; }
+	svg { display: block; width: 100%; height: auto; margin: 16px 0; }
+	svg text { font-family: "Roboto Mono", monospace; font-weight: 600; font-size: 13px; text-transform: uppercase; }
+	table { border-collapse: collapse; width: 100%; }
+	td, th { border: 2px solid #000; padding: 4px 8px; text-align: left; vertical-align: top; }
+	.small { font-size: 12px; }
+	pre code { color: #24292f; }
+	.hljs-keyword, .hljs-literal { color: #8250df; }
+	.hljs-built_in, .hljs-title, .hljs-title.function_ { color: #0550ae; }
+	.hljs-string { color: #0a7a4b; }
+	.hljs-number { color: #c2410c; }
+	.hljs-attr, .hljs-property { color: #953800; }
+	.hljs-variable.language_, .hljs-params { color: #24292f; }
+	.hljs-comment { color: #8c959f; font-style: italic; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>How local-publisher works</h1>
+<p class="small">A walk through <code>core/</code>, <code>app/</code>, <code>server/</code> and <code>components/</code>. Every snippet is taken from the real files.</p>
+
+<blockquote>In short: <b>one JSON object</b> (the Document) says which nodes exist and how they are wired. The server keeps it, and every browser gets a copy. The browser runs each node's function in order and passes the outputs along the wires. Nothing else holds state.</blockquote>
+
+<!-- ───────────────────────────── 1 ───────────────────────────── -->
+<h2>1. A component is a plain file</h2>
+<p>Each file in <code>components/</code> exports a few plain values. Here is <code>components/add/add.js</code>, in full:</p>
+<pre><code class="language-javascript">export const id = "add";
+// what the node remembers
+export const schema  = { amount: { kind: "number", default: 0 } };
+// what can be wired in
+export const inputs  = { value: { kind: "number", collect: true },
+                         amount: { kind: "number" } };
+// what it hands on
+export const outputs = { value: { kind: "number" } };
+
+export const transform = (inputs) =>
+  ({ value: inputs.value.reduce((sum, v) => sum + v, inputs.amount) });</code></pre>
+
+<table>
+<tr><th>export</th><th>meaning</th></tr>
+<tr><td><code>schema</code></td><td>The fields the node <b>stores</b>, called its node data. The Inspector builds an input box for each one.</td></tr>
+<tr><td><code>inputs</code></td><td>Named slots that wires can feed. <code>collect: true</code> means "gather every wire into a list".</td></tr>
+<tr><td><code>outputs</code></td><td>Named values the node gives to whatever is wired after it.</td></tr>
+<tr><td><code>transform</code></td><td>A <b>pure function</b>: <code>(inputs, data, context) → outputs</code>. It doesn't keep anything between runs.</td></tr>
+<tr><td><code>display</code>, <code>time</code></td><td>Optional. <code>display</code> is UI drawn on the node itself (a slider, say). <code>time: true</code> asks for the clock.</td></tr>
+</table>
+
+<p>A <b>node</b> is one placed copy of a component. A <b>component</b> is the recipe. Placing three <code>add</code> nodes gives three entries in the Document that all point at the same file.</p>
+
+<!-- ───────────────────────────── 2 ───────────────────────────── -->
+<h2>2. The Document: where the state lives</h2>
+<p>This is all of the saved state. It's a plain object with nodes and edges. Here is a trimmed one from <code>documents/*/document.json</code>:</p>
+<pre><code class="language-json">{
+  "nodes": {
+    "num-1": { "component": "number", "x": 0,   "y": 0, "data": { "value": 3 } },
+    "add-1": { "component": "add",    "x": 300, "y": 0, "data": { "amount": 10 } }
+  },
+  "edges": {
+    "e1": { "from": { "node": "num-1", "output": "value" },
+            "to":   { "node": "add-1", "input":  "value" } }
+  }
+}</code></pre>
+
+<div class="note"><b>Important:</b> a node's <i>only</i> state is its <code>data</code>. Outputs are <b>never saved</b>. They are worked out again from the Document every time, so "connecting two nodes" means nothing more than adding one entry to <code>edges</code>.</div>
+
+<svg viewBox="0 0 680 210" aria-label="Where state lives">
+	<g fill="none" stroke="#000" stroke-width="2">
+		<rect x="10" y="20" width="200" height="170"/>
+		<rect x="240" y="20" width="200" height="170"/>
+		<rect x="470" y="20" width="200" height="170"/>
+		<path d="M210 105 H240 M440 105 H470"/>
+		<path d="M232 99 L240 105 L232 111 M462 99 L470 105 L462 111"/>
+	</g>
+	<rect x="30" y="60" width="160" height="40" fill="#e33" style="mix-blend-mode:multiply" opacity=".35"/>
+	<rect x="260" y="60" width="160" height="40" fill="#36f" style="mix-blend-mode:multiply" opacity=".35"/>
+	<rect x="490" y="60" width="160" height="40" fill="#2b5" style="mix-blend-mode:multiply" opacity=".35"/>
+	<text x="110" y="45" text-anchor="middle">SERVER</text>
+	<text x="110" y="85" text-anchor="middle">LOG.JSONL</text>
+	<text x="110" y="130" text-anchor="middle">+ DOCUMENT.JSON</text>
+	<text x="110" y="165" text-anchor="middle">THE TRUTH</text>
+	<text x="340" y="45" text-anchor="middle">BROWSER</text>
+	<text x="340" y="85" text-anchor="middle">DOCUMENT()</text>
+	<text x="340" y="130" text-anchor="middle">COPY + MY</text>
+	<text x="340" y="150" text-anchor="middle">PENDING EDITS</text>
+	<text x="570" y="45" text-anchor="middle">BROWSER</text>
+	<text x="570" y="85" text-anchor="middle">RESULTS()</text>
+	<text x="570" y="130" text-anchor="middle">OUTPUTS PER</text>
+	<text x="570" y="150" text-anchor="middle">NODE, NOT SAVED</text>
+</svg>
+
+<p>There are three layers. The server owns the Document, as an append-only log of changes plus a snapshot (<code>server/document-service.js</code>). Each browser tab holds a copy as a Solid signal, <code>document()</code>, in <code>app/channel.js</code>. The evaluator turns that copy into <code>results()</code>, which are the outputs of every node, in <code>core/evaluate.js</code>. Pan, zoom and selection are kept separately as view state, per viewer, and can't be undone.</p>
+
+<!-- ───────────────────────────── 3 ───────────────────────────── -->
+<h2>3. How state changes: one loop</h2>
+<p>Nothing writes to the Document directly. Every change is a <b>transaction</b>: a name plus a list of tiny <b>operations</b> (<code>set</code>, <code>insert</code> or <code>remove</code> at a path). Typing <code>12</code> into <code>add-1</code>'s amount box runs this, from <code>app/board.js</code>:</p>
+<pre><code class="language-javascript">const edit = (field, value, live) => {
+  type ??= field in node().data ? "set" : "insert";
+  const operations = [{ type, path: ["nodes", id, "data", field], value }];
+  if (live) return preview(operations);       // while dragging: shown, not sent
+  transact(`set ${field}`, operations);       // gesture ended: sent to server
+};</code></pre>
+
+<p>Then the whole trip happens:</p>
+
+<svg viewBox="0 0 680 400" aria-label="The edit loop">
+	<g fill="none" stroke="#000" stroke-width="2">
+		<rect x="10" y="10" width="190" height="50"/>
+		<rect x="10" y="100" width="190" height="50"/>
+		<rect x="245" y="100" width="190" height="50"/>
+		<rect x="480" y="100" width="190" height="50"/>
+		<rect x="480" y="200" width="190" height="50"/>
+		<rect x="245" y="200" width="190" height="50"/>
+		<rect x="10" y="200" width="190" height="50"/>
+		<rect x="10" y="300" width="190" height="50"/>
+		<path d="M105 60 V100 M200 125 H245 M435 125 H480 M575 150 V200 M480 225 H435 M245 225 H200 M105 250 V300"/>
+		<path d="M99 92 L105 100 L111 92 M237 119 L245 125 L237 131 M472 119 L480 125 L472 131 M569 192 L575 200 L581 192 M443 219 L435 225 L443 231 M208 219 L200 225 L208 231 M99 292 L105 300 L111 292"/>
+	</g>
+	<path d="M200 325 H222 V35 H200" fill="none" stroke="#e33" stroke-width="2" stroke-dasharray="6 5" style="mix-blend-mode:multiply"/>
+	<path d="M208 29 L200 35 L208 41" fill="none" stroke="#e33" stroke-width="2"/>
+	<rect x="245" y="200" width="190" height="50" fill="#36f" opacity=".2" style="mix-blend-mode:multiply"/>
+	<rect x="480" y="200" width="190" height="50" fill="#36f" opacity=".2" style="mix-blend-mode:multiply"/>
+	<text x="105" y="40" text-anchor="middle">CONTROL: EDIT(12)</text>
+	<text x="105" y="130" text-anchor="middle">TRANSACT()</text>
+	<text x="340" y="122" text-anchor="middle">PENDING + SHOW</text>
+	<text x="340" y="140" text-anchor="middle" class="small">(INSTANT)</text>
+	<text x="575" y="122" text-anchor="middle">SERVER COMMIT</text>
+	<text x="575" y="140" text-anchor="middle">APPEND LOG</text>
+	<text x="575" y="222" text-anchor="middle">BROADCAST</text>
+	<text x="575" y="240" text-anchor="middle">TO ALL TABS</text>
+	<text x="340" y="222" text-anchor="middle">CONFIRMED</text>
+	<text x="340" y="240" text-anchor="middle">DOCUMENT()</text>
+	<text x="105" y="230" text-anchor="middle">EVALUATOR</text>
+	<text x="105" y="330" text-anchor="middle">RESULTS() → UI</text>
+	<text x="232" y="300" fill="#e33">NEW VALUE SHOWS</text>
+	<text x="232" y="318" fill="#e33">BACK IN CONTROL</text>
+</svg>
+
+<h3>Step by step</h3>
+<p><b>1. Browser: show it at once.</b> <code>transact</code> adds the change to a <code>pending</code> list and redraws straight away, so you don't wait for the server (<code>app/channel.js</code>):</p>
+<pre><code class="language-javascript">const show = () => setDocument(
+  [...pending, ...(preview ? [{ operations: preview }] : [])]
+    .reduce((doc, tx) => applyTransaction(doc, tx), confirmed));</code></pre>
+
+<p><b>2. Server: put it in order.</b> Transactions are applied one at a time. Each is written to <code>log.jsonl</code> together with its <b>inverse</b>, which is how undo works (<code>server/document-service.js</code>):</p>
+<pre><code class="language-javascript">const { document, inverse } = applyWithInverse(loaded.document, transaction.operations);
+const entry = { position: loaded.log.length + 1, ...transaction, inverse };
+await appendFile(join(folder(name), "log.jsonl"), line + "\n");</code></pre>
+<p>A real log line: <code>{"position":2,"name":"move nodes","operations":[{"type":"set","path":["nodes","swirl-3ee3a7db","x"],"value":472.3}],"inverse":[{"type":"set",…,"value":643}]}</code></p>
+
+<p><b>3. Every tab: confirm it.</b> The server sends the entry to every connected tab. Each tab applies it to <code>confirmed</code> and drops the matching pending item:</p>
+<pre><code class="language-javascript">confirmed = applyTransaction(confirmed, message.entry);
+pending = pending.filter((t) => t.id !== message.entry.id);
+show();</code></pre>
+
+<div class="note"><b>Undo</b> doesn't rewind anything. The server takes the inverse of the latest transaction and appends it as a <b>new</b> transaction. The log only ever grows.</div>
+
+<!-- ───────────────────────────── 4 ───────────────────────────── -->
+<h2>4. Who listens to what</h2>
+<p>The reactions are Solid signals and effects, wired in <code>app/main.js</code>:</p>
+<pre><code class="language-javascript">const evaluator = createEvaluator(components, { onResults: setResults });
+createEffect(() => document() && evaluator.update(document()));   // doc changed  → re-evaluate
+createEffect(() => evaluator.setTime(clock.time()));             // clock ticked → re-evaluate timed nodes</code></pre>
+<table class="small">
+<tr><th>signal</th><th>who changes it</th><th>who reacts</th></tr>
+<tr><td><code>document()</code></td><td>channel (server messages, your edits)</td><td>evaluator, Board (positions, wires)</td></tr>
+<tr><td><code>clock.time()</code></td><td>the single animation loop, scrubber</td><td>evaluator (only nodes with <code>time: true</code>)</td></tr>
+<tr><td><code>results()</code></td><td>evaluator's <code>onResults</code></td><td>node displays, Frames, Inspector</td></tr>
+<tr><td><code>view()</code></td><td>pan, zoom, select</td><td>Board; sent to the server at most every 200 ms</td></tr>
+</table>
+<p>Controls and displays only <b>read</b> values and <b>call <code>edit</code></b>. They never change state any other way, which keeps every change on the one loop in section 3.</p>
+
+<!-- ───────────────────────────── 5 ───────────────────────────── -->
+<h2>5. How values travel along wires</h2>
+<p>The evaluator first sorts the nodes so every node comes after the nodes feeding it. This is <code>topologicalOrder</code>, using Kahn's algorithm. It then runs each <code>transform</code> in that order and stores the result under the node's id:</p>
+<pre><code class="language-javascript">for (const id of order)
+  results[id] = evaluateNode(id, document.nodes[id], components, edges, results, …);
+// evaluateNode:
+const data   = withDefaults(component.schema, node.data);  // fill missing fields
+const inputs = resolveInputs(id, component, data, edges, results);
+return { outputs: component.transform(inputs, data, { id, resource, … }), inputs, wired };</code></pre>
+
+<h3>Packets: how the keys work</h3>
+<p>Every wire names <b>both ends</b>: an output on one node and an input on the other. Each wire into a node delivers a small object called a <b>packet</b>, shaped <code>{ [input name]: value }</code>. A wire missing either name delivers nothing:</p>
+<pre><code class="language-javascript">if (edge.from.output === undefined || edge.to.input === undefined) continue;
+const packet = { [edge.to.input]: outputs[edge.from.output] };</code></pre>
+
+<svg viewBox="0 0 680 230" aria-label="Packets">
+	<g fill="none" stroke="#000" stroke-width="2">
+		<rect x="10" y="20" width="150" height="70"/>
+		<rect x="10" y="140" width="150" height="70"/>
+		<rect x="480" y="70" width="190" height="100"/>
+		<path d="M160 55 C300 55 330 105 480 105 M160 175 C300 175 330 135 480 135"/>
+		<path d="M472 99 L480 105 L472 111 M472 129 L480 135 L472 141"/>
+	</g>
+	<rect x="205" y="38" width="150" height="26" fill="#2b5" opacity=".3" style="mix-blend-mode:multiply"/>
+	<rect x="205" y="168" width="150" height="26" fill="#2b5" opacity=".3" style="mix-blend-mode:multiply"/>
+	<text x="85" y="50" text-anchor="middle">NUMBER</text>
+	<text x="85" y="72" text-anchor="middle">VALUE: 3</text>
+	<text x="85" y="170" text-anchor="middle">NUMBER</text>
+	<text x="85" y="192" text-anchor="middle">VALUE: 4</text>
+	<text x="280" y="56" text-anchor="middle">{VALUE: 3}</text>
+	<text x="280" y="186" text-anchor="middle">{VALUE: 4}</text>
+	<text x="575" y="98" text-anchor="middle">ADD  AMOUNT=10</text>
+	<text x="575" y="124" text-anchor="middle">VALUE: [3, 4]</text>
+	<text x="575" y="150" text-anchor="middle">→ 17</text>
+</svg>
+
+<p>Then <code>resolveInputs</code> decides what to do with the packets, based on the component's <code>inputs</code>:</p>
+<table class="small">
+<tr><th>inputs is…</th><th>rule</th><th>example</th></tr>
+<tr><td>a normal slot</td><td>The last wired value wins. With nothing wired, it uses node data.</td><td><code>circle.x</code></td></tr>
+<tr><td><code>collect: true</code></td><td>Every wired value goes into a list, in edge order.</td><td><code>add.value → [3,4]</code></td></tr>
+<tr><td><code>"ANY"</code></td><td>Only for functions and variables. Their inputs are named by their wires, and every key is merged over the node data.</td><td><code>apply-function.width</code></td></tr>
+</table>
+
+<p>Wiring onto an <code>"ANY"</code> node's <b>any</b> port names the new input after the output dropped on it (<code>core/edits.js</code>):</p>
+<pre><code class="language-javascript">if (from.output === undefined) return { name: "connect", operations: [] };
+to = { ...to, input: to.input ?? from.output };</code></pre>
+
+<div class="note"><b>Wired beats typed.</b> A slot fed by a wire ignores its node data, so the Inspector shows that field read-only. The evaluator reports these slots as <code>wired</code>, so the UI knows which ones they are.</div>
+
+<h3>Functions</h3>
+<p>A function is a part of the graph that you draw once and run many times:</p>
+<ul>
+<li><code>create-function</code> (named, say, <code>"poster"</code>) is the <b>entry</b>. Its outputs are the arguments.</li>
+<li>The nodes wired after it are the <b>body</b>. Nothing is compiled: <code>functionDefinitions</code> walks the live wires from the entry each time.</li>
+<li><code>return</code> marks what comes back.</li>
+<li><code>apply-function</code> with the same name is a <b>call</b>. Its inputs (say <code>width</code> and <code>height</code>) are seeded as the entry's outputs, and the body is evaluated fresh, once per call. Whatever <code>return</code> receives becomes the call's outputs.</li>
+</ul>
+<pre><code class="language-javascript">const seeds = { [definition.entry]: { outputs: inputs } };   // call's inputs → entry's outputs
+const results = run(nested, components, { …, seeds }, null, {});
+return results[definition.return]?.outputs ?? {};</code></pre>
+<p>Hidden "dependency" edges from every body node to every call mean that editing the body re-runs its callers. Wires coming into the body from outside the function keep the value they already have. A function that calls itself, directly or through another, is reported as a cycle error.</p>
+
+<!-- ───────────────────────────── 6 ───────────────────────────── -->
+<h2>6. How it knows what to re-run</h2>
+<p>Re-running everything on every keystroke would be slow. So <code>createEvaluator</code> compares the new Document with the last one it evaluated:</p>
+<pre><code class="language-javascript">const changed = changedNodes(evaluated, latest);          // data, component or incoming edges differ
+if (timeChanged) for (const id of timedNodes(latest)) changed.add(id);
+dirty = downstream(changed, edges);                         // plus everything after them
+results = run(latest, components, …, dirty, results);       // others keep their old result</code></pre>
+
+<svg viewBox="0 0 680 150" aria-label="Dirty propagation">
+	<g fill="none" stroke="#000" stroke-width="2">
+		<rect x="10" y="50" width="110" height="50"/>
+		<rect x="190" y="10" width="110" height="50"/>
+		<rect x="190" y="90" width="110" height="50"/>
+		<rect x="370" y="50" width="110" height="50"/>
+		<rect x="550" y="50" width="120" height="50"/>
+		<path d="M120 75 L190 35 M120 75 L190 115 M300 115 L370 75 M300 35 L370 75 M480 75 H550"/>
+	</g>
+	<rect x="190" y="90" width="110" height="50" fill="#e33" opacity=".35" style="mix-blend-mode:multiply"/>
+	<rect x="370" y="50" width="110" height="50" fill="#e33" opacity=".35" style="mix-blend-mode:multiply"/>
+	<rect x="550" y="50" width="120" height="50" fill="#e33" opacity=".35" style="mix-blend-mode:multiply"/>
+	<text x="65" y="80" text-anchor="middle">NUMBER</text>
+	<text x="245" y="40" text-anchor="middle">CIRCLE</text>
+	<text x="245" y="120" text-anchor="middle">ADD (EDITED)</text>
+	<text x="425" y="80" text-anchor="middle">GROUP</text>
+	<text x="610" y="80" text-anchor="middle">FRAME</text>
+</svg>
+<p class="small">You edit <code>add</code>. Only it and the nodes after it (red) run again. <code>number</code> and <code>circle</code> reuse their old results.</p>
+
+<p>A few other rules:</p>
+<ul>
+<li>Moving a node changes only <code>x</code> and <code>y</code>, so nothing is re-evaluated.</li>
+<li>Many changes in one moment are combined into one <code>tick</code> through <code>queueMicrotask</code>.</li>
+<li>A clock tick reaches only components with <code>time: true</code>. If no node uses time, nothing runs at all.</li>
+<li>One broken node (an error, a cycle, a missing file) gets <code>{ error }</code>. The nodes after it just receive no value, and the rest of the graph keeps working.</li>
+</ul>
+
+<!-- ───────────────────────────── 7 ───────────────────────────── -->
+<h2>7. Extras that ride the same rails</h2>
+<p><b>Variables.</b> A <code>variable-writer</code> and a <code>variable-reader</code> with the same name are joined by an invisible edge, added in <code>evaluationEdges</code>. To the sorting, cycle checks and dirty checks, they look like a normal wire.</p>
+<p><b>Functions.</b> A <code>function-entry</code> node marks a subgraph. An <code>apply-function</code> node runs that subgraph again with its own inputs (<code>callFunction</code>).</p>
+<p><b>Handles.</b> A circle outputs <code>handle</code> next to <code>marks</code>. When a Frame is wired to that handle, it draws a draggable box over the circle. Dragging calls the same <code>edit</code> from section 3, so it creates an ordinary transaction.</p>
+<p><b>Resources.</b> A canvas or GL context that must survive between runs is requested with <code>context.resource(name, create, dispose)</code>. The evaluator owns it and throws it away when the node is deleted. It is never stored in the Document.</p>
+
+<blockquote>The whole system in one line: <b>edits → transactions → log → Document → evaluate (sorted, packets by key) → results → UI → edits</b>.</blockquote>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

@@ -17,6 +17,10 @@ import { swirlHandle } from "./swirl-handle.js";
 //   wavelength  in points
 //   speed       how fast the wave moves with `time` (wire a `time` node to animate)
 //   originX/Y   where the wave starts, as fractions of the area (0 to 1)
+//   spacingDiff how the spacing changes with distance from the spacing origin: above 0 it grows the
+//               farther out a glyph is, below 0 it is widest near the origin, 0 is an even grid
+//               (-3 to 3; each step doubles the effect)
+//   spacingOriginX/Y  where the spacing spreads from, as fractions of the area; unset, the wave's origin
 // `width`/`height` are the area, drawn from (0, 0), with `background` behind and the glyphs in `colour`.
 //
 // In 3D, lines and shapes are projected exactly; words and wired marks get the nearest rotation and
@@ -38,6 +42,9 @@ export const schema = {
 	length: { kind: "number", default: 22, min: 0 },
 	shapeWidth: { kind: "number", default: 100, min: 0, step: 5 },
 	spacing: { kind: "number", default: 34, min: 1 },
+	spacingDiff: { kind: "number", default: 0, min: -3, max: 3, step: 0.05 },
+	spacingOriginX: { kind: "number", default: null, min: 0, max: 1, step: 0.01 },
+	spacingOriginY: { kind: "number", default: null, min: 0, max: 1, step: 0.01 },
 	angle: { kind: "number", default: -25 },
 	strength: { kind: "number", default: 65, min: 0, max: 100 },
 	wavelength: { kind: "number", default: 340, min: 1 },

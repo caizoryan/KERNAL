@@ -9,9 +9,11 @@
 //   ⇧ drag background        select a region  ⌘ wheel / pinch        zoom
 //   click / ⇧ click a title   select           drag a title           move the selection
 //   drag output → input      draw an edge     click an edge          select it
+//   click an edge's dot       mute / unmute it (kept, but evaluated as no connection)
 //   ⌫                         delete selection ⌘C ⌘V                  copy, paste
 //   ⌘G                        group selection  ⌘A                     select all
 //   I                         show / hide the Inspector
+//   ⌘I                        two selected nodes swap connections (when every one fits the other)
 //   ⌘K                        command bar: add a component, run an action
 //   ⌘= / ⌘-                   zoom in / out about the middle of the view
 //   ⌥ click a title           duplicate  ⌘⇧G  ungroup
@@ -19,7 +21,8 @@
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
-import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, removeEdges, removeNodes, replaceNodes, resizeNode, ungroupNodes } from "/core/edits.js";
+import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, muteEdges, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
+import { openingPan } from "/core/opening-view.js";
 import { Inspector } from "./inspector.js";
 import { CommandBar } from "./command-bar.js";
 
@@ -43,6 +46,24 @@ export function Board({ document, components, results, transact, preview, view, 
 	const selectedEdges = () => current().selection.edges.filter((id) => id in document().edges);
 	const select = (nodes, edges = []) => update({ selection: { nodes, edges } });
 	const toggle = (list, id) => (list.includes(id) ? list.filter((other) => other !== id) : [...list, id]);
+
+	// Opening onto empty space (every node off screen) goes to the node added last instead. Only once,
+	// as the Board opens: panning away to empty space later stays where it is. A window opened in the
+	// background may have no size yet, so it waits for its first one. A headless client reproduces a
+	// viewer's view exactly, so it is left alone.
+	if (!new URLSearchParams(location.search).has("headless")) {
+		const open = () =>
+			untrack(() => {
+				const pan = openingPan(document(), current(), { width: innerWidth, height: innerHeight });
+				if (pan) update({ pan });
+			});
+		if (innerWidth > 0 && innerHeight > 0) open();
+		else {
+			const sized = () => innerWidth > 0 && innerHeight > 0 && (removeEventListener("resize", sized), open());
+			addEventListener("resize", sized);
+			onCleanup(() => removeEventListener("resize", sized));
+		}
+	}
 
 	const run = ({ name, operations }) => operations.length > 0 && transact(name, operations);
 	const newId = () => crypto.randomUUID().slice(0, 8);
@@ -310,6 +331,12 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 	const toggleInspector = () => update({ panels: { ...current().panels, inspector: !current().panels.inspector } });
 	const group = () => run(groupNodes(document(), selectedNodes(), { id: newId() }));
+	// Two selected nodes trade connections when all of them fit the other (see swapConnections).
+	const swappable = () => selectedNodes().length === 2 && swapConnections(document(), components, selectedNodes(), results()) !== null;
+	const swap = () => {
+		const swapped = selectedNodes().length === 2 && swapConnections(document(), components, selectedNodes(), results());
+		if (swapped) run(swapped);
+	};
 	const ungroup = () => {
 		const edit = ungroupNodes(document(), selectedNodes());
 		if (edit.operations.length) run(edit);
@@ -335,6 +362,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Select all", run: () => select(Object.keys(document().nodes)) },
 		{ kind: "Action", label: "Duplicate selection", run: () => duplicate(selectedNodes()), enabled: hasNodes },
 		{ kind: "Action", label: "Group selection", run: group, enabled: hasNodes },
+		{ kind: "Action", label: "Swap the two selected nodes' connections", run: swap, enabled: swappable },
 		{ kind: "Action", label: "Ungroup selection", run: ungroup, enabled: inCluster },
 		{ kind: "Action", label: "Delete selection", run: deleteSelection, enabled: hasSelection },
 		{ kind: "Action", label: "Show or hide the Inspector", run: toggleInspector },
@@ -356,6 +384,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		if (typing(event)) return;
 		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
+		else if (command && !event.altKey && event.key.toLowerCase() === "i") swap();
 		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [] }, panels: { ...current().panels, palette: false } });
 		else if (command && event.key === "a") select(Object.keys(document().nodes));
 		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && selectedNodes().length > 0) ungroup();
@@ -433,6 +462,7 @@ export function Board({ document, components, results, transact, preview, view, 
 						selected: () => selectedEdges().includes(id),
 						related: () => [document().edges[id]?.from.node, document().edges[id]?.to.node].some((node) => selectedNodes().includes(node)),
 						onPointerDown: (event) => onEdgeDown(event, id),
+						onMute: () => run(muteEdges(document(), [id])),
 					})
 				),
 				h(Show, { when: drawing }, () => {
@@ -447,13 +477,14 @@ export function Board({ document, components, results, transact, preview, view, 
 					position: () => position(id),
 					selected: () => selectedNodes().includes(id),
 					components,
-					connected: (input) => Object.values(document().edges).some((edge) => edge.to.node === id && edge.to.input === input),
+					connected: (input) => Object.values(document().edges).some((edge) => !edge.muted && edge.to.node === id && edge.to.input === input),
 					result: () => results()[id],
 					transact,
 					preview,
 					observer,
 					view: () => current().nodes?.[id] ?? {},
 					setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
+					outgoing: () => Object.entries(document().edges).filter(([, edge]) => edge.from.node === id),
 					onTitleDown: (event) => onTitleDown(event, id),
 					onResizeDown: (event, direction) => onResizeDown(event, id, direction),
 					editor,
@@ -536,16 +567,18 @@ function ClusterView({ id, cluster, position, size, transact, onLabelDown }) {
 // An edge leaves an output and arrives at an input horizontally, as an S-curve.
 // Points along the curve below, for testing it against a region.
 function curvePoints(from, to, steps = 48) {
+	return Array.from({ length: steps + 1 }, (_, i) => curveAt(from, to, i / steps));
+}
+
+// The point a fraction `t` of the way along the curve (by its parameter, not its length).
+function curveAt(from, to, t) {
 	const bend = Math.max(40, Math.abs(to.x - from.x) / 2);
 	const [c1, c2] = [from.x + bend, to.x - bend];
-	return Array.from({ length: steps + 1 }, (_, i) => {
-		const t = i / steps;
-		const u = 1 - t;
-		return {
-			x: u ** 3 * from.x + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t ** 3 * to.x,
-			y: u ** 3 * from.y + 3 * u * u * t * from.y + 3 * u * t * t * to.y + t ** 3 * to.y,
-		};
-	});
+	const u = 1 - t;
+	return {
+		x: u ** 3 * from.x + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t ** 3 * to.x,
+		y: u ** 3 * from.y + 3 * u * u * t * from.y + 3 * u * t * t * to.y + t ** 3 * to.y,
+	};
 }
 
 function curve(from, to) {
@@ -561,23 +594,40 @@ function EdgeMarkers() {
 	return h("defs", marker("edge-x", 1, "M 2 2 L 8 8 M 8 2 L 2 8"), marker("edge-arrow", 9, "M 5 1 L 9 5 L 5 9"));
 }
 
-function EdgeView({ edge, port, selected, related, onPointerDown }) {
-	const d = () => curve(port(edge().from.node, "output", edge().from.output), port(edge().to.node, "input", edge().to.input));
+// Near its end an edge has a dot that mutes it: a muted edge is drawn dashed and evaluates as no connection.
+const MUTE_AT = 0.85;
+
+function EdgeView({ edge, port, selected, related, onPointerDown, onMute }) {
+	const ends = () => [port(edge().from.node, "output", edge().from.output), port(edge().to.node, "input", edge().to.input)];
+	const d = () => curve(...ends());
+	const dot = () => curveAt(...ends(), MUTE_AT);
 	return h(
 		"g.edge",
-		{ classList: () => ({ selected: selected(), related: related() }), onPointerDown },
+		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted }), onPointerDown },
 		h("path.edge-hit", { d }),
-		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" })
+		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
+		h(
+			"circle.edge-mute",
+			{
+				cx: () => dot().x,
+				cy: () => dot().y,
+				r: 5,
+				onPointerDown: (event) => event.stopPropagation(),
+				onClick: (event) => (event.stopPropagation(), onMute()),
+			},
+			h("title", () => (edge()?.muted ? "unmute: let this connection through again" : "mute: keep this connection but pass nothing along it"))
+		)
 	)(); // see ClusterView
 }
 
-// Packet ports support arbitrary named outputs and the whole-output wiring used by migrated
-// Documents. The same lists position edges and render ports, including reactive output keys.
+// Ports are named. An "ANY" node (a function or variable) has one open input that takes the name of
+// whatever output is dropped on it. The same lists position edges and render ports, including the
+// output keys a node produces beyond its declared ones.
 function inputPorts(component) {
 	return typeof component?.inputs === "string" ? [undefined] : Object.keys(component?.inputs ?? {});
 }
 function outputPorts(component, result) {
-	return [undefined, ...new Set([...Object.keys(component?.outputs ?? {}), ...Object.keys(result?.outputs ?? {})])];
+	return [...new Set([...Object.keys(component?.outputs ?? {}), ...Object.keys(result?.outputs ?? {})])];
 }
 
 // The old connector arrow (old/public/svg.js svgArrow, pointing east): a shaft and an open head.
@@ -600,6 +650,7 @@ function NodeView({
 	observer,
 	view,
 	setView,
+	outgoing,
 	onTitleDown,
 	onResizeDown,
 	onOutputDown,
@@ -621,13 +672,18 @@ function NodeView({
 
 	// Rich controls can change several data fields in one gesture and one undo step.
 	let fieldTypes = null;
-	const editFields = (fields, live) => {
+	// `extra` operations (a rename moving the edges that leave the renamed output) join the same
+	// transaction, so undo puts everything back at once.
+	const editFields = (fields, live, extra = []) => {
 		fieldTypes ??= Object.fromEntries(Object.keys(fields).map((field) => [field, field in node().data ? "set" : "insert"]));
-		const operations = Object.entries(fields).map(([field, value]) => ({
-			type: fieldTypes[field],
-			path: ["nodes", id, "data", field],
-			value,
-		}));
+		const operations = [
+			...Object.entries(fields).map(([field, value]) => ({
+				type: fieldTypes[field],
+				path: ["nodes", id, "data", field],
+				value,
+			})),
+			...extra,
+		];
 		if (live) return preview(operations);
 		fieldTypes = null;
 		transact(`set ${Object.keys(fields).join(" and ")}`, operations);
@@ -643,14 +699,14 @@ function NodeView({
 						"div.port.input",
 						{ "data-node": id, "data-input": input ?? "", classList: () => ({ connected: connected(input) }) },
 						Arrow(),
-						input ?? "all"
+						input ?? "any"
 					)
 				)
 			),
 			h(
 				"div.outputs",
 				h(For, { each: () => outputPorts(component(), result()) }, (output) =>
-					h("div.port.output", { onPointerDown: (event) => onOutputDown(event, output) }, output ?? "all", Arrow())
+					h("div.port.output", { onPointerDown: (event) => onOutputDown(event, output) }, output, Arrow())
 				)
 			)
 		);
@@ -676,7 +732,7 @@ function NodeView({
 				ports(),
 				h(
 					"div.node-content",
-					component().display?.({ data, result, edit, editFields, view, setView, editor })
+					component().display?.({ data, result, edit, editFields, view, setView, editor, outgoing })
 				),
 			])
 		),

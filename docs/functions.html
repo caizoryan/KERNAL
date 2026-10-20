@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How functions work</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+	body { margin: 0; background: #fff; color: #000; font: 14px/1.6 "Roboto Mono", monospace; }
+	main { max-width: 720px; margin: 0 auto; padding: 48px 16px 96px; }
+	h1 { font-size: 26px; font-weight: 600; margin: 0 0 8px; }
+	h2 { font-size: 18px; font-weight: 600; margin: 48px 0 8px; padding-top: 12px; border-top: 2px solid #000; }
+	h3 { font-size: 14px; font-weight: 600; margin: 24px 0 4px; }
+	pre { border: 2px solid #000; padding: 12px; overflow-x: auto; font: 12.5px/1.5 "Roboto Mono", monospace; }
+	code { font-family: inherit; }
+	blockquote { margin: 16px 0; padding: 4px 16px; border-left: 2px solid #000; }
+	mark, .note { background: #fff6b3; }
+	.note { padding: 8px 12px; border: 2px solid #000; margin: 16px 0; }
+	svg { display: block; width: 100%; height: auto; margin: 16px 0; }
+	svg text { font-family: "Roboto Mono", monospace; font-weight: 600; font-size: 13px; text-transform: uppercase; }
+	table { border-collapse: collapse; width: 100%; }
+	td, th { border: 2px solid #000; padding: 4px 8px; text-align: left; vertical-align: top; }
+	.small { font-size: 12px; }
+	pre code { color: #24292f; }
+	.hljs-keyword, .hljs-literal { color: #8250df; }
+	.hljs-built_in, .hljs-title, .hljs-title.function_ { color: #0550ae; }
+	.hljs-string { color: #0a7a4b; }
+	.hljs-number { color: #c2410c; }
+	.hljs-attr, .hljs-property { color: #953800; }
+	.hljs-variable.language_, .hljs-params { color: #24292f; }
+	.hljs-comment { color: #8c959f; font-style: italic; }
+</style>
+</head>
+<body>
+<main>
+<h1>How functions work</h1>
+<p class="small">A companion to <a href="how-it-works.html">how-it-works.html</a>. Every snippet is taken from <code>core/evaluate.js</code> and <code>components/*-function.js</code>.</p>
+
+<blockquote>A function is a piece of the graph you draw once and run many times. Three components mark it out: <b>create-function</b> (the start), <b>return</b> (the end) and <b>apply-function</b> (a call). Values are matched <b>by name only</b>: the names on the wires are the whole contract.</blockquote>
+
+<h2>1. The three pieces</h2>
+<p>All three are almost empty. Each one declares a <code>relation</code>, and the evaluator does the real work:</p>
+<pre><code class="language-javascript">// components/create-function.js
+export const relation = "function-entry";
+export const schema = { name: { kind: "string", default: "" } };
+export const inputs = "ANY";
+export const transform = (inputs) => inputs;
+
+// apply-function.js: relation = "function-call",   same name field
+// return.js:         relation = "function-return", no fields</code></pre>
+<table class="small">
+<tr><th>node</th><th>role</th><th>what it holds</th></tr>
+<tr><td><code>create-function</code></td><td>The entry. Its outputs are the arguments.</td><td><code>name</code></td></tr>
+<tr><td>nodes after it</td><td>The body.</td><td>their own data</td></tr>
+<tr><td><code>return</code></td><td>What comes back. It outputs whatever it receives.</td><td>nothing</td></tr>
+<tr><td><code>apply-function</code></td><td>A call. A function with the same <code>name</code> runs here.</td><td><code>name</code></td></tr>
+</table>
+<p><code>"ANY"</code> means the node has no fixed slots: its inputs are named by the wires coming into it.</p>
+
+<h2>2. Finding the body: nothing is compiled</h2>
+<p>No list of body nodes is saved. Every evaluation walks the live wires forward from each entry until it reaches a <code>return</code>:</p>
+<pre><code class="language-javascript">const visit = (id) => {
+  for (const edge of liveEdges(document)) {
+    const next = edge.to.node;
+    if (edge.from.node !== id || next === entry || nodes.includes(next)) continue;
+    nodes.push(next);
+    if (relation(next) === "function-return") returned ??= next;  // stop here
+    else visit(next);
+  }
+};
+definitions[node.data.name] = { entry, nodes, return: returned };</code></pre>
+<div class="note"><b>Important:</b> wiring a new node after the entry adds it to the function straight away. Edits to the body need no "compile" step.</div>
+
+<h2>3. A call, step by step</h2>
+<p>Here is <code>poster-a-bg</code> in wilson-two, a call to <code>swirl-poster</code>:</p>
+
+<svg viewBox="0 0 680 425" aria-label="A function call">
+	<g fill="none" stroke="#000" stroke-width="2">
+		<rect x="10" y="20" width="150" height="40"/>
+		<rect x="10" y="80" width="150" height="40"/>
+		<rect x="10" y="140" width="150" height="40"/>
+		<rect x="240" y="50" width="200" height="110"/>
+		<rect x="10" y="260" width="150" height="70"/>
+		<rect x="240" y="260" width="130" height="70"/>
+		<rect x="430" y="260" width="110" height="70"/>
+		<rect x="580" y="260" width="90" height="70"/>
+		<path d="M160 40 L240 80 M160 100 L240 105 M160 160 L240 130"/>
+		<path d="M160 295 H240 M370 295 H430 M540 295 H580"/>
+		<path d="M232 292 L240 295 L232 298 M422 292 L430 295 L422 298 M572 292 L580 295 L572 298"/>
+		<rect x="0" y="230" width="680" height="120" stroke-dasharray="6 5"/>
+	</g>
+	<path d="M340 160 V200 H85 V260" fill="none" stroke="#36f" stroke-width="2" stroke-dasharray="6 5"/>
+	<path d="M625 330 V390 H500 V160" fill="none" stroke="#e33" stroke-width="2" stroke-dasharray="6 5"/>
+	<path d="M494 168 L500 160 L506 168" fill="none" stroke="#e33" stroke-width="2"/>
+	<rect x="240" y="50" width="200" height="110" fill="#36f" opacity=".15" style="mix-blend-mode:multiply"/>
+	<rect x="10" y="260" width="150" height="70" fill="#36f" opacity=".15" style="mix-blend-mode:multiply"/>
+	<rect x="580" y="260" width="90" height="70" fill="#e33" opacity=".2" style="mix-blend-mode:multiply"/>
+	<text x="85" y="45" text-anchor="middle">COLOUR</text>
+	<text x="85" y="105" text-anchor="middle">NUMBER</text>
+	<text x="85" y="165" text-anchor="middle">NUMBER</text>
+	<text x="190" y="48" text-anchor="middle">BG</text>
+	<text x="198" y="96" text-anchor="middle">WIDTH</text>
+	<text x="190" y="170" text-anchor="middle">HEIGHT</text>
+	<text x="340" y="80" text-anchor="middle">APPLY-FUNCTION</text>
+	<text x="340" y="110" text-anchor="middle">SWIRL-POSTER</text>
+	<text x="340" y="140" text-anchor="middle">→ MARKS</text>
+	<text x="225" y="218" fill="#36f">INPUTS SEEDED AS ENTRY OUTPUTS</text>
+	<text x="85" y="290" text-anchor="middle">CREATE-</text>
+	<text x="85" y="310" text-anchor="middle">FUNCTION</text>
+	<text x="200" y="285" text-anchor="middle">WIDTH</text>
+	<text x="305" y="300" text-anchor="middle">SWIRL</text>
+	<text x="485" y="300" text-anchor="middle">GRAIN</text>
+	<text x="560" y="250" text-anchor="middle">MARKS</text>
+	<text x="625" y="300" text-anchor="middle">RETURN</text>
+	<text x="250" y="410" fill="#e33">RETURN OUTPUTS = CALL OUTPUTS</text>
+	<text x="10" y="248">BODY (RUN FRESH FOR EACH CALL)</text>
+</svg>
+
+<h3>1. The call collects named inputs</h3>
+<p>The wires into the call name its slots: <code>colour.colour → poster-a-bg.bg</code>, <code>number.value → poster-a-bg.width</code> and so on. Because the call is <code>"ANY"</code>, <code>resolveInputs</code> merges every packet over its node data:</p>
+<pre><code class="language-javascript">const inputs = { ...data };                    // { name: "swirl-poster" }
+each((key, value) => (inputs[key] = value));   // + bg, width, height, grain</code></pre>
+<p>The result, read from the running app: <code>{ name: "swirl-poster", bg: "#7ba74d", width: 600, height: 1006, grain: 0.125 }</code>.</p>
+
+<h3>2. Those inputs become the entry's outputs</h3>
+<p><code>callFunction</code> doesn't run the entry. It <b>seeds</b> it, setting its outputs to the call's inputs:</p>
+<pre><code class="language-javascript">const seeds = { [definition.entry]: { outputs: inputs } };</code></pre>
+
+<h3>3. Body wires pick values out by name</h3>
+<p>A body wire <code>create-function.width → swirl.width</code> delivers <code>outputs["width"]</code> from the entry, using the same packet rule as everywhere else:</p>
+<pre><code class="language-javascript">const packet = { [edge.to.input]: outputs[edge.from.output] };</code></pre>
+<div class="note"><b>Match by name.</b> The call's <code>width</code> input reaches whichever body wire leaves the entry from <code>width</code>. If the names differ, nothing arrives, and the body node falls back to its own node data.</div>
+
+<h3>4. The body runs on its own copy</h3>
+<p>The body is cut out into a small Document of its own and evaluated <b>fresh for every call</b>, so two calls with different inputs never share results:</p>
+<pre><code class="language-javascript">const nested = { ...document, nodes, edges };   // only the body
+const results = run(nested, components, { ...options, calls: [...options.calls, name], seeds }, null, {});</code></pre>
+<p>A wire into the body from <i>outside</i> the function, such as a shared colour, keeps the value it already has in the main graph. It is seeded too, not run again.</p>
+
+<h3>5. Return hands back the outputs</h3>
+<p><code>return</code> is <code>"ANY"</code> and outputs what it receives, so <code>grain.marks → return.marks</code> makes it output <code>{ marks }</code>. That object becomes the call's outputs:</p>
+<pre><code class="language-javascript">return results[definition.return]?.outputs ?? {};</code></pre>
+<p>The Board then shows <code>marks</code> as an output port on the call, because a node's output ports include every key its evaluated outputs have.</p>
+
+<h2>4. How it knows to re-run callers</h2>
+<p>A call isn't wired to the body, so normally an edit inside the body wouldn't reach it. <code>evaluationEdges</code> adds hidden <b>dependency edges</b> from the entry and every body node to every call with that name:</p>
+<pre><code class="language-javascript">for (const source of [definition.entry, ...definition.nodes])
+  edges.push({ from: { node: source }, to: { node: id }, dependency: true });</code></pre>
+
+<svg viewBox="0 0 680 170" aria-label="Dependency edges">
+	<g fill="none" stroke="#000" stroke-width="2">
+		<rect x="10" y="20" width="130" height="50"/>
+		<rect x="200" y="20" width="130" height="50"/>
+		<rect x="390" y="20" width="130" height="50"/>
+		<rect x="200" y="110" width="130" height="50"/>
+		<rect x="390" y="110" width="130" height="50"/>
+		<path d="M140 45 H200 M330 45 H390"/>
+	</g>
+	<path d="M75 70 L235 110 M265 70 L265 110 M455 70 L295 110 M75 70 L425 110 M265 70 L440 110 M455 70 L455 110" fill="none" stroke="#e33" stroke-width="2" stroke-dasharray="5 4" style="mix-blend-mode:multiply"/>
+	<rect x="200" y="20" width="130" height="50" fill="#e33" opacity=".3" style="mix-blend-mode:multiply"/>
+	<text x="75" y="50" text-anchor="middle">ENTRY</text>
+	<text x="265" y="50" text-anchor="middle">SWIRL (EDITED)</text>
+	<text x="455" y="50" text-anchor="middle">RETURN</text>
+	<text x="265" y="140" text-anchor="middle">CALL A</text>
+	<text x="455" y="140" text-anchor="middle">CALL B</text>
+	<text x="560" y="45">BODY</text>
+	<text x="560" y="140" fill="#e33">RE-RUN</text>
+</svg>
+<p>To the sorting, the cycle check and the dirty check, these look like ordinary wires. <code>packets</code> skips them (<code>if (edge.dependency) continue</code>), so they never carry a value.</p>
+
+<h2>5. When things go wrong</h2>
+<table class="small">
+<tr><th>case</th><th>result on the call</th></tr>
+<tr><td>no function with that name</td><td><code>invalid or unknown function "x"</code></td></tr>
+<tr><td>no <code>return</code> reached from the entry</td><td><code>function "x" has no return</code></td></tr>
+<tr><td>a function calls itself, directly or through another</td><td><code>function cycle: a → b → a</code></td></tr>
+<tr><td>a body node throws</td><td>The call shows that node's error.</td></tr>
+</table>
+<p>As everywhere else, only the broken call errors. The rest of the graph keeps working.</p>
+
+<h2>6. Known gaps</h2>
+<ul>
+<li><b>You can't add new argument ports from the Board.</b> A port only appears on the entry once it has a value, and the entry evaluated on its own outputs only its data (<code>{ name }</code>). Existing ports work because their wires are already saved. Since the strict-ports change, dropping a wire on a call's <b>any</b> port names the input after the output (<code>colour</code>, not <code>bg</code>).</li>
+<li><b>The function's name leaks into its arguments.</b> The call's <code>name</code> field is merged into its inputs, so the entry also outputs <code>name</code>.</li>
+</ul>
+<blockquote>Suggested fix: give <code>create-function</code> a list of argument names in its node data. Those names become its output ports and the call's input ports, so connecting always snaps to a declared name, and <code>name</code> is left out.</blockquote>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+</body>
+</html>

@@ -22,8 +22,7 @@ const typed = {
 const collector = { id: "collector", schema: {}, inputs: { items: { kind: "number", collect: true } }, outputs: {}, transform: echo };
 const pair = { id: "pair", schema: {}, inputs: {}, outputs: {}, transform: (_inputs, data) => ({ ...data }) };
 const merge = { id: "merge", schema: {}, inputs: "ANY", outputs: {}, transform: echo };
-const group = { id: "group", schema: {}, inputs: "COLLECTS", outputs: {}, transform: echo };
-const kit = { source, typed, collector, pair, merge, group };
+const kit = { source, typed, collector, pair, merge };
 
 const doc = (nodes, edges = {}) => ({ nodes, edges, variables: {}, functions: {} });
 const node = (component, data = {}) => ({ component, x: 0, y: 0, data });
@@ -48,23 +47,21 @@ test("a collect slot accumulates every edge-fed value in edge order, and is empt
 	assert.deepEqual(evaluate(doc({ c: node("collector") }), kit).c.outputs, { items: [] });
 });
 
-// An edge with no ports carries the upstream node's whole outputs, as old node-to-node edges did.
-const whole = (from, to) => ({ from: { node: from }, to: { node: to } });
 
 test("ANY merges every delivered key over node data, later edges winning", () => {
 	const document = doc(
 		{ p1: node("pair", { x: 1, y: 1 }), p2: node("pair", { y: 2 }), s: node("source", { value: 9 }), m: node("merge", { x: 0, z: 0 }) },
-		{ e1: whole("p1", "m"), e2: whole("p2", "m"), e3: edge("s", "value", "m", "w") }
+		{ e1: edge("p1", "x", "m", "x"), e2: edge("p1", "y", "m", "y"), e3: edge("p2", "y", "m", "y"), e4: edge("s", "value", "m", "w") }
 	);
 	assert.deepEqual(evaluate(document, kit).m.outputs, { x: 1, y: 2, z: 0, w: 9 });
 });
 
-test("COLLECTS groups every delivered key into a list, in edge order", () => {
+test("an edge that names no port delivers nothing", () => {
 	const document = doc(
-		{ p1: node("pair", { x: 1, y: 1 }), p2: node("pair", { x: 2 }), g: node("group") },
-		{ e2: whole("p2", "g"), e1: whole("p1", "g") }
+		{ s: node("source", { value: 9 }), t: node("typed", { a: 1 }) },
+		{ e1: { from: { node: "s" }, to: { node: "t" } }, e2: { from: { node: "s", output: "value" }, to: { node: "t" } } }
 	);
-	assert.deepEqual(evaluate(document, kit).g.outputs, { x: [2, 1], y: [1] });
+	assert.deepEqual(evaluate(document, kit).t.outputs, { a: 1 });
 });
 
 test("a cycle marks only its nodes as errored; nodes downstream of it see no value and use defaults", () => {
@@ -137,12 +134,11 @@ test("evaluation never writes into the Document", () => {
 			{
 				p: node("pair", { x: 1 }),
 				m: node("merge", { y: 2 }),
-				g: node("group", { z: [1] }),
 				s: node("source"),
 				c: node("collector"),
 				t: node("typed"),
 			},
-			{ e1: whole("p", "m"), e2: whole("p", "g"), e3: edge("s", "value", "c", "items"), e4: edge("s", "value", "t", "a") }
+			{ e1: edge("p", "x", "m", "x"), e3: edge("s", "value", "c", "items"), e4: edge("s", "value", "t", "a") }
 		)
 	);
 	const before = structuredClone(document);
@@ -265,4 +261,46 @@ test("reloading component modules re-evaluates existing nodes and recovers missi
 	ticks.shift()();
 	assert.match(evaluator.results().new.error, /failed to load/);
 	assert.deepEqual(document, before);
+});
+
+test("a node that invalidates itself re-evaluates with everything downstream of it, on the next tick", () => {
+	const ran = [];
+	let invalidateA;
+	const loading = {
+		...source,
+		id: "loading",
+		transform: (inputs, data, context) => ((invalidateA = context.invalidate), ran.push(data.name), source.transform(inputs, data)),
+	};
+	const tracked = { loading, typed: { ...typed, transform: (inputs, data) => (ran.push(data.name), echo(inputs)) }, source };
+	const ticks = [];
+	const evaluator = createEvaluator(tracked, { schedule: (tick) => ticks.push(tick) });
+	evaluator.update(doc({ a: node("loading", { name: "a", value: 1 }), b: node("typed", { name: "b" }), d: node("source") }, { e1: edge("a", "value", "b", "a") }));
+	ticks.shift()();
+	ran.length = 0;
+
+	invalidateA();
+	invalidateA();
+	assert.equal(ticks.length, 1);
+	ticks.shift()();
+	assert.deepEqual(ran, ["a", "b"]);
+});
+
+test("a muted edge evaluates as no connection, and unmuting it restores what it carries", () => {
+	const ticks = [];
+	const seen = [];
+	const evaluator = createEvaluator(kit, { schedule: (tick) => ticks.push(tick), onResults: (results) => seen.push(results) });
+	const wired = (muted) => doc({ s: node("source", { value: 3 }), t: node("typed", { a: 7 }) }, { e: { ...edge("s", "value", "t", "a"), ...(muted && { muted: true }) } });
+
+	assert.deepEqual(evaluate(wired(true), kit).t.outputs, { a: 7 });
+	assert.deepEqual(evaluate(wired(true), kit).t.wired, []);
+
+	evaluator.update(wired(false));
+	ticks.shift()();
+	assert.deepEqual(seen.at(-1).t.outputs, { a: 3 });
+	evaluator.update(wired(true));
+	ticks.shift()();
+	assert.deepEqual(seen.at(-1).t.outputs, { a: 7 }, "muting re-evaluates the node it fed");
+	evaluator.update(wired(false));
+	ticks.shift()();
+	assert.deepEqual(seen.at(-1).t.outputs, { a: 3 });
 });

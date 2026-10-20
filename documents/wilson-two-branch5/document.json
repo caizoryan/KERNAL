@@ -1,5 +1,5 @@
 {
-	"logPosition": 71,
+	"logPosition": 133,
 	"document": {
 		"nodes": {
 			"poster-width": {
@@ -7,8 +7,7 @@
 				"x": 7490.079502961149,
 				"y": 234.70852548028154,
 				"data": {
-					"value": 600,
-					"key": "width"
+					"value": 600
 				}
 			},
 			"poster-height": {
@@ -16,8 +15,7 @@
 				"x": 7489.752321606599,
 				"y": 364.70852548028154,
 				"data": {
-					"value": 1006,
-					"key": "height"
+					"value": 1006
 				}
 			},
 			"poster-grain": {
@@ -25,8 +23,7 @@
 				"x": 8795.848822064441,
 				"y": 100,
 				"data": {
-					"value": 0.05,
-					"key": "grain"
+					"value": 0.05
 				}
 			},
 			"poster-logo-1": {
@@ -365,16 +362,16 @@
 				"y": 5042.256084698094,
 				"data": {
 					"text": "WILSON\nLANDING",
-					"x": 300,
-					"y": 350,
+					"x": 44.98946055735874,
+					"y": 739.9945089920573,
 					"width": 540,
 					"height": 300,
-					"fontSize": 124,
-					"leading": 112,
+					"fontSize": 109,
+					"leading": 109,
 					"fill": "#f3ece0",
 					"weight": 600,
 					"fontFamily": "'Coxx Collection VF-TRIAL', sans-serif",
-					"align": "center"
+					"align": "left"
 				}
 			},
 			"group-d30a4d8a": {
@@ -447,7 +444,7 @@
 				"data": {
 					"width": 300,
 					"height": 400,
-					"radius": 15.652683,
+					"radius": 4,
 					"blades": 63,
 					"curvature": 1,
 					"brightness": 0.7,
@@ -461,13 +458,13 @@
 			},
 			"grain-1849942b": {
 				"component": "grain",
-				"x": 11769.575520279774,
+				"x": 11769.767006439715,
 				"y": 974.3318835023579,
 				"data": {
 					"width": 300,
 					"height": 400,
-					"amount": 0,
-					"size": 2.1,
+					"amount": 1,
+					"size": 0.1,
 					"softness": 0.31,
 					"midtones": 0.88,
 					"focus": 71.24717480860181
@@ -505,7 +502,6 @@
 				"x": 10622.56119729538,
 				"y": 2026.5256923715963,
 				"data": {
-					"key": "seconds",
 					"value": 61
 				}
 			},
@@ -584,12 +580,12 @@
 			},
 			"logo-group-d": {
 				"component": "group",
-				"x": 7741,
-				"y": 2414,
+				"x": 7649.7024968568585,
+				"y": 3507.9246623901545,
 				"data": {
 					"scale": 0.3,
-					"x": 36,
-					"y": 925
+					"x": 41.944468001111204,
+					"y": 53.949453891480175
 				}
 			},
 			"horizontal-line-cd66517c": {
@@ -635,6 +631,15 @@
 					"height": 298.07465846277006,
 					"fill": "#4a3d26",
 					"stroke": null
+				}
+			},
+			"mp4-d3580f8e": {
+				"component": "mp4",
+				"x": 10039.795066501127,
+				"y": 4624.047431151239,
+				"data": {
+					"width": 600,
+					"height": 1006
 				}
 			}
 		},
@@ -822,7 +827,7 @@
 			"poster-frame-a-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-a",
@@ -832,7 +837,7 @@
 			"poster-frame-a-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-a",
@@ -842,7 +847,7 @@
 			"poster-frame-b-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-b",
@@ -852,7 +857,7 @@
 			"poster-frame-b-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-b",
@@ -862,7 +867,7 @@
 			"poster-frame-c-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-c",
@@ -872,7 +877,7 @@
 			"poster-frame-c-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-c",
@@ -882,7 +887,7 @@
 			"poster-frame-d-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-d",
@@ -892,7 +897,7 @@
 			"poster-frame-d-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-d",
@@ -922,7 +927,7 @@
 			"poster-a-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-a-bg",
@@ -932,7 +937,7 @@
 			"poster-a-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-a-bg",
@@ -942,7 +947,7 @@
 			"poster-a-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-a-bg",
@@ -992,7 +997,7 @@
 			"poster-b-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-b-bg",
@@ -1002,7 +1007,7 @@
 			"poster-b-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-b-bg",
@@ -1012,7 +1017,7 @@
 			"poster-b-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-b-bg",
@@ -1072,7 +1077,7 @@
 			"poster-c-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-c-bg",
@@ -1082,7 +1087,7 @@
 			"poster-c-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-c-bg",
@@ -1092,7 +1097,7 @@
 			"poster-c-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-c-bg",
@@ -1122,7 +1127,7 @@
 			"poster-d-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-d-bg",
@@ -1132,7 +1137,7 @@
 			"poster-d-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-d-bg",
@@ -1142,7 +1147,7 @@
 			"poster-d-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-d-bg",
@@ -1617,6 +1622,36 @@
 				"to": {
 					"node": "e5966586",
 					"input": "fill"
+				}
+			},
+			"e9e77d00": {
+				"from": {
+					"node": "poster-d-title",
+					"output": "handle"
+				},
+				"to": {
+					"node": "poster-frame-d",
+					"input": "handle"
+				}
+			},
+			"c2c66e70": {
+				"from": {
+					"node": "logo-group-d",
+					"output": "handle"
+				},
+				"to": {
+					"node": "poster-frame-d",
+					"input": "handle"
+				}
+			},
+			"199d9f6c": {
+				"from": {
+					"node": "poster-frame-d",
+					"output": "marks"
+				},
+				"to": {
+					"node": "mp4-d3580f8e",
+					"input": "marks"
 				}
 			}
 		},

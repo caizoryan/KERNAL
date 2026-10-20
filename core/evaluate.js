@@ -63,7 +63,12 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 	let time = 0;
 	let timeChanged = false;
 	let pending = false;
+	const stale = new Set(); // nodes that asked to be evaluated again (`invalidate`)
 	const resources = createResources();
+	const invalidate = (id) => {
+		stale.add(id);
+		request();
+	};
 
 	function tick() {
 		pending = false;
@@ -72,9 +77,11 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 		if (evaluated) {
 			const changed = changedNodes(evaluated, latest);
 			if (timeChanged) for (const id of timedNodes(latest, components)) changed.add(id);
+			for (const id of stale) changed.add(id);
 			dirty = downstream(changed, [...evaluationEdges(evaluated, components), ...evaluationEdges(latest, components)]);
 		}
-		results = run(latest, components, { time, failures, calls: [], resources }, dirty, results);
+		stale.clear();
+		results = run(latest, components, { time, failures, calls: [], resources, invalidate }, dirty, results);
 		evaluated = latest;
 		timeChanged = false;
 		onResults(results);
@@ -186,6 +193,8 @@ function evaluateNode(id, node, components, edges, results, options) {
 			outputs: component.transform(inputs, data, {
 				id,
 				resource: options.resources.forNode(id, { owner: options.owner, ownerComponent: options.ownerComponent ?? node.component }),
+				// Asks for this node (or the function call it runs inside) to be evaluated again.
+				invalidate: () => options.invalidate?.(options.owner ?? id),
 				...(component.time && { time }),
 				...(component.packetInputs && { packets: packets(id, edges, results) }),
 			}),
@@ -281,34 +290,33 @@ function liveEdges(document) {
 	return Object.values(document.edges).filter((edge) => isLive(edge, document));
 }
 
+// A muted edge stays in the Document but evaluates as no connection.
 function isLive(edge, document) {
-	return edge.from.node in document.nodes && edge.to.node in document.nodes;
+	return !edge.muted && edge.from.node in document.nodes && edge.to.node in document.nodes;
 }
 
 // Node data with every missing schema field filled from its default. Fields outside the schema
-// are kept: "ANY" and "COLLECTS" nodes hold arbitrary keys.
+// are kept: "ANY" nodes (functions and variables) hold arbitrary keys.
 export function withDefaults(schema, data = {}) {
 	const filled = { ...data };
 	for (const [field, { default: fallback }] of Object.entries(schema)) if (!(field in data)) filled[field] = fallback;
 	return filled;
 }
 
-// Every edge into a node delivers a packet of { key: value }, in edge order (the order of the
-// Document's edges). An edge naming its ports delivers { [to.input]: value }; an edge naming
-// no ports delivers the upstream node's whole outputs, keyed as they are (the old node-to-node
-// wiring). Upstream nodes with no result (errored) deliver nothing.
+// Every edge into a node delivers a packet { [to.input]: outputs[from.output] }, in edge order
+// (the order of the Document's edges). An edge must name both ports; one that doesn't delivers
+// nothing. Upstream nodes with no result (errored) deliver nothing.
 function packets(id, edges, results) {
 	const delivered = [];
 	for (const edge of edges) {
 		if (edge.to.node !== id || edge.dependency) continue;
+		if (edge.from.output === undefined || edge.to.input === undefined) continue;
 		const outputs = results[edge.from.node]?.outputs;
 		if (outputs === undefined) continue;
-		const value = edge.from.output === undefined ? outputs : outputs[edge.from.output];
-		const key = edge.to.input ?? edge.from.output;
-		const packet = key === undefined ? (value && typeof value === "object" ? value : {}) : { [key]: value };
+		const packet = { [edge.to.input]: outputs[edge.from.output] };
 		// The source node rides along unenumerated, so a component can tell where a packet came from
 		// (a Frame links each Handle to its node) without it ever showing up as a key.
-		delivered.push(Object.create(Object.getPrototypeOf(packet), { ...Object.getOwnPropertyDescriptors(packet), source: { value: edge.from.node } }));
+		delivered.push(Object.defineProperty(packet, "source", { value: edge.from.node }));
 	}
 	return delivered;
 }
@@ -319,15 +327,15 @@ function wiredSlots(id, component, edges, results) {
 	for (const packet of packets(id, edges, results)) {
 		for (const [key, value] of Object.entries(packet)) {
 			if (value === undefined) continue;
-			if (component.inputs === "ANY" || component.inputs === "COLLECTS" || key in component.inputs) wired.add(key);
+			if (component.inputs === "ANY" || key in component.inputs) wired.add(key);
 		}
 	}
 	return [...wired];
 }
 
-// The old input semantics. A typed slot takes the last delivered value, else node data (which
-// holds the schema default). A collect slot gathers every delivered value in edge order. "ANY"
-// merges every delivered key over node data. "COLLECTS" gathers every delivered key into a list.
+// A typed slot takes the last delivered value, else node data (which holds the schema default).
+// A collect slot gathers every delivered value in edge order. "ANY" (functions and variables,
+// whose slots are named by their edges) merges every delivered key over node data.
 function resolveInputs(id, component, data, edges, results) {
 	const delivered = packets(id, edges, results);
 	const each = (visit) => {
@@ -338,12 +346,6 @@ function resolveInputs(id, component, data, edges, results) {
 		const inputs = { ...data };
 		each((key, value) => (inputs[key] = value));
 		return inputs;
-	}
-	if (component.inputs === "COLLECTS") {
-		const inputs = { ...data };
-		const grouped = {};
-		each((key, value) => (grouped[key] ??= []).push(value));
-		return Object.assign(inputs, grouped);
 	}
 	const inputs = {};
 	for (const [slot, declaration] of Object.entries(component.inputs)) inputs[slot] = declaration.collect ? [] : data[slot];

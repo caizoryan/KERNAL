@@ -168,3 +168,27 @@ test("a polygon's box is its points', and a group's scaleX and scaleY stretch it
 	assert.deepEqual(markBounds(polygon), { left: -5, top: -2, right: 5, bottom: 4 });
 	assert.deepEqual(markBounds({ type: "group", x: 0, y: 0, scaleX: 2, scaleY: 3, marks: [polygon] }), { left: -10, top: -6, right: 10, bottom: 12 });
 });
+
+test("a dimension outputs its box as numbers, a wired value passing through, and offers the box as its Handle", async () => {
+	const dimension = await import("../components/dimension.js");
+	const number = await import("../components/number.js");
+	const document = {
+		nodes: {
+			w: { component: "number", x: 0, y: 0, data: { value: 40 } },
+			d: { component: "dimension", x: 0, y: 0, data: { x: 10, y: 20, height: 30 } },
+			f: { component: "frame", x: 0, y: 0, data: {} },
+		},
+		edges: {
+			a: { from: { node: "w", output: "value" }, to: { node: "d", input: "width" } },
+			b: { from: { node: "d", output: "handle" }, to: { node: "f", input: "handle" } },
+		},
+	};
+	const results = evaluate(document, { dimension, number, frame });
+	const { handle, ...values } = results.d.outputs;
+	assert.deepEqual(values, { x: 10, y: 20, width: 40, height: 30 });
+	assert.deepEqual(results.d.wired, ["width"]);
+	assert.equal(handle.hit({ x: 30, y: 25 }), true);
+	assert.equal(handle.hit({ x: 60, y: 25 }), false);
+	assert.deepEqual(results.f.outputs.marks, [], "a dimension draws nothing");
+	assert.deepEqual(results.f.outputs.handles.map(({ node }) => node), ["d"]);
+});

@@ -125,3 +125,59 @@ test("in 3D every glyph is in view by default, drawn back to front, and renders"
 		assert.doesNotMatch(renderSVG(outputs.marks, { width: 200, height: 200 }), /NaN|undefined|Infinity/);
 	}
 });
+
+test("spacingDiff 0 leaves the grid even", () => {
+	const even = cells({ width: 300, height: 200, spacing: 30, mode: "ripple" });
+	assert.deepEqual(cells({ width: 300, height: 200, spacing: 30, mode: "ripple", spacingDiff: 0, originX: 0.2, originY: 0.7 }), even);
+});
+
+test("spacingDiff above 0 spaces glyphs wider the farther they are from the spacing origin; below 0, nearer it", () => {
+	// One row through the middle, spreading from the middle: gaps between neighbours, from the origin out.
+	const row = (spacingDiff) => {
+		const grid = cells({ width: 400, height: 40, spacing: 20, mode: "ripple", spacingDiff, originX: 0.5, originY: 0.5 });
+		const right = grid.filter(({ x }) => x > 200).map(({ x }) => x);
+		return right.slice(1).map((x, i) => x - right[i]);
+	};
+	const growing = row(1);
+	const shrinking = row(-1);
+	assert.ok(growing.every((gap, i) => i === 0 || gap > growing[i - 1]), `gaps grow outward: ${growing}`);
+	assert.ok(shrinking.every((gap, i) => i === 0 || gap < shrinking[i - 1]), `gaps shrink outward: ${shrinking}`);
+	assert.ok(growing.every((gap) => gap > 0) && shrinking.every((gap) => gap > 0), "no glyph passes another");
+});
+
+test("the spacing spreads from its own origin when set, else from the wave's", () => {
+	const at = (extra) => cells({ width: 200, height: 200, spacing: 40, mode: "ripple", spacingDiff: 1, originX: 0.5, originY: 0.5, ...extra });
+	const fromWave = at({});
+	assert.deepEqual(at({ spacingOriginX: null, spacingOriginY: null }), fromWave, "unset falls back to the wave's origin");
+	const fromCorner = at({ spacingOriginX: 0, spacingOriginY: 0 });
+	assert.notDeepEqual(fromCorner, fromWave);
+	// Spreading from the top-left corner, every glyph moves along its line from that corner.
+	const even = cells({ width: 200, height: 200, spacing: 40, mode: "ripple" });
+	fromCorner.forEach(({ x, y }, i) => close(Math.atan2(y, x), Math.atan2(even[i].y, even[i].x)));
+});
+
+test("spread glyphs stay inside the area and keep filling it, whichever way and from wherever", () => {
+	const even = cells({ width: 300, height: 200, spacing: 20, mode: "ripple" });
+	const extent = (grid, axis) => [Math.min(...grid.map((cell) => cell[axis])), Math.max(...grid.map((cell) => cell[axis]))];
+	for (const spacingDiff of [-2, -1, 1, 2])
+		for (const [originX, originY] of [[0.5, 0.5], [0.2, 0.8], [0, 0], [1, 0.5]]) {
+			const grid = cells({ width: 300, height: 200, spacing: 20, mode: "ripple", spacingDiff, originX, originY });
+			assert.ok(grid.every(({ x, y }) => x >= -1e-9 && x <= 300 + 1e-9 && y >= -1e-9 && y <= 200 + 1e-9), `inside at ${spacingDiff} from ${originX}, ${originY}`);
+		}
+	// The grid's edges stay put, so the glyphs span exactly what the even grid does rather than
+	// gathering at the origin or spilling past it.
+	for (const spacingDiff of [-1, 1]) {
+		const spread = cells({ width: 300, height: 200, spacing: 20, mode: "ripple", spacingDiff, originX: 0.57, originY: 0.52 });
+		for (const axis of ["x", "y"]) {
+			const [[lo, hi], [evenLo, evenHi]] = [extent(spread, axis), extent(even, axis)];
+			close(lo, evenLo);
+			close(hi, evenHi);
+		}
+	}
+});
+
+test("a swirl node lays its glyphs out with spacingDiff, wired or not", () => {
+	const lines = (data) => run({ mode: "ripple", width: 200, height: 200, spacing: 40, background: null, ...data }).outputs.marks.map(({ points }) => points?.[0]);
+	assert.notDeepEqual(lines({ spacingDiff: 1 }), lines({}));
+	assert.deepEqual(lines({ spacingDiff: 0 }), lines({}));
+});

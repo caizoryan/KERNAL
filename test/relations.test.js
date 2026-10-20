@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate, createEvaluator } from "../core/evaluate.js";
 const node = (component, data = {}) => ({ component, data });
-const edge = (from, to) => ({ from: { node: from }, to: { node: to } });
+const edge = (from, to, port = "value") => ({ from: { node: from, output: port }, to: { node: to, input: port } });
 const doc = (nodes, edges = {}, functions = {}) => ({ nodes, edges, functions, variables: {} });
 const echo = { schema: {}, inputs: "ANY", transform: (inputs) => inputs };
 const source = { schema: { value: { default: 1 } }, inputs: {}, transform: (_, data) => ({ value: data.value }) };

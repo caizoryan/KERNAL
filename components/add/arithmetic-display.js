@@ -1,4 +1,4 @@
-// The Display of the arithmetic components (add, mul): the `amount` typed on the node, and what
+// The Display of the arithmetic components (add, mul, divide): the `amount` typed on the node, and what
 // the node outputs, `= result`. `label` is the operator shown beside the amount.
 
 import h from "solid-js/h";
@@ -18,3 +18,4 @@ const arithmeticDisplay = (label) =>
 
 export const AddDisplay = arithmeticDisplay("+");
 export const MulDisplay = arithmeticDisplay("×");
+export const DivideDisplay = arithmeticDisplay("÷");

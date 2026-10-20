@@ -109,6 +109,35 @@ export function replaceNodes(document, components, ids, { component, newId }) {
 	return { transaction: { name: `replace with ${component}`, operations: [...removal, ...operations, ...edgeOperations, ...clusters] }, ids: Object.values(renamed) };
 }
 
+// Swaps two nodes' connections: every connection into or out of one moves to the same port on the
+// other, and a connection between them turns around. It happens only when every connection fits:
+// the other node has a port of that name (an open-ended input takes any name, and an output may be
+// one only evaluation names, found in `results`) and, where both kinds are declared, of the same
+// kind. A connection naming no port always fits. Returns null when there is nothing to swap or a
+// connection would not fit.
+export function swapConnections(document, components, [a, b], results = {}) {
+	if (!a || !b || a === b || !document.nodes[a] || !document.nodes[b]) return null;
+	const other = { [a]: b, [b]: a };
+	const fits = (node, side, port) => {
+		if (port === undefined) return true;
+		const declared = (id) => components[document.nodes[id].component]?.[side];
+		const ports = declared(other[node]);
+		if (side === "inputs" && typeof ports === "string") return true;
+		const kind = typeof ports === "object" ? ports[port]?.kind : undefined;
+		const exists = (typeof ports === "object" && port in ports) || (side === "outputs" && port in (results[other[node]]?.outputs ?? {}));
+		const before = declared(node)?.[port]?.kind;
+		return exists && (kind === undefined || before === undefined || kind === before);
+	};
+	const operations = [];
+	for (const [id, edge] of Object.entries(document.edges)) {
+		const [from, to] = [other[edge.from.node], other[edge.to.node]];
+		if (!from && !to) continue;
+		if ((from && !fits(edge.from.node, "outputs", edge.from.output)) || (to && !fits(edge.to.node, "inputs", edge.to.input))) return null;
+		operations.push(set(["edges", id], { ...structuredClone(edge), from: { ...edge.from, node: from ?? edge.from.node }, to: { ...edge.to, node: to ?? edge.to.node } }));
+	}
+	return operations.length ? { name: "swap connections", operations } : null;
+}
+
 export function moveNodes(document, ids, dx, dy) {
 	const operations = ids.flatMap((id) => [
 		set(["nodes", id, "x"], document.nodes[id].x + dx),
@@ -142,12 +171,25 @@ export function removeNodes(document, ids) {
 }
 
 // An edge runs from one node's output to another node's input. Drawing the same edge twice changes nothing.
+// An edge always names both ports. Dropped on an "ANY" node (a function or variable), which has
+// no fixed slots, it takes the output's name as its input.
 export function connect(document, { id, from, to }) {
+	if (from.output === undefined) return { name: "connect", operations: [] };
+	to = { ...to, input: to.input ?? from.output };
 	const same = Object.values(document.edges).some(
 		(edge) => edge.from.node === from.node && edge.from.output === from.output && edge.to.node === to.node && edge.to.input === to.input
 	);
 	if (same || from.node === to.node) return { name: "connect", operations: [] };
 	return { name: "connect", operations: [insert(["edges", id], { from, to })] };
+}
+
+// Mutes edges, or unmutes them when all are muted already. A muted edge stays in the Document but
+// evaluates as no connection.
+export function muteEdges(document, ids) {
+	const edges = ids.filter((id) => document.edges[id]);
+	const unmute = edges.length > 0 && edges.every((id) => document.edges[id].muted);
+	const operations = edges.filter((id) => !document.edges[id].muted !== unmute).map((id) => (unmute ? remove(["edges", id, "muted"]) : insert(["edges", id, "muted"], true)));
+	return { name: unmute ? "unmute connections" : "mute connections", operations };
 }
 
 export function removeEdges(document, ids) {

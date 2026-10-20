@@ -199,6 +199,27 @@ export function mountBox(base, { bounds, move, resize }) {
 	return box;
 }
 
+// The Handle of anything that is a box at x, y, width × height in the Frame's points (a rect, a
+// text frame, a dimension): the box moves `x`/`y` and, from its edges and corners, resizes
+// `width`/`height`. Wired fields are left alone.
+export const boxHandle = (inputs) => ({
+	hit: ({ x, y }) => x >= inputs.x && x <= inputs.x + inputs.width && y >= inputs.y && y <= inputs.y + inputs.height,
+	mount(ctx) {
+		const { inputs: current, wired } = ctx;
+		return mountBox(
+			{ ...ctx, current },
+			{
+				bounds: () => {
+					const { x, y, width, height } = current();
+					return { left: x, top: y, width, height };
+				},
+				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				resize: (grip) => (origin, dx, dy) => resizedRect(origin, grip, dx, dy, wired()),
+			},
+		);
+	},
+});
+
 // Dots at points, each dragging its own fields. `dots()` lists { key, x, y, fields } where
 // `fields(origin, dx, dy)` says what dragging it edits.
 export function mountDots(base, { dots }) {

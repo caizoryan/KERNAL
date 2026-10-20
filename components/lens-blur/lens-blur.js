@@ -67,7 +67,7 @@ export { irisScale, irisDrag };
 
 export const runtime = shader.runtime;
 
-export const transform = (inputs, data, { resource }) => {
+export const transform = (inputs, data, { resource, invalidate }) => {
 	const handle = lensBlurHandle(inputs);
 	if (!runtime) return { marks: [], handle };
 	const gl = resource("gl", runtime, (created) => created.dispose());
@@ -75,6 +75,7 @@ export const transform = (inputs, data, { resource }) => {
 	const { width, height } = inputs;
 	try {
 		gl.render({
+			redraw: invalidate,
 			fragment: fragment(),
 			marks: inputs.marks.flat(Infinity),
 			width,

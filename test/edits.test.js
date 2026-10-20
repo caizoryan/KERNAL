@@ -133,3 +133,65 @@ test("replacing a node keeps its place, cluster, shared data and compatible conn
 	const links = Object.values(after.edges).map((e) => `${e.from.node}.${e.from.output}>${e.to.node}.${e.to.input}`).sort();
 	assert.deepEqual(links, [`${id}.handle>f.handle`, `${id}.marks>f.marks`].sort(), "the width connection has no port on a circle; handle and marks carry over");
 });
+
+test("swapping two nodes' connections moves each to the same port on the other, only when all fit", async () => {
+	const { swapConnections } = await import("../core/edits.js");
+	const rect = await import("../components/rect/rect.js");
+	const circle = await import("../components/circle/circle.js");
+	const frame = await import("../components/frame/frame.js");
+	const number = await import("../components/number.js");
+	const components = { rect, circle, frame, number };
+	const links = (document) => Object.entries(document.edges).map(([id, e]) => `${id}:${e.from.node}.${e.from.output}>${e.to.node}.${e.to.input}`).sort();
+	const document = {
+		nodes: {
+			n: { component: "number", x: 0, y: 0, data: { key: "size" } },
+			r: { component: "rect", x: 0, y: 0, data: {} },
+			c: { component: "circle", x: 0, y: 0, data: {} },
+			f: { component: "frame", x: 0, y: 0, data: {} },
+		},
+		edges: {
+			a: { from: { node: "n", output: "size" }, to: { node: "r", input: "x" } },
+			b: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" } },
+			c: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } },
+		},
+	};
+	const swapped = applyTransaction(document, swapConnections(document, components, ["r", "c"]));
+	assert.deepEqual(links(swapped), ["a:n.size>c.x", "b:c.marks>f.marks", "c:r.marks>f.marks"], "same edge ids, so the Frame's order of marks is kept");
+
+	const unfit = { ...document, edges: { ...document.edges, w: { from: { node: "n", output: "size" }, to: { node: "r", input: "width" } } } };
+	assert.equal(swapConnections(unfit, components, ["r", "c"]), null, "a circle has no width input, so nothing moves");
+	assert.equal(swapConnections(document, components, ["n", "f"]), null, "a frame has no size output");
+});
+
+test("swapping turns a connection between the two around, and finds outputs only evaluation names", async () => {
+	const { swapConnections } = await import("../core/edits.js");
+	const number = await import("../components/number.js");
+	const document = {
+		nodes: { p: { component: "number", x: 0, y: 0, data: { key: "width" } }, q: { component: "number", x: 0, y: 0, data: { key: "width" } } },
+		edges: { e: { from: { node: "p", output: "width" }, to: { node: "q", input: "value" } } },
+	};
+	assert.equal(swapConnections(document, { number }, ["p", "q"]), null, "without results q's width output is unknown");
+	const results = { p: { outputs: { width: 1 } }, q: { outputs: { width: 1 } } };
+	const after = applyTransaction(document, swapConnections(document, { number }, ["p", "q"], results));
+	assert.deepEqual(after.edges.e, { from: { node: "q", output: "width" }, to: { node: "p", input: "value" } });
+});
+
+test("muting connections keeps them, flagged, and muting them again unmutes them, each one transaction", async () => {
+	const { muteEdges } = await import("../core/edits.js");
+	const muted = applyTransaction(sketch(), muteEdges(sketch(), ["ab"]));
+	assert.deepEqual(muted.edges.ab, { ...sketch().edges.ab, muted: true });
+	assert.deepEqual(muted.edges.bc, sketch().edges.bc);
+	const mixed = muteEdges(muted, ["ab", "bc"]);
+	assert.equal(mixed.name, "mute connections", "not all muted, so it mutes the rest");
+	const both = applyTransaction(muted, mixed);
+	const unmuted = applyTransaction(both, muteEdges(both, ["ab", "bc"]));
+	assert.deepEqual(unmuted.edges, sketch().edges);
+});
+
+test("a connection always names both ports, taking the output's name on an open (ANY) input", async () => {
+	const { connect } = await import("../core/edits.js");
+	const document = sketch();
+	assert.deepEqual(connect(document, { id: "n", from: { node: "a" }, to: { node: "b", input: "x" } }).operations, [], "no output, no connection");
+	const [insert] = connect(document, { id: "n", from: { node: "a", output: "value" }, to: { node: "d" } }).operations;
+	assert.deepEqual(insert.value, { from: { node: "a", output: "value" }, to: { node: "d", input: "value" } });
+});

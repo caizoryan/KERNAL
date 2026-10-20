@@ -137,6 +137,33 @@ a {
 	stroke: var(--red);
 }
 
+.edge.muted .edge-line {
+	stroke-dasharray: 6 6;
+	opacity: 0.5;
+}
+
+.edge-mute {
+	fill: var(--background);
+	stroke: var(--edge);
+	stroke-width: var(--border-thin);
+	pointer-events: all;
+	cursor: pointer;
+}
+
+.edge:hover .edge-mute,
+.edge.related .edge-mute {
+	stroke: var(--line);
+}
+
+.edge-mute:hover {
+	fill: var(--pressed);
+}
+
+.edge.muted .edge-mute {
+	fill: var(--line);
+	stroke: var(--line);
+}
+
 .edge-marker {
 	stroke: var(--edge-marker);
 	stroke-width: 2;
@@ -344,6 +371,32 @@ a {
 	display: flex;
 	gap: var(--space-small);
 	padding: var(--space-small) var(--space);
+}
+
+.mp4 {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+	padding: var(--space-small) var(--space);
+}
+
+.mp4-buttons {
+	display: flex;
+	gap: var(--space-small);
+}
+
+.mp4-buttons .mp4-recording {
+	background: var(--red);
+}
+
+.mp4-preview {
+	display: block;
+	background: var(--paper);
+	align-self: flex-start;
+}
+
+.mp4-status {
+	font-size: var(--font-size-small);
 }
 
 /* ---- panels over the Board */
@@ -990,4 +1043,232 @@ input[type="number"].scrubbing {
 .colour-display-readout .colour-hex {
 	flex: 1;
 	min-width: 0;
+}
+
+.dither-handle {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.dither-handle .dither-focus {
+	position: absolute;
+	overflow: visible;
+	background: none;
+	pointer-events: none;
+}
+
+.dither-handle .dither-focus path {
+	fill: none;
+	stroke: var(--blue);
+	stroke-width: var(--rule);
+	vector-effect: non-scaling-stroke;
+}
+
+.dither-handle .dither-focus-grab {
+	stroke: transparent;
+	stroke-width: 14px;
+	pointer-events: stroke;
+	cursor: grab;
+}
+
+.transport-fps {
+	width: 3.5em;
+}
+
+/* ---- keyframes: a timeline on the node body */
+
+.keyframes {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+	box-sizing: border-box;
+	min-width: 0;
+	padding: var(--space-small) var(--space);
+	outline: none;
+}
+
+.keyframes-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-small);
+}
+
+.keyframes-field {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	font-size: var(--font-size-small);
+}
+
+.keyframes-field input {
+	width: 48px;
+}
+
+.keyframes-body {
+	display: flex;
+	border: var(--rule) solid var(--faint);
+	background: var(--panel);
+}
+
+.keyframes-names {
+	flex: none;
+	width: 96px;
+	border-right: var(--rule) solid var(--faint);
+}
+
+.keyframes-lanes {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	touch-action: none;
+}
+
+.keyframes-corner,
+.keyframes-ruler {
+	height: 18px;
+	box-sizing: border-box;
+	border-bottom: var(--rule) solid var(--faint);
+}
+
+.keyframes-corner {
+	padding: 0 var(--space-small);
+	font-size: var(--font-size-small);
+	line-height: 18px;
+}
+
+.keyframes-ruler {
+	position: relative;
+	cursor: col-resize;
+}
+
+.keyframes-tick {
+	position: absolute;
+	top: 0;
+	padding-left: 2px;
+	border-left: var(--rule) solid var(--ink);
+	font-size: var(--font-size-small);
+	line-height: 18px;
+	pointer-events: none;
+}
+
+.keyframes-wired {
+	align-self: center;
+	color: var(--blue);
+	font-size: var(--font-size-small);
+}
+
+.keyframes-tick-end {
+	padding: 0 2px 0 0;
+	border-left: none;
+	border-right: var(--rule) solid var(--ink);
+	transform: translateX(-100%);
+}
+
+.keyframes-name,
+.keyframes-lane {
+	position: relative;
+	height: 22px;
+	box-sizing: border-box;
+	border-bottom: var(--rule) solid var(--faint);
+}
+
+.keyframes-name {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+	padding: 0 var(--space-small);
+}
+
+.keyframes-name input {
+	flex: 1;
+	min-width: 0;
+	width: 0;
+}
+
+.keyframes-name button {
+	padding: 0 4px;
+}
+
+.keyframes-value {
+	font-size: var(--font-size-small);
+}
+
+.keyframes-name.selected,
+.keyframes-lane.selected {
+	background: var(--pressed);
+}
+
+.keyframes-curve-name {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	height: 90px;
+	box-sizing: border-box;
+	padding: 2px var(--space-small);
+	font-size: var(--font-size-small);
+}
+
+.keyframes-curve {
+	position: relative;
+	height: 90px;
+}
+
+.keyframes-curve svg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+.keyframes-curve path {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 2;
+	vector-effect: non-scaling-stroke;
+}
+
+.keyframes-zero {
+	position: absolute;
+	left: 0;
+	right: 0;
+	border-top: var(--rule) dashed var(--faint);
+	pointer-events: none;
+}
+
+/* A keyframe: a diamond on its time (and, on the curve, its value). */
+.keyframes-key {
+	position: absolute;
+	top: 50%;
+	width: 9px;
+	height: 9px;
+	margin: -5px 0 0 -5px;
+	box-sizing: border-box;
+	border: var(--rule) solid var(--line);
+	background: var(--node);
+	transform: rotate(45deg);
+	cursor: ew-resize;
+}
+
+.keyframes-curve .keyframes-key {
+	cursor: move;
+}
+
+.keyframes-key.selected {
+	background: var(--red);
+}
+
+.keyframes-playhead {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	margin-left: -1px;
+	background: var(--red);
+	pointer-events: none;
 }

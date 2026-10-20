@@ -43,13 +43,13 @@ export const outputs = {
 	marks: { kind: "marks" },
 };
 
-export const transform = (inputs, data, { resource }) => {
+export const transform = (inputs, data, { resource, invalidate }) => {
 	if (!runtime) return { marks: [] };
 	const gl = resource("gl", runtime, (created) => created.dispose());
 	const last = resource("last", () => ({ outputs: null }));
 	const { x, y, width, height } = inputs;
 	try {
-		gl.render({ fragment: data.fragment, marks: inputs.marks.flat(Infinity), width, height, resolution: data.resolution, time: inputs.time });
+		gl.render({ redraw: invalidate, fragment: data.fragment, marks: inputs.marks.flat(Infinity), width, height, resolution: data.resolution, time: inputs.time });
 	} catch (error) {
 		// A fragment that does not compile (say, half-typed) errors the node but keeps its last image on show.
 		if (last.outputs) error.outputs = last.outputs;

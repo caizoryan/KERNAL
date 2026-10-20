@@ -1,6 +1,6 @@
 // The shader's WebGL runtime, one per node (kept by the node's resource slot): a canvas with a GL
 // context, the full-screen quad, the compiled program and the texture the input marks are
-// uploaded to. Browser-only; shader.js loads it lazily.
+// uploaded to, plus one texture for each further set of marks a component samples (a mask's). Browser-only; shader.js loads it lazily.
 
 import { renderMarks } from "../../app/renderers/canvas.js";
 
@@ -15,12 +15,16 @@ export function createShaderRuntime() {
 	const canvas = document.createElement("canvas");
 	const gl = canvas.getContext("webgl", { premultipliedAlpha: true, preserveDrawingBuffer: true });
 	if (!gl) throw new Error("WebGL is not available");
-	const raster = document.createElement("canvas");
-	const texture = gl.createTexture();
-	gl.bindTexture(gl.TEXTURE_2D, texture);
-	for (const [parameter, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) {
-		gl.texParameteri(gl.TEXTURE_2D, parameter, value);
-	}
+	const createTexture = () => {
+		const texture = gl.createTexture();
+		gl.bindTexture(gl.TEXTURE_2D, texture);
+		for (const [parameter, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) {
+			gl.texParameteri(gl.TEXTURE_2D, parameter, value);
+		}
+		return { texture, raster: document.createElement("canvas") };
+	};
+	const { texture, raster } = createTexture();
+	const samplers = new Map(); // further sampler uniform name → { texture, raster }
 	gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
 	const quad = gl.createBuffer();
 	gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -52,20 +56,33 @@ export function createShaderRuntime() {
 		canvas,
 		// Draws `marks` at width × height points × resolution pixels per point and runs `fragment` over them.
 		// `uniforms` sets further float uniforms by name, for a component that wraps its own fragment.
-		render({ fragment, marks, width, height, resolution = 1, time = 0, uniforms: extra = {} }) {
+		// `textures` draws further sets of marks the same way, each to the sampler2D uniform it is named by.
+		// `redraw` is called when an image the marks need has finished loading (it was drawn without it).
+		render({ fragment, marks, width, height, resolution = 1, time = 0, uniforms: extra = {}, textures = {}, redraw }) {
 			use(fragment);
 			const pixels = [Math.max(1, Math.round(width * resolution)), Math.max(1, Math.round(height * resolution))];
-			renderMarks(raster, marks, { width, height, scale: pixels[0] / width });
 			if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) [canvas.width, canvas.height] = pixels;
 			gl.viewport(0, 0, ...pixels);
 			gl.useProgram(program);
-			gl.bindTexture(gl.TEXTURE_2D, texture);
-			try {
-				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, raster);
-			} catch (error) {
-				if (error.name !== "SecurityError") throw error;
-				throw new Error("an input image is from another site that does not allow it to be read (no CORS headers); host it with Access-Control-Allow-Origin, or use a local or data: image");
-			}
+			const upload = (unit, target, drawn) => {
+				renderMarks(target.raster, drawn, { width, height, scale: pixels[0] / width, redraw });
+				gl.activeTexture(gl.TEXTURE0 + unit);
+				gl.bindTexture(gl.TEXTURE_2D, target.texture);
+				try {
+					gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, target.raster);
+				} catch (error) {
+					if (error.name !== "SecurityError") throw error;
+					throw new Error("an input image is from another site that does not allow it to be read (no CORS headers); host it with Access-Control-Allow-Origin, or use a local or data: image");
+				}
+			};
+			// Creating a texture binds it, so every one exists before any is bound to its unit.
+			for (const name of Object.keys(textures)) if (!samplers.has(name)) samplers.set(name, createTexture());
+			upload(0, { texture, raster }, marks);
+			Object.entries(textures).forEach(([name, drawn], i) => {
+				upload(i + 1, samplers.get(name), drawn);
+				gl.uniform1i(gl.getUniformLocation(program, name), i + 1);
+			});
+			gl.activeTexture(gl.TEXTURE0);
 			const position = gl.getAttribLocation(program, "aPosition");
 			gl.bindBuffer(gl.ARRAY_BUFFER, quad);
 			gl.enableVertexAttribArray(position);
@@ -82,6 +99,7 @@ export function createShaderRuntime() {
 			if (program) gl.deleteProgram(program);
 			gl.deleteShader(vertex);
 			gl.deleteTexture(texture);
+			for (const sampler of samplers.values()) gl.deleteTexture(sampler.texture);
 			gl.deleteBuffer(quad);
 			gl.getExtension("WEBGL_lose_context")?.loseContext();
 		},

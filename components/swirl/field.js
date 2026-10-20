@@ -25,22 +25,59 @@ export const SHAPE = {
 	],
 };
 
-// Cells on a `spacing` grid centred in the area, 18 points clear of each edge. In 3D with depth,
-// `layers` copies of the grid spread from -depth/2 to depth/2 on z; otherwise one, at z = 0.
-export function cells({ width, height, spacing, mode, depth, layers }) {
+// Cells on a `spacing` grid centred in the area, 18 points clear of each edge, spread from the
+// spacing origin by `spacingDiff` (see spread). In 3D with depth, `layers` copies of the grid spread
+// from -depth/2 to depth/2 on z; otherwise one, at z = 0.
+export function cells({ width, height, spacing, mode, depth, layers, ...values }) {
 	spacing = Math.max(1, spacing);
 	const columns = Math.max(1, Math.floor((width - 36) / spacing));
 	const rows = Math.max(1, Math.floor((height - 36) / spacing));
 	const offsetX = (width - (columns - 1) * spacing) / 2;
 	const offsetY = (height - (rows - 1) * spacing) / 2;
+	const box = { left: offsetX, top: offsetY, right: offsetX + (columns - 1) * spacing, bottom: offsetY + (rows - 1) * spacing };
 	const count = mode === "swirl3d" && depth > 0 ? Math.max(1, Math.round(layers)) : 1;
 	const out = [];
 	for (let layer = 0; layer < count; layer++) {
 		const z = count > 1 ? (layer / (count - 1) - 0.5) * depth : 0;
 		for (let row = 0; row < rows; row++)
-			for (let col = 0; col < columns; col++) out.push({ x: offsetX + col * spacing, y: offsetY + row * spacing, z, index: out.length });
+			for (let col = 0; col < columns; col++) out.push({ ...spread(offsetX + col * spacing, offsetY + row * spacing, { width, height, box, ...values }), z, index: out.length });
 	}
 	return out;
+}
+
+// Where the spacing spreads from, in the area's points: `spacingOriginX/Y` as fractions of the area,
+// or, unset, the wave's origin.
+export function spacingOrigin({ width, height, spacingOriginX, spacingOriginY, originX = 0.5, originY = 0.5 }) {
+	const x = Number.isFinite(spacingOriginX) ? spacingOriginX : originX;
+	const y = Number.isFinite(spacingOriginY) ? spacingOriginY : originY;
+	return { x: x * width, y: y * height };
+}
+
+// A grid point moved along the line from the spacing origin: `d` from it becomes R·(d/R)^p, R being
+// how far that line runs until it leaves the grid (`box`, the outer rows and columns; the area when
+// not given) and p = 2^spacingDiff. Above 0, cells near the origin draw together and the spacing
+// grows the farther out they are; below 0, the spacing is widest at the origin and closes up farther
+// out. At 0 the grid is even. The origin and the grid's edge stay put, so the glyphs still fill the
+// area; nothing crosses another cell or leaves the area, and the order and count of cells never
+// change. The origin may sit outside the grid (in its margin, or wired past 0 to 1).
+export function spread(x, y, { width, height, spacingDiff = 0, box = { left: 0, top: 0, right: width, bottom: height }, ...values }) {
+	const diff = Math.max(-3, Math.min(3, Number(spacingDiff) || 0));
+	if (diff === 0) return { x, y };
+	const origin = spacingOrigin({ width, height, ...values });
+	const [dx, dy] = [x - origin.x, y - origin.y];
+	const distance = Math.hypot(dx, dy);
+	if (!(distance > 0)) return { x, y };
+	const reach = toEdge(origin, dx / distance, dy / distance, box);
+	if (!(reach >= distance)) return { x, y };
+	const scale = (reach * (distance / reach) ** (2 ** diff)) / distance;
+	return { x: origin.x + dx * scale, y: origin.y + dy * scale };
+}
+
+// How far a line from `origin` in direction (ux, uy) runs before it leaves `box` for good (from
+// outside the box, past where it went in).
+function toEdge(origin, ux, uy, { left, top, right, bottom }) {
+	const exit = (u, from, low, high) => (u > 0 ? (high - from) / u : u < 0 ? (low - from) / u : Infinity);
+	return Math.min(exit(ux, origin.x, left, right), exit(uy, origin.y, top, bottom));
 }
 
 // The 2D field at a cell: the direction its glyph points (radians) and its stroke weight.

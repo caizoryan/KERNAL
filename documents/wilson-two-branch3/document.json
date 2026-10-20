@@ -1,5 +1,5 @@
 {
-	"logPosition": 46,
+	"logPosition": 47,
 	"document": {
 		"nodes": {
 			"poster-width": {
@@ -7,8 +7,7 @@
 				"x": 7490.079502961149,
 				"y": 234.70852548028154,
 				"data": {
-					"value": 1300,
-					"key": "width"
+					"value": 1300
 				}
 			},
 			"poster-height": {
@@ -16,8 +15,7 @@
 				"x": 7489.752321606599,
 				"y": 364.70852548028154,
 				"data": {
-					"value": 1006,
-					"key": "height"
+					"value": 1006
 				}
 			},
 			"poster-grain": {
@@ -25,8 +23,7 @@
 				"x": 8794.753530054004,
 				"y": 97.2617699739073,
 				"data": {
-					"value": 0.05,
-					"key": "grain"
+					"value": 0.05
 				}
 			},
 			"poster-logo-1": {
@@ -506,7 +503,6 @@
 				"x": 10576.223257231213,
 				"y": -156.54269646346052,
 				"data": {
-					"key": "seconds",
 					"value": 61
 				}
 			},
@@ -765,7 +761,7 @@
 			"poster-frame-a-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-a",
@@ -775,7 +771,7 @@
 			"poster-frame-a-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-a",
@@ -785,7 +781,7 @@
 			"poster-frame-b-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-b",
@@ -795,7 +791,7 @@
 			"poster-frame-b-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-b",
@@ -805,7 +801,7 @@
 			"poster-frame-c-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-c",
@@ -815,7 +811,7 @@
 			"poster-frame-c-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-c",
@@ -825,7 +821,7 @@
 			"poster-frame-d-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-d",
@@ -835,7 +831,7 @@
 			"poster-frame-d-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-d",
@@ -865,7 +861,7 @@
 			"poster-a-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-a-bg",
@@ -875,7 +871,7 @@
 			"poster-a-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-a-bg",
@@ -885,7 +881,7 @@
 			"poster-a-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-a-bg",
@@ -935,7 +931,7 @@
 			"poster-b-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-b-bg",
@@ -945,7 +941,7 @@
 			"poster-b-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-b-bg",
@@ -955,7 +951,7 @@
 			"poster-b-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-b-bg",
@@ -1015,7 +1011,7 @@
 			"poster-c-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-c-bg",
@@ -1025,7 +1021,7 @@
 			"poster-c-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-c-bg",
@@ -1035,7 +1031,7 @@
 			"poster-c-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-c-bg",
@@ -1095,7 +1091,7 @@
 			"poster-d-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-d-bg",
@@ -1105,7 +1101,7 @@
 			"poster-d-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-d-bg",
@@ -1115,7 +1111,7 @@
 			"poster-d-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-d-bg",

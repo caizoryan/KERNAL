@@ -19,7 +19,7 @@ The server holds the Document and is its source of truth. Browsers and agents ar
 6. **Readable and easy to traverse.** A newcomer, human or agent, can find where anything happens by following file names. No dead code, no duplicated logic, no archives.
 7. **One clock.** A single animation-frame loop provides time as an input; components hand it per-frame work instead of running their own loops. Time-based output is reproducible. (ADR 0005)
 8. **One broken node never breaks the graph.** A throwing transform, a component file that fails to load, or a cycle marks only the affected nodes as errored, visible on the Board and to agents; downstream nodes see "no value" and carry on.
-9. **Keep the old look, not the old layout.** Output is held to the reference documents' marks. The editor keeps the old visual language (blue `#68A0D4`, red `#D46883`, `font.otf`, the connector arrows, the node style and restraint) as design tokens in one CSS file, captured once from screenshots of the old Board; layouts may improve where the new model needs it.
+9. **Keep the old look, not the old layout.** The editor keeps the old visual language (blue `#68A0D4`, red `#D46883`, `font.otf`, the connector arrows, the node style and restraint) as design tokens in one CSS file, captured once from screenshots of the old Board; layouts may improve where the new model needs it.
 10. **Minimal tests, aimed at what matters.** Reference documents prove the old logic survived; a small number of tests cover the environment's core (evaluation, transactions). Not every component needs its own test.
 
 ## Agents
@@ -32,8 +32,8 @@ An agent connects through an MCP server built into the server process. It can re
 
 ## Scope of the first implementation
 
-- Old documents: migrated once into the new format and kept as reference documents, each paired with the marks the old app produced for it.
-- Components: every component a reference document uses (about 38), ported reference document by reference document, smallest first. Unused old components are dropped.
+- Old documents: migrated once into the new format. The migration and its reference documents have since been removed; Documents now use strict, named ports only.
+- Components: the old components were ported as they were needed. The loosely-wired ones (`Object*`, `keyed-*`, `LOG`, `floor`, `null`) have since been removed.
 - Renderers: Canvas (including PNG/JPEG export) and SVG only. PDF and MP4 come later. (ADR 0006)
 - Server: Node with built-in `http` for static files; dependencies limited to `ws` (websocket), `@modelcontextprotocol/sdk` (MCP) and Playwright (headless client). No Express, no build step on the server either.
 - Out of scope: Are.na integration. If it returns, it is an ordinary component (a content source), needing no environment change.

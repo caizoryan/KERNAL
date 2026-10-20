@@ -18,6 +18,10 @@ _Avoid_: block
 A directed connection from one node's output to another node's input.
 _Avoid_: link, wire, connection
 
+**Muted edge**:
+An edge kept in the Document that evaluation treats as no connection: its input falls back to node data. Toggled by the dot near the edge's end on the Board.
+_Avoid_: disabled, cut, bypassed
+
 **Component**:
 A kind of node: the definition of its inputs, outputs, transform and appearance, shared by every Document. Nodes are instances of components.
 _Avoid_: block type, plugin
@@ -39,7 +43,7 @@ A UI piece a component offers for editing its node's data directly on the Board 
 _Avoid_: controller, gizmo, bounding box (which is only one kind of Handle)
 
 **Node data**:
-Every setting a node holds (values, key names, fold lines), set only by edits. The only place a node keeps state.
+Every setting a node holds (values, fold lines, keyframes), set only by edits. The only place a node keeps state.
 _Avoid_: internal data, `_data`, props
 
 **Operation**:
@@ -82,6 +86,14 @@ _Avoid_: cache, state (a node's only state is its node data)
 **Clock**:
 The single animation-frame loop, and the current time it provides as an input to any node. Live playback advances it in real time; renderers like MP4 step it to exact times.
 _Avoid_: rAF loop, ticker, timeline, frame loop
+
+**Keyframe**:
+A value a track reaches at a time, and the easing it travels by to the next one.
+_Avoid_: key (in prose), waypoint
+
+**Track**:
+A named list of keyframes in a keyframes node; its value at the Clock's time is the node's output of that name.
+_Avoid_: channel (a variable is a wireless connection), curve, lane
 
 ### Graphics
 
@@ -128,9 +140,3 @@ _Avoid_: properties panel, sidebar
 **View state**:
 How a viewer is looking at a Document (pan, zoom, selection, open panels), as opposed to what the Document contains. Never undoable.
 _Avoid_: UI state, ephemeral state
-
-### Continuity with the old app
-
-**Reference document**:
-A Document migrated from the old app, paired with the marks the old app produced for it; the new app must produce the same marks.
-_Avoid_: fixture, golden, test file

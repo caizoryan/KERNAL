@@ -1,5 +1,5 @@
 {
-	"logPosition": 22,
+	"logPosition": 30,
 	"document": {
 		"nodes": {
 			"poster-width": {
@@ -7,17 +7,15 @@
 				"x": 7490.079502961149,
 				"y": 234.70852548028154,
 				"data": {
-					"value": 1006,
-					"key": "width"
+					"value": 1000
 				}
 			},
 			"poster-height": {
 				"component": "number",
-				"x": 7489.752321606599,
-				"y": 364.70852548028154,
+				"x": 7464.890209855026,
+				"y": 558.494514532517,
 				"data": {
-					"value": 600,
-					"key": "height"
+					"value": 604
 				}
 			},
 			"poster-grain": {
@@ -25,8 +23,7 @@
 				"x": 8795.848822064441,
 				"y": 100,
 				"data": {
-					"value": 0.012,
-					"key": "grain"
+					"value": 0.012
 				}
 			},
 			"poster-logo-1": {
@@ -424,8 +421,8 @@
 			},
 			"fn-entry": {
 				"component": "create-function",
-				"x": 10858.439446108881,
-				"y": 880.4668433182804,
+				"x": 10605.671932266489,
+				"y": 839.0488315010629,
 				"data": {
 					"name": "swirl-poster"
 				}
@@ -532,7 +529,6 @@
 				"x": 10622.56119729538,
 				"y": 2026.5256923715963,
 				"data": {
-					"key": "seconds",
 					"value": 61
 				}
 			},
@@ -787,7 +783,7 @@
 			"poster-frame-a-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-a",
@@ -797,7 +793,7 @@
 			"poster-frame-a-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-a",
@@ -807,7 +803,7 @@
 			"poster-frame-b-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-b",
@@ -817,7 +813,7 @@
 			"poster-frame-b-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-b",
@@ -827,7 +823,7 @@
 			"poster-frame-c-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-c",
@@ -837,7 +833,7 @@
 			"poster-frame-c-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-c",
@@ -847,7 +843,7 @@
 			"poster-frame-d-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-d",
@@ -857,7 +853,7 @@
 			"poster-frame-d-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-frame-d",
@@ -887,7 +883,7 @@
 			"poster-a-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-a-bg",
@@ -897,7 +893,7 @@
 			"poster-a-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-a-bg",
@@ -907,7 +903,7 @@
 			"poster-a-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-a-bg",
@@ -957,7 +953,7 @@
 			"poster-b-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-b-bg",
@@ -967,7 +963,7 @@
 			"poster-b-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-b-bg",
@@ -977,7 +973,7 @@
 			"poster-b-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-b-bg",
@@ -1037,7 +1033,7 @@
 			"poster-c-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-c-bg",
@@ -1047,7 +1043,7 @@
 			"poster-c-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-c-bg",
@@ -1057,7 +1053,7 @@
 			"poster-c-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-c-bg",
@@ -1117,7 +1113,7 @@
 			"poster-d-bg-width": {
 				"from": {
 					"node": "poster-width",
-					"output": "width"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-d-bg",
@@ -1127,7 +1123,7 @@
 			"poster-d-bg-height": {
 				"from": {
 					"node": "poster-height",
-					"output": "height"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-d-bg",
@@ -1137,7 +1133,7 @@
 			"poster-d-bg-grain": {
 				"from": {
 					"node": "poster-grain",
-					"output": "grain"
+					"output": "value"
 				},
 				"to": {
 					"node": "poster-d-bg",

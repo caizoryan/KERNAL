@@ -1,0 +1,32 @@
+import { boxHandle } from "../core/handles.js";
+
+// A dimension: a box at x, y, width × height points, set by hand on a Frame rather than on the node.
+// It draws nothing; wire its `handle` into a Frame and, while the node is selected, the Frame shows
+// the box to move and resize. Its four values come out as numbers for other nodes. A wired value
+// passes through and its side of the box stays put.
+
+export const id = "dimension";
+
+export const schema = {
+	x: { kind: "number", default: 50 },
+	y: { kind: "number", default: 50 },
+	width: { kind: "number", default: 100, min: 0 },
+	height: { kind: "number", default: 100, min: 0 },
+};
+
+export const inputs = {
+	x: { kind: "number" },
+	y: { kind: "number" },
+	width: { kind: "number" },
+	height: { kind: "number" },
+};
+
+export const outputs = {
+	x: { kind: "number" },
+	y: { kind: "number" },
+	width: { kind: "number" },
+	height: { kind: "number" },
+	handle: { kind: "handle" },
+};
+
+export const transform = ({ x, y, width, height }) => ({ x, y, width, height, handle: boxHandle({ x, y, width, height }) });

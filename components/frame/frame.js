@@ -34,7 +34,7 @@ export const transform = (inputs, data, { packets } = {}) => {
 	// no port, never reaches a downstream edge and never serialises. Each Handle is linked to the
 	// node it came from. A Frame with Handles wired in is editable.
 	const handles = (packets ?? []).filter((packet) => packet.handle).map((packet) => ({ node: packet.source, handle: packet.handle }));
-	const received = packets?.filter((packet) => !(packet.handle && packet.marks === undefined)) ?? (inputs.marks ?? []).map((marks) => ({ marks }));
+	const received = packets?.filter((packet) => "marks" in packet) ?? (inputs.marks ?? []).map((marks) => ({ marks }));
 	// Each received packet is one set of marks, a list of marks (or of lists, when a collector
 	// gathered several Frames' marks) kept flat in edge order.
 	let shown = received.map((packet) => (packet.marks ?? []).flat(Infinity));

@@ -8,9 +8,8 @@ import * as rect from "../components/rect/rect.js";
 import * as line from "../components/line/line.js";
 import * as text from "../components/text/text.js";
 import * as image from "../components/image.js";
-import * as ObjectCollect from "../components/ObjectCollect.js";
 
-const components = { circle, group, frame, rect, line, text, image, ObjectCollect };
+const components = { circle, group, frame, rect, line, text, image };
 
 const graph = (nodes, edges) => ({ nodes, edges, variables: {}, functions: {} });
 const node = (component, data = {}) => ({ component, x: 0, y: 0, data });
@@ -97,13 +96,13 @@ test("a line fed points draws through all of them", () => {
 	assert.deepEqual(results.l.outputs.marks[0].points, points);
 });
 
-test("a Frame preserves whole-output and per-port mark inputs in edge order, including whole-output groups", () => {
+test("a Frame keeps the marks it receives in edge order, including a group's", () => {
 	const document = graph(
 		{ c: node("circle"), g: node("group", { x: 20 }), r: node("rect"), f: node("frame") },
 		{
 			e1: edge("c", "marks", "g", "marks"),
-			e2: edge("g", undefined, "f", undefined),
-			e3: edge("r", undefined, "f", undefined),
+			e2: edge("g", "marks", "f", "marks"),
+			e3: edge("r", "marks", "f", "marks"),
 			e4: edge("c", "marks", "f", "marks"),
 		}
 	);
@@ -111,20 +110,17 @@ test("a Frame preserves whole-output and per-port mark inputs in edge order, inc
 	assert.deepEqual(results.f.outputs.marks, [...results.g.outputs.marks, ...results.r.outputs.marks, ...results.c.outputs.marks]);
 });
 
-test("a Frame with an index shows only the Nth received set of marks, or the Nth spread of a collector", () => {
+test("a Frame with an index shows only the Nth received set of marks", () => {
 	const document = graph(
-		{ a: node("circle", { x: 1 }), b: node("rect", { x: 2 }), f: node("frame", { index: 1 }), k: node("ObjectCollect"), g: node("frame", { index: 1 }) },
+		{ a: node("circle", { x: 1 }), b: node("rect", { x: 2 }), w: node("circle"), f: node("frame", { index: 1 }) },
 		{
-			e1: edge("a", undefined, "f", undefined),
-			e2: edge("b", undefined, "f", undefined),
-			e3: edge("a", "marks", "k", "marks"),
-			e4: edge("b", "marks", "k", "marks"),
-			e5: edge("k", undefined, "g", undefined),
+			e0: edge("w", "radius", "f", "width"),
+			e1: edge("a", "marks", "f", "marks"),
+			e2: edge("b", "marks", "f", "marks"),
 		}
 	);
 	const results = evaluate(document, components);
 	assert.deepEqual(results.f.outputs.marks, results.b.outputs.marks);
-	assert.deepEqual(results.g.outputs.marks, results.b.outputs.marks);
 });
 
 test("an edge from an output a component no longer has delivers nothing and breaks nothing", () => {

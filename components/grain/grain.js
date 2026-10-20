@@ -60,7 +60,7 @@ export const outputs = {
 
 export const runtime = shader.runtime;
 
-export const transform = (inputs, data, { resource }) => {
+export const transform = (inputs, data, { resource, invalidate }) => {
 	const handle = grainHandle(inputs);
 	if (!runtime) return { marks: [], handle };
 	const gl = resource("gl", runtime, (created) => created.dispose());
@@ -69,6 +69,7 @@ export const transform = (inputs, data, { resource }) => {
 	const origin = originOf(inputs);
 	try {
 		gl.render({
+			redraw: invalidate,
 			fragment: fragment(),
 			marks: inputs.marks.flat(Infinity),
 			width,

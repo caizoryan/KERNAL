@@ -120,7 +120,7 @@ function Connections({ list, document, transact }) {
 					},
 					h("span.connection-grip", { "aria-hidden": "true" }, "⋮⋮"),
 					h("span.connection-index", String(i + 1)),
-					h("span.connection-label", () => `${document().nodes[edge.from.node]?.component ?? "?"} · ${edge.from.output ?? "all"}`)
+					h("span.connection-label", () => `${document().nodes[edge.from.node]?.component ?? "?"} · ${edge.from.output}`)
 				)
 			)
 		)

@@ -90,7 +90,7 @@ test("an agent lists the available components with their schemas, inputs and out
 
 	assert.deepEqual(number, {
 		id: "number",
-		schema: { value: { kind: "number", default: 1 }, key: { kind: "string", default: "value" } },
+		schema: { value: { kind: "number", default: 1 } },
 		inputs: { value: { kind: "number" } },
 		outputs: { value: { kind: "number" } },
 	});

@@ -1,5 +1,5 @@
 {
-	"logPosition": 1784,
+	"logPosition": 1785,
 	"document": {
 		"nodes": {
 			"hierarchy-title": {
@@ -465,12 +465,6 @@
 					}
 				},
 				"height": 212.90346186554464
-			},
-			"null-98602017": {
-				"component": "null",
-				"x": 11442.893543904669,
-				"y": -393.1946265917315,
-				"data": {}
 			},
 			"mul-35236b56": {
 				"component": "mul",

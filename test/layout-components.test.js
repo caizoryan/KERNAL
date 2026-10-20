@@ -2,39 +2,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
 
-// Seam 1: authored graph packets retain their names through collection and extraction.
-test("collected graphic dimensions can be extracted and added by name", async () => {
-	const components = Object.fromEntries(
-		await Promise.all(
-			["number", "ObjectCollect", "ObjectGet", "keyed-add", "NamedObject", "colorSliders", "quad-grid", "booklet"].map(async (id) => [
-				id,
-				await import(`../components/${id}.js`),
-			])
-		)
-	);
-	const document = {
-		nodes: {
-			a: { component: "number", data: { key: "width", value: 30 } },
-			b: { component: "number", data: { key: "width", value: 12 } },
-			sum: { component: "keyed-add", data: {} },
-			collect: { component: "ObjectCollect", data: {} },
-			get: { component: "ObjectGet", data: { key: "width" } },
-		},
-		edges: {
-			a: { from: { node: "a" }, to: { node: "sum" } },
-			b: { from: { node: "b" }, to: { node: "sum" } },
-			c: { from: { node: "a" }, to: { node: "collect" } },
-			d: { from: { node: "b" }, to: { node: "collect" } },
-			e: { from: { node: "collect" }, to: { node: "get" } },
-		},
-		variables: {},
-		functions: {},
-	};
-	const results = evaluate(document, components);
-	assert.deepEqual(results.sum.outputs, { width: 42 });
-	assert.deepEqual(results.get.outputs, { value: [30, 12] });
-});
-
 test("quad grid preserves legacy parent and quadrant ordering and optional point marks", async () => {
 	const grid = await import("../components/quad-grid.js");
 	const results = evaluate(
