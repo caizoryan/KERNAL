@@ -43,20 +43,26 @@
 <p>All three are almost empty. Each one declares a <code>relation</code>, and the evaluator does the real work:</p>
 <pre><code class="language-javascript">// components/create-function.js
 export const relation = "function-entry";
-export const schema = { name: { kind: "string", default: "" } };
-export const inputs = "ANY";
-export const transform = (inputs) => inputs;
+export const schema = { name: { kind: "string", default: "" },
+                        args: { kind: "names", default: [] } };   // e.g. ["width", "height"]
+export const inputs = {};
+export const transform = () => ({});
 
-// apply-function.js: relation = "function-call",   same name field
+// apply-function.js: relation = "function-call",   inputs "ANY", same name field
 // return.js:         relation = "function-return", no fields</code></pre>
 <table class="small">
 <tr><th>node</th><th>role</th><th>what it holds</th></tr>
-<tr><td><code>create-function</code></td><td>The entry. Its outputs are the arguments.</td><td><code>name</code></td></tr>
+<tr><td><code>create-function</code></td><td>The entry. Its outputs are the arguments.</td><td><code>name</code>, <code>args</code></td></tr>
 <tr><td>nodes after it</td><td>The body.</td><td>their own data</td></tr>
 <tr><td><code>return</code></td><td>What comes back. It outputs whatever it receives.</td><td>nothing</td></tr>
 <tr><td><code>apply-function</code></td><td>A call. A function with the same <code>name</code> runs here.</td><td><code>name</code></td></tr>
 </table>
-<p><code>"ANY"</code> means the node has no fixed slots: its inputs are named by the wires coming into it.</p>
+<h3>Declaring arguments</h3>
+<p>You type the argument names into <code>args</code> in the Inspector, comma-separated: <code>bg, width, height</code>. Each name becomes an <b>output port</b> on the create-function and an <b>input port</b> on every apply-function with the same <code>name</code>. <code>functionPorts</code> in <code>core/evaluate.js</code> works this out, and the Board draws whatever it returns:</p>
+<pre><code class="language-javascript">if (relation === "function-entry") return { inputs: [], outputs: argsOf(node) };
+// a call: find the create-function with the same name, use its args as inputs
+return { inputs: argsOf(entry), outputs: [] };</code></pre>
+<p>So to make a function that takes a number for width: set <code>args</code> to <code>width</code>, wire <code>create-function.width → swirl.width</code>, then wire any number into the call's <code>width</code> port.</p>
 
 <h2>2. Finding the body: nothing is compiled</h2>
 <p>No list of body nodes is saved. Every evaluation walks the live wires forward from each entry until it reaches a <code>return</code>:</p>
@@ -118,14 +124,15 @@ definitions[node.data.name] = { entry, nodes, return: returned };</code></pre>
 </svg>
 
 <h3>1. The call collects named inputs</h3>
-<p>The wires into the call name its slots: <code>colour.colour → poster-a-bg.bg</code>, <code>number.value → poster-a-bg.width</code> and so on. Because the call is <code>"ANY"</code>, <code>resolveInputs</code> merges every packet over its node data:</p>
+<p>You drop each wire on one of the call's named ports, such as <code>colour.colour → poster-a-bg.bg</code> or <code>number.value → poster-a-bg.width</code>. Because the call is <code>"ANY"</code>, <code>resolveInputs</code> merges every packet over its node data:</p>
 <pre><code class="language-javascript">const inputs = { ...data };                    // { name: "swirl-poster" }
 each((key, value) => (inputs[key] = value));   // + bg, width, height, grain</code></pre>
 <p>The result, read from the running app: <code>{ name: "swirl-poster", bg: "#7ba74d", width: 600, height: 1006, grain: 0.125 }</code>.</p>
 
 <h3>2. Those inputs become the entry's outputs</h3>
-<p><code>callFunction</code> doesn't run the entry. It <b>seeds</b> it, setting its outputs to the call's inputs:</p>
-<pre><code class="language-javascript">const seeds = { [definition.entry]: { outputs: inputs } };</code></pre>
+<p><code>callFunction</code> doesn't run the entry. It <b>seeds</b> it, setting its outputs to the call's inputs. Only declared arguments are kept, so the call's own <code>name</code> doesn't leak in:</p>
+<pre><code class="language-javascript">const args = argsOf(document.nodes[definition.entry]);
+const seeds = { [definition.entry]: { outputs: Object.fromEntries(args.map((arg) => [arg, inputs[arg]])) } };</code></pre>
 
 <h3>3. Body wires pick values out by name</h3>
 <p>A body wire <code>create-function.width → swirl.width</code> delivers <code>outputs["width"]</code> from the entry, using the same packet rule as everywhere else:</p>
@@ -179,12 +186,10 @@ const results = run(nested, components, { ...options, calls: [...options.calls, 
 </table>
 <p>As everywhere else, only the broken call errors. The rest of the graph keeps working.</p>
 
-<h2>6. Known gaps</h2>
+<h2>6. Still to do</h2>
 <ul>
-<li><b>You can't add new argument ports from the Board.</b> A port only appears on the entry once it has a value, and the entry evaluated on its own outputs only its data (<code>{ name }</code>). Existing ports work because their wires are already saved. Since the strict-ports change, dropping a wire on a call's <b>any</b> port names the input after the output (<code>colour</code>, not <code>bg</code>).</li>
-<li><b>The function's name leaks into its arguments.</b> The call's <code>name</code> field is merged into its inputs, so the entry also outputs <code>name</code>.</li>
+<li><b>Renaming an argument doesn't move its wires.</b> Change <code>width</code> to <code>w</code> in <code>args</code>, and the wires saved with <code>width</code> stop matching a port. You have to reconnect them.</li>
 </ul>
-<blockquote>Suggested fix: give <code>create-function</code> a list of argument names in its node data. Those names become its output ports and the call's input ports, so connecting always snaps to a declared name, and <code>name</code> is left out.</blockquote>
 
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>

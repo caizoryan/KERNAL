@@ -27,6 +27,14 @@ const controls = {
 	string: (field, value, edit) =>
 		h(field.multiline ? "textarea" : "input", { ...(!field.multiline && { type: "text" }), value: () => value(), onChange: (event) => edit(event.target.value) }),
 
+	// A list of names, typed comma-separated.
+	names: (field, value, edit) =>
+		h("input", {
+			type: "text",
+			value: () => (value() ?? []).join(", "),
+			onChange: (event) => edit(event.target.value.split(",").map((name) => name.trim()).filter(Boolean)),
+		}),
+
 	// One of field.options.
 	choice: (field, value, edit) =>
 		h(

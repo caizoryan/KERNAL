@@ -1,5 +1,5 @@
 {
-	"logPosition": 799,
+	"logPosition": 800,
 	"document": {
 		"nodes": {
 			"swirl-title": {
@@ -633,7 +633,14 @@
 				"x": 600,
 				"y": 720.0000000000001,
 				"data": {
-					"name": "swirl-poster"
+					"name": "swirl-poster",
+					"args": [
+						"bg",
+						"stroke",
+						"width",
+						"height",
+						"grain"
+					]
 				}
 			},
 			"fn-return": {

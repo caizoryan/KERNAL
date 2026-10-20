@@ -1,7 +1,8 @@
 // Evaluation owns the relation; this component only declares its role and controls.
+// `args` names the function's arguments: each is an output here and an input on every call.
 export const id = "create-function";
 export const relation = "function-entry";
-export const schema = { name: { kind: "string", default: "" } };
-export const inputs = "ANY";
+export const schema = { name: { kind: "string", default: "" }, args: { kind: "names", default: [] } };
+export const inputs = {};
 export const outputs = {};
-export const transform = (inputs) => inputs;
+export const transform = () => ({});

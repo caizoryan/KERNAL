@@ -1,5 +1,5 @@
 {
-	"logPosition": 30,
+	"logPosition": 47,
 	"document": {
 		"nodes": {
 			"poster-width": {
@@ -424,7 +424,14 @@
 				"x": 10605.671932266489,
 				"y": 839.0488315010629,
 				"data": {
-					"name": "swirl-poster"
+					"name": "swirl-poster",
+					"args": [
+						"bg",
+						"width",
+						"height",
+						"grain",
+						"stroke"
+					]
 				}
 			},
 			"fn-return": {
@@ -596,6 +603,30 @@
 					"x": -63.09578210475445,
 					"y": -25.922274468881938,
 					"scale": 1.0643504379188973
+				}
+			},
+			"create-variable-0681fc64": {
+				"component": "create-variable",
+				"x": 10456.00775483475,
+				"y": 215.3763033385182,
+				"data": {
+					"name": "title"
+				}
+			},
+			"string-dc0a4d3d": {
+				"component": "string",
+				"x": 10079.919734394443,
+				"y": 204.01330284522925,
+				"data": {
+					"value": "Wilson Landing"
+				}
+			},
+			"read-variable-29ee024d": {
+				"component": "read-variable",
+				"x": 8426.43506379922,
+				"y": 1188.3574303260066,
+				"data": {
+					"name": "title"
 				}
 			}
 		},
@@ -1478,6 +1509,26 @@
 				"to": {
 					"node": "poster-frame-a",
 					"input": "handle"
+				}
+			},
+			"996517c2": {
+				"from": {
+					"node": "string-dc0a4d3d",
+					"output": "value"
+				},
+				"to": {
+					"node": "create-variable-0681fc64",
+					"input": "value"
+				}
+			},
+			"2fc3df79": {
+				"from": {
+					"node": "read-variable-29ee024d",
+					"output": "value"
+				},
+				"to": {
+					"node": "poster-a-title",
+					"input": "text"
 				}
 			}
 		},

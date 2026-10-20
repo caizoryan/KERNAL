@@ -184,6 +184,7 @@ function evaluateNode(id, node, components, edges, results, options) {
 			const writer = edges.find((edge) => edge.variable && edge.to.node === id);
 			return { outputs: writer ? results[writer.from.node]?.outputs ?? {} : {}, inputs, wired: [] };
 		}
+		if (component.relation === "function-entry") return { outputs: {}, inputs, wired: [] };
 		if (component.relation === "function-call") {
 			return { outputs: callFunction(data.name, inputs, document, components, results, { ...options, owner: options.owner ?? id, ownerComponent: options.ownerComponent ?? node.component }), inputs, wired };
 		}
@@ -252,7 +253,7 @@ function functionDefinitions(document, components) {
 		};
 		visit(entry);
 		for (const [name, definition] of Object.entries(definitions)) if (definition?.entry === entry) delete definitions[name];
-		definitions[node.data?.name ?? ""] = { entry, nodes, return: returned };
+		definitions[node.data?.name ?? ""] = { entry, args: argsOf(node), nodes, return: returned };
 	}
 	return definitions;
 }
@@ -268,7 +269,9 @@ function callFunction(name, inputs, document, components, outerResults, options)
 	if (!definition.return || !ids.has(definition.return)) throw new Error(`function "${name}" has no return`);
 	const nodes = Object.fromEntries([...ids].filter((id) => id in document.nodes).map((id) => [id, document.nodes[id]]));
 	const edges = Object.fromEntries(Object.entries(document.edges).filter(([, edge]) => ids.has(edge.to.node)));
-	const seeds = { [definition.entry]: { outputs: inputs } };
+	// Only declared arguments reach the body, each under its own name.
+	const args = argsOf(document.nodes[definition.entry]);
+	const seeds = { [definition.entry]: { outputs: Object.fromEntries(args.map((arg) => [arg, inputs[arg]])) } };
 	// Inputs wired into a function body from outside are read from this evaluation, while
 	// every body node is evaluated afresh with the call's own entry packet.
 	for (const edge of evaluationEdges(document, components)) {
@@ -284,6 +287,22 @@ function callFunction(name, inputs, document, components, outerResults, options)
 	if (cycle) throw new Error(cycle.error);
 	if (returned?.error) throw new Error(returned.error);
 	return returned?.outputs ?? {};
+}
+
+const argsOf = (node) => (Array.isArray(node?.data?.args) ? node.data.args.filter((arg) => typeof arg === "string" && arg) : []);
+
+// The ports a node's own data declares, for the nodes whose ports aren't fixed by their component:
+// a create-function outputs its arguments, and a call takes as inputs the arguments of the
+// create-function of the same name. Null for every other node.
+export function functionPorts(document, components, id) {
+	const node = document.nodes[id];
+	const relation = components[node?.component]?.relation;
+	if (relation === "function-entry") return { inputs: [], outputs: argsOf(node) };
+	if (relation !== "function-call") return null;
+	const entry = Object.values(document.nodes).find(
+		(other) => components[other.component]?.relation === "function-entry" && (other.data?.name ?? "") === (node.data?.name ?? "")
+	);
+	return { inputs: argsOf(entry), outputs: [] };
 }
 
 function liveEdges(document) {

@@ -1,7 +1,7 @@
 // Seam 1: wireless values and reusable subgraphs behave like ordinary graph evaluation.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate, createEvaluator } from "../core/evaluate.js";
+import { evaluate, createEvaluator, functionPorts } from "../core/evaluate.js";
 const node = (component, data = {}) => ({ component, data });
 const edge = (from, to, port = "value") => ({ from: { node: from, output: port }, to: { node: to, input: port } });
 const doc = (nodes, edges = {}, functions = {}) => ({ nodes, edges, functions, variables: {} });
@@ -63,7 +63,7 @@ const double = { schema: { value: { default: 0 } }, inputs: { value: {} }, trans
 const functionDocument = () =>
 	doc(
 		{
-			entry: node("create-function", { name: "double" }),
+			entry: node("create-function", { name: "double", args: ["value"] }),
 			body: node("double"),
 			ret: node("return"),
 			a: node("source", { value: 3 }),
@@ -111,7 +111,7 @@ test("recursive function calls produce a cycle error, without affecting unrelate
 
 test("a function can call another stored function, with independent nested inputs", () => {
 	const document = functionDocument();
-	document.nodes.outerEntry = node("create-function", { name: "outer" });
+	document.nodes.outerEntry = node("create-function", { name: "outer", args: ["value"] });
 	document.nodes.inner = node("apply-function", { name: "double" });
 	document.nodes.outerReturn = node("return");
 	document.edges.f1 = edge("outerEntry", "inner");
@@ -130,4 +130,24 @@ test("a malformed saved function errors its call without crashing other nodes", 
 	const results = evaluate(document, kit);
 	assert.match(results.bad.error, /function/);
 	assert.equal(results.fine.outputs.value, 9);
+});
+
+test("only declared arguments reach a function's body, each by its name", () => {
+	const document = functionDocument();
+	document.nodes.entry.data.args = ["size"];
+	document.edges.e1 = { from: { node: "entry", output: "size" }, to: { node: "body", input: "value" } };
+	document.nodes.n = node("source", { value: 5 });
+	document.edges.e3 = { from: { node: "n", output: "value" }, to: { node: "callA", input: "size" } };
+	const results = evaluate(document, { ...kit, double });
+	assert.equal(results.callA.outputs.value, 10, "size → value inside the body");
+	assert.equal(results.callB.outputs.value, 0, "callB passes no size, so the body falls back to its default");
+});
+
+test("a create-function's arguments are its outputs and the inputs of every call to it", () => {
+	const document = functionDocument();
+	assert.deepEqual(functionPorts(document, kit, "entry"), { inputs: [], outputs: ["value"] });
+	assert.deepEqual(functionPorts(document, kit, "callA"), { inputs: ["value"], outputs: [] });
+	document.nodes.callA.data.name = "missing";
+	assert.deepEqual(functionPorts(document, kit, "callA"), { inputs: [], outputs: [] });
+	assert.equal(functionPorts(document, kit, "a"), null);
 });

@@ -1,5 +1,5 @@
 {
-	"logPosition": 437,
+	"logPosition": 438,
 	"document": {
 		"nodes": {
 			"poster-width": {
@@ -260,7 +260,14 @@
 				"x": 10858.439446108881,
 				"y": 880.4668433182804,
 				"data": {
-					"name": "swirl-poster"
+					"name": "swirl-poster",
+					"args": [
+						"bg",
+						"width",
+						"height",
+						"grain",
+						"stroke"
+					]
 				}
 			},
 			"fn-return": {

@@ -20,7 +20,7 @@
 
 import h from "solid-js/h";
 import { For, Show, batch, createSignal, onCleanup, untrack } from "solid-js";
-import { withDefaults } from "/core/evaluate.js";
+import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, muteEdges, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { Inspector } from "./inspector.js";
@@ -86,8 +86,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const size = (id) => sizes()[id] ?? { width: 0, height: 0 };
 
 	const port = (id, side, name) => {
-		const component = components[document().nodes[id]?.component];
-		const names = side === "output" ? outputPorts(component, results()[id]) : inputPorts(component);
+		const names = portsOf(document(), components, id, results()[id])[side === "output" ? "outputs" : "inputs"];
 		const row = Math.max(0, names.indexOf(name));
 		const { x, y } = position(id);
 		return { x: x + (side === "output" ? size(id).width : 0), y: y + TITLE + row * ROW + ROW / 2 };
@@ -216,7 +215,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		const box = event.currentTarget.closest(".node");
 		const initial = { width: box.offsetWidth, height: box.offsetHeight };
 		const zoom = current().zoom;
-		const minHeight = nodeMinHeight(components[node.component], results()[id]);
+		const minHeight = nodeMinHeight(portsOf(before, components, id, results()[id]));
 		let resized = null;
 		drag(event, {
 			move(dx, dy) {
@@ -479,6 +478,7 @@ export function Board({ document, components, results, transact, preview, view, 
 					components,
 					connected: (input) => Object.values(document().edges).some((edge) => !edge.muted && edge.to.node === id && edge.to.input === input),
 					result: () => results()[id],
+					ports: () => portsOf(document(), components, id, results()[id]),
 					transact,
 					preview,
 					observer,
@@ -620,21 +620,23 @@ function EdgeView({ edge, port, selected, related, onPointerDown, onMute }) {
 	)(); // see ClusterView
 }
 
-// Ports are named. An "ANY" node (a function or variable) has one open input that takes the name of
-// whatever output is dropped on it. The same lists position edges and render ports, including the
-// output keys a node produces beyond its declared ones.
-function inputPorts(component) {
-	return typeof component?.inputs === "string" ? [undefined] : Object.keys(component?.inputs ?? {});
-}
-function outputPorts(component, result) {
-	return [...new Set([...Object.keys(component?.outputs ?? {}), ...Object.keys(result?.outputs ?? {})])];
+// A node's ports, named. A function's ports come from its create-function's `args`; any other "ANY"
+// node (a variable) has one open input that takes the name of whatever output is dropped on it.
+// Outputs include the keys a node produces beyond its declared ones. The same lists position
+// edges and render ports.
+function portsOf(document, components, id, result) {
+	const component = components[document.nodes[id]?.component];
+	const declared = functionPorts(document, components, id);
+	const inputs = declared?.inputs ?? (typeof component?.inputs === "string" ? [undefined] : Object.keys(component?.inputs ?? {}));
+	const outputs = [...new Set([...(declared?.outputs ?? []), ...Object.keys(component?.outputs ?? {}), ...Object.keys(result?.outputs ?? {})])];
+	return { inputs, outputs };
 }
 
 // The old connector arrow (old/public/svg.js svgArrow, pointing east): a shaft and an open head.
 const Arrow = () => h("svg.arrow", { viewBox: "0 0 12 12" }, h("path", { d: "M 1 6 L 11 6 M 6 1 L 11 6 L 6 11" }));
 
-function nodeMinHeight(component, result) {
-	return TITLE + Math.max(inputPorts(component).length, outputPorts(component, result).length) * ROW + 40;
+function nodeMinHeight({ inputs, outputs }) {
+	return TITLE + Math.max(inputs.length, outputs.length) * ROW + 40;
 }
 
 function NodeView({
@@ -645,6 +647,7 @@ function NodeView({
 	components,
 	connected,
 	result,
+	ports: nodePorts,
 	transact,
 	preview,
 	observer,
@@ -694,7 +697,7 @@ function NodeView({
 			"div.ports",
 			h(
 				"div.inputs",
-				h(For, { each: () => inputPorts(component()) }, (input) =>
+				h(For, { each: () => nodePorts().inputs }, (input) =>
 					h(
 						"div.port.input",
 						{ "data-node": id, "data-input": input ?? "", classList: () => ({ connected: connected(input) }) },
@@ -705,7 +708,7 @@ function NodeView({
 			),
 			h(
 				"div.outputs",
-				h(For, { each: () => outputPorts(component(), result()) }, (output) =>
+				h(For, { each: () => nodePorts().outputs }, (output) =>
 					h("div.port.output", { onPointerDown: (event) => onOutputDown(event, output) }, output, Arrow())
 				)
 			)
@@ -720,8 +723,8 @@ function NodeView({
 				left: `${position().x}px`,
 				top: `${position().y}px`,
 				width: node()?.width == null ? undefined : `${Math.max(MIN_NODE_WIDTH, node().width)}px`,
-				height: node()?.height == null ? undefined : `${Math.max(nodeMinHeight(component(), result()), node().height)}px`,
-				"min-height": `${nodeMinHeight(component(), result())}px`,
+				height: node()?.height == null ? undefined : `${Math.max(nodeMinHeight(nodePorts()), node().height)}px`,
+				"min-height": `${nodeMinHeight(nodePorts())}px`,
 			}),
 		},
 		h("div.node-title", { onPointerDown: onTitleDown }, () => node()?.component),
