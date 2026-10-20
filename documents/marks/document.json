@@ -1,5 +1,5 @@
 {
-	"logPosition": 1799,
+	"logPosition": 1805,
 	"document": {
 		"nodes": {
 			"hierarchy-title": {
@@ -866,7 +866,7 @@
 				"x": 18400,
 				"y": 320,
 				"data": {
-					"count": 20,
+					"count": 9,
 					"stepX": 28,
 					"stepY": -11
 				}
@@ -1004,10 +1004,11 @@
 					"threshold": 0.3,
 					"resolution": 1,
 					"focus": 634.8354636170131,
-					"originX": 87.47253828161274,
-					"originY": 98.87126704861234
+					"originX": 91.90222578161274,
+					"originY": 325.77361079861237
 				},
-				"height": 286.8921672395363
+				"height": 319,
+				"width": 251.3853788975027
 			},
 			"apply-function-63b47837": {
 				"component": "apply-function",

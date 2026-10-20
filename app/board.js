@@ -75,6 +75,11 @@ export function Board({ document, components, results, transact, preview, view, 
 	const [drawing, setDrawing] = createSignal(null); // { from: { node, output }, x, y } while drawing an edge
 	const [band, setBand] = createSignal(null); // { x0, y0, x1, y1 } while selecting a region
 
+	// Stacking: a node clicked comes up over the others (local to this tab, never saved).
+	const [stack, setStack] = createSignal({}); // node id → its place in the stack, higher on top
+	let topmost = 0;
+	const raise = (id) => stack()[id] !== topmost && setStack({ ...stack(), [id]: ++topmost });
+
 	const [sizes, setSizes] = createSignal({});
 	const observer = new ResizeObserver((entries) => {
 		const next = { ...sizes() };
@@ -487,6 +492,8 @@ export function Board({ document, components, results, transact, preview, view, 
 			position: () => (isPinned(id) ? pinned()[id] : position(id)),
 			pinned: () => isPinned(id),
 			onPin: () => togglePin(id),
+			layer: () => stack()[id] ?? 0,
+			onRaise: () => raise(id),
 			selected: () => selectedNodes().includes(id),
 			components,
 			connected: (input) => Object.values(document().edges).some((edge) => !edge.muted && edge.to.node === id && edge.to.input === input),
@@ -738,6 +745,8 @@ function NodeView({
 	ports: nodePorts,
 	pinned = () => false,
 	onPin = () => {},
+	layer = () => 0,
+	onRaise = () => {},
 	transact,
 	preview,
 	observer,
@@ -818,6 +827,7 @@ function NodeView({
 			style: () => ({
 				left: `${position().x}px`,
 				top: `${position().y}px`,
+				"z-index": layer(),
 				width: node()?.width == null ? undefined : `${Math.max(MIN_NODE_WIDTH, node().width)}px`,
 				height: node()?.height == null ? undefined : `${Math.max(nodeMinHeight(nodePorts()), node().height)}px`,
 				"min-height": `${nodeMinHeight(nodePorts())}px`,
@@ -850,6 +860,8 @@ function NodeView({
 			})
 		)
 	)();
+	// Captured, so a click anywhere on the node raises it, even where a Display stops the event.
+	element.addEventListener("pointerdown", onRaise, true);
 	observer.observe(element);
 	onCleanup(() => observer.unobserve(element));
 	return element;
