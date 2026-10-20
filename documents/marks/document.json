@@ -1,5 +1,5 @@
 {
-	"logPosition": 1795,
+	"logPosition": 1799,
 	"document": {
 		"nodes": {
 			"hierarchy-title": {
@@ -940,14 +940,14 @@
 			"grow-frame": {
 				"component": "frame",
 				"x": 19553.02236043636,
-				"y": 991.8797486626482,
+				"y": 913.0555956046475,
 				"data": {
 					"width": 720,
 					"height": 360,
 					"renderer": "svg",
 					"dpi": 300
 				},
-				"height": 463.796417727821
+				"height": 543.1094919368187
 			},
 			"group-e9be5d33": {
 				"component": "group",
@@ -1004,8 +1004,8 @@
 					"threshold": 0.3,
 					"resolution": 1,
 					"focus": 634.8354636170131,
-					"originX": 226.63269453161274,
-					"originY": 189.89470454861234
+					"originX": 87.47253828161274,
+					"originY": 98.87126704861234
 				},
 				"height": 286.8921672395363
 			},

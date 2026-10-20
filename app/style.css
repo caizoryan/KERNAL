@@ -1329,7 +1329,8 @@ input[type="number"].scrubbing {
 }
 
 .dim-edges svg.edges { opacity: 0.6; }
-.no-port-names .port { font-size: 0; }
+.no-port-names .node > .ports { display: none; }
+.no-port-names .node { min-height: 0 !important; }
 .no-edges svg.edges { display: none; }
 .previews-only .cluster { display: none; }
 .previews-only .node:not(.has-display):not(.pinned),

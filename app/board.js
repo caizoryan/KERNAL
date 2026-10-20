@@ -110,7 +110,8 @@ export function Board({ document, components, results, transact, preview, view, 
 	const port = (id, side, name) => {
 		const names = portsOf(document(), components, id, results()[id])[side === "output" ? "outputs" : "inputs"];
 		const row = Math.max(0, names.indexOf(name));
-		const offset = { x: side === "output" ? size(id).width : 0, y: TITLE + row * ROW + ROW / 2 };
+		// With port names hidden the port rows collapse, so every wire meets the node at its title.
+		const offset = { x: side === "output" ? size(id).width : 0, y: flags().noPortNames ? TITLE / 2 : TITLE + row * ROW + ROW / 2 };
 		if (isPinned(id)) return pinnedPort(pinned()[id], offset, current());
 		const { x, y } = position(id);
 		return { x: x + offset.x, y: y + offset.y };
