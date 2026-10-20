@@ -274,8 +274,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 	};
 
-	// Pins nodes where they are on screen now, or unpins them where they are on the Board now (one
-	// "move nodes" transaction, so the place they were left at is kept).
+	// Pins nodes where they are on screen now. Unpinning drops the pin, so a node goes back to its
+	// saved place on the Board, which pinning never changed.
 	const pin = (ids) => {
 		const next = { ...pinned() };
 		for (const id of ids) next[id] = boardToScreen(position(id), current());
@@ -283,16 +283,8 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 	const unpin = (ids) => {
 		const next = { ...pinned() };
-		const operations = [];
-		for (const id of ids.filter(isPinned)) {
-			const { x, y } = screenToBoard(pinned()[id], current());
-			operations.push({ type: "set", path: ["nodes", id, "x"], value: x }, { type: "set", path: ["nodes", id, "y"], value: y });
-			delete next[id];
-		}
-		batch(() => {
-			run({ name: "move nodes", operations });
-			update({ pinned: next });
-		});
+		for (const id of ids) delete next[id];
+		update({ pinned: next });
 	};
 	const togglePin = (id) => (isPinned(id) ? unpin([id]) : pin([id]));
 
