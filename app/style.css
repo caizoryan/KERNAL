@@ -1280,16 +1280,19 @@ input[type="number"].scrubbing {
 .icon {
 	display: inline-block;
 	flex-shrink: 0;
-	width: var(--icon-size, 24px);
-	height: var(--icon-size, 24px);
-	background: var(--icon) center / contain no-repeat;
+	width: var(--icon-size, 32px);
+	height: var(--icon-size, 32px);
+	box-sizing: content-box;
+	padding: 4px;
+	border: 2px solid var(--ink);
+	background: var(--paper) var(--icon) center / contain no-repeat;
+	background-origin: content-box;
+	background-clip: border-box;
 }
 .icon-letter {
-	background: none;
-	box-sizing: border-box;
-	border: var(--rule) solid currentColor;
+	background: var(--paper);
 	text-align: center;
-	line-height: calc(var(--icon-size, 24px) - 2 * var(--rule));
+	line-height: var(--icon-size, 32px);
 	text-transform: uppercase;
 }
 .command .icon { margin-right: var(--space-small); vertical-align: middle; }

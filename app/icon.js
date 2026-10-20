@@ -4,7 +4,7 @@
 
 import h from "solid-js/h";
 
-export const Icon = (component, size = 24) =>
+export const Icon = (component, size = 32) =>
 	component?.iconUrl
 		? h("span.icon", { style: { "--icon": `url("${component.iconUrl}")`, "--icon-size": `${size}px` } })
 		: h("span.icon.icon-letter", { style: { "--icon-size": `${size}px` } }, component?.id?.[0] ?? "?");

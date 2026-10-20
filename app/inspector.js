@@ -35,7 +35,7 @@ export function Inspector({ open, setOpen, document, components, results, select
 					h(
 						"div.inspector-kinds",
 						h(For, { each: () => [...new Set(selection().map((id) => document().nodes[id]?.component).filter(Boolean))] }, (id) =>
-							h("div.inspector-kind", Icon(components[id], 24), id)
+							h("div.inspector-kind", Icon(components[id], 32), id)
 						)
 					),
 					h(
