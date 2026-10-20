@@ -25,6 +25,7 @@ import { Icon } from "./icon.js";
 import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, muteEdges, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
+import { boardToScreen, pinnedPort, screenToBoard } from "/core/pinned.js";
 import { Inspector } from "./inspector.js";
 import { CommandBar } from "./command-bar.js";
 
@@ -81,17 +82,25 @@ export function Board({ document, components, results, transact, preview, view, 
 		setSizes(next);
 	});
 
+	// ---- pinned nodes (view state): drawn in their own layer at a fixed screen position and size.
+	// `pinned` maps a node id to its screen position, pixels from the Board's top-left corner.
+	const pinned = () => current().pinned ?? {};
+	const isPinned = (id) => id in pinned() && id in document().nodes;
+	const pinnedIds = () => Object.keys(pinned()).filter((id) => id in document().nodes);
+
 	// ---- view level (view state): how much of the Board shows. At the lowest, Frames are laid out in
 	// a grid that exists only in this view: their saved positions are untouched and they can't be dragged.
 	const level = () => current().level ?? FULL;
 	const flags = createMemo(() => levelFlags(level()));
 	const grid = createMemo(() => {
 		if (!flags().grid) return null;
-		const frames = Object.keys(document().nodes).filter((id) => document().nodes[id].component === "frame");
+		const frames = Object.keys(document().nodes).filter((id) => document().nodes[id].component === "frame" && !isPinned(id));
 		return gridLayout(frames, sizes(), gridOrigin(frames.map((id) => document().nodes[id])));
 	});
 
+	// Where a node is in Board units: its grid slot, the Board point under its pin, or its saved place.
 	const position = (id) => {
+		if (isPinned(id)) return screenToBoard(pinned()[id], current());
 		if (grid()?.[id]) return grid()[id];
 		const node = document().nodes[id];
 		return { x: node?.x ?? 0, y: node?.y ?? 0 };
@@ -101,8 +110,10 @@ export function Board({ document, components, results, transact, preview, view, 
 	const port = (id, side, name) => {
 		const names = portsOf(document(), components, id, results()[id])[side === "output" ? "outputs" : "inputs"];
 		const row = Math.max(0, names.indexOf(name));
+		const offset = { x: side === "output" ? size(id).width : 0, y: TITLE + row * ROW + ROW / 2 };
+		if (isPinned(id)) return pinnedPort(pinned()[id], offset, current());
 		const { x, y } = position(id);
-		return { x: x + (side === "output" ? size(id).width : 0), y: y + TITLE + row * ROW + ROW / 2 };
+		return { x: x + offset.x, y: y + offset.y };
 	};
 
 	// What an editable Frame needs: the shared selection, results, and an `edit` for any node its
@@ -156,6 +167,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				const [left, right] = [Math.min(region.x0, region.x1), Math.max(region.x0, region.x1)];
 				const [top, bottom] = [Math.min(region.y0, region.y1), Math.max(region.y0, region.y1)];
 				const nodes = Object.keys(document().nodes).filter((id) => {
+					if (isPinned(id)) return false;
 					const { x, y } = position(id);
 					const { width, height } = size(id);
 					return x < right && x + width > left && y < bottom && y + height > top;
@@ -262,8 +274,39 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 	};
 
+	// Pins nodes where they are on screen now, or unpins them where they are on the Board now (one
+	// "move nodes" transaction, so the place they were left at is kept).
+	const pin = (ids) => {
+		const next = { ...pinned() };
+		for (const id of ids) next[id] = boardToScreen(position(id), current());
+		update({ pinned: next });
+	};
+	const unpin = (ids) => {
+		const next = { ...pinned() };
+		const operations = [];
+		for (const id of ids.filter(isPinned)) {
+			const { x, y } = screenToBoard(pinned()[id], current());
+			operations.push({ type: "set", path: ["nodes", id, "x"], value: x }, { type: "set", path: ["nodes", id, "y"], value: y });
+			delete next[id];
+		}
+		batch(() => {
+			run({ name: "move nodes", operations });
+			update({ pinned: next });
+		});
+	};
+	const togglePin = (id) => (isPinned(id) ? unpin([id]) : pin([id]));
+
+	// Dragging a pinned node moves its screen position: view state, never a transaction.
+	const movePinned = (event, id) => {
+		if (event.button !== 0) return;
+		event.preventDefault();
+		const start = pinned()[id];
+		drag(event, { move: (dx, dy) => update({ pinned: { ...pinned(), [id]: { x: start.x + dx, y: start.y + dy } } }) });
+	};
+
 	const onTitleDown = (event, id) => {
 		event.stopPropagation();
+		if (isPinned(id) && !event.shiftKey) return select([id]), movePinned(event, id);
 		if (event.shiftKey) return select(toggle(selectedNodes(), id), selectedEdges());
 		const ids = selectedNodes().includes(id) ? selectedNodes() : [id];
 		if (event.altKey) return duplicate(ids);
@@ -373,6 +416,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Undo", run: undo },
 		{ kind: "Action", label: "Redo", run: redo },
 		{ kind: "Action", label: "Select all", run: () => select(Object.keys(document().nodes)) },
+		{ kind: "Action", label: "Pin selection to the screen", run: () => pin(selectedNodes().filter((id) => !isPinned(id))), enabled: () => selectedNodes().some((id) => !isPinned(id)) },
+		{ kind: "Action", label: "Unpin selection", run: () => unpin(selectedNodes()), enabled: () => selectedNodes().some(isPinned) },
 		{ kind: "Action", label: "Duplicate selection", run: () => duplicate(selectedNodes()), enabled: hasNodes },
 		{ kind: "Action", label: "Group selection", run: group, enabled: hasNodes },
 		{ kind: "Action", label: "Swap the two selected nodes' connections", run: swap, enabled: swappable },
@@ -441,6 +486,31 @@ export function Board({ document, components, results, transact, preview, view, 
 	});
 
 	// ---- rendering
+	// One node, on the Board or in the pinned layer (where its position is in screen pixels).
+	const nodeView = (id) =>
+		NodeView({
+			id,
+			node: () => document().nodes[id],
+			position: () => (isPinned(id) ? pinned()[id] : position(id)),
+			pinned: () => isPinned(id),
+			onPin: () => togglePin(id),
+			selected: () => selectedNodes().includes(id),
+			components,
+			connected: (input) => Object.values(document().edges).some((edge) => !edge.muted && edge.to.node === id && edge.to.input === input),
+			result: () => results()[id],
+			ports: () => portsOf(document(), components, id, results()[id]),
+			transact,
+			preview,
+			observer,
+			view: () => current().nodes?.[id] ?? {},
+			setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
+			outgoing: () => Object.entries(document().edges).filter(([, edge]) => edge.from.node === id),
+			onTitleDown: (event) => onTitleDown(event, id),
+			onResizeDown: (event, direction) => onResizeDown(event, id, direction),
+			editor,
+			onOutputDown: (event, output) => onOutputDown(event, { node: id, ...(output !== undefined && { output }) }),
+		});
+
 	const nodeIds = () => Object.keys(document().nodes);
 	const edgeIds = () => Object.keys(document().edges);
 	const clusterIds = () => Object.keys(document().clusters ?? {});
@@ -495,28 +565,7 @@ export function Board({ document, components, results, transact, preview, view, 
 					return h("path.drawing", { d: () => curve(start(), drawing()) });
 				})
 			),
-			h(For, { each: nodeIds }, (id) =>
-				NodeView({
-					id,
-					node: () => document().nodes[id],
-					position: () => position(id),
-					selected: () => selectedNodes().includes(id),
-					components,
-					connected: (input) => Object.values(document().edges).some((edge) => !edge.muted && edge.to.node === id && edge.to.input === input),
-					result: () => results()[id],
-					ports: () => portsOf(document(), components, id, results()[id]),
-					transact,
-					preview,
-					observer,
-					view: () => current().nodes?.[id] ?? {},
-					setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
-					outgoing: () => Object.entries(document().edges).filter(([, edge]) => edge.from.node === id),
-					onTitleDown: (event) => onTitleDown(event, id),
-					onResizeDown: (event, direction) => onResizeDown(event, id, direction),
-					editor,
-					onOutputDown: (event, output) => onOutputDown(event, { node: id, ...(output !== undefined && { output }) }),
-				})
-			),
+			h(For, { each: () => nodeIds().filter((id) => !isPinned(id)) }, (id) => nodeView(id)),
 			h(Show, { when: band }, () =>
 				h("div.band", {
 					style: () => ({
@@ -528,6 +577,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				})
 			)
 		),
+		h("div.pinned-layer", h(For, { each: pinnedIds }, (id) => nodeView(id))),
 		CommandBar({ open: commandBarOpen, setOpen: setCommandBarOpen, commands }),
 		Palette({
 			open: () => current().panels.palette,
@@ -693,6 +743,8 @@ function NodeView({
 	connected,
 	result,
 	ports: nodePorts,
+	pinned = () => false,
+	onPin = () => {},
 	transact,
 	preview,
 	observer,
@@ -768,6 +820,7 @@ function NodeView({
 				selected: selected(),
 				"has-display": Boolean(component()?.display),
 				"is-frame": node()?.component === "frame",
+				pinned: pinned(),
 			}),
 			style: () => ({
 				left: `${position().x}px`,
@@ -777,7 +830,13 @@ function NodeView({
 				"min-height": `${nodeMinHeight(nodePorts())}px`,
 			}),
 		},
-		h("div.node-title", { onPointerDown: onTitleDown }, () => Icon(component(), 32), () => node()?.component),
+		h(
+			"div.node-title",
+			{ onPointerDown: onTitleDown },
+			() => Icon(component(), 32),
+			h("span.node-name", () => node()?.component),
+			h("button.node-pin", { title: () => (pinned() ? "Unpin from the screen" : "Pin to the screen"), onPointerDown: (event) => event.stopPropagation(), onClick: onPin }, () => (pinned() ? "unpin" : "pin"))
+		),
 		// Untracked: reading `component()` here would rebuild the controls on every edit, which
 		// would drop a control mid-gesture.
 		h(Show, { when: component }, () =>

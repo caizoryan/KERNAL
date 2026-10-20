@@ -1332,8 +1332,8 @@ input[type="number"].scrubbing {
 .no-port-names .port { font-size: 0; }
 .no-edges svg.edges { display: none; }
 .previews-only .cluster { display: none; }
-.previews-only .node:not(.has-display),
-.frames-only .node:not(.is-frame) {
+.previews-only .node:not(.has-display):not(.pinned),
+.frames-only .node:not(.is-frame):not(.pinned) {
 	visibility: hidden;
 	pointer-events: none;
 }
@@ -1349,4 +1349,37 @@ input[type="number"].scrubbing {
 .bare-frames .node.is-frame > .node-resize,
 .bare-frames .node.is-frame .frame-exports {
 	display: none;
+}
+
+/* Pinned nodes: a layer over the Board that neither pans nor zooms, under the panels. */
+.pinned-layer {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+.pinned-layer > .node {
+	pointer-events: auto;
+}
+.node.pinned {
+	border-color: var(--blue);
+}
+.node-name {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.node-pin {
+	font: inherit;
+	font-size: var(--font-size-small);
+	padding: 0 var(--space-small);
+	background: var(--paper);
+	border: var(--rule) solid var(--ink);
+	color: var(--ink);
+	cursor: pointer;
+}
+.node.pinned .node-pin {
+	color: var(--blue);
+	border-color: var(--blue);
 }
