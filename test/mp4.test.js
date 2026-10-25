@@ -43,3 +43,12 @@ test("the mp4 node takes a time input, wired only when an edge feeds it", () => 
 	assert.equal(unwired.inputs.time, undefined);
 	assert.ok(!unwired.wired.includes("time"));
 });
+
+test("the video node finds the frame for a time: wrapped when looping, held at the ends when not", async () => {
+	const { target, transform } = await import("../components/video/video.js");
+	assert.equal(target(2.5, 2, true), 0.5);
+	assert.equal(target(2.5, 2, false), 1.999);
+	assert.equal(target(-1, 2, true), 0);
+	assert.equal(target(1, 0, true), 0, "duration unknown until the video loads");
+	assert.deepEqual(transform({ src: "/fs/a.mp4", time: 1, x: 0, y: 0, width: 10 }, { end: "loop" }, {}), { marks: [], duration: 0 }, "off the browser, no marks");
+});

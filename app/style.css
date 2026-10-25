@@ -191,6 +191,10 @@ a {
 	box-shadow: var(--shadow);
 }
 
+.node.passing-through {
+	opacity: 0.5;
+}
+
 .node.selected {
 	border-color: var(--line);
 }
@@ -455,6 +459,20 @@ a {
 	padding: 0;
 	font-size: inherit;
 	color: var(--line);
+}
+
+.activity-connection {
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-right: var(--space-small);
+	border-radius: 50%;
+	vertical-align: middle;
+	background: var(--red);
+}
+
+.activity-connection.connected {
+	background: var(--green);
 }
 
 .activity .activity-author {
@@ -835,6 +853,67 @@ input[type="number"].scrubbing {
 	opacity: 0.6;
 }
 
+/* The connect bar: two command lists side by side, outputs left, inputs right. */
+.connect-bar {
+	width: min(560px, calc(100vw - 2 * var(--space)));
+	outline: none;
+}
+
+.connect-columns {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+}
+
+.connect-column + .connect-column {
+	border-left: var(--rule) solid var(--line);
+}
+
+.connect-heading {
+	padding: var(--space-small) var(--space);
+	border-bottom: var(--rule) solid var(--line);
+	opacity: 0.6;
+}
+
+.connect-column.current .connect-heading {
+	opacity: 1;
+}
+
+.connect-port {
+	align-items: baseline;
+}
+
+.connect-port.picked {
+	outline: var(--rule) solid var(--blue);
+	outline-offset: -2px;
+}
+
+.connect-numbers {
+	margin-left: auto;
+	color: var(--blue);
+}
+
+.connect-port.active .connect-numbers {
+	color: inherit;
+}
+
+.connect-pairs {
+	margin: 0;
+	padding: var(--space-small) var(--space) var(--space-small) calc(var(--space) * 3);
+	border-top: var(--rule) solid var(--line);
+}
+
+.connect-pairs:empty {
+	display: none;
+}
+
+.connect-port.mismatched {
+	opacity: 0.45;
+}
+
+.connect-port.connected .command-label::after {
+	content: " •";
+}
+
 .command-empty {
 	padding: var(--space-small) var(--space);
 	opacity: 0.6;
@@ -957,38 +1036,6 @@ input[type="number"].scrubbing {
 	pointer-events: none;
 }
 
-.lens-handle .lens-focus {
-	position: absolute;
-	overflow: visible;
-	background: none;
-	pointer-events: none;
-}
-
-.lens-handle .lens-focus path {
-	fill: none;
-	stroke: var(--blue);
-	stroke-width: var(--rule);
-	vector-effect: non-scaling-stroke;
-}
-
-.lens-handle .lens-iris-edge {
-	fill: none;
-	stroke: transparent;
-	stroke-width: 14px;
-	vector-effect: non-scaling-stroke;
-	pointer-events: stroke;
-	cursor: nesw-resize;
-}
-
-.lens-handle .lens-focus-grab {
-	fill: none;
-	stroke: transparent;
-	stroke-width: 14px;
-	vector-effect: non-scaling-stroke;
-	pointer-events: stroke;
-	cursor: grab;
-}
-
 .lens-handle .lens-iris-body {
 	fill: transparent;
 	stroke: var(--blue);
@@ -1088,10 +1135,57 @@ input[type="number"].scrubbing {
 	gap: var(--space-small);
 }
 
+/* The preview sits flush under the square: as wide, a third as tall. */
+.colour-display-picker {
+	display: flex;
+	flex-direction: column;
+}
+
 .colour-display-preview {
-	width: 3em;
-	height: 1.2em;
+	height: 50px;
 	border: var(--border-thin) solid var(--line);
+	border-top: none;
+}
+
+.colour-display-slider {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+}
+
+/* Bare tracks, so each shows the colours it runs through. */
+.colour-display-slider input {
+	flex: 1;
+	min-width: 0;
+	height: 12px;
+	margin: 0;
+	appearance: none;
+	border: var(--border-thin) solid var(--line);
+}
+
+.colour-display-slider input::-webkit-slider-thumb {
+	width: 6px;
+	height: 16px;
+	appearance: none;
+	background: var(--paper);
+	border: var(--border-thin) solid var(--line);
+}
+
+.colour-display-slider input::-moz-range-thumb {
+	width: 6px;
+	height: 16px;
+	background: var(--paper);
+	border: var(--border-thin) solid var(--line);
+	border-radius: 0;
+}
+
+.colour-display-slider input:disabled {
+	opacity: 0.5;
+}
+
+.colour-display-slider output {
+	min-width: 3ch;
+	text-align: right;
 }
 
 .colour-swatches {
@@ -1540,6 +1634,13 @@ g.edge.focus-hidden {
 .number-preview { padding: var(--space-small) var(--space); font-size: 20px; }
 .path-preview { display: block; margin: var(--space); background: var(--paper); border: var(--rule) solid var(--faint); }
 .number-preview.draggable { cursor: ew-resize; user-select: none; touch-action: none; }
+.extract-colours { padding: var(--space-small) var(--space); }
+.extract-colours-empty { opacity: 0.6; }
+.extract-colours-strip { display: flex; height: 36px; border: var(--border-thin) solid var(--line); }
+.extract-colours-strip span { flex: 1; }
+.extract-colours-list { margin: var(--space-small) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(9ch, 1fr)); gap: 2px var(--space-small); }
+.extract-colours-list li { display: flex; align-items: center; gap: 4px; }
+.extract-colours-chip { width: 10px; height: 10px; border: var(--border-thin) solid var(--line); }
 .name-preview { box-sizing: border-box; max-width: calc(100% - 16px); width: fit-content; margin: 8px; padding: 0 8px; background: var(--paper); border: 1px solid var(--line); font-size: 20px; overflow-wrap: anywhere; }
 .name-preview.unnamed { opacity: 0.4; }
 
@@ -1549,3 +1650,142 @@ g.edge.focus-hidden {
 .path-handle.editing .handle-box { border-style: dashed; }
 .path-handle.editing .handle-grip { display: none; }
 .handle-dot.path-control { width: 8px; height: 8px; margin: -4px; border-radius: 0; }
+
+/* ---- tiny-stroke: a square to draw in, its strokes listed beside it */
+
+.tiny-stroke {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+	padding: var(--space-small) var(--space);
+	outline: none;
+}
+
+.tiny-stroke-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+	font-size: var(--font-size-small);
+}
+
+.tiny-stroke-bar input[type="range"] {
+	flex: 1;
+	min-width: 0;
+}
+
+.tiny-stroke-weight {
+	min-width: 3ch;
+}
+
+.tiny-stroke-count {
+	margin-left: auto;
+}
+
+.tiny-stroke-workspace {
+	display: grid;
+	grid-template-columns: 40px 200px;
+	height: 200px;
+}
+
+.tiny-stroke-list {
+	overflow-y: auto;
+	border: var(--rule) solid var(--line);
+	border-right: 0;
+	background: var(--panel);
+}
+
+.tiny-stroke-rows {
+	position: relative;
+}
+
+/* height mirrors ROW in tiny-stroke-display.js */
+.tiny-stroke-row {
+	position: absolute;
+	left: 12px;
+	right: 0;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-top: var(--rule) solid var(--faint);
+	border-left: var(--border) solid var(--stroke-colour);
+	background: transparent;
+	font-size: var(--font-size-small);
+}
+
+.tiny-stroke-row:hover,
+.tiny-stroke-row:focus-visible {
+	background: var(--line);
+	color: var(--paper);
+}
+
+.tiny-stroke-anchor {
+	position: absolute;
+	left: 0;
+	z-index: 1;
+	width: 100%;
+	height: 16px;
+	padding: 0;
+	transform: translateY(-50%);
+	border: 0;
+	background: transparent;
+	cursor: ns-resize;
+	touch-action: none;
+}
+
+.tiny-stroke-anchor::before {
+	position: absolute;
+	top: 3px;
+	left: 1px;
+	border-top: 5px solid transparent;
+	border-bottom: 5px solid transparent;
+	border-left: 9px solid var(--red);
+	content: "";
+}
+
+.tiny-stroke-anchor::after {
+	position: absolute;
+	top: 7px;
+	right: 0;
+	left: 10px;
+	border-top: 2px solid var(--red);
+	content: "";
+}
+
+.tiny-stroke-anchor.dragging {
+	cursor: grabbing;
+}
+
+.tiny-stroke-surface {
+	border: var(--rule) solid var(--line);
+	background: var(--paper);
+	cursor: crosshair;
+	touch-action: none;
+	user-select: none;
+}
+
+.tiny-stroke.locked .tiny-stroke-surface,
+.tiny-stroke.locked .tiny-stroke-anchor {
+	cursor: default;
+}
+
+.tiny-stroke-svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.tiny-stroke-svg .blinking {
+	animation: tiny-stroke-blink 700ms steps(2, jump-none) infinite;
+}
+
+@keyframes tiny-stroke-blink {
+	from { opacity: 1; }
+	to { opacity: 0.15; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tiny-stroke-svg .blinking {
+		animation: none;
+		opacity: 0.35;
+	}
+}

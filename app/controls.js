@@ -1,5 +1,5 @@
 // Controls generated from a component's schema, one per field kind, shown by the Inspector. Kinds a
-// component's Display edits richly (slider, point, ghost-layout, fold-lines, keyframes) fall back here to a
+// component's Display edits richly (slider, point, ghost-layout, fold-lines, keyframes, strokes) fall back here to a
 // plain number input or JSON editor, so the Inspector hides no field. The range and pad Controls
 // are shared with those Displays.
 // A control shows a value and emits edits; it has no other access to state. A gesture calls
@@ -66,7 +66,7 @@ function structured(field, value, edit) {
 		},
 	});
 }
-for (const kind of ["any", "object", "array", "points", "point", "ghost-layout", "fold-lines", "keyframes"]) controls[kind] = structured;
+for (const kind of ["any", "object", "array", "points", "point", "ghost-layout", "fold-lines", "keyframes", "strokes"]) controls[kind] = structured;
 controls.slider = controls.number;
 
 // Dragging sideways on a number input scrubs its value: right raises it, left lowers it, one step

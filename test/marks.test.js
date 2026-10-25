@@ -8,6 +8,7 @@ import * as rect from "../components/rect/rect.js";
 import * as line from "../components/line/line.js";
 import * as text from "../components/text/text.js";
 import * as image from "../components/image.js";
+import { markBounds } from "../core/handles.js";
 
 const components = { circle, group, frame, rect, line, text, image };
 
@@ -34,6 +35,8 @@ test("a group wraps the marks it receives with its transform", () => {
 			y: 50,
 			rotation: 90,
 			scale: 2,
+			originX: 0,
+			originY: 0,
 			marks: [{ type: "circle", x: 0, y: 0, radius: 10, fill: null, stroke: "black", strokeWeight: 1 }],
 		},
 	]);
@@ -53,7 +56,7 @@ test("rect, line, text and image nodes each output one mark from their node data
 	const results = evaluate(document, components);
 
 	assert.deepEqual(results.r.outputs.marks, [
-		{ type: "rect", x: 10, y: 20, width: 30, height: 40, fill: "red", stroke: null, strokeWeight: 1 },
+		{ type: "rect", x: 10, y: 20, width: 30, height: 40, cornerRadius: 0, fill: "red", stroke: null, strokeWeight: 1 },
 	]);
 	assert.deepEqual(results.l.outputs.marks, [
 		{
@@ -130,4 +133,19 @@ test("an edge from an output a component no longer has delivers nothing and brea
 	);
 	const results = evaluate(document, components);
 	assert.deepEqual(results.f.outputs.marks, results.r.outputs.marks);
+});
+
+test("a group rotates and scales about its origin, which stays put", () => {
+	const document = graph(
+		{
+			r: node("rect", { x: 0, y: 0, width: 100, height: 40, stroke: null }),
+			g: node("group", { rotation: 90, originX: 50, originY: 20 }),
+		},
+		{ e1: edge("r", "marks", "g", "marks") }
+	);
+
+	const [group] = evaluate(document, components).g.outputs.marks;
+
+	const box = markBounds(group);
+	assert.deepEqual(Object.fromEntries(Object.entries(box).map(([side, at]) => [side, Math.round(at)])), { left: 30, top: -30, right: 70, bottom: 70 });
 });

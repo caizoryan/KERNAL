@@ -195,3 +195,88 @@ test("a connection always names both ports, taking the output's name on an open 
 	const [insert] = connect(document, { id: "n", from: { node: "a", output: "value" }, to: { node: "d" } }).operations;
 	assert.deepEqual(insert.value, { from: { node: "a", output: "value" }, to: { node: "d", input: "value" } });
 });
+
+test("merging moves the first node's connections to the second and deletes the first", async () => {
+	const { mergeNodes } = await import("../core/edits.js");
+	const rect = await import("../components/rect/rect.js");
+	const circle = await import("../components/circle/circle.js");
+	const frame = await import("../components/frame/frame.js");
+	const number = await import("../components/number/number.js");
+	const components = { rect, circle, frame, number };
+	const links = (document) => Object.entries(document.edges).map(([id, e]) => `${id}:${e.from.node}.${e.from.output}>${e.to.node}.${e.to.input}`).sort();
+	const document = {
+		nodes: {
+			n: { component: "number", x: 0, y: 0, data: { key: "size" } },
+			r: { component: "rect", x: 0, y: 0, data: {} },
+			s: { component: "rect", x: 0, y: 0, data: {} },
+			c: { component: "circle", x: 0, y: 0, data: {} },
+			f: { component: "frame", x: 0, y: 0, data: {} },
+		},
+		edges: {
+			a: { from: { node: "n", output: "size" }, to: { node: "r", input: "x" } },
+			b: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" } },
+			d: { from: { node: "s", output: "marks" }, to: { node: "f", input: "marks" } },
+		},
+	};
+	const merged = applyTransaction(document, mergeNodes(document, components, ["r", "s"]));
+	assert.equal(merged.nodes.r, undefined);
+	assert.deepEqual(links(merged), ["a:n.size>s.x", "d:s.marks>f.marks"], "the duplicate connection into the frame is dropped");
+	assert.equal(mergeNodes(document, components, ["r", "c"]), null, "different components don't merge");
+	const taken = { ...document, edges: { ...document.edges, e: { from: { node: "n", output: "size" }, to: { node: "s", input: "x" } }, g: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } } } };
+	const n2 = { ...taken, nodes: { ...taken.nodes, m: { component: "number", x: 0, y: 0, data: { key: "size" } } }, edges: { ...taken.edges, e: { from: { node: "m", output: "size" }, to: { node: "s", input: "x" } } } };
+	assert.equal(mergeNodes(n2, components, ["r", "s"]), null, "s's x input is already taken");
+});
+
+test("a node passing through hands on what it receives instead of transforming it, and toggles back", async () => {
+	const { passThroughNodes } = await import("../core/edits.js");
+	const { evaluate } = await import("../core/evaluate.js");
+	const add = await import("../components/add/add.js");
+	const rect = await import("../components/rect/rect.js");
+	const grain = await import("../components/grain/grain.js");
+	const number = await import("../components/number/number.js");
+	const components = { add, rect, grain, number };
+	const document = {
+		nodes: {
+			n: { component: "number", x: 0, y: 0, data: { value: 3 } },
+			a: { component: "add", x: 0, y: 0, data: { amount: 10 } },
+			r: { component: "rect", x: 0, y: 0, data: {} },
+			g: { component: "grain", x: 0, y: 0, data: {} },
+		},
+		edges: {
+			e: { from: { node: "n", output: "value" }, to: { node: "a", input: "value" } },
+			m: { from: { node: "r", output: "marks" }, to: { node: "g", input: "marks" } },
+		},
+		variables: {},
+		functions: {},
+	};
+	assert.equal(evaluate(document, components).a.outputs.value, 13);
+	const through = applyTransaction(document, passThroughNodes(document, ["a", "g"]));
+	const results = evaluate(through, components);
+	assert.equal(results.a.outputs.value, 3, "add's collecting value input passes on its first value");
+	assert.deepEqual(results.g.outputs.marks, results.r.outputs.marks, "grain hands on the marks it got");
+	assert.equal(results.g.outputs.handle, undefined, "no input carries a handle");
+	const back = applyTransaction(through, passThroughNodes(through, ["a", "g"]));
+	assert.equal(back.nodes.a.passThrough, undefined);
+});
+
+test("connecting matching ports joins each output to the input of its name, skipping taken inputs and other kinds", async () => {
+	const { connectMatching } = await import("../core/edits.js");
+	const circle = await import("../components/circle/circle.js");
+	const number = await import("../components/number/number.js");
+	const components = { circle, number };
+	const document = sketch();
+	let next = 0;
+	const newId = () => `e${next++}`;
+	const numbers = connectMatching(document, components, ["a", "d"], { outputs: ["value"], inputs: ["value"] }, { newId });
+	assert.deepEqual(numbers.operations.map((op) => op.value), [{ from: { node: "a", output: "value" }, to: { node: "d", input: "value" } }]);
+	const taken = { ...document, edges: { ...document.edges, ad: { from: { node: "b", output: "value" }, to: { node: "d", input: "value" } } } };
+	assert.equal(connectMatching(taken, components, ["a", "d"], { outputs: ["value"], inputs: ["value"] }, { newId }), null, "d's value is already wired");
+	assert.equal(connectMatching(document, components, ["a", "b"], { outputs: ["value"], inputs: ["fill", "x"] }, { newId }), null, "no output of a shares a name with an input of b");
+	const tint = { ...document, nodes: { ...document.nodes, t: { component: "tint", x: 0, y: 0, data: {} } } };
+	const kinds = { ...components, tint: { outputs: { fill: { kind: "number" }, radius: { kind: "number" } } } };
+	const mixed = connectMatching(tint, kinds, ["t", "b"], { outputs: ["fill", "radius"], inputs: ["fill", "radius"] }, { newId });
+	assert.equal(mixed, null, "b's radius is taken by a, and a number doesn't go into a colour");
+	const collecting = connectMatching(document, { ...components, frame: await import("../components/frame/frame.js") }, ["b", "c"], { outputs: ["marks", "handle"], inputs: ["marks", "handle"] }, { newId });
+	assert.deepEqual(collecting.operations.map((op) => op.value.to.input), ["handle"], "marks is already joined to c, handle collects");
+	assert.equal(connectMatching(document, components, ["a", "a"], { outputs: ["value"], inputs: ["value"] }, { newId }), null, "not to itself");
+});

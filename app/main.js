@@ -21,7 +21,7 @@ sessionStorage.setItem("viewer", viewer);
 
 const { components, failures } = await loadComponents();
 const channel = connect(name, viewer);
-const { document, recent, transact, preview, undo, redo, snapshot, view, setView } = channel;
+const { document, recent, connected, transact, preview, undo, redo, snapshot, view, setView } = channel;
 addEventListener("resize", () => {
 	if (view() !== undefined) setView({ ...view(), viewport: { width: innerWidth, height: innerHeight } });
 });
@@ -70,7 +70,7 @@ render(() => {
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
 		Board({ document, components, results, transact, preview, view, setView, undo, redo }),
-		Activity({ recent, author: viewer }),
+		Activity({ recent, connected, author: viewer }),
 		Transport(),
 	]);
 }, globalThis.document.body);

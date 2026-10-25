@@ -63,7 +63,7 @@ async function route(request, response) {
 	// A generation gets a fresh module graph, including relative helper imports, without
 	// rewriting JavaScript or reloading the viewer's Document, clock or websocket.
 	const generation = pathname.match(/^\/modules\/[A-Za-z0-9-]+(\/.*)$/);
-	if (generation) return (await serveStatic(generation[1], response)) || notFound(response);
+	if (generation) return (await serveStatic(generation[1], response, request.headers.range)) || notFound(response);
 	if (pathname === "/mcp") return mcp(request, response);
 	if (pathname === "/api/documents" && request.method === "POST") {
 		const { name } = JSON.parse(await readBody(request));
@@ -113,7 +113,7 @@ async function route(request, response) {
 		response.writeHead(200, { "content-type": "application/json" });
 		return response.end(JSON.stringify(files));
 	}
-	if (!(await serveStatic(pathname, response))) notFound(response);
+	if (!(await serveStatic(pathname, response, request.headers.range))) notFound(response);
 }
 
 async function readBody(request) {

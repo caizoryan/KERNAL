@@ -14,8 +14,12 @@
 //   ⌘G                        group selection  ⌘A                     select all
 //   I                         show / hide the Inspector
 //   ⌘I                        two selected nodes swap connections (when every one fits the other)
+//   ⌘M                        merge the first selected node into the second (same component)
+//   ⇧C                        connect the first selected node to the second, picking each pair of ports
+//   ⌥⇧C                       connect every output of the first to the second's input of its name
 //   ⌘K                        command bar: add a component, run an action
 //   ⌘= / ⌘-                   zoom in / out about the middle of the view
+//   ⌘ click a title           pass through: skip the node's transform, hand on what it receives
 //   ⌥ click a title           duplicate  ⌘⇧G  ungroup
 //   S / V                     normal mode / view mode   ⌘⌥⇧⏎  reset focus
 //   view mode: → ←            less / more      ↓ ↑                    narrower / wider focus (see /core/focus.js)
@@ -26,13 +30,14 @@ import { For, Show, batch, createMemo, createSignal, onCleanup, untrack } from "
 import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
-import { addNode, addNodeOnEdges, connect, copyNodes, duplicateNodes, groupNodes, moveNodes, pasteNodes, muteEdges, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
+import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
 import { boardToScreen, pinnedPort, screenToBoard } from "/core/pinned.js";
 import { Inspector } from "./inspector.js";
 import { CommandBar } from "./command-bar.js";
+import { ConnectBar } from "./connect-bar.js";
 
 // Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
 const TITLE = 3 + 60;
@@ -335,6 +340,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		if (isPinned(id) && !event.shiftKey) return select([id]), movePinned(event, id);
 		if (event.shiftKey) return select(toggle(selectedNodes(), id), selectedEdges());
 		const ids = selectedNodes().includes(id) ? selectedNodes() : [id];
+		if (event.metaKey || event.ctrlKey) return run(passThroughNodes(document(), ids));
 		if (event.altKey) return duplicate(ids);
 		if (!selectedNodes().includes(id)) select(ids);
 		moveSelection(event, ids);
@@ -418,9 +424,54 @@ export function Board({ document, components, results, transact, preview, view, 
 		const swapped = selectedNodes().length === 2 && swapConnections(document(), components, selectedNodes(), results());
 		if (swapped) run(swapped);
 	};
+	// The first selected node merges into the second, its connections moving over (see mergeNodes).
+	const mergeable = () => selectedNodes().length === 2 && mergeNodes(document(), components, selectedNodes(), results()) !== null;
+	const merge = () => {
+		const [, into] = selectedNodes();
+		const merged = into && mergeNodes(document(), components, selectedNodes(), results());
+		if (merged)
+			batch(() => {
+				run(merged);
+				select([into]);
+			});
+	};
 	const ungroup = () => {
 		const edit = ungroupNodes(document(), selectedNodes());
 		if (edit.operations.length) run(edit);
+	};
+
+	// ---- connecting the first selected node to the second: by hand in the connect bar (⇧C), or
+	// every port of the same name at once (⌥⇧C, see connectMatching)
+	const [connecting, setConnecting] = createSignal(null); // [from, to] while the connect bar is open
+	const twoSelected = () => selectedNodes().length === 2;
+	const matching = () => {
+		const [a, b] = selectedNodes();
+		const ports = { outputs: portsOf(document(), components, a, results()[a]).outputs, inputs: portsOf(document(), components, b, results()[b]).inputs };
+		return twoSelected() ? connectMatching(document(), components, [a, b], ports, { newId }) : null;
+	};
+	const connectMatchingPorts = () => {
+		const edit = matching();
+		if (edit) run(edit);
+	};
+	const openConnectBar = () => twoSelected() && setConnecting(selectedNodes());
+	const connectBarNodes = () => {
+		const [a, b] = connecting() ?? [];
+		if (!document().nodes[a] || !document().nodes[b]) return null;
+		const kind = (id, side, port) => {
+			const declared = components[document().nodes[id].component]?.[side];
+			return typeof declared === "object" ? declared[port]?.kind : undefined;
+		};
+		const taken = (input) => Object.values(document().edges).some((edge) => edge.to.node === b && edge.to.input === input);
+		return {
+			from: { label: `${document().nodes[a].component} · ${a}`, outputs: portsOf(document(), components, a, results()[a]).outputs.map((name) => ({ name, kind: kind(a, "outputs", name) })) },
+			to: { label: `${document().nodes[b].component} · ${b}`, inputs: portsOf(document(), components, b, results()[b]).inputs.map((name) => ({ name, kind: kind(b, "inputs", name), connected: taken(name) })) },
+		};
+	};
+	// Every connection picked in the connect bar, as one transaction.
+	const connectPorts = (pairs) => {
+		const [a, b] = connecting() ?? [];
+		const operations = pairs.flatMap(([output, input]) => connect(document(), { id: newId(), from: { node: a, output }, to: { node: b, ...(input !== undefined && { input }) } }).operations);
+		run({ name: "connect", operations });
 	};
 
 	// ---- the command bar (⌘K): every component to add, and the actions the keyboard also reaches
@@ -447,6 +498,9 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Duplicate selection", run: () => duplicate(selectedNodes()), enabled: hasNodes },
 		{ kind: "Action", label: "Group selection", run: group, enabled: hasNodes },
 		{ kind: "Action", label: "Swap the two selected nodes' connections", run: swap, enabled: swappable },
+		{ kind: "Action", label: "Merge the first selected node into the second", run: merge, enabled: mergeable },
+		{ kind: "Action", label: "Connect the first selected node to the second…", run: openConnectBar, enabled: twoSelected },
+		{ kind: "Action", label: "Connect the first selected node's outputs to the second's inputs of the same name", run: connectMatchingPorts, enabled: () => matching() !== null },
 		{ kind: "Action", label: "Ungroup selection", run: ungroup, enabled: inCluster },
 		{ kind: "Action", label: "Delete selection", run: deleteSelection, enabled: hasSelection },
 		{ kind: "Action", label: "Show or hide the Inspector", run: toggleInspector },
@@ -469,6 +523,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (command && !event.altKey && event.key.toLowerCase() === "i") swap();
+		else if (command && !event.altKey && event.key.toLowerCase() === "m") merge();
+		else if (!command && event.shiftKey && event.code === "KeyC") event.altKey ? connectMatchingPorts() : openConnectBar();
 		else if (!command && !event.altKey && event.key === "s") update({ mode: "normal" });
 		else if (!command && !event.altKey && event.key === "v") update({ mode: "view" });
 		else if (command && event.altKey && event.shiftKey && event.key === "Enter") update({ focus: NO_FOCUS });
@@ -618,6 +674,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		),
 		h("div.pinned-layer", h(For, { each: pinnedIds }, (id) => nodeView(id))),
 		CommandBar({ open: commandBarOpen, setOpen: setCommandBarOpen, commands }),
+		ConnectBar({ nodes: connectBarNodes, close: () => setConnecting(null), connect: connectPorts }),
 		Palette({
 			open: () => current().panels.palette,
 			setOpen: (palette) => update({ panels: { ...current().panels, palette } }),
@@ -926,6 +983,7 @@ function NodeView({
 			classList: () => ({
 				errored: Boolean(result()?.error),
 				selected: selected(),
+				"passing-through": Boolean(node()?.passThrough),
 				"focus-hidden": hidden(),
 				"has-display": Boolean(component()?.display),
 				"is-frame": node()?.component === "frame",

@@ -69,11 +69,11 @@ export function markBounds(mark) {
 	if (mark.type === "group") {
 		const inner = unionBounds((mark.marks ?? []).map(markBounds));
 		if (!inner) return null;
-		const { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1 } = mark;
+		const { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, originX = 0, originY = 0 } = mark;
 		const [sin, cos] = [Math.sin((rotation * Math.PI) / 180), Math.cos((rotation * Math.PI) / 180)];
 		const corners = [[inner.left, inner.top], [inner.right, inner.top], [inner.right, inner.bottom], [inner.left, inner.bottom]];
-		const stretched = corners.map(([px, py]) => [px * scale * scaleX, py * scale * scaleY]);
-		return pointsBounds(stretched.map(([px, py]) => ({ x: x + (px * cos - py * sin), y: y + (px * sin + py * cos) })));
+		const stretched = corners.map(([px, py]) => [(px - originX) * scale * scaleX, (py - originY) * scale * scaleY]);
+		return pointsBounds(stretched.map(([px, py]) => ({ x: x + originX + (px * cos - py * sin), y: y + originY + (px * sin + py * cos) })));
 	}
 	if (typeof mark.x !== "number" || typeof mark.y !== "number" || typeof mark.width !== "number") return null;
 	const height = mark.height ?? (mark.type === "image" ? mark.width * (markAspect(mark) ?? 1) : mark.width);

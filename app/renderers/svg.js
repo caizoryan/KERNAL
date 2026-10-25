@@ -8,7 +8,7 @@ import { layoutText } from "./text-layout.js";
 const draw = {
 	circle: ({ x, y, radius, ...style }) => element("circle", { cx: x, cy: y, r: radius, ...paint(style) }),
 
-	rect: ({ x, y, width, height, ...style }) => element("rect", { x, y, width, height, ...paint(style) }),
+	rect: ({ x, y, width, height, cornerRadius, ...style }) => element("rect", { x, y, width, height, ...(cornerRadius > 0 && { rx: cornerRadius }), ...paint(style) }),
 
 	line: ({ points, stroke, strokeWeight, lineCap, lineJoin }) =>
 		element("polyline", {
@@ -58,10 +58,10 @@ const draw = {
 			? element("image", { href: sourceToDataURL(mark.source), x: mark.x, y: mark.y, width: mark.width, height: heightOf(mark) })
 			: element("image", { href: mark.src, x: mark.x, y: mark.y, width: mark.width, ...(mark.height !== undefined && { height: mark.height }) }),
 
-	group: ({ x = 0, y = 0, rotation = 0, scale = 1, scaleX, scaleY, clip, marks = [] }, measure) =>
+	group: ({ x = 0, y = 0, rotation = 0, scale = 1, scaleX, scaleY, originX = 0, originY = 0, clip, marks = [] }, measure) =>
 		element(
 			"g",
-			{ transform: `translate(${x} ${y}) rotate(${rotation}) scale(${scaleX == null && scaleY == null ? scale : `${scale * (scaleX ?? 1)} ${scale * (scaleY ?? 1)}`})` },
+			{ transform: `translate(${x + originX} ${y + originY}) rotate(${rotation}) scale(${scaleX == null && scaleY == null ? scale : `${scale * (scaleX ?? 1)} ${scale * (scaleY ?? 1)}`})${originX || originY ? ` translate(${-originX} ${-originY})` : ""}` },
 			clip ? clipped(clip.flat(Infinity), drawAll(marks, measure)) : drawAll(marks, measure)
 		),
 };

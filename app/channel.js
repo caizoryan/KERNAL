@@ -16,6 +16,7 @@ export function connect(name, viewer) {
 	const author = viewer;
 	const [document, setDocument] = createSignal(null);
 	const [recent, setRecent] = createSignal([]); // latest Log entries, newest last
+	const [connected, setConnected] = createSignal(false);
 	const [view, setView] = createSignal(undefined); // undefined until the server answers; null if it has none
 	let sendViewTimer = null;
 	let requestHandler = null;
@@ -48,15 +49,16 @@ export function connect(name, viewer) {
 	const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 	const send = (message) => socket.send(JSON.stringify(message));
 
-	socket.addEventListener("open", () =>
+	socket.addEventListener("open", () => {
+		setConnected(true);
 		send({
 			type: "subscribe",
 			document: name,
 			viewer,
 			headless: new URLSearchParams(location.search).has("headless"),
 			viewport: { width: innerWidth, height: innerHeight },
-		})
-	);
+		});
+	});
 	socket.addEventListener("message", async ({ data }) => {
 		const message = JSON.parse(data);
 		if (message.type === "request") {
@@ -91,6 +93,7 @@ export function connect(name, viewer) {
 		settle();
 	});
 	socket.addEventListener("close", () => {
+		setConnected(false);
 		for (const waiter of waiting) {
 			clearTimeout(waiter.timer);
 			waiter.reject(new Error("Document channel disconnected"));
@@ -115,6 +118,7 @@ export function connect(name, viewer) {
 		},
 		document,
 		recent,
+		connected,
 
 		// Shows a gesture's operations locally without sending them; null clears it.
 		preview(operations) {

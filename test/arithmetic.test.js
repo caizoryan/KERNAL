@@ -46,3 +46,20 @@ test("add, mul and divide declare a value input, an amount input and a value out
 		assert.equal(component.outputs.value.kind, "number");
 	}
 });
+
+test("clamp holds its value between min and max, whichever way round they are", async () => {
+	const clamp = await import("../components/clamp.js");
+	assert.deepEqual(clamp.transform({ value: 5, min: 0, max: 1 }), { value: 1 });
+	assert.deepEqual(clamp.transform({ value: -5, min: 1, max: 0 }), { value: 0 });
+	assert.deepEqual(clamp.transform({ value: 0.5, min: 0, max: 1 }), { value: 0.5 });
+});
+
+test("map moves a value from one range to the same point in another, clamped only when asked", async () => {
+	const map = await import("../components/map.js");
+	const range = { fromMin: 0, fromMax: 10, toMin: 100, toMax: 200 };
+	assert.deepEqual(map.transform({ value: 5, ...range }, { clamp: "no" }), { value: 150 });
+	assert.deepEqual(map.transform({ value: 20, ...range }, { clamp: "no" }), { value: 300 });
+	assert.deepEqual(map.transform({ value: 20, ...range }, { clamp: "yes" }), { value: 200 });
+	assert.deepEqual(map.transform({ value: 2, ...range, toMin: 1, toMax: 0 }, { clamp: "no" }), { value: 0.8 }, "a backwards range flips");
+	assert.throws(() => map.transform({ value: 1, ...range, fromMax: 0 }, {}), /empty/);
+});

@@ -12,9 +12,9 @@ const draw = {
 		paint(ctx, style);
 	},
 
-	rect(ctx, { x, y, width, height, ...style }) {
+	rect(ctx, { x, y, width, height, cornerRadius = 0, ...style }) {
 		ctx.beginPath();
-		ctx.rect(x, y, width, height);
+		ctx.roundRect(x, y, width, height, cornerRadius);
 		paint(ctx, style);
 	},
 
@@ -62,11 +62,12 @@ const draw = {
 		ctx.drawImage(image, x, y, width, height ?? (width * image.naturalHeight) / image.naturalWidth);
 	},
 
-	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, clip, marks = [] }, redraw) {
+	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, originX = 0, originY = 0, clip, marks = [] }, redraw) {
 		ctx.save();
-		ctx.translate(x, y);
+		ctx.translate(x + originX, y + originY);
 		ctx.rotate((rotation * Math.PI) / 180);
 		ctx.scale(scale * scaleX, scale * scaleY);
+		ctx.translate(-originX, -originY);
 		if (clip) ctx.clip(outline(clip.flat(Infinity)));
 		drawAll(ctx, marks, redraw);
 		ctx.restore();
@@ -97,7 +98,7 @@ function outline(marks) {
 		if (mark.type === "circle") {
 			area.moveTo(mark.x + mark.radius, mark.y);
 			area.arc(mark.x, mark.y, mark.radius, 0, 2 * Math.PI);
-		} else if (mark.type === "rect") area.rect(mark.x, mark.y, mark.width, mark.height);
+		} else if (mark.type === "rect") area.roundRect(mark.x, mark.y, mark.width, mark.height, mark.cornerRadius ?? 0);
 		else if ((mark.type === "polygon" || mark.type === "quad") && mark.points?.length >= 3) {
 			const points = mark.type === "quad" ? mark.points.slice(0, 4) : mark.points;
 			points.forEach(({ x, y }, i) => (i === 0 ? area.moveTo(x, y) : area.lineTo(x, y)));

@@ -1,0 +1,980 @@
+{
+	"logPosition": 386,
+	"document": {
+		"nodes": {
+			"ss-fn": {
+				"component": "create-function",
+				"x": 2013.6264006224808,
+				"y": -970.8092394701293,
+				"data": {
+					"name": "swirl-shape",
+					"args": [
+						"x",
+						"y",
+						"color-1",
+						"color-2",
+						"width",
+						"height",
+						"time"
+					]
+				}
+			},
+			"ss-line": {
+				"component": "horizontal-line",
+				"x": 2235.8155867110186,
+				"y": -1496.4929531234015,
+				"data": {
+					"strokeWeight": 1.5,
+					"length": 57
+				}
+			},
+			"ss-ox": {
+				"component": "divide",
+				"x": 2469.911699802704,
+				"y": -829.8925359586087,
+				"data": {}
+			},
+			"ss-oy": {
+				"component": "divide",
+				"x": 2463.626400622481,
+				"y": -670.8092394701293,
+				"data": {}
+			},
+			"ss-swirl": {
+				"component": "swirl",
+				"x": 2865.8088554703413,
+				"y": -1328.7338488782566,
+				"data": {
+					"spacing": 28,
+					"mode": "swirl3d",
+					"layers": 6,
+					"cameraYaw": -17.35,
+					"cameraPitch": 21.34,
+					"spacingDiff": -0.35,
+					"wavelength": 411,
+					"speed": 0.4,
+					"depth": 126,
+					"originX": 0.74,
+					"originY": 0.77,
+					"angle": -163,
+					"cameraDistance": 344
+				}
+			},
+			"ss-bx": {
+				"component": "mul",
+				"x": 2863.626400622481,
+				"y": -470.80923947012934,
+				"data": {
+					"amount": 0.74
+				}
+			},
+			"ss-by": {
+				"component": "mul",
+				"x": 2863.626400622481,
+				"y": -320.80923947012934,
+				"data": {
+					"amount": 0.2
+				}
+			},
+			"ss-bf": {
+				"component": "mul",
+				"x": 2863.626400622481,
+				"y": -170.80923947012934,
+				"data": {
+					"amount": 0.81
+				}
+			},
+			"ss-blur": {
+				"component": "lens-blur",
+				"x": 3263.626400622481,
+				"y": -970.8092394701293,
+				"data": {
+					"radius": 5
+				}
+			},
+			"ss-grain": {
+				"component": "grain",
+				"x": 3613.626400622481,
+				"y": -970.8092394701293,
+				"data": {
+					"size": 0.2,
+					"amount": 0.2
+				}
+			},
+			"ss-ret": {
+				"component": "return",
+				"x": 3963.626400622481,
+				"y": -970.8092394701293,
+				"data": {}
+			},
+			"sc-fn": {
+				"component": "create-function",
+				"x": -400,
+				"y": 200,
+				"data": {
+					"name": "swirl-colours",
+					"args": [
+						"bg",
+						"ink"
+					]
+				}
+			},
+			"sc-w": {
+				"component": "number",
+				"x": -400,
+				"y": 500,
+				"data": {
+					"value": 1000
+				}
+			},
+			"sc-h": {
+				"component": "number",
+				"x": -400,
+				"y": 650,
+				"data": {
+					"value": 1000
+				}
+			},
+			"sc-sx": {
+				"component": "number",
+				"x": -400,
+				"y": 800,
+				"data": {
+					"value": -39
+				}
+			},
+			"sc-sy": {
+				"component": "number",
+				"x": -400,
+				"y": 950,
+				"data": {
+					"value": 668
+				}
+			},
+			"sc-time": {
+				"component": "time",
+				"x": -400,
+				"y": 1100,
+				"data": {
+					"speed": 0
+				}
+			},
+			"os-w": {
+				"component": "mul",
+				"x": 300,
+				"y": -900,
+				"data": {
+					"amount": 1.3
+				}
+			},
+			"os-h": {
+				"component": "mul",
+				"x": 300,
+				"y": -750,
+				"data": {
+					"amount": 1.3
+				}
+			},
+			"os-dx": {
+				"component": "mul",
+				"x": 300,
+				"y": -600,
+				"data": {
+					"amount": 0.15
+				}
+			},
+			"os-dy": {
+				"component": "mul",
+				"x": 300,
+				"y": -450,
+				"data": {
+					"amount": 0.15
+				}
+			},
+			"os-sx": {
+				"component": "add",
+				"x": 500,
+				"y": -600,
+				"data": {}
+			},
+			"os-sy": {
+				"component": "add",
+				"x": 500,
+				"y": -450,
+				"data": {}
+			},
+			"os-nx": {
+				"component": "mul",
+				"x": 500,
+				"y": -900,
+				"data": {
+					"amount": -1
+				}
+			},
+			"os-ny": {
+				"component": "mul",
+				"x": 500,
+				"y": -750,
+				"data": {
+					"amount": -1
+				}
+			},
+			"sc-swirl": {
+				"component": "apply-function",
+				"x": 750,
+				"y": 200,
+				"data": {
+					"name": "swirl-shape"
+				}
+			},
+			"sc-group": {
+				"component": "group",
+				"x": 1100,
+				"y": 200,
+				"data": {}
+			},
+			"sc-ret": {
+				"component": "return",
+				"x": 1400,
+				"y": 200,
+				"data": {}
+			},
+			"ice-bg": {
+				"component": "colour",
+				"x": 2000,
+				"y": 200,
+				"data": {
+					"h": 190,
+					"s": 48,
+					"l": 87
+				}
+			},
+			"ice-ink": {
+				"component": "colour",
+				"x": 2000,
+				"y": 500,
+				"data": {
+					"h": 15.9,
+					"s": 38.6,
+					"l": 24.9
+				}
+			},
+			"ice-call": {
+				"component": "apply-function",
+				"x": 2350,
+				"y": 200,
+				"data": {
+					"name": "swirl-colours"
+				}
+			},
+			"ice-frame": {
+				"component": "frame",
+				"x": 2700,
+				"y": 200,
+				"data": {
+					"width": 1000,
+					"height": 1000
+				}
+			},
+			"navy-bg": {
+				"component": "colour",
+				"x": 4282.933989608825,
+				"y": 18.994830522758605,
+				"data": {
+					"h": 190,
+					"s": 48,
+					"l": 87
+				}
+			},
+			"navy-ink": {
+				"component": "colour",
+				"x": 4336.518975842006,
+				"y": 512.125878831273,
+				"data": {
+					"h": 208.6,
+					"s": 100,
+					"l": 8.6
+				}
+			},
+			"navy-call": {
+				"component": "apply-function",
+				"x": 4686.518975842006,
+				"y": 212.12587883127298,
+				"data": {
+					"name": "swirl-colours"
+				}
+			},
+			"navy-frame": {
+				"component": "frame",
+				"x": 5036.518975842006,
+				"y": 212.12587883127298,
+				"data": {
+					"width": 1000,
+					"height": 1000
+				}
+			},
+			"mint-bg": {
+				"component": "colour",
+				"x": 2000,
+				"y": 1500,
+				"data": {
+					"h": 157.5,
+					"s": 100,
+					"l": 92.2
+				}
+			},
+			"mint-ink": {
+				"component": "colour",
+				"x": 2000,
+				"y": 1800,
+				"data": {
+					"h": 176.1,
+					"s": 100,
+					"l": 12.2
+				}
+			},
+			"mint-call": {
+				"component": "apply-function",
+				"x": 2350,
+				"y": 1500,
+				"data": {
+					"name": "swirl-colours"
+				}
+			},
+			"mint-frame": {
+				"component": "frame",
+				"x": 2700,
+				"y": 1500,
+				"data": {
+					"width": 1000,
+					"height": 1000
+				}
+			},
+			"peri-bg": {
+				"component": "colour",
+				"x": 3830.1990352808734,
+				"y": 1299.8083337631329,
+				"data": {
+					"h": 220,
+					"s": 100,
+					"l": 89
+				}
+			},
+			"peri-ink": {
+				"component": "colour",
+				"x": 3847.112199608181,
+				"y": 1800.2866638021578,
+				"data": {
+					"h": 359,
+					"s": 92,
+					"l": 14
+				}
+			},
+			"peri-call": {
+				"component": "apply-function",
+				"x": 4226.667237610645,
+				"y": 1508.3849162131144,
+				"data": {
+					"name": "swirl-colours"
+				}
+			},
+			"peri-frame": {
+				"component": "frame",
+				"x": 4562.291047932434,
+				"y": 1499.0683426429873,
+				"data": {
+					"width": 1000,
+					"height": 1000
+				},
+				"height": 1150.144926633643,
+				"width": 1036.7613504037377
+			}
+		},
+		"edges": {
+			"e1": {
+				"from": {
+					"node": "ss-fn",
+					"output": "color-2"
+				},
+				"to": {
+					"node": "ss-line",
+					"input": "stroke"
+				}
+			},
+			"e2": {
+				"from": {
+					"node": "ss-line",
+					"output": "marks"
+				},
+				"to": {
+					"node": "ss-swirl",
+					"input": "marks"
+				}
+			},
+			"e3": {
+				"from": {
+					"node": "ss-fn",
+					"output": "color-1"
+				},
+				"to": {
+					"node": "ss-swirl",
+					"input": "background"
+				}
+			},
+			"e4": {
+				"from": {
+					"node": "ss-fn",
+					"output": "x"
+				},
+				"to": {
+					"node": "ss-ox",
+					"input": "value"
+				}
+			},
+			"e5": {
+				"from": {
+					"node": "ss-fn",
+					"output": "width"
+				},
+				"to": {
+					"node": "ss-ox",
+					"input": "amount"
+				}
+			},
+			"e6": {
+				"from": {
+					"node": "ss-fn",
+					"output": "y"
+				},
+				"to": {
+					"node": "ss-oy",
+					"input": "value"
+				}
+			},
+			"e7": {
+				"from": {
+					"node": "ss-fn",
+					"output": "height"
+				},
+				"to": {
+					"node": "ss-oy",
+					"input": "amount"
+				}
+			},
+			"e8": {
+				"from": {
+					"node": "ss-ox",
+					"output": "value"
+				},
+				"to": {
+					"node": "ss-swirl",
+					"input": "originX"
+				},
+				"muted": true
+			},
+			"e9": {
+				"from": {
+					"node": "ss-oy",
+					"output": "value"
+				},
+				"to": {
+					"node": "ss-swirl",
+					"input": "originY"
+				},
+				"muted": true
+			},
+			"e10": {
+				"from": {
+					"node": "ss-fn",
+					"output": "time"
+				},
+				"to": {
+					"node": "ss-swirl",
+					"input": "time"
+				}
+			},
+			"e11": {
+				"from": {
+					"node": "ss-fn",
+					"output": "width"
+				},
+				"to": {
+					"node": "ss-swirl",
+					"input": "width"
+				}
+			},
+			"e12": {
+				"from": {
+					"node": "ss-fn",
+					"output": "height"
+				},
+				"to": {
+					"node": "ss-swirl",
+					"input": "height"
+				}
+			},
+			"e13": {
+				"from": {
+					"node": "ss-fn",
+					"output": "width"
+				},
+				"to": {
+					"node": "ss-blur",
+					"input": "width"
+				}
+			},
+			"e14": {
+				"from": {
+					"node": "ss-fn",
+					"output": "height"
+				},
+				"to": {
+					"node": "ss-blur",
+					"input": "height"
+				}
+			},
+			"e15": {
+				"from": {
+					"node": "ss-fn",
+					"output": "width"
+				},
+				"to": {
+					"node": "ss-grain",
+					"input": "width"
+				}
+			},
+			"e16": {
+				"from": {
+					"node": "ss-fn",
+					"output": "height"
+				},
+				"to": {
+					"node": "ss-grain",
+					"input": "height"
+				}
+			},
+			"e17": {
+				"from": {
+					"node": "ss-fn",
+					"output": "width"
+				},
+				"to": {
+					"node": "ss-bx",
+					"input": "value"
+				}
+			},
+			"e18": {
+				"from": {
+					"node": "ss-fn",
+					"output": "height"
+				},
+				"to": {
+					"node": "ss-by",
+					"input": "value"
+				}
+			},
+			"e19": {
+				"from": {
+					"node": "ss-fn",
+					"output": "width"
+				},
+				"to": {
+					"node": "ss-bf",
+					"input": "value"
+				}
+			},
+			"e20": {
+				"from": {
+					"node": "ss-bx",
+					"output": "value"
+				},
+				"to": {
+					"node": "ss-blur",
+					"input": "originX"
+				}
+			},
+			"e21": {
+				"from": {
+					"node": "ss-by",
+					"output": "value"
+				},
+				"to": {
+					"node": "ss-blur",
+					"input": "originY"
+				}
+			},
+			"e22": {
+				"from": {
+					"node": "ss-bf",
+					"output": "value"
+				},
+				"to": {
+					"node": "ss-blur",
+					"input": "focus"
+				}
+			},
+			"e23": {
+				"from": {
+					"node": "ss-swirl",
+					"output": "marks"
+				},
+				"to": {
+					"node": "ss-blur",
+					"input": "marks"
+				}
+			},
+			"e24": {
+				"from": {
+					"node": "ss-blur",
+					"output": "marks"
+				},
+				"to": {
+					"node": "ss-grain",
+					"input": "marks"
+				}
+			},
+			"e25": {
+				"from": {
+					"node": "ss-grain",
+					"output": "marks"
+				},
+				"to": {
+					"node": "ss-ret",
+					"input": "marks"
+				}
+			},
+			"c1": {
+				"from": {
+					"node": "sc-w",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-w",
+					"input": "value"
+				}
+			},
+			"c2": {
+				"from": {
+					"node": "sc-h",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-h",
+					"input": "value"
+				}
+			},
+			"c3": {
+				"from": {
+					"node": "sc-w",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-dx",
+					"input": "value"
+				}
+			},
+			"c4": {
+				"from": {
+					"node": "sc-h",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-dy",
+					"input": "value"
+				}
+			},
+			"c5": {
+				"from": {
+					"node": "sc-sx",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-sx",
+					"input": "value"
+				}
+			},
+			"c6": {
+				"from": {
+					"node": "os-dx",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-sx",
+					"input": "amount"
+				}
+			},
+			"c7": {
+				"from": {
+					"node": "sc-sy",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-sy",
+					"input": "value"
+				}
+			},
+			"c8": {
+				"from": {
+					"node": "os-dy",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-sy",
+					"input": "amount"
+				}
+			},
+			"c9": {
+				"from": {
+					"node": "os-dx",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-nx",
+					"input": "value"
+				}
+			},
+			"c10": {
+				"from": {
+					"node": "os-dy",
+					"output": "value"
+				},
+				"to": {
+					"node": "os-ny",
+					"input": "value"
+				}
+			},
+			"c11": {
+				"from": {
+					"node": "sc-fn",
+					"output": "bg"
+				},
+				"to": {
+					"node": "sc-swirl",
+					"input": "color-1"
+				}
+			},
+			"c12": {
+				"from": {
+					"node": "sc-fn",
+					"output": "ink"
+				},
+				"to": {
+					"node": "sc-swirl",
+					"input": "color-2"
+				}
+			},
+			"c13": {
+				"from": {
+					"node": "sc-time",
+					"output": "seconds"
+				},
+				"to": {
+					"node": "sc-swirl",
+					"input": "time"
+				}
+			},
+			"c14": {
+				"from": {
+					"node": "os-w",
+					"output": "value"
+				},
+				"to": {
+					"node": "sc-swirl",
+					"input": "width"
+				}
+			},
+			"c15": {
+				"from": {
+					"node": "os-h",
+					"output": "value"
+				},
+				"to": {
+					"node": "sc-swirl",
+					"input": "height"
+				}
+			},
+			"c16": {
+				"from": {
+					"node": "os-sx",
+					"output": "value"
+				},
+				"to": {
+					"node": "sc-swirl",
+					"input": "x"
+				}
+			},
+			"c17": {
+				"from": {
+					"node": "os-sy",
+					"output": "value"
+				},
+				"to": {
+					"node": "sc-swirl",
+					"input": "y"
+				}
+			},
+			"c18": {
+				"from": {
+					"node": "sc-swirl",
+					"output": "marks"
+				},
+				"to": {
+					"node": "sc-group",
+					"input": "marks"
+				}
+			},
+			"c19": {
+				"from": {
+					"node": "os-nx",
+					"output": "value"
+				},
+				"to": {
+					"node": "sc-group",
+					"input": "x"
+				}
+			},
+			"c20": {
+				"from": {
+					"node": "os-ny",
+					"output": "value"
+				},
+				"to": {
+					"node": "sc-group",
+					"input": "y"
+				}
+			},
+			"c21": {
+				"from": {
+					"node": "sc-group",
+					"output": "marks"
+				},
+				"to": {
+					"node": "sc-ret",
+					"input": "marks"
+				}
+			},
+			"c22": {
+				"from": {
+					"node": "ice-ink",
+					"output": "colour"
+				},
+				"to": {
+					"node": "ice-call",
+					"input": "bg"
+				}
+			},
+			"c23": {
+				"from": {
+					"node": "ice-bg",
+					"output": "colour"
+				},
+				"to": {
+					"node": "ice-call",
+					"input": "ink"
+				}
+			},
+			"c24": {
+				"from": {
+					"node": "ice-call",
+					"output": "marks"
+				},
+				"to": {
+					"node": "ice-frame",
+					"input": "marks"
+				}
+			},
+			"c25": {
+				"from": {
+					"node": "navy-ink",
+					"output": "colour"
+				},
+				"to": {
+					"node": "navy-call",
+					"input": "bg"
+				}
+			},
+			"c26": {
+				"from": {
+					"node": "navy-bg",
+					"output": "colour"
+				},
+				"to": {
+					"node": "navy-call",
+					"input": "ink"
+				}
+			},
+			"c27": {
+				"from": {
+					"node": "navy-call",
+					"output": "marks"
+				},
+				"to": {
+					"node": "navy-frame",
+					"input": "marks"
+				}
+			},
+			"c28": {
+				"from": {
+					"node": "mint-ink",
+					"output": "colour"
+				},
+				"to": {
+					"node": "mint-call",
+					"input": "bg"
+				}
+			},
+			"c29": {
+				"from": {
+					"node": "mint-bg",
+					"output": "colour"
+				},
+				"to": {
+					"node": "mint-call",
+					"input": "ink"
+				}
+			},
+			"c30": {
+				"from": {
+					"node": "mint-call",
+					"output": "marks"
+				},
+				"to": {
+					"node": "mint-frame",
+					"input": "marks"
+				}
+			},
+			"c31": {
+				"from": {
+					"node": "peri-ink",
+					"output": "colour"
+				},
+				"to": {
+					"node": "peri-call",
+					"input": "bg"
+				}
+			},
+			"c32": {
+				"from": {
+					"node": "peri-bg",
+					"output": "colour"
+				},
+				"to": {
+					"node": "peri-call",
+					"input": "ink"
+				}
+			},
+			"c33": {
+				"from": {
+					"node": "peri-call",
+					"output": "marks"
+				},
+				"to": {
+					"node": "peri-frame",
+					"input": "marks"
+				}
+			}
+		},
+		"variables": {},
+		"functions": {}
+	}
+}

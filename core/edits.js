@@ -138,6 +138,38 @@ export function swapConnections(document, components, [a, b], results = {}) {
 	return operations.length ? { name: "swap connections", operations } : null;
 }
 
+// Merges node `a` into node `b`, both of one component: every connection into or out of `a` moves to
+// the same port on `b`, then `a` is deleted. A connection between the two, or one `b` already has, is
+// dropped. An output only evaluation names (found in `results`) must exist on `b` too. Returns null
+// when the two differ in component, or when a connection would not fit: its output missing on `b`,
+// or its input already taken on `b` and not one that collects.
+export function mergeNodes(document, components, [a, b], results = {}) {
+	if (!a || !b || a === b || !document.nodes[a] || !document.nodes[b]) return null;
+	if (document.nodes[a].component !== document.nodes[b].component) return null;
+	const spec = components[document.nodes[a].component];
+	const same = (x, y) => x.from.node === y.from.node && x.from.output === y.from.output && x.to.node === y.to.node && x.to.input === y.to.input;
+	const kept = Object.values(document.edges).filter((edge) => edge.from.node !== a && edge.to.node !== a);
+	const operations = [];
+	for (const [id, edge] of Object.entries(document.edges)) {
+		if (edge.from.node !== a && edge.to.node !== a) continue;
+		if (edge.from.node === b || edge.to.node === b) continue; // left for removeNodes to drop
+		const moved = { ...structuredClone(edge), from: { ...edge.from, node: edge.from.node === a ? b : edge.from.node }, to: { ...edge.to, node: edge.to.node === a ? b : edge.to.node } };
+		if (kept.some((other) => same(other, moved))) continue;
+		if (edge.from.node === a && edge.from.output !== undefined) {
+			const declared = typeof spec?.outputs === "object" && edge.from.output in spec.outputs;
+			if (!declared && !(edge.from.output in (results[b]?.outputs ?? {}))) return null;
+		}
+		if (edge.to.node === a && edge.to.input !== undefined) {
+			const input = typeof spec?.inputs === "object" ? spec.inputs[edge.to.input] : undefined;
+			if (!input?.collect && kept.some((other) => other.to.node === b && other.to.input === edge.to.input)) return null;
+		}
+		kept.push(moved);
+		operations.push(set(["edges", id], moved));
+	}
+	const removal = removeNodes(document, [a]).operations.filter((op) => !(op.path[0] === "edges" && operations.some((moved) => moved.path[1] === op.path[1])));
+	return { name: "merge nodes", operations: [...operations, ...removal] };
+}
+
 export function moveNodes(document, ids, dx, dy) {
 	const operations = ids.flatMap((id) => [
 		set(["nodes", id, "x"], document.nodes[id].x + dx),
@@ -183,6 +215,27 @@ export function connect(document, { id, from, to }) {
 	return { name: "connect", operations: [insert(["edges", id], { from, to })] };
 }
 
+// Connects every output of node `a` to the input of node `b` with the same name, where both kinds,
+// if declared, agree. `ports` lists what the two show ({ outputs } of `a`, { inputs } of `b`),
+// outputs only evaluation names included. An input already taken, and not one that collects, is
+// left as it is. Returns null when nothing matches.
+export function connectMatching(document, components, [a, b], ports, { newId }) {
+	if (!a || !b || a === b || !document.nodes[a] || !document.nodes[b]) return null;
+	const kind = (id, side, port) => {
+		const declared = components[document.nodes[id].component]?.[side];
+		return typeof declared === "object" ? declared[port] : undefined;
+	};
+	const taken = (input) => !kind(b, "inputs", input)?.collect && Object.values(document.edges).some((edge) => edge.to.node === b && edge.to.input === input);
+	const operations = ports.outputs
+		.filter((name) => name !== undefined && ports.inputs.includes(name) && !taken(name))
+		.filter((name) => {
+			const [out, into] = [kind(a, "outputs", name)?.kind, kind(b, "inputs", name)?.kind];
+			return out === undefined || into === undefined || out === into;
+		})
+		.flatMap((name) => connect(document, { id: newId(), from: { node: a, output: name }, to: { node: b, input: name } }).operations);
+	return operations.length ? { name: "connect matching ports", operations } : null;
+}
+
 // Mutes edges, or unmutes them when all are muted already. A muted edge stays in the Document but
 // evaluates as no connection.
 export function muteEdges(document, ids) {
@@ -190,6 +243,15 @@ export function muteEdges(document, ids) {
 	const unmute = edges.length > 0 && edges.every((id) => document.edges[id].muted);
 	const operations = edges.filter((id) => !document.edges[id].muted !== unmute).map((id) => (unmute ? remove(["edges", id, "muted"]) : insert(["edges", id, "muted"], true)));
 	return { name: unmute ? "unmute connections" : "mute connections", operations };
+}
+
+// Lets nodes pass through, or stops that when all of them do already. A node passing through skips
+// its transform and hands on what it receives (see passThrough in /core/evaluate.js).
+export function passThroughNodes(document, ids) {
+	const nodes = ids.filter((id) => document.nodes[id]);
+	const off = nodes.length > 0 && nodes.every((id) => document.nodes[id].passThrough);
+	const operations = nodes.filter((id) => !document.nodes[id].passThrough !== off).map((id) => (off ? remove(["nodes", id, "passThrough"]) : insert(["nodes", id, "passThrough"], true)));
+	return { name: off ? "stop passing through" : "pass through", operations };
 }
 
 export function removeEdges(document, ids) {

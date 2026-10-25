@@ -42,6 +42,7 @@
 	/* colours: the two accents */
 	--blue: #68a0d4; /* outputs, things that send */
 	--red: #d46883; /* connected inputs, selection, errors, agents */
+	--green: #4caf72; /* websocket connected */
 
 	/* colours: ground and ink */
 	--background: #c8d2d4; /* blue-hinted white */

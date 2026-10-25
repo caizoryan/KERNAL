@@ -1,5 +1,5 @@
-// A group mark: the marks it receives, moved by (x, y), rotated (degrees) and scaled about
-// that point. The transform applies to every child.
+// A group mark: the marks it receives, rotated (degrees) and scaled about their point
+// (originX, originY), then moved by (x, y). The transform applies to every child.
 
 import { markBounds, mountBox, movedFields, scaledGroup } from "../core/handles.js";
 
@@ -11,6 +11,8 @@ export const schema = {
 	y: { kind: "number", default: 0 },
 	rotation: { kind: "number", default: 0 },
 	scale: { kind: "number", default: 1 },
+	originX: { kind: "number", default: 0 },
+	originY: { kind: "number", default: 0 },
 };
 
 export const inputs = {
@@ -19,6 +21,8 @@ export const inputs = {
 	y: { kind: "number" },
 	rotation: { kind: "number" },
 	scale: { kind: "number" },
+	originX: { kind: "number" },
+	originY: { kind: "number" },
 };
 
 export const outputs = {
@@ -35,6 +39,8 @@ export const transform = (inputs) => ({
 			y: inputs.y,
 			rotation: inputs.rotation,
 			scale: inputs.scale,
+			originX: inputs.originX,
+			originY: inputs.originY,
 			marks: inputs.marks.flat() ?? [],
 		},
 	],
@@ -43,7 +49,7 @@ export const transform = (inputs) => ({
 // The Handle (ADR 0008): a box over everything the group draws (its children's x, y, width and
 // height, carried through the group's own transform). The box moves the group's `x`/`y`; its
 // edges and corners scale the group about its origin. Wired fields are left alone.
-const boxOf = ({ x, y, rotation, scale, marks }) => markBounds({ type: "group", x, y, rotation, scale, marks: marks.flat() });
+const boxOf = ({ x, y, rotation, scale, originX, originY, marks }) => markBounds({ type: "group", x, y, rotation, scale, originX, originY, marks: marks.flat() });
 
 const handle = (inputs) => ({
 	hit: ({ x, y }) => {

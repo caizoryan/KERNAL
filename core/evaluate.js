@@ -126,7 +126,7 @@ function changedNodes(before, after) {
 	for (const [id, node] of Object.entries(after.nodes)) {
 		const old = before.nodes[id];
 		if (old === node) continue;
-		if (!old || old.component !== node.component || JSON.stringify(old.data) !== JSON.stringify(node.data)) changed.add(id);
+		if (!old || old.component !== node.component || old.passThrough !== node.passThrough || JSON.stringify(old.data) !== JSON.stringify(node.data)) changed.add(id);
 	}
 	const edgesBefore = Object.fromEntries(Object.entries(before.edges).filter(([, e]) => isLive(e, before)));
 	const edgesAfter = Object.fromEntries(Object.entries(after.edges).filter(([, e]) => isLive(e, after)));
@@ -180,6 +180,7 @@ function evaluateNode(id, node, components, edges, results, options) {
 		const data = withDefaults(component.schema, node.data);
 		const inputs = resolveInputs(id, component, data, edges, results);
 		const wired = wiredSlots(id, component, edges, results);
+		if (node.passThrough) return { outputs: passThrough(id, component, inputs, edges), inputs, wired };
 		if (component.relation === "variable-reader") {
 			const writer = edges.find((edge) => edge.variable && edge.to.node === id);
 			return { outputs: writer ? results[writer.from.node]?.outputs ?? {} : {}, inputs, wired: [] };
@@ -208,6 +209,26 @@ function evaluateNode(id, node, components, edges, results, options) {
 		// downstream nodes keep receiving those outputs rather than "no value".
 		return { error: error?.message ?? String(error), ...(error?.outputs && { outputs: error.outputs }) };
 	}
+}
+
+// A node passing through skips its transform: each output carries the input of the same name, else
+// the first wired input of the same kind, else nothing. A collecting input of marks passes on all its
+// marks; any other collecting input passes on its first value, so a number stays one number.
+function passThrough(id, component, inputs, edges) {
+	if (typeof component.outputs !== "object" || typeof component.inputs !== "object") return {};
+	const wiredInputs = new Set(edges.filter((edge) => edge.to.node === id).map((edge) => edge.to.input));
+	const value = (name) => {
+		const { collect, kind } = component.inputs[name];
+		if (!collect) return inputs[name];
+		const all = [inputs[name] ?? []].flat(kind === "marks" ? Infinity : 1);
+		return kind === "marks" ? all : all[0];
+	};
+	return Object.fromEntries(
+		Object.entries(component.outputs).map(([name, { kind }]) => {
+			const source = name in component.inputs && component.inputs[name].kind === kind ? name : Object.keys(component.inputs).find((input) => wiredInputs.has(input) && component.inputs[input].kind === kind);
+			return [name, source === undefined ? undefined : value(source)];
+		})
+	);
 }
 
 // Wireless relations take part in ordering, cycle detection and incremental dirtiness.
