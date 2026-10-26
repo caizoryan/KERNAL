@@ -1,4 +1,5 @@
 import { CONTENTS, MODES, SHAPE, camera, cells, field2D, field3D, offset } from "./field.js";
+import { lineGlyph } from "./line-glyph.js";
 import { swirlHandle } from "./swirl-handle.js";
 
 // A swirl: a grid of glyphs, each turned by a wave spreading from an origin. A port of
@@ -138,16 +139,12 @@ function glyphFor(values, stamp) {
 			},
 		};
 	}
-	const line = (points, strokeWeight) => ({ type: "line", points, stroke: colour, strokeWeight, lineCap: "round" });
 	return {
-		flat: (cell, { rotation, weight }) => {
-			const [ex, ey] = [(Math.cos(rotation) * length) / 2, (Math.sin(rotation) * length) / 2];
-			return line([{ x: cell.x - ex, y: cell.y - ey }, { x: cell.x + ex, y: cell.y + ey }], weight);
-		},
+		flat: (cell, { rotation, weight }) => lineGlyph({ ...cell, rotation, length, colour, strokeWeight: weight }),
 		projected: (point, frame, view, cell, center) => {
 			const start = view.project(offset(point, frame, -length / 2));
 			const end = view.project(offset(point, frame, length / 2));
-			return start && end ? line([{ x: start.x, y: start.y }, { x: end.x, y: end.y }], frame.weight * center.scale) : null;
+			return start && end ? { type: "line", points: [{ x: start.x, y: start.y }, { x: end.x, y: end.y }], stroke: colour, strokeWeight: frame.weight * center.scale, lineCap: "round" } : null;
 		},
 	};
 }
