@@ -59,6 +59,7 @@ export const schema = {
 	cameraPitch: { kind: "number", default: 25, min: -75, max: 175 },
 	cameraDistance: { kind: "number", default: 900, min: 0 },
 	colour: { kind: "colour", default: "white" },
+	colourOrder: { kind: "choice", options: ["ordered", "random"], default: "ordered" },
 	background: { kind: "colour", default: "black" },
 	time: { kind: "number", default: 0 },
 };
@@ -69,7 +70,7 @@ export const inputs = {
 	marks: { kind: "marks", collect: true },
 	...Object.fromEntries(NUMBERS.map((key) => [key, { kind: "number" }])),
 	text: { kind: "string" },
-	colour: { kind: "colour" },
+	colour: { kind: "colour", collect: true },
 	background: { kind: "colour" },
 };
 
@@ -79,7 +80,9 @@ export const outputs = {
 };
 
 export const transform = (inputs, data) => {
-	const values = { ...inputs, mode: data.mode, content: data.content, fontFamily: data.fontFamily };
+	const palette = inputs.colour.flat(Infinity).filter((value) => value != null);
+	if (!palette.length && data.colour != null) palette.push(data.colour);
+	const values = { ...inputs, colour: palette[0] ?? null, palette, mode: data.mode, content: data.content, fontFamily: data.fontFamily, colourOrder: data.colourOrder };
 	const glyph = glyphFor(values, inputs.marks.flat(Infinity));
 	const phase = inputs.time * inputs.speed * 2;
 	const drawn = values.mode === "swirl3d" ? draw3D(values, glyph, phase) : draw2D(values, glyph, phase);
@@ -91,6 +94,19 @@ export const transform = (inputs, data) => {
 // (radians); `projected` the cell's 3D point, frame and camera, giving null when it is out of view.
 function glyphFor(values, stamp) {
 	const { colour, length, shapeWidth } = values;
+	// Assign colours by cell index, not render order, so random colours stay put during animation
+	// and 3D depth sorting. Unset slots do not interrupt the palette.
+	const { palette } = values;
+	const cellColour = (cell) => {
+		if (!palette.length) return colour;
+		let index = cell.index;
+		if (values.colourOrder === "random") {
+			index = Math.imul(index ^ (index >>> 16), 0x45d9f3b);
+			index = Math.imul(index ^ (index >>> 16), 0x45d9f3b);
+			index = (index ^ (index >>> 16)) >>> 0;
+		}
+		return palette[index % palette.length];
+	};
 	if (stamp.length) {
 		const group = (x, y, rotation, scaleX, scaleY) => ({ type: "group", x, y, rotation: degrees(rotation), scale: 1, scaleX, scaleY, marks: stamp });
 		return {
@@ -121,7 +137,7 @@ function glyphFor(values, stamp) {
 		const scale = length / SHAPE.height;
 		const across = (x) => (x - SHAPE.width / 2) * scale * (shapeWidth / 100);
 		const along = (y) => (y - SHAPE.height / 2) * scale;
-		const polygon = (points, strokeWeight) => ({ type: "polygon", points, fill: colour, stroke: colour, strokeWeight, lineJoin: "round" });
+		const polygon = (points, strokeWeight, cell) => ({ type: "polygon", points, fill: cellColour(cell), stroke: cellColour(cell), strokeWeight, lineJoin: "round" });
 		return {
 			flat: (cell, { rotation, weight }) => {
 				const [cos, sin] = [Math.cos(rotation), Math.sin(rotation)];
@@ -131,20 +147,21 @@ function glyphFor(values, stamp) {
 						return { x: cell.x + px * cos - py * sin, y: cell.y + px * sin + py * cos };
 					}),
 					weight,
+					cell,
 				);
 			},
 			projected: (point, frame, view, cell, center) => {
 				const points = SHAPE.vertices.map(([vx, vy]) => view.project(offset(point, frame, across(vx), along(vy))));
-				return points.every(Boolean) ? polygon(points.map(({ x, y }) => ({ x, y })), frame.weight * center.scale) : null;
+				return points.every(Boolean) ? polygon(points.map(({ x, y }) => ({ x, y })), frame.weight * center.scale, cell) : null;
 			},
 		};
 	}
 	return {
-		flat: (cell, { rotation, weight }) => lineGlyph({ ...cell, rotation, length, colour, strokeWeight: weight }),
+		flat: (cell, { rotation, weight }) => lineGlyph({ ...cell, rotation, length, colour: cellColour(cell), strokeWeight: weight }),
 		projected: (point, frame, view, cell, center) => {
 			const start = view.project(offset(point, frame, -length / 2));
 			const end = view.project(offset(point, frame, length / 2));
-			return start && end ? { type: "line", points: [{ x: start.x, y: start.y }, { x: end.x, y: end.y }], stroke: colour, strokeWeight: frame.weight * center.scale, lineCap: "round" } : null;
+			return start && end ? { type: "line", points: [{ x: start.x, y: start.y }, { x: end.x, y: end.y }], stroke: cellColour(cell), strokeWeight: frame.weight * center.scale, lineCap: "round" } : null;
 		},
 	};
 }
