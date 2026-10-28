@@ -72,7 +72,7 @@ A shared helper (`emptiedTies(document, operations)` or similar) works out which
 
 ### Gestures (`app/board.js`, add to the gesture table at the top)
 
-- **⌥ drag background**: draws a tie line (shown like `.drawing`). Live hint near the pointer: "add a control point" (1 edge crossed), "tie N edges" (several), "add N edges to tie" (line ends on an existing tie's bar), nothing (no crossings). On release: one Transaction via `tieEdges`. A new tie goes at the mean of the crossing points. An edge already in the target tie is skipped.
+- **⌥ drag background**: draws a tie line (shown like `.drawing`). Live hint near the pointer: "add a bend" (1 edge crossed), "tie N edges" (several), "add N edges to tie" (line ends on an existing tie's bar), nothing (no crossings). On release: one Transaction via `tieEdges`. A new tie goes at the mean of the crossing points. An edge already in the target tie is skipped.
 - **Click a tie's bar**: selects it (⇧ adds). **Drag** moves the selection (ties included), live, one Transaction on release.
 - **⌥ click an edge** where it passes through a tie: unties it from that tie (hint "untie").
 - **⌫**: deletes the selection; selected ties are removed via `removeTies` in the same Transaction as any nodes and edges.

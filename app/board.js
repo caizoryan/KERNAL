@@ -286,7 +286,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			return adding ? `add ${adding} edge${adding === 1 ? "" : "s"} to tie` : "";
 		}
 		const count = crossed.edges.length;
-		return count === 1 ? "add a control point" : `tie ${count} edges`;
+		return count === 1 ? "add a bend" : `tie ${count} edges`;
 	};
 	const tieGesture = (event, start) => {
 		const rect = element.getBoundingClientRect();
