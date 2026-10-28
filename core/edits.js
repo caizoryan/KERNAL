@@ -271,6 +271,26 @@ export function tieEdges(document, edgeIds, { id, x, y, crossings = {} }) {
 	return { name: existing ? "add to tie" : "tie edges", operations };
 }
 
+export function moveTies(document, ids, dx, dy) {
+	const operations = ids
+		.filter((id) => document.ties?.[id])
+		.flatMap((id) => [set(["ties", id, "x"], document.ties[id].x + dx), set(["ties", id, "y"], document.ties[id].y + dy)]);
+	return { name: "move ties", operations };
+}
+
+// Deleting ties takes them out of every edge's list; the edges stay, drawn without them.
+export function removeTies(document, ids) {
+	const removing = new Set(ids.filter((id) => document.ties?.[id]));
+	const operations = [];
+	for (const [id, edge] of Object.entries(document.edges)) {
+		if (!edge.ties?.some((tie) => removing.has(tie))) continue;
+		const staying = edge.ties.filter((tie) => !removing.has(tie));
+		operations.push(staying.length ? set(["edges", id, "ties"], staying) : remove(["edges", id, "ties"]));
+	}
+	for (const id of removing) operations.push(remove(["ties", id]));
+	return { name: "delete ties", operations };
+}
+
 export function removeEdges(document, ids) {
 	return { name: "delete edges", operations: ids.map((id) => remove(["edges", id])) };
 }

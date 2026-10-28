@@ -186,6 +186,22 @@ a {
 	stroke-linecap: round;
 }
 
+.tie-hit {
+	stroke: transparent;
+	stroke-width: var(--edge-hit-width);
+	stroke-linecap: round;
+	pointer-events: stroke;
+	cursor: pointer;
+}
+
+.tie:hover .tie-bar {
+	stroke: color-mix(in srgb, var(--red) 50%, var(--edge));
+}
+
+.tie.selected .tie-bar {
+	stroke: var(--red);
+}
+
 .tie-hint {
 	position: absolute;
 	padding: 2px 6px;

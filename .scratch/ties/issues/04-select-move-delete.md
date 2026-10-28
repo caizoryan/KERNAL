@@ -4,11 +4,13 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Selection in View state includes ties
-- [ ] Dragging a tie moves it and its edges follow; one undo moves it back
-- [ ] ⌫ on a tie removes it and strips it from every edge's list in one Transaction
-- [ ] ⌫ on a mixed selection deletes nodes, edges and ties in one Transaction
-- [ ] Band select includes ties whose position is inside the region
-- [ ] Node `--test` tests cover moving and removing ties
+- [x] Selection in View state includes ties
+- [x] Dragging a tie moves it and its edges follow; one undo moves it back
+- [x] ⌫ on a tie removes it and strips it from every edge's list in one Transaction
+- [x] ⌫ on a mixed selection deletes nodes, edges and ties in one Transaction
+- [x] Band select includes ties whose position is inside the region
+- [x] Node `--test` tests cover moving and removing ties
+
+**Notes:** `moveTies` / `removeTies` in `core/edits.js`; `selection.ties` in `BLANK_VIEW`; `onTieDown`, `tieShown` and band select in `app/board.js`. Tested with Node tests in `test/edits.test.js`; the gestures were not tried by hand in the app.

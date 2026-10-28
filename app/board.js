@@ -11,6 +11,7 @@
 //   drag output → input      draw an edge     click an edge          select it
 //   click an edge's dot       mute / unmute it (kept, but evaluated as no connection)
 //   ⌥ drag background         tie the edges the line crosses (a tie is where they run together)
+//   click / ⇧ click a tie bar  select a tie     drag a tie bar         move the selection
 //   ⌫                         delete selection ⌘C ⌘V                  copy, paste
 //   ⌘G                        group selection  ⌘A                     select all
 //   I                         show / hide the Inspector
@@ -32,7 +33,7 @@ import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
 import { crossedEdges, routeAt, routePath, routePoints, tieLayout } from "/core/ties.js";
-import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes } from "/core/edits.js";
+import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, moveTies, pasteNodes, muteEdges, passThroughNodes, removeEdges, removeNodes, removeTies, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
@@ -65,7 +66,7 @@ const ZOOM = { min: 0.1, max: 4 };
 const WHEEL_STEP = 10; // the most one wheel event zooms by: e^0.1, about 10%
 const KEY_STEP = 1.2; // one ⌘= or ⌘- press
 
-const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [] }, panels: { palette: false, inspector: false } };
+const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [], ties: [] }, panels: { palette: false, inspector: false } };
 
 export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {} }) {
 	// ---- view state
@@ -73,7 +74,8 @@ export function Board({ document, components, results, transact, preview, view, 
 	const update = (changes) => setView({ ...current(), ...changes });
 	const selectedNodes = () => current().selection.nodes.filter((id) => id in document().nodes);
 	const selectedEdges = () => current().selection.edges.filter((id) => id in document().edges);
-	const select = (nodes, edges = []) => update({ selection: { nodes, edges } });
+	const selectedTies = () => (current().selection.ties ?? []).filter((id) => id in (document().ties ?? {}));
+	const select = (nodes, edges = [], ties = []) => update({ selection: { nodes, edges, ties } });
 	const toggle = (list, id) => (list.includes(id) ? list.filter((other) => other !== id) : [...list, id]);
 
 	// Opening onto empty space (every node off screen) goes to the node added last instead. Only once,
@@ -193,6 +195,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		return { x: (clientX - rect.left - pan.x) / zoom, y: (clientY - rect.top - pan.y) / zoom };
 	};
 
+	const tieShown = (id) => layout().ties[id]?.edges.some((edge) => shown(document().edges[edge]?.from.node) && shown(document().edges[edge]?.to.node));
+
 	// ---- background: pan, or ⇧ select a region; a click without movement clears the selection
 	const onBackgroundDown = (event) => {
 		if (event.target !== element && !event.target.classList.contains("board-content")) return;
@@ -232,7 +236,10 @@ export function Board({ document, components, results, transact, preview, view, 
 						return points.some((p) => p.x >= left && p.x <= right && p.y >= top && p.y <= bottom);
 					})
 					.map(([id]) => id);
-				select(nodes, edges);
+				const ties = Object.entries(layout().ties)
+					.filter(([id, tie]) => tieShown(id) && tie.x >= left && tie.x <= right && tie.y >= top && tie.y <= bottom)
+					.map(([id]) => id);
+				select(nodes, edges, ties);
 			},
 		});
 	};
@@ -294,7 +301,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 
 	// ---- moving nodes: the whole drag is previewed in this tab and sent as one "move nodes" transaction
-	const moveSelection = (event, ids) => {
+	const moveSelection = (event, ids, ties = selectedTies()) => {
 		if (event.button !== 0 || flags().grid) return;
 		event.preventDefault();
 		const { zoom } = current();
@@ -302,7 +309,9 @@ export function Board({ document, components, results, transact, preview, view, 
 		let moved = null;
 		drag(event, {
 			move(dx, dy) {
-				moved = moveNodes(before, ids, dx / zoom, dy / zoom);
+				const nodes = moveNodes(before, ids, dx / zoom, dy / zoom);
+				const tied = moveTies(before, ties, dx / zoom, dy / zoom);
+				moved = { name: ids.length ? nodes.name : tied.name, operations: [...nodes.operations, ...tied.operations] };
 				preview(moved.operations);
 			},
 			end: () => (moved ? run(moved) : preview(null)),
@@ -379,7 +388,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const onTitleDown = (event, id) => {
 		event.stopPropagation();
 		if (isPinned(id) && !event.shiftKey) return select([id]), movePinned(event, id);
-		if (event.shiftKey) return select(toggle(selectedNodes(), id), selectedEdges());
+		if (event.shiftKey) return select(toggle(selectedNodes(), id), selectedEdges(), selectedTies());
 		const ids = selectedNodes().includes(id) ? selectedNodes() : [id];
 		if (event.metaKey || event.ctrlKey) return run(passThroughNodes(document(), ids));
 		if (event.altKey) return duplicate(ids);
@@ -409,7 +418,17 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	const onEdgeDown = (event, id) => {
 		event.stopPropagation();
-		select(selectedNodes(), event.shiftKey ? toggle(selectedEdges(), id) : [id]);
+		select(selectedNodes(), event.shiftKey ? toggle(selectedEdges(), id) : [id], event.shiftKey ? selectedTies() : []);
+	};
+
+	// A tie's bar: click selects it (⇧ adds, or takes it out again), a drag moves the selection.
+	const onTieDown = (event, id) => {
+		event.stopPropagation();
+		if (event.button !== 0) return;
+		if (event.shiftKey) return select(selectedNodes(), selectedEdges(), toggle(selectedTies(), id));
+		const keep = selectedTies().includes(id);
+		if (!keep) select([], [], [id]);
+		moveSelection(event, keep ? selectedNodes() : [], keep ? selectedTies() : [id]);
 	};
 
 	// ---- adding a node from the palette, in the middle of the visible Board
@@ -421,7 +440,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			if (replaced)
 				return batch(() => {
 					run(replaced.transaction);
-					update({ selection: { nodes: replaced.ids, edges: [] }, panels: { ...current().panels, palette: false } });
+					update({ selection: { nodes: replaced.ids, edges: [], ties: [] }, panels: { ...current().panels, palette: false } });
 				});
 		}
 		if (selectedEdges().length) {
@@ -429,7 +448,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			if (spliced)
 				return batch(() => {
 					run(spliced.transaction);
-					update({ selection: { nodes: spliced.ids, edges: [] }, panels: { ...current().panels, palette: false } });
+					update({ selection: { nodes: spliced.ids, edges: [], ties: [] }, panels: { ...current().panels, palette: false } });
 				});
 		}
 		const rect = element.getBoundingClientRect();
@@ -437,7 +456,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		const id = `${component}-${newId()}`;
 		batch(() => {
 			run(addNode(document(), { id, component, x: Math.round(x), y: Math.round(y) }));
-			update({ selection: { nodes: [id], edges: [] }, panels: { ...current().panels, palette: false } });
+			update({ selection: { nodes: [id], edges: [], ties: [] }, panels: { ...current().panels, palette: false } });
 		});
 	};
 
@@ -451,9 +470,12 @@ export function Board({ document, components, results, transact, preview, view, 
 			document(),
 			selectedEdges().filter((id) => !removed.has(id))
 		);
-		const operations = [...removal.operations, ...edges.operations];
+		const ties = removeTies(document(), selectedTies());
+		const gone = new Set([...removed, ...selectedEdges()]);
+		const stripped = ties.operations.filter((op) => !(op.path[0] === "edges" && gone.has(op.path[1])));
+		const operations = [...removal.operations, ...edges.operations, ...stripped];
 		batch(() => {
-			run({ name: nodes.length ? removal.name : edges.name, operations });
+			run({ name: nodes.length ? removal.name : selectedEdges().length ? edges.name : ties.name, operations });
 			select([]);
 		});
 	};
@@ -518,7 +540,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	// ---- the command bar (⌘K): every component to add, and the actions the keyboard also reaches
 	const [commandBarOpen, setCommandBarOpen] = createSignal(false);
 	const hasNodes = () => selectedNodes().length > 0;
-	const hasSelection = () => hasNodes() || selectedEdges().length > 0;
+	const hasSelection = () => hasNodes() || selectedEdges().length > 0 || selectedTies().length > 0;
 	const inCluster = () => Object.values(document().clusters ?? {}).some((cluster) => cluster.nodes.some((node) => selectedNodes().includes(node)));
 	// A function, not a memo: reloading swaps components in place, and the bar reads this when it opens.
 	const commands = () => [
@@ -574,7 +596,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			update({ level: Math.max(0, Math.min(FULL, level() + (event.key === "ArrowRight" ? -1 : 1))) });
 		else if (mode() === "view" && !command && (event.key === "ArrowUp" || event.key === "ArrowDown"))
 			update({ focus: Math.max(0, Math.min(FOCUS.length - 1, focus() + (event.key === "ArrowDown" ? 1 : -1))) });
-		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [] }, panels: { ...current().panels, palette: false } });
+		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [], ties: [] }, panels: { ...current().panels, palette: false } });
 		else if (command && event.key === "a") select(Object.keys(document().nodes).filter(shown));
 		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && selectedNodes().length > 0) ungroup();
 		else if (command && event.key === "g" && selectedNodes().length > 0) group();
@@ -700,7 +722,9 @@ export function Board({ document, components, results, transact, preview, view, 
 				h(For, { each: tieIds }, (id) =>
 					TieView({
 						tie: () => layout().ties[id],
-						hidden: () => layout().ties[id]?.edges.every((edge) => !shown(document().edges[edge]?.from.node) || !shown(document().edges[edge]?.to.node)),
+						hidden: () => !tieShown(id),
+						selected: () => selectedTies().includes(id),
+						onPointerDown: (event) => onTieDown(event, id),
 						padding: tokenNumber("--tie-padding", 6),
 					})
 				),
@@ -906,7 +930,7 @@ function EdgeView({ edge, route, selected, hidden = () => false, related, onPoin
 }
 
 // A tie: a bar across the bundle of edges passing through it (the ends of the bar come from tieLayout).
-function TieView({ tie, hidden = () => false, padding }) {
+function TieView({ tie, hidden = () => false, selected = () => false, onPointerDown, padding }) {
 	const end = (sign) => {
 		const { bar, axis } = tie();
 		const point = bar[sign < 0 ? 0 : 1];
@@ -914,7 +938,8 @@ function TieView({ tie, hidden = () => false, padding }) {
 	};
 	return h(
 		"g.tie",
-		{ classList: () => ({ "focus-hidden": hidden() }) },
+		{ classList: () => ({ "focus-hidden": hidden(), selected: selected() }), onPointerDown },
+		h("line.tie-hit", { x1: () => end(-1).x, y1: () => end(-1).y, x2: () => end(1).x, y2: () => end(1).y }),
 		h("line.tie-bar", { x1: () => end(-1).x, y1: () => end(-1).y, x2: () => end(1).x, y2: () => end(1).y })
 	)();
 }
