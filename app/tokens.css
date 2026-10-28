@@ -68,6 +68,11 @@
 	--edge-width: 3;
 	--edge-hit-width: 12;
 
+	/* ties: a bar across the edges passing through; they run --tie-pitch apart (unitless, Board units) */
+	--tie-pitch: 6;
+	--tie-width: 4;
+	--tie-padding: 6;
+
 	/* type */
 	--font: Hermit, ui-monospace, monospace;
 	--font-size: 12px;

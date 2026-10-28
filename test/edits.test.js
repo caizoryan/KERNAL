@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyTransaction } from "../core/operations.js";
+import { applyTransaction, applyWithInverse } from "../core/operations.js";
 import { removeNodes, copyNodes, pasteNodes, moveNodes, groupNodes } from "../core/edits.js";
 
 // number a → circle b → frame c, plus a lone number d.
@@ -279,4 +279,51 @@ test("connecting matching ports joins each output to the input of its name, skip
 	const collecting = connectMatching(document, { ...components, frame: await import("../components/frame/frame.js") }, ["b", "c"], { outputs: ["marks", "handle"], inputs: ["marks", "handle"] }, { newId });
 	assert.deepEqual(collecting.operations.map((op) => op.value.to.input), ["handle"], "marks is already joined to c, handle collects");
 	assert.equal(connectMatching(document, components, ["a", "a"], { outputs: ["value"], inputs: ["value"] }, { newId }), null, "not to itself");
+});
+
+// ---- ties
+import { tieEdges } from "../core/edits.js";
+
+test("tying edges inserts the tie and puts it on each edge, as one transaction", () => {
+	const transaction = tieEdges(sketch(), ["ab", "bc"], { id: "t1", x: 300, y: 40 });
+	const after = applyTransaction(sketch(), transaction);
+
+	assert.equal(transaction.name, "tie edges");
+	assert.deepEqual(after.ties, { t1: { x: 300, y: 40 } });
+	assert.deepEqual(after.edges.ab.ties, ["t1"]);
+	assert.deepEqual(after.edges.bc.ties, ["t1"]);
+});
+
+test("a tie goes into an edge's list at the stretch it was crossed on", () => {
+	const doc = { ...sketch(), ties: { t1: { x: 0, y: 0 }, t2: { x: 9, y: 9 } } };
+	doc.edges.ab.ties = ["t1", "t2"];
+	const after = applyTransaction(doc, tieEdges(doc, ["ab"], { id: "t3", x: 5, y: 5, crossings: { ab: 1 } }));
+
+	assert.deepEqual(after.edges.ab.ties, ["t1", "t3", "t2"]);
+	assert.deepEqual(Object.keys(after.ties), ["t1", "t2", "t3"]);
+});
+
+test("adding edges to an existing tie changes only membership, skipping edges already in it", () => {
+	const doc = { ...sketch(), ties: { t1: { x: 1, y: 2 } } };
+	doc.edges.ab.ties = ["t1"];
+	const transaction = tieEdges(doc, ["ab", "bc"], { id: "t1", x: 99, y: 99 });
+	const after = applyTransaction(doc, transaction);
+
+	assert.equal(transaction.name, "add to tie");
+	assert.deepEqual(after.ties, { t1: { x: 1, y: 2 } });
+	assert.deepEqual(after.edges.ab.ties, ["t1"]);
+	assert.deepEqual(after.edges.bc.ties, ["t1"]);
+});
+
+test("tying no edges does nothing", () => {
+	assert.deepEqual(tieEdges(sketch(), [], { id: "t1", x: 0, y: 0 }).operations, []);
+	assert.deepEqual(tieEdges(sketch(), ["nope"], { id: "t1", x: 0, y: 0 }).operations, []);
+});
+
+test("undoing a tie edit removes the tie and restores the plain edges in one step", () => {
+	const doc = sketch();
+	const transaction = tieEdges(doc, ["ab", "bc"], { id: "t1", x: 300, y: 40 });
+	const { document: tied, inverse } = applyWithInverse(doc, transaction.operations);
+	assert.ok(tied.ties.t1);
+	assert.deepEqual(applyWithInverse(tied, inverse).document, doc);
 });

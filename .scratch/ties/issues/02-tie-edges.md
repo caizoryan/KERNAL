@@ -4,13 +4,15 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] ⌥ drag across three edges makes one tie they pass through side by side, parallel at the bar
-- [ ] ⌥ drag across one edge makes a one-edge tie (a bend point)
-- [ ] A line crossing nothing makes nothing
-- [ ] Moving a source node re-sorts slots so edges enter the tie without crossing
-- [ ] The bar sits across the bundle and follows as nodes move
-- [ ] Undo removes the tie and restores the plain edges in one step
-- [ ] The ⌥ drag is listed in the Board's gesture table
-- [ ] Node `--test` tests cover direction, slot order, degenerate direction and the tie edit
+- [x] ⌥ drag across three edges makes one tie they pass through side by side, parallel at the bar
+- [x] ⌥ drag across one edge makes a one-edge tie (a bend point)
+- [x] A line crossing nothing makes nothing
+- [x] Moving a source node re-sorts slots so edges enter the tie without crossing
+- [x] The bar sits across the bundle and follows as nodes move
+- [x] Undo removes the tie and restores the plain edges in one step
+- [x] The ⌥ drag is listed in the Board's gesture table
+- [x] Node `--test` tests cover direction, slot order, degenerate direction and the tie edit
+
+**Notes:** `tieEdges` in `core/edits.js`; `tieLayout` (ties → `{ routes, ties: { dir, axis, bar, edges } }`) and `crossedEdges` in `core/ties.js`; `TieView` and `tieGesture` in `app/board.js`. Checked in the app with a synthetic ⌥ drag (3 edges tied, hint shown); undo is covered by an edits test, not tried by hand.

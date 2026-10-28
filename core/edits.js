@@ -254,6 +254,23 @@ export function passThroughNodes(document, ids) {
 	return { name: off ? "stop passing through" : "pass through", operations };
 }
 
+// Ties edges together at (x, y). `crossings[edgeId]` is the index in that edge's tie list to insert at
+// (the stretch of its route the tie line crossed); without it the tie goes last. Into a tie that exists
+// already (`id` in `document.ties`) only membership changes, and an edge already in it is skipped.
+export function tieEdges(document, edgeIds, { id, x, y, crossings = {} }) {
+	const existing = Boolean(document.ties?.[id]);
+	const edges = edgeIds.filter((edgeId) => document.edges[edgeId] && !document.edges[edgeId].ties?.includes(id));
+	if (edges.length === 0) return { name: existing ? "add to tie" : "tie edges", operations: [] };
+	const operations = [];
+	if (!existing) operations.push(document.ties ? insert(["ties", id], { x, y }) : insert(["ties"], { [id]: { x, y } }));
+	for (const edgeId of edges) {
+		const list = document.edges[edgeId].ties;
+		if (!list) operations.push(insert(["edges", edgeId, "ties"], [id]));
+		else operations.push(insert(["edges", edgeId, "ties", Math.min(list.length, Math.max(0, crossings[edgeId] ?? list.length))], id));
+	}
+	return { name: existing ? "add to tie" : "tie edges", operations };
+}
+
 export function removeEdges(document, ids) {
 	return { name: "delete edges", operations: ids.map((id) => remove(["edges", id])) };
 }

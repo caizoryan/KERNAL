@@ -10,6 +10,7 @@
 //   click / ⇧ click a title   select           drag a title           move the selection
 //   drag output → input      draw an edge     click an edge          select it
 //   click an edge's dot       mute / unmute it (kept, but evaluated as no connection)
+//   ⌥ drag background         tie the edges the line crosses (a tie is where they run together)
 //   ⌫                         delete selection ⌘C ⌘V                  copy, paste
 //   ⌘G                        group selection  ⌘A                     select all
 //   I                         show / hide the Inspector
@@ -30,8 +31,8 @@ import { For, Show, batch, createMemo, createSignal, onCleanup, untrack } from "
 import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
-import { routeAt, routePath, routePoints } from "/core/ties.js";
-import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
+import { crossedEdges, routeAt, routePath, routePoints, tieLayout } from "/core/ties.js";
+import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
@@ -98,6 +99,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- gestures in progress (local, never sent)
 	const [drawing, setDrawing] = createSignal(null); // { from: { node, output }, x, y } while drawing an edge
+	const [tieLine, setTieLine] = createSignal(null); // { from, to, hint, screen } (Board points) while ⌥ dragging a tie line
 	const [band, setBand] = createSignal(null); // { x0, y0, x1, y1 } while selecting a region
 
 	// Stacking: a node clicked comes up over the others (local to this tab, never saved).
@@ -155,8 +157,14 @@ export function Board({ document, components, results, transact, preview, view, 
 		return { x: x + offset.x, y: y + offset.y };
 	};
 
-	// The points an edge is drawn through: its output port, then its input port (ties go between).
-	const routeOf = (edge) => [port(edge.from.node, "output", edge.from.output), port(edge.to.node, "input", edge.to.input)];
+	// The ties' slots and every edge's route through them (see /core/ties.js), derived each render.
+	const layout = createMemo(() => {
+		const ends = Object.fromEntries(
+			Object.entries(document().edges).map(([id, edge]) => [id, { from: port(edge.from.node, "output", edge.from.output), to: port(edge.to.node, "input", edge.to.input) }])
+		);
+		return tieLayout({ ties: document().ties ?? {}, edges: document().edges, ends }, tokenNumber("--tie-pitch", 6));
+	});
+	const routeOf = (id) => layout().routes[id] ?? [];
 
 	// What an editable Frame needs: the shared selection, results, and an `edit` for any node its
 	// Handles are from (the same live/final convention as a node's own editFields).
@@ -191,6 +199,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		const start = toBoard(event.clientX, event.clientY);
 		const pan = current().pan;
 		let moved = false;
+		if (event.altKey && !event.shiftKey) return tieGesture(event, start);
 		drag(event, {
 			move(dx, dy, e) {
 				moved ||= Math.hypot(dx, dy) > 3;
@@ -218,13 +227,41 @@ export function Board({ document, components, results, transact, preview, view, 
 				const edges = Object.entries(document().edges)
 					.filter(([, edge]) => edge.from.node in document().nodes && edge.to.node in document().nodes)
 					.filter(([, edge]) => shown(edge.from.node) && shown(edge.to.node))
-					.filter(([, edge]) => {
-						const points = routePoints(routeOf(edge));
+					.filter(([id]) => {
+						const points = routePoints(routeOf(id));
 						return points.some((p) => p.x >= left && p.x <= right && p.y >= top && p.y <= bottom);
 					})
 					.map(([id]) => id);
 				select(nodes, edges);
 			},
+		});
+	};
+
+	// ---- ⌥ drag background: a line that ties the edges it crosses, at the mean of the crossings
+	const crossedBy = (from, to) => {
+		const routes = Object.fromEntries(
+			Object.entries(document().edges)
+				.filter(([, edge]) => shown(edge.from.node) && shown(edge.to.node))
+				.map(([id]) => [id, routeOf(id)])
+		);
+		return crossedEdges({ from, to }, routes);
+	};
+	const tieGesture = (event, start) => {
+		const rect = element.getBoundingClientRect();
+		drag(event, {
+			move(_dx, _dy, e) {
+				const to = toBoard(e.clientX, e.clientY);
+				const count = crossedBy(start, to)?.edges.length ?? 0;
+				const hint = count === 0 ? "" : count === 1 ? "add a control point" : `tie ${count} edges`;
+				setTieLine({ from: start, to, hint, screen: { x: e.clientX - rect.left, y: e.clientY - rect.top } });
+			},
+			end(_dx, _dy, e) {
+				setTieLine(null);
+				const crossed = crossedBy(start, toBoard(e.clientX, e.clientY));
+				if (!crossed) return;
+				run(tieEdges(document(), crossed.edges, { id: newId(), x: Math.round(crossed.at.x), y: Math.round(crossed.at.y), crossings: crossed.crossings }));
+			},
+			cancel: () => setTieLine(null),
 		});
 	};
 
@@ -611,6 +648,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	const nodeIds = () => Object.keys(document().nodes);
 	const edgeIds = () => Object.keys(document().edges);
+	const tieIds = () => Object.keys(layout().ties);
 	const clusterIds = () => Object.keys(document().clusters ?? {});
 
 	element = h(
@@ -651,7 +689,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				h(For, { each: edgeIds }, (id) =>
 					EdgeView({
 						edge: () => document().edges[id],
-						route: () => routeOf(document().edges[id]),
+						route: () => routeOf(id),
 						selected: () => selectedEdges().includes(id),
 						hidden: () => !shown(document().edges[id]?.from.node) || !shown(document().edges[id]?.to.node),
 						related: () => [document().edges[id]?.from.node, document().edges[id]?.to.node].some((node) => selectedNodes().includes(node)),
@@ -659,6 +697,14 @@ export function Board({ document, components, results, transact, preview, view, 
 						onMute: () => run(muteEdges(document(), [id])),
 					})
 				),
+				h(For, { each: tieIds }, (id) =>
+					TieView({
+						tie: () => layout().ties[id],
+						hidden: () => layout().ties[id]?.edges.every((edge) => !shown(document().edges[edge]?.from.node) || !shown(document().edges[edge]?.to.node)),
+						padding: tokenNumber("--tie-padding", 6),
+					})
+				),
+				h(Show, { when: tieLine }, () => h("path.drawing", { d: () => `M ${tieLine().from.x} ${tieLine().from.y} L ${tieLine().to.x} ${tieLine().to.y}` })),
 				h(Show, { when: drawing }, () => {
 					const start = () => port(drawing().from.node, "output", drawing().from.output);
 					return h("path.drawing", { d: () => routePath([start(), drawing()]) });
@@ -676,6 +722,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				})
 			)
 		),
+		h(Show, { when: () => tieLine()?.hint }, () => h("div.tie-hint", { style: () => ({ left: `${tieLine().screen.x + 14}px`, top: `${tieLine().screen.y + 14}px` }) }, () => tieLine().hint)),
 		h("div.pinned-layer", h(For, { each: pinnedIds }, (id) => nodeView(id))),
 		CommandBar({ open: commandBarOpen, setOpen: setCommandBarOpen, commands }),
 		ConnectBar({ nodes: connectBarNodes, close: () => setConnecting(null), connect: connectPorts }),
@@ -856,6 +903,26 @@ function EdgeView({ edge, route, selected, hidden = () => false, related, onPoin
 			h("title", () => (edge()?.muted ? "unmute: let this connection through again" : "mute: keep this connection but pass nothing along it"))
 		)
 	)(); // see ClusterView
+}
+
+// A tie: a bar across the bundle of edges passing through it (the ends of the bar come from tieLayout).
+function TieView({ tie, hidden = () => false, padding }) {
+	const end = (sign) => {
+		const { bar, axis } = tie();
+		const point = bar[sign < 0 ? 0 : 1];
+		return { x: point.x + sign * axis.x * padding, y: point.y + sign * axis.y * padding };
+	};
+	return h(
+		"g.tie",
+		{ classList: () => ({ "focus-hidden": hidden() }) },
+		h("line.tie-bar", { x1: () => end(-1).x, y1: () => end(-1).y, x2: () => end(1).x, y2: () => end(1).y })
+	)();
+}
+
+// A number from a design token (a unitless custom property, as --edge-width is), or `fallback`.
+function tokenNumber(name, fallback) {
+	const value = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue(name));
+	return Number.isFinite(value) ? value : fallback;
 }
 
 // A node's ports, named. A function's ports come from its create-function's `args`; any other "ANY"

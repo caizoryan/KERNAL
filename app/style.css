@@ -178,6 +178,23 @@ a {
 	stroke-dasharray: 8 6;
 }
 
+/* ---- ties */
+
+.tie-bar {
+	stroke: var(--edge-marker);
+	stroke-width: var(--tie-width);
+	stroke-linecap: round;
+}
+
+.tie-hint {
+	position: absolute;
+	padding: 2px 6px;
+	background: var(--paper);
+	border: var(--rule) solid var(--edge-marker);
+	pointer-events: none;
+	white-space: nowrap;
+}
+
 /* ---- nodes */
 
 .node {
@@ -1500,7 +1517,8 @@ input[type="number"].scrubbing {
 .no-edges svg.edges { display: none; }
 /* Focus (core/focus.js): nodes and wires outside the focus set hide, keeping their size. */
 .node.focus-hidden,
-g.edge.focus-hidden {
+g.edge.focus-hidden,
+g.tie.focus-hidden {
 	visibility: hidden;
 	pointer-events: none;
 }
