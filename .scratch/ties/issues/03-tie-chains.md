@@ -4,9 +4,9 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Tying a bundle twice gives a parallel run between the two bars
-- [ ] A tie drawn before an existing tie (nearer the outputs) is inserted before it in each edge's list
-- [ ] Edges keep the same order through every tie in a chain
-- [ ] Node `--test` tests cover insertion index and order inheritance across a two-tie chain
+- [x] Tying a bundle twice gives a parallel run between the two bars
+- [x] A tie drawn before an existing tie (nearer the outputs) is inserted before it in each edge's list
+- [x] Edges keep the same order through every tie in a chain
+- [x] Node `--test` tests cover insertion index and order inheritance across a two-tie chain
