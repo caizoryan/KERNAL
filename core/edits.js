@@ -179,7 +179,19 @@ export function moveNodes(document, ids, dx, dy) {
 		set(["nodes", id, "x"], document.nodes[id].x + dx),
 		set(["nodes", id, "y"], document.nodes[id].y + dy),
 	]);
-	return { name: "move nodes", operations };
+	return { name: "move nodes", operations: [...operations, ...tiesMovingWith(document, ids, dx, dy)] };
+}
+
+// A tie travels with nodes when every edge it serves has both ends among them; a tie that also
+// serves a node left behind stays put.
+function tiesMovingWith(document, ids, dx, dy) {
+	const moving = new Set(ids);
+	const served = {};
+	for (const edge of Object.values(document.edges)) {
+		const inside = moving.has(edge.from.node) && moving.has(edge.to.node);
+		for (const tie of edge.ties ?? []) served[tie] = (served[tie] ?? true) && inside;
+	}
+	return moveTies(document, Object.keys(served).filter((tie) => served[tie]), dx, dy).operations;
 }
 
 // Bounds are node layout, separate from the component's artwork/data dimensions.
