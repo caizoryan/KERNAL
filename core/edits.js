@@ -275,6 +275,15 @@ export function tieEdges(document, edgeIds, { id, x, y, crossings = {} }) {
 	return { name: existing ? "add to tie" : "tie edges", operations };
 }
 
+// Takes one edge out of one tie's list (the edge goes on without that tie); a tie nothing else holds goes too.
+export function untieEdge(document, edgeId, tieId) {
+	const list = document.edges[edgeId]?.ties;
+	if (!list?.includes(tieId)) return { name: "untie edge", operations: [] };
+	const staying = list.filter((tie) => tie !== tieId);
+	const operations = [staying.length ? set(["edges", edgeId, "ties"], staying) : remove(["edges", edgeId, "ties"])];
+	return { name: "untie edge", operations: [...operations, ...emptiedTies(document, operations)] };
+}
+
 export function moveTies(document, ids, dx, dy) {
 	const operations = ids
 		.filter((id) => document.ties?.[id])
