@@ -309,20 +309,44 @@ function leaveClusters(document, leaving) {
 	});
 }
 
-// A clipboard is plain data: the copied nodes, and only the edges between them.
+// A clipboard is plain data: the copied nodes, the edges between them, and the ties those edges hold.
 export function copyNodes(document, ids) {
 	const copying = new Set(ids);
 	const nodes = Object.fromEntries(ids.map((id) => [id, structuredClone(document.nodes[id])]));
 	const edges = Object.values(document.edges)
 		.filter((edge) => copying.has(edge.from.node) && copying.has(edge.to.node))
 		.map((edge) => structuredClone(edge));
-	return { nodes, edges };
+	const clipboard = { nodes, edges };
+	const held = [...new Set(edges.flatMap((edge) => edge.ties ?? []))].filter((tie) => document.ties?.[tie]);
+	if (held.length) clipboard.ties = Object.fromEntries(held.map((tie) => [tie, structuredClone(document.ties[tie])]));
+	return clipboard;
 }
 
+// Gives each tie in `ties` a fresh id, offset by (dx, dy), and returns the renaming with the operations
+// that insert them. `taken` holds the ids already in use in the Document's ties.
+function cloneTies(document, ties, { dx, dy, newId }) {
+	const renamed = {};
+	const fresh = {};
+	const taken = { ...document.ties };
+	for (const [old, tie] of Object.entries(ties)) {
+		renamed[old] = unused(taken, newId);
+		taken[renamed[old]] = true;
+		fresh[renamed[old]] = { ...structuredClone(tie), x: tie.x + dx, y: tie.y + dy };
+	}
+	const entries = Object.entries(fresh);
+	const operations = document.ties ? entries.map(([id, tie]) => insert(["ties", id], tie)) : entries.length ? [insert(["ties"], fresh)] : [];
+	return { renamed, operations };
+}
+
+const retie = (edge, renamed) => (edge.ties ? { ties: edge.ties.map((tie) => renamed[tie] ?? tie) } : {});
+
 // Pastes a clipboard offset by (dx, dy). Returns the transaction and the new nodes' ids, in clipboard order.
-export function pasteNodes(document, { nodes, edges }, { dx, dy, newId }) {
+// Ties come in as new ties, so a pasted edge never points at a tie of the Document it was copied from.
+export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newId }) {
 	const renamed = {};
 	const operations = [];
+	const cloned = cloneTies(document, ties, { dx, dy, newId });
+	operations.push(...cloned.operations);
 	for (const [old, node] of Object.entries(nodes)) {
 		renamed[old] = unused(document.nodes, newId);
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
@@ -330,13 +354,14 @@ export function pasteNodes(document, { nodes, edges }, { dx, dy, newId }) {
 	for (const edge of edges) {
 		const from = { ...edge.from, node: renamed[edge.from.node] };
 		const to = { ...edge.to, node: renamed[edge.to.node] };
-		operations.push(insert(["edges", unused(document.edges, newId)], { ...edge, from, to }));
+		operations.push(insert(["edges", unused(document.edges, newId)], { ...structuredClone(edge), from, to, ...retie(edge, cloned.renamed) }));
 	}
 	return { transaction: { name: "paste nodes", operations }, ids: Object.values(renamed) };
 }
 
 // Duplicates nodes offset by (dx, dy), keeping their connections: an edge between two duplicated
-// nodes joins the copies, and an edge to a node left behind is repeated to the copy.
+// nodes joins the copies (through copied ties), and an edge to a node left behind is repeated to the
+// copy, staying on the original ties so the copy joins their bundle.
 export function duplicateNodes(document, ids, { dx, dy, newId }) {
 	const duplicating = new Set(ids);
 	const renamed = {};
@@ -346,14 +371,19 @@ export function duplicateNodes(document, ids, { dx, dy, newId }) {
 		renamed[old] = unused(document.nodes, newId);
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
 	}
+	const touching = Object.values(document.edges).filter((edge) => duplicating.has(edge.from.node) || duplicating.has(edge.to.node));
+	const inside = (edge) => duplicating.has(edge.from.node) && duplicating.has(edge.to.node);
+	const copying = {};
+	for (const edge of touching.filter(inside)) for (const tie of edge.ties ?? []) if (document.ties?.[tie]) copying[tie] = document.ties[tie];
+	const cloned = cloneTies(document, copying, { dx, dy, newId });
+	operations.push(...cloned.operations);
 	const taken = { ...document.edges };
-	for (const edge of Object.values(document.edges)) {
-		if (!duplicating.has(edge.from.node) && !duplicating.has(edge.to.node)) continue;
+	for (const edge of touching) {
 		const from = { ...edge.from, node: renamed[edge.from.node] ?? edge.from.node };
 		const to = { ...edge.to, node: renamed[edge.to.node] ?? edge.to.node };
 		const id = unused(taken, newId);
 		taken[id] = true;
-		operations.push(insert(["edges", id], { ...structuredClone(edge), from, to }));
+		operations.push(insert(["edges", id], { ...structuredClone(edge), from, to, ...(inside(edge) ? retie(edge, cloned.renamed) : {}) }));
 	}
 	return { transaction: { name: "duplicate nodes", operations }, ids: ids.map((old) => renamed[old]) };
 }

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyTransaction, applyWithInverse } from "../core/operations.js";
-import { removeNodes, copyNodes, pasteNodes, moveNodes, groupNodes } from "../core/edits.js";
+import { removeNodes, copyNodes, pasteNodes, duplicateNodes, moveNodes, groupNodes } from "../core/edits.js";
 
 // number a → circle b → frame c, plus a lone number d.
 const sketch = () => ({
@@ -326,4 +326,78 @@ test("undoing a tie edit removes the tie and restores the plain edges in one ste
 	const { document: tied, inverse } = applyWithInverse(doc, transaction.operations);
 	assert.ok(tied.ties.t1);
 	assert.deepEqual(applyWithInverse(tied, inverse).document, doc);
+});
+
+// a → b and a → c through one tie t, plus d → c untied.
+const tied = () => ({
+	nodes: {
+		a: { component: "number", x: 0, y: 0, data: {} },
+		b: { component: "circle", x: 200, y: 0, data: {} },
+		c: { component: "circle", x: 200, y: 100, data: {} },
+		d: { component: "number", x: 0, y: 200, data: {} },
+	},
+	edges: {
+		ab: { from: { node: "a", output: "value" }, to: { node: "b", input: "radius" }, ties: ["t"] },
+		ac: { from: { node: "a", output: "value" }, to: { node: "c", input: "radius" }, ties: ["t"] },
+		dc: { from: { node: "d", output: "value" }, to: { node: "c", input: "x" } },
+	},
+	ties: { t: { x: 100, y: 50 } },
+	variables: {},
+	functions: {},
+});
+const counter = (prefix) => {
+	let n = 0;
+	return () => `${prefix}${++n}`;
+};
+
+test("copying carries the ties held by a copied edge, and pasting gives them new ids, offset", () => {
+	const clipboard = copyNodes(tied(), ["a", "b"]);
+	assert.deepEqual(clipboard.ties, { t: { x: 100, y: 50 } });
+
+	const { transaction } = pasteNodes(tied(), clipboard, { dx: 10, dy: 20, newId: counter("n") });
+	const after = applyTransaction(tied(), transaction);
+	const pasted = Object.entries(after.edges).filter(([id]) => !(id in tied().edges));
+	assert.equal(pasted.length, 1);
+	const [tie] = pasted[0][1].ties;
+	assert.notEqual(tie, "t");
+	assert.deepEqual(after.ties[tie], { x: 110, y: 70 });
+	assert.deepEqual(after.ties.t, { x: 100, y: 50 });
+	assert.deepEqual(after.edges.ab.ties, ["t"]);
+});
+
+test("pasting ties into a Document without any creates the ties map", () => {
+	const clipboard = copyNodes(tied(), ["a", "b"]);
+	const target = { nodes: {}, edges: {}, variables: {}, functions: {} };
+	const after = applyTransaction(target, pasteNodes(target, clipboard, { dx: 0, dy: 0, newId: counter("n") }).transaction);
+	const [edge] = Object.values(after.edges);
+	assert.deepEqual(Object.keys(after.ties), edge.ties);
+});
+
+test("pasting untied edges adds no ties", () => {
+	const clipboard = copyNodes(sketch(), ["a", "b"]);
+	assert.equal(clipboard.ties, undefined);
+	const after = applyTransaction(sketch(), pasteNodes(sketch(), clipboard, { dx: 0, dy: 0, newId: counter("n") }).transaction);
+	assert.equal(after.ties, undefined);
+});
+
+test("duplicating copies ties for inside edges and leaves outside edges on the original tie", () => {
+	// duplicate a and b: ab is inside (both ends), ac is outside (c stays).
+	const { transaction } = duplicateNodes(tied(), ["a", "b"], { dx: 0, dy: 300, newId: counter("n") });
+	const after = applyTransaction(tied(), transaction);
+	const added = Object.entries(after.edges).filter(([id]) => !(id in tied().edges));
+	const inside = added.find(([, e]) => e.to.node !== "c")[1];
+	const outside = added.find(([, e]) => e.to.node === "c")[1];
+
+	assert.equal(inside.ties.length, 1);
+	assert.notEqual(inside.ties[0], "t");
+	assert.deepEqual(after.ties[inside.ties[0]], { x: 100, y: 350 });
+	assert.deepEqual(outside.ties, ["t"]);
+});
+
+test("duplicating a node fed by a bundle adds its edges to that bundle", () => {
+	const { transaction } = duplicateNodes(tied(), ["b"], { dx: 0, dy: 300, newId: counter("n") });
+	const after = applyTransaction(tied(), transaction);
+	const added = Object.entries(after.edges).filter(([id]) => !(id in tied().edges));
+	assert.deepEqual(added.map(([, e]) => e.ties), [["t"]]);
+	assert.deepEqual(Object.keys(after.ties), ["t"]);
 });

@@ -4,10 +4,10 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Copy and paste of a tidied subgraph pastes it equally tidy, with new tie ids
-- [ ] Pasting into another Document works
-- [ ] Duplicating a reviewer fed by a bundle adds its edges to that bundle
-- [ ] No pasted or duplicated edge points at a tie that wasn't meant for it
-- [ ] Node `--test` tests cover paste remapping and duplicate's inside/outside split
+- [x] Copy and paste of a tidied subgraph pastes it equally tidy, with new tie ids
+- [x] Pasting into another Document works
+- [x] Duplicating a reviewer fed by a bundle adds its edges to that bundle
+- [x] No pasted or duplicated edge points at a tie that wasn't meant for it
+- [x] Node `--test` tests cover paste remapping and duplicate's inside/outside split
