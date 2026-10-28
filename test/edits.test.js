@@ -456,3 +456,51 @@ test("connecting adds untied edges and leaves ties alone", async () => {
 	assert.equal(after.edges.n.ties, undefined);
 	assert.deepEqual(after.ties, doc.ties);
 });
+
+// ---- selecting, moving and deleting ties
+
+import { moveTies, removeTies } from "../core/edits.js";
+
+const selectable = () => {
+	const doc = { ...sketch(), ties: { t1: { x: 10, y: 20 }, t2: { x: 50, y: 60 } } };
+	doc.edges.ab.ties = ["t1", "t2"];
+	doc.edges.bc.ties = ["t1"];
+	return doc;
+};
+
+test("moving ties shifts only the listed ties, as one transaction", () => {
+	const transaction = moveTies(selectable(), ["t1"], 5, -3);
+	const after = applyTransaction(selectable(), transaction);
+
+	assert.equal(transaction.name, "move ties");
+	assert.deepEqual(after.ties, { t1: { x: 15, y: 17 }, t2: { x: 50, y: 60 } });
+	assert.deepEqual(after.edges, selectable().edges);
+});
+
+test("moving a tie that doesn't exist does nothing", () => {
+	assert.deepEqual(moveTies(selectable(), ["nope"], 5, 5).operations, []);
+});
+
+test("removing a tie strips it from every edge's list, leaving the edges untied", () => {
+	const transaction = removeTies(selectable(), ["t1"]);
+	const after = applyTransaction(selectable(), transaction);
+
+	assert.equal(transaction.name, "delete ties");
+	assert.deepEqual(after.ties, { t2: { x: 50, y: 60 } });
+	assert.deepEqual(after.edges.ab.ties, ["t2"]);
+	assert.equal("ties" in after.edges.bc, false, "an emptied list is dropped");
+	assert.deepEqual(after.edges.ab.from, selectable().edges.ab.from);
+});
+
+test("removing several ties at once, and one undo brings them back", () => {
+	const doc = selectable();
+	const { document: after, inverse } = applyWithInverse(doc, removeTies(doc, ["t1", "t2"]).operations);
+
+	assert.deepEqual(after.ties, {});
+	assert.equal("ties" in after.edges.ab, false);
+	assert.deepEqual(applyWithInverse(after, inverse).document, doc);
+});
+
+test("removing a tie that doesn't exist does nothing", () => {
+	assert.deepEqual(removeTies(selectable(), ["nope"]).operations, []);
+});
