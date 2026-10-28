@@ -149,3 +149,73 @@ test("an edge crossed twice counts once, at the first crossing along the line", 
 	const crossed = crossedEdges({ from: { x: 100, y: -10 }, to: { x: 100, y: 10 } }, { a: loop, b: loop });
 	assert.deepEqual(crossed.edges, ["a", "b"]);
 });
+
+// ---- chains
+import { crossedEdges as crossedOn } from "../core/ties.js";
+import { tieEdges } from "../core/edits.js";
+import { applyTransaction } from "../core/operations.js";
+
+const chainDoc = () => ({
+	nodes: {},
+	edges: {
+		a: { from: { node: "p", output: "o" }, to: { node: "q", input: "i" } },
+		b: { from: { node: "p", output: "o" }, to: { node: "q", input: "i" } },
+	},
+});
+const chainEnds = { a: { from: { x: 0, y: 0 }, to: { x: 800, y: 20 } }, b: { from: { x: 0, y: 60 }, to: { x: 800, y: 80 } } };
+const layoutOf = (doc) => tieLayout({ ties: doc.ties, edges: doc.edges, ends: chainEnds });
+const lineAt = (x) => ({ from: { x, y: -100 }, to: { x, y: 200 } });
+
+test("tying a bundle twice draws a parallel run between the two bars", () => {
+	let doc = chainDoc();
+	let crossed = crossedOn(lineAt(200), layoutOf({ ...doc, ties: {} }).routes);
+	doc = applyTransaction(doc, tieEdges(doc, crossed.edges, { id: "t1", x: 200, y: 40, crossings: crossed.crossings }));
+	crossed = crossedOn(lineAt(600), layoutOf(doc).routes);
+	assert.deepEqual(crossed.crossings, { a: 1, b: 1 }, "crossed on the stretch after t1");
+	doc = applyTransaction(doc, tieEdges(doc, crossed.edges, { id: "t2", x: 600, y: 50, crossings: crossed.crossings }));
+
+	assert.deepEqual(doc.edges.a.ties, ["t1", "t2"]);
+	assert.deepEqual(doc.edges.b.ties, ["t1", "t2"]);
+	const { routes, ties } = layoutOf(doc);
+	assert.deepEqual(routes.a.length, 4);
+	// the run between the bars: both ends of each edge's stretch keep the same direction, and the edges stay one pitch apart
+	const [a1, a2, b1, b2] = [routes.a[1], routes.a[2], routes.b[1], routes.b[2]];
+	assert.deepEqual(a1.dir, b1.dir);
+	assert.deepEqual(a2.dir, b2.dir);
+	near(Math.hypot(a1.x - b1.x, a1.y - b1.y), 6);
+	near(Math.hypot(a2.x - b2.x, a2.y - b2.y), 6);
+	assert.deepEqual(ties.t1.edges, ties.t2.edges, "same order through the chain");
+});
+
+test("a tie drawn before an existing tie goes first in each edge's list", () => {
+	let doc = chainDoc();
+	doc = applyTransaction(doc, tieEdges(doc, ["a", "b"], { id: "t2", x: 600, y: 50, crossings: {} }));
+	const crossed = crossedOn(lineAt(200), layoutOf(doc).routes);
+	assert.deepEqual(crossed.crossings, { a: 0, b: 0 });
+	doc = applyTransaction(doc, tieEdges(doc, crossed.edges, { id: "t1", x: 200, y: 40, crossings: crossed.crossings }));
+	assert.deepEqual(doc.edges.a.ties, ["t1", "t2"]);
+	assert.deepEqual(doc.edges.b.ties, ["t1", "t2"]);
+});
+
+test("a tie drawn between two ties lands between them, only on the edges crossed", () => {
+	let doc = chainDoc();
+	doc = applyTransaction(doc, tieEdges(doc, ["a", "b"], { id: "t1", x: 100, y: 40, crossings: {} }));
+	doc = applyTransaction(doc, tieEdges(doc, ["a", "b"], { id: "t3", x: 700, y: 50, crossings: {} }));
+	const crossed = crossedOn({ from: { x: 400, y: -100 }, to: { x: 400, y: 45 } }, layoutOf(doc).routes);
+	assert.deepEqual(crossed.edges, ["a"]);
+	doc = applyTransaction(doc, tieEdges(doc, crossed.edges, { id: "t2", x: 400, y: 20, crossings: crossed.crossings }));
+	assert.deepEqual(doc.edges.a.ties, ["t1", "t2", "t3"]);
+	assert.deepEqual(doc.edges.b.ties, ["t1", "t3"]);
+});
+
+test("edges keep the order they had at the first tie through every later tie", () => {
+	let doc = chainDoc();
+	doc = applyTransaction(doc, tieEdges(doc, ["a", "b"], { id: "t1", x: 200, y: 40, crossings: {} }));
+	doc = applyTransaction(doc, tieEdges(doc, ["a", "b"], { id: "t2", x: 600, y: 10, crossings: { a: 1, b: 1 } }));
+	const { ties } = layoutOf(doc);
+	assert.deepEqual(ties.t2.edges, ties.t1.edges);
+	// the ends are swapped (a enters above b but leaves below it): the second tie still doesn't twist
+	const crossing = { a: { from: { x: 0, y: 0 }, to: { x: 800, y: 200 } }, b: { from: { x: 0, y: 60 }, to: { x: 800, y: 0 } } };
+	const twisted = tieLayout({ ties: doc.ties, edges: doc.edges, ends: crossing }).ties;
+	assert.deepEqual(twisted.t2.edges, twisted.t1.edges);
+});
