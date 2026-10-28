@@ -672,3 +672,109 @@ test("adding an edge to an existing tie keeps the tie where it is and puts it in
 	assert.deepEqual(after.edges.cd.ties, ["w1", "w2"]);
 	assert.deepEqual(after.edges.ab.ties, ["w1", "w2"], "ab was already in w1: skipped");
 });
+
+// ---- ⌫ on a selection: nodes, edges and ties in one transaction
+import { removeSelection } from "../core/edits.js";
+
+// two edges, ab and bc, through one tie t, plus a second tie u on ab alone.
+const bundle = () => {
+	const doc = sketch();
+	doc.ties = { t: { x: 100, y: 0 }, u: { x: 50, y: 0 } };
+	doc.edges.ab.ties = ["u", "t"];
+	doc.edges.bc.ties = ["t"];
+	return doc;
+};
+const applies = (doc, transaction) => {
+	const { document: after, inverse } = applyWithInverse(doc, transaction.operations);
+	assert.deepEqual(applyWithInverse(after, inverse).document, doc, "one undo restores everything");
+	const held = new Set(Object.values(after.edges).flatMap((edge) => edge.ties ?? []));
+	assert.deepEqual(Object.keys(after.ties ?? {}).filter((tie) => !held.has(tie)), [], "no tie is left without an edge");
+	return after;
+};
+
+test("deleting edges together with the tie they all run through removes the tie once", () => {
+	const doc = bundle();
+	const after = applies(doc, removeSelection(doc, { nodes: [], edges: ["ab", "bc"], ties: ["t"] }));
+	assert.deepEqual(after.edges, {});
+	assert.deepEqual(after.ties, {});
+});
+
+test("deleting nodes together with a tie their edges empty removes the tie once", () => {
+	const doc = bundle();
+	const after = applies(doc, removeSelection(doc, { nodes: ["a", "c"], edges: [], ties: ["t"] }));
+	assert.deepEqual(Object.keys(after.nodes), ["b", "d"]);
+	assert.deepEqual(after.ties, {});
+});
+
+test("a node and an edge that split a tie's edges between them leave no empty tie", () => {
+	const doc = bundle();
+	const after = applies(doc, removeSelection(doc, { nodes: ["a"], edges: ["bc"], ties: [] }));
+	assert.deepEqual(after.edges, {});
+	assert.deepEqual(after.ties, {});
+});
+
+test("a selected tie alone comes off its edges, which stay", () => {
+	const doc = bundle();
+	const after = applies(doc, removeSelection(doc, { nodes: [], edges: [], ties: ["t"] }));
+	assert.deepEqual(after.edges.ab.ties, ["u"]);
+	assert.equal(after.edges.bc.ties, undefined);
+	assert.deepEqual(Object.keys(after.ties), ["u"]);
+});
+
+test("deleting a selection drops an edge listed with its node once", () => {
+	const doc = bundle();
+	const after = applies(doc, removeSelection(doc, { nodes: ["b"], edges: ["ab"], ties: [] }));
+	assert.deepEqual(after.edges, {});
+});
+
+// ---- moving a selection: ties ride with their nodes, or alone when selected
+test("a tie both selected and carried by the moving nodes moves once", () => {
+	const doc = bundle();
+	doc.ties = { t: { x: 100, y: 0 } };
+	doc.edges.ab.ties = ["t"];
+	doc.edges.bc.ties = ["t"];
+	const after = applyTransaction(doc, moveNodes(doc, ["a", "b", "c"], 10, 5, { ties: ["t"] }));
+	assert.deepEqual(after.ties.t, { x: 110, y: 5 });
+});
+
+test("a selected tie that no moving node carries moves with the selection", () => {
+	const doc = bundle();
+	const after = applyTransaction(doc, moveNodes(doc, ["a"], 10, 5, { ties: ["t"] }));
+	assert.deepEqual(after.ties.t, { x: 110, y: 5 });
+	assert.deepEqual(after.nodes.a, { ...doc.nodes.a, x: 10, y: 5 });
+	const alone = moveNodes(doc, [], 10, 5, { ties: ["t"] });
+	assert.equal(alone.name, "move ties");
+});
+
+// ---- review fixes: dangling tie ids
+test("a tie crossed after the last live tie goes after it even when the list holds a dangling id", () => {
+	const doc = { ...sketch(), ties: { t1: { x: 0, y: 0 } } };
+	doc.edges.ab.ties = ["gone", "t1"];
+	const after = applyTransaction(doc, tieEdges(doc, ["ab"], { id: "n", x: 1, y: 1, crossings: { ab: 1 } }));
+	assert.deepEqual(after.edges.ab.ties, ["gone", "t1", "n"]);
+	const before = applyTransaction(doc, tieEdges(doc, ["ab"], { id: "n", x: 1, y: 1, crossings: { ab: 0 } }));
+	assert.deepEqual(before.edges.ab.ties, ["gone", "n", "t1"]);
+});
+
+test("pasting an edge whose tie the clipboard doesn't carry leaves it untied, even if the Document has that id", () => {
+	const source = { ...sketch(), ties: {} };
+	source.edges.ab.ties = ["t1"]; // dangling
+	const clipboard = copyNodes(source, ["a", "b"]);
+	const target = { ...sketch(), ties: { t1: { x: 0, y: 0 } } };
+	let n = 0;
+	const { transaction } = pasteNodes(target, clipboard, { dx: 10, dy: 10, newId: () => `p${n++}` });
+	const after = applyTransaction(target, transaction);
+	assert.ok(Object.values(after.edges).every((edge) => !edge.ties?.includes("t1") || edge === target.edges.ab));
+	const pasted = Object.entries(after.edges).filter(([id]) => !(id in target.edges));
+	assert.ok(pasted.every(([, edge]) => !edge.ties));
+});
+
+test("duplicating nodes keeps only ties that were cloned on the copies of inside edges", () => {
+	const doc = { ...sketch(), ties: {} };
+	doc.edges.ab.ties = ["dangling"];
+	let n = 0;
+	const { transaction } = duplicateNodes(doc, ["a", "b"], { dx: 10, dy: 10, newId: () => `p${n++}` });
+	const after = applyTransaction(doc, transaction);
+	const copies = Object.entries(after.edges).filter(([id]) => !(id in doc.edges));
+	assert.ok(copies.every(([, edge]) => !edge.ties));
+});

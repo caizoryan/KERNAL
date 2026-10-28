@@ -104,7 +104,7 @@ export function replaceNodes(document, components, ids, { component, newId }) {
 		edgeOperations.push(insert(["edges", id], { ...structuredClone(edge), from: { ...edge.from, node: fromNew ?? edge.from.node }, to: { ...edge.to, node: toNew ?? edge.to.node } }));
 	}
 	// Remove the old nodes with their connections, then put the new ones into the old ones' clusters.
-	const removal = removeNodes(document, Object.keys(renamed)).operations.filter((op) => op.path[0] !== "clusters" && op.path[0] !== "ties");
+	const removal = nodeRemovals(document, Object.keys(renamed)).filter((op) => op.path[0] !== "clusters");
 	const clusters = Object.entries(document.clusters ?? {})
 		.filter(([, cluster]) => cluster.nodes.some((node) => renamed[node]))
 		.map(([id, cluster]) => set(["clusters", id, "nodes"], cluster.nodes.map((node) => renamed[node] ?? node)));
@@ -169,17 +169,21 @@ export function mergeNodes(document, components, [a, b], results = {}) {
 		kept.push(moved);
 		operations.push(set(["edges", id], moved));
 	}
-	const removal = removeNodes(document, [a]).operations.filter((op) => op.path[0] !== "ties" && !(op.path[0] === "edges" && operations.some((moved) => moved.path[1] === op.path[1])));
+	const removal = nodeRemovals(document, [a]).filter((op) => !(op.path[0] === "edges" && operations.some((moved) => moved.path[1] === op.path[1])));
 	const merged = [...operations, ...removal];
 	return { name: "merge nodes", operations: [...merged, ...emptiedTies(document, merged)] };
 }
 
-export function moveNodes(document, ids, dx, dy) {
+// Moves nodes by (dx, dy), with the ties that go with them: those whose every edge has both ends among
+// the nodes, and the `ties` given (the selected ones), each once.
+export function moveNodes(document, ids, dx, dy, { ties = [] } = {}) {
 	const operations = ids.flatMap((id) => [
 		set(["nodes", id, "x"], document.nodes[id].x + dx),
 		set(["nodes", id, "y"], document.nodes[id].y + dy),
 	]);
-	return { name: "move nodes", operations: [...operations, ...tiesMovingWith(document, ids, dx, dy)] };
+	const carried = tiesMovingWith(document, ids, dx, dy);
+	const alone = moveTies(document, ties.filter((tie) => !carried.ties.has(tie)), dx, dy);
+	return { name: ids.length ? "move nodes" : alone.name, operations: [...operations, ...carried.operations, ...alone.operations] };
 }
 
 // A tie travels with nodes when every edge it serves has both ends among them; a tie that also
@@ -191,7 +195,8 @@ function tiesMovingWith(document, ids, dx, dy) {
 		const inside = moving.has(edge.from.node) && moving.has(edge.to.node);
 		for (const tie of edge.ties ?? []) served[tie] = (served[tie] ?? true) && inside;
 	}
-	return moveTies(document, Object.keys(served).filter((tie) => served[tie]), dx, dy).operations;
+	const ties = Object.keys(served).filter((tie) => served[tie]);
+	return { ties: new Set(ties), operations: moveTies(document, ties, dx, dy).operations };
 }
 
 // Bounds are node layout, separate from the component's artwork/data dimensions.
@@ -208,6 +213,13 @@ export function resizeNode(document, id, bounds) {
 
 // Deleting nodes also deletes every edge touching them and drops them from their clusters.
 export function removeNodes(document, ids) {
+	const operations = nodeRemovals(document, ids);
+	return { name: "delete nodes", operations: [...operations, ...emptiedTies(document, operations)] };
+}
+
+// The removals of nodes alone: their edges, their place in clusters, the nodes. Ties are left to the
+// caller, who adds `emptiedTies` over everything it removes.
+function nodeRemovals(document, ids) {
 	const removing = new Set(ids);
 	const operations = [];
 	for (const [id, edge] of Object.entries(document.edges)) {
@@ -215,7 +227,27 @@ export function removeNodes(document, ids) {
 	}
 	operations.push(...leaveClusters(document, removing));
 	for (const id of ids) operations.push(remove(["nodes", id]));
-	return { name: "delete nodes", operations: [...operations, ...emptiedTies(document, operations)] };
+	return operations;
+}
+
+// ⌫ on a selection: its nodes (with their edges), its edges, and its ties, as one transaction. A selected
+// tie comes off the edges that stay; a tie left with no edge goes too, whether selected or emptied by the rest.
+export function removeSelection(document, { nodes = [], edges = [], ties = [] }) {
+	const operations = nodeRemovals(document, nodes);
+	const gone = new Set(operations.filter((op) => op.path[0] === "edges").map((op) => op.path[1]));
+	for (const id of edges) {
+		if (!document.edges[id] || gone.has(id)) continue;
+		gone.add(id);
+		operations.push(remove(["edges", id]));
+	}
+	const removing = new Set(ties.filter((id) => document.ties?.[id]));
+	for (const [id, edge] of Object.entries(document.edges)) {
+		if (gone.has(id) || !edge.ties?.some((tie) => removing.has(tie))) continue;
+		operations.push(withoutTies(id, edge, removing));
+	}
+	for (const id of emptiedTies(document, operations)) removing.add(id.path[1]);
+	for (const id of removing) operations.push(remove(["ties", id]));
+	return { name: nodes.length ? "delete nodes" : edges.length ? "delete edges" : "delete ties", operations };
 }
 
 // An edge runs from one node's output to another node's input. Drawing the same edge twice changes nothing.
@@ -275,24 +307,45 @@ export function passThroughNodes(document, ids) {
 // already (`id` in `document.ties`) only membership changes, and an edge already in it is skipped.
 export function tieEdges(document, edgeIds, { id, x, y, crossings = {} }) {
 	const existing = Boolean(document.ties?.[id]);
+	const name = existing ? "add to tie" : "tie edges";
 	const edges = edgeIds.filter((edgeId) => document.edges[edgeId] && !document.edges[edgeId].ties?.includes(id));
-	if (edges.length === 0) return { name: existing ? "add to tie" : "tie edges", operations: [] };
+	if (edges.length === 0) return { name, operations: [] };
 	const operations = [];
-	if (!existing) operations.push(document.ties ? insert(["ties", id], { x, y }) : insert(["ties"], { [id]: { x, y } }));
+	if (!existing) operations.push(...insertTies(document, { [id]: { x, y } }));
 	for (const edgeId of edges) {
 		const list = document.edges[edgeId].ties;
 		if (!list) operations.push(insert(["edges", edgeId, "ties"], [id]));
-		else operations.push(insert(["edges", edgeId, "ties", Math.min(list.length, Math.max(0, crossings[edgeId] ?? list.length))], id));
+		else operations.push(insert(["edges", edgeId, "ties", rawIndex(document, list, crossings[edgeId])], id));
 	}
-	return { name: existing ? "add to tie" : "tie edges", operations };
+	return { name, operations };
+}
+
+// The operations that add `ties` to the Document: one insert each, or the whole map when it has none yet.
+function insertTies(document, ties) {
+	const entries = Object.entries(ties);
+	if (!entries.length) return [];
+	return document.ties ? entries.map(([id, tie]) => insert(["ties", id], tie)) : [insert(["ties"], ties)];
+}
+
+// The operation that leaves `edge` on the ties of its list not in `removing`, or none at all.
+function withoutTies(edgeId, edge, removing) {
+	const staying = edge.ties.filter((tie) => !removing.has(tie));
+	return staying.length ? set(["edges", edgeId, "ties"], staying) : remove(["edges", edgeId, "ties"]);
+}
+
+// `stretch` counts the live ties (those in the Document) before the new one; the index in the raw list
+// is where the next live tie sits, so a dangling id in the list doesn't shift the new tie.
+function rawIndex(document, list, stretch) {
+	if (stretch === undefined) return list.length;
+	const live = list.map((tie, at) => (document.ties?.[tie] ? at : -1)).filter((at) => at >= 0);
+	return live[Math.max(0, stretch)] ?? list.length;
 }
 
 // Takes one edge out of one tie's list (the edge goes on without that tie); a tie nothing else holds goes too.
 export function untieEdge(document, edgeId, tieId) {
 	const list = document.edges[edgeId]?.ties;
 	if (!list?.includes(tieId)) return { name: "untie edge", operations: [] };
-	const staying = list.filter((tie) => tie !== tieId);
-	const operations = [staying.length ? set(["edges", edgeId, "ties"], staying) : remove(["edges", edgeId, "ties"])];
+	const operations = [withoutTies(edgeId, document.edges[edgeId], new Set([tieId]))];
 	return { name: "untie edge", operations: [...operations, ...emptiedTies(document, operations)] };
 }
 
@@ -309,8 +362,7 @@ export function removeTies(document, ids) {
 	const operations = [];
 	for (const [id, edge] of Object.entries(document.edges)) {
 		if (!edge.ties?.some((tie) => removing.has(tie))) continue;
-		const staying = edge.ties.filter((tie) => !removing.has(tie));
-		operations.push(staying.length ? set(["edges", id, "ties"], staying) : remove(["edges", id, "ties"]));
+		operations.push(withoutTies(id, edge, removing));
 	}
 	for (const id of removing) operations.push(remove(["ties", id]));
 	return { name: "delete ties", operations };
@@ -350,7 +402,7 @@ export function ungroupNodes(document, ids) {
 // The removals of the ties that `operations` leave with no edge: a tie some edge held in `document`
 // and none holds once they are applied. Every edit that removes or rebuilds edges adds these to its
 // own operations, so a tie never outlives its last edge, and one undo brings both back.
-export function emptiedTies(document, operations) {
+function emptiedTies(document, operations) {
 	const ties = Object.keys(document.ties ?? {});
 	if (!ties.length) return [];
 	const held = (doc) => new Set(Object.values(doc.edges).flatMap((edge) => edge.ties ?? []));
@@ -391,12 +443,15 @@ function cloneTies(document, ties, { dx, dy, newId }) {
 		taken[renamed[old]] = true;
 		fresh[renamed[old]] = { ...structuredClone(tie), x: tie.x + dx, y: tie.y + dy };
 	}
-	const entries = Object.entries(fresh);
-	const operations = document.ties ? entries.map(([id, tie]) => insert(["ties", id], tie)) : entries.length ? [insert(["ties"], fresh)] : [];
-	return { renamed, operations };
+	return { renamed, operations: insertTies(document, fresh) };
 }
 
-const retie = (edge, renamed) => (edge.ties ? { ties: edge.ties.map((tie) => renamed[tie] ?? tie) } : {});
+// A copy of `edge` on the cloned ties only: an id with no clone (it was dangling) is dropped.
+const retied = (edge, renamed) => {
+	const { ties, ...rest } = structuredClone(edge);
+	const kept = (ties ?? []).filter((tie) => tie in renamed).map((tie) => renamed[tie]);
+	return kept.length ? { ...rest, ties: kept } : rest;
+};
 
 // Pastes a clipboard offset by (dx, dy). Returns the transaction and the new nodes' ids, in clipboard order.
 // Ties come in as new ties, so a pasted edge never points at a tie of the Document it was copied from.
@@ -412,7 +467,7 @@ export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newI
 	for (const edge of edges) {
 		const from = { ...edge.from, node: renamed[edge.from.node] };
 		const to = { ...edge.to, node: renamed[edge.to.node] };
-		operations.push(insert(["edges", unused(document.edges, newId)], { ...structuredClone(edge), from, to, ...retie(edge, cloned.renamed) }));
+		operations.push(insert(["edges", unused(document.edges, newId)], { ...retied(edge, cloned.renamed), from, to }));
 	}
 	return { transaction: { name: "paste nodes", operations }, ids: Object.values(renamed) };
 }
@@ -441,7 +496,7 @@ export function duplicateNodes(document, ids, { dx, dy, newId }) {
 		const to = { ...edge.to, node: renamed[edge.to.node] ?? edge.to.node };
 		const id = unused(taken, newId);
 		taken[id] = true;
-		operations.push(insert(["edges", id], { ...structuredClone(edge), from, to, ...(inside(edge) ? retie(edge, cloned.renamed) : {}) }));
+		operations.push(insert(["edges", id], { ...(inside(edge) ? retied(edge, cloned.renamed) : structuredClone(edge)), from, to }));
 	}
 	return { transaction: { name: "duplicate nodes", operations }, ids: ids.map((old) => renamed[old]) };
 }

@@ -219,3 +219,9 @@ test("edges keep the order they had at the first tie through every later tie", (
 	const twisted = tieLayout({ ties: doc.ties, edges: doc.edges, ends: crossing }).ties;
 	assert.deepEqual(twisted.t2.edges, twisted.t1.edges);
 });
+
+test("paddedBar pushes each end of a bar out along the axis", async () => {
+	const { paddedBar } = await import("../core/ties.js");
+	const tie = { bar: [{ x: 0, y: -3 }, { x: 0, y: 3 }], axis: { x: 0, y: 1 } };
+	assert.deepEqual(paddedBar(tie, 6), [{ x: 0, y: -9 }, { x: 0, y: 9 }]);
+});

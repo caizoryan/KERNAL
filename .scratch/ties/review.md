@@ -128,3 +128,18 @@ The code follows the spec's hint text "add a control point", but the glossary li
 | High | 2 (H1, H2: ⌫ composition) |
 | Medium | 2 |
 | Low | 7 |
+
+## Resolution
+
+All findings fixed in one pass except L6 (left to the user).
+
+- **H1, H2, M1 (delete):** new `removeSelection(document, { nodes, edges, ties })` in `core/edits.js`. It builds raw node and edge removals, rewrites the lists of surviving edges for selected ties, and runs one `emptiedTies` pass over the combined operations; each tie is removed once. `deleteSelection` in `board.js` now just calls it. Tests: edges + their tie, nodes + tie, node + edge splitting a tie, tie alone, node + its own edge; each asserts no empty tie and a one-step undo.
+- **M1 (move):** `moveNodes(document, ids, dx, dy, { ties })` now carries self-contained ties and the selected ties no node carries, each once; `moveSelection` just calls it. Tests cover both cases and the ties-only name.
+- **M2:** internal `nodeRemovals` returns only edge, cluster and node removals; `removeNodes` adds `emptiedTies`; `replaceNodes`, `mergeNodes` and `removeSelection` use the raw form, so the `"ties"` filter is gone.
+- **L1:** `tieEdges` maps the stretch index to a raw index by counting live ties (`rawIndex`). Test with a dangling id.
+- **L2:** `pasteNodes` and `duplicateNodes` (inside edges) keep only ties that were cloned (`retied`); others are dropped. Tests for both.
+- **L3:** `tieTokens()` reads the three tie tokens in one place; the `--tie-width` fallback now matches `tokens.css` (4).
+- **L4:** `paddedBar` in `core/ties.js` is the one source of padded bar ends for `tieAt` and `TieView`. Test added.
+- **L5:** gesture table line for ⇧ drag now mentions ties.
+- **L6:** not changed (wording decision for the user).
+- **L7:** dropped the placeholder `x: 0, y: 0`; `tieEdges` computes its name once; `withoutTies` and `insertTies` helpers replace the duplicated steps; `selectionOf` replaces the repeated empty-selection literal; `emptiedTies` is no longer exported.

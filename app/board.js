@@ -6,7 +6,7 @@
 // transaction when they end.
 //
 //   drag background          pan              wheel / two fingers    pan
-//   ⇧ drag background        select a region  ⌘ wheel / pinch        zoom
+//   ⇧ drag background        select a region (nodes, edges and ties in it)   ⌘ wheel / pinch   zoom
 //   click / ⇧ click a title   select           drag a title           move the selection
 //   drag output → input      draw an edge     click an edge          select it
 //   click an edge's dot       mute / unmute it (kept, but evaluated as no connection)
@@ -34,8 +34,8 @@ import { For, Show, batch, createMemo, createSignal, onCleanup, untrack } from "
 import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
-import { crossedEdges, routeAt, routePath, routePoints, tieLayout } from "/core/ties.js";
-import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, moveTies, pasteNodes, muteEdges, passThroughNodes, removeEdges, removeNodes, removeTies, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
+import { crossedEdges, paddedBar, routeAt, routePath, routePoints, tieLayout } from "/core/ties.js";
+import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeSelection, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
@@ -68,7 +68,8 @@ const ZOOM = { min: 0.1, max: 4 };
 const WHEEL_STEP = 10; // the most one wheel event zooms by: e^0.1, about 10%
 const KEY_STEP = 1.2; // one ⌘= or ⌘- press
 
-const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: { nodes: [], edges: [], ties: [] }, panels: { palette: false, inspector: false } };
+const selectionOf = (nodes = []) => ({ nodes, edges: [], ties: [] });
+const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: selectionOf(), panels: { palette: false, inspector: false } };
 
 export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {} }) {
 	// ---- view state
@@ -167,7 +168,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		const ends = Object.fromEntries(
 			Object.entries(document().edges).map(([id, edge]) => [id, { from: port(edge.from.node, "output", edge.from.output), to: port(edge.to.node, "input", edge.to.input) }])
 		);
-		return tieLayout({ ties: document().ties ?? {}, edges: document().edges, ends }, tokenNumber("--tie-pitch", 6));
+		return tieLayout({ ties: document().ties ?? {}, edges: document().edges, ends }, tieTokens().pitch);
 	});
 	const routeOf = (id) => layout().routes[id] ?? [];
 
@@ -258,11 +259,11 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 	// The tie whose bar (with its padding) the point is on, if any.
 	const tieAt = (point) => {
-		const padding = tokenNumber("--tie-padding", 6);
-		const reach = Math.max(4, tokenNumber("--tie-width", 3));
-		return Object.entries(layout().ties).find(([id, { bar, axis }]) => {
+		const { padding, width } = tieTokens();
+		const reach = Math.max(4, width);
+		return Object.entries(layout().ties).find(([id, tie]) => {
 			if (!tieShown(id)) return false;
-			const [a, b] = [-1, 1].map((sign, i) => ({ x: bar[i].x + sign * axis.x * padding, y: bar[i].y + sign * axis.y * padding }));
+			const [a, b] = paddedBar(tie, padding);
 			const [dx, dy] = [b.x - a.x, b.y - a.y];
 			const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
 			return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy)) <= reach;
@@ -272,7 +273,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const tieOnEdge = (id, point) => {
 		const list = (document().edges[id]?.ties ?? []).filter((tie) => tie in (document().ties ?? {}));
 		const route = routeOf(id);
-		const reach = tokenNumber("--tie-padding", 6) + tokenNumber("--tie-pitch", 6);
+		const reach = tieTokens().padding + tieTokens().pitch;
 		const near = list.map((tie, i) => ({ tie, distance: Math.hypot(route[i + 1].x - point.x, route[i + 1].y - point.y) })).filter((c) => c.distance <= reach);
 		return near.sort((a, b) => a.distance - b.distance)[0]?.tie;
 	};
@@ -301,7 +302,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				const crossed = crossedBy(start, end);
 				if (!crossed) return;
 				const target = tieAt(end);
-				if (target) return run(tieEdges(document(), crossed.edges, { id: target, x: 0, y: 0, crossings: crossed.crossings }));
+				if (target) return run(tieEdges(document(), crossed.edges, { id: target, crossings: crossed.crossings }));
 				run(tieEdges(document(), crossed.edges, { id: newId(), x: Math.round(crossed.at.x), y: Math.round(crossed.at.y), crossings: crossed.crossings }));
 			},
 			cancel: () => setTieLine(null),
@@ -345,10 +346,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		let moved = null;
 		drag(event, {
 			move(dx, dy) {
-				const nodes = moveNodes(before, ids, dx / zoom, dy / zoom);
-				const carried = new Set(nodes.operations.filter((op) => op.path[0] === "ties").map((op) => op.path[1]));
-				const tied = moveTies(before, ties.filter((id) => !carried.has(id)), dx / zoom, dy / zoom);
-				moved = { name: ids.length ? nodes.name : tied.name, operations: [...nodes.operations, ...tied.operations] };
+				moved = moveNodes(before, ids, dx / zoom, dy / zoom, { ties });
 				preview(moved.operations);
 			},
 			end: () => (moved ? run(moved) : preview(null)),
@@ -479,7 +477,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			if (replaced)
 				return batch(() => {
 					run(replaced.transaction);
-					update({ selection: { nodes: replaced.ids, edges: [], ties: [] }, panels: { ...current().panels, palette: false } });
+					update({ selection: selectionOf(replaced.ids), panels: { ...current().panels, palette: false } });
 				});
 		}
 		if (selectedEdges().length) {
@@ -487,7 +485,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			if (spliced)
 				return batch(() => {
 					run(spliced.transaction);
-					update({ selection: { nodes: spliced.ids, edges: [], ties: [] }, panels: { ...current().panels, palette: false } });
+					update({ selection: selectionOf(spliced.ids), panels: { ...current().panels, palette: false } });
 				});
 		}
 		const rect = element.getBoundingClientRect();
@@ -495,26 +493,15 @@ export function Board({ document, components, results, transact, preview, view, 
 		const id = `${component}-${newId()}`;
 		batch(() => {
 			run(addNode(document(), { id, component, x: Math.round(x), y: Math.round(y) }));
-			update({ selection: { nodes: [id], edges: [], ties: [] }, panels: { ...current().panels, palette: false } });
+			update({ selection: selectionOf([id]), panels: { ...current().panels, palette: false } });
 		});
 	};
 
 	// ---- keyboard and clipboard (ignored while typing in a control)
 	const typing = (event) => event.target.closest?.("input, textarea, select, [contenteditable]");
 	const deleteSelection = () => {
-		const nodes = selectedNodes();
-		const removal = removeNodes(document(), nodes);
-		const removed = new Set(removal.operations.filter((op) => op.path[0] === "edges").map((op) => op.path[1]));
-		const edges = removeEdges(
-			document(),
-			selectedEdges().filter((id) => !removed.has(id))
-		);
-		const ties = removeTies(document(), selectedTies());
-		const gone = new Set([...removed, ...selectedEdges()]);
-		const stripped = ties.operations.filter((op) => !(op.path[0] === "edges" && gone.has(op.path[1])));
-		const operations = [...removal.operations, ...edges.operations, ...stripped];
 		batch(() => {
-			run({ name: nodes.length ? removal.name : selectedEdges().length ? edges.name : ties.name, operations });
+			run(removeSelection(document(), { nodes: selectedNodes(), edges: selectedEdges(), ties: selectedTies() }));
 			select([]);
 		});
 	};
@@ -635,7 +622,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			update({ level: Math.max(0, Math.min(FULL, level() + (event.key === "ArrowRight" ? -1 : 1))) });
 		else if (mode() === "view" && !command && (event.key === "ArrowUp" || event.key === "ArrowDown"))
 			update({ focus: Math.max(0, Math.min(FOCUS.length - 1, focus() + (event.key === "ArrowDown" ? 1 : -1))) });
-		else if (event.key === "Escape") update({ selection: { nodes: [], edges: [], ties: [] }, panels: { ...current().panels, palette: false } });
+		else if (event.key === "Escape") update({ selection: selectionOf(), panels: { ...current().panels, palette: false } });
 		else if (command && event.key === "a") select(Object.keys(document().nodes).filter(shown));
 		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && selectedNodes().length > 0) ungroup();
 		else if (command && event.key === "g" && selectedNodes().length > 0) group();
@@ -769,7 +756,7 @@ export function Board({ document, components, results, transact, preview, view, 
 						hidden: () => !tieShown(id),
 						selected: () => selectedTies().includes(id),
 						onPointerDown: (event) => onTieDown(event, id),
-						padding: tokenNumber("--tie-padding", 6),
+						padding: tieTokens().padding,
 					})
 				),
 				h(Show, { when: tieLine }, () => h("path.drawing", { d: () => `M ${tieLine().from.x} ${tieLine().from.y} L ${tieLine().to.x} ${tieLine().to.y}` })),
@@ -976,11 +963,7 @@ function EdgeView({ edge, route, selected, hidden = () => false, related, onPoin
 
 // A tie: a bar across the bundle of edges passing through it (the ends of the bar come from tieLayout).
 function TieView({ tie, hidden = () => false, selected = () => false, onPointerDown, padding }) {
-	const end = (sign) => {
-		const { bar, axis } = tie();
-		const point = bar[sign < 0 ? 0 : 1];
-		return { x: point.x + sign * axis.x * padding, y: point.y + sign * axis.y * padding };
-	};
+	const end = (sign) => paddedBar(tie(), padding)[sign < 0 ? 0 : 1];
 	return h(
 		"g.tie",
 		{ classList: () => ({ "focus-hidden": hidden(), selected: selected() }), onPointerDown },
@@ -993,6 +976,11 @@ function TieView({ tie, hidden = () => false, selected = () => false, onPointerD
 function tokenNumber(name, fallback) {
 	const value = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue(name));
 	return Number.isFinite(value) ? value : fallback;
+}
+
+// The tie tokens (see tokens.css), read once per use; the fallbacks are the token values.
+function tieTokens() {
+	return { pitch: tokenNumber("--tie-pitch", 6), width: tokenNumber("--tie-width", 4), padding: tokenNumber("--tie-padding", 6) };
 }
 
 // A node's ports, named. A function's ports come from its create-function's `args`; any other "ANY"

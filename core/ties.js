@@ -112,6 +112,11 @@ export function tieLayout({ ties, edges, ends }, pitch = PITCH) {
 	};
 }
 
+// The two ends of a tie's bar (from `tieLayout`), each pushed out along the axis by `padding`.
+export function paddedBar({ bar, axis }, padding) {
+	return [-1, 1].map((sign, i) => ({ x: bar[i].x + sign * axis.x * padding, y: bar[i].y + sign * axis.y * padding }));
+}
+
 // The edges a line drawn on the Board crosses, for the ⌥ drag. `routes` maps edge id → route. Returns
 // null when it crosses none; else `edges` (ids, in the order given), `crossings` (edge id → index in
 // that edge's tie list a new tie goes at: the stretch it was crossed on) and `at`, the mean of the
