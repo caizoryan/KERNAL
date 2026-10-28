@@ -4,9 +4,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Route geometry lives in a DOM-free core module with Node `--test` tests
-- [ ] An edge with no ties produces the same path string as today's S-curve
-- [ ] Band select and the mute dot use points along the route
-- [ ] No visible change on any existing Document
+- [x] Route geometry lives in a DOM-free core module with Node `--test` tests
+- [x] An edge with no ties produces the same path string as today's S-curve
+- [x] Band select and the mute dot use points along the route
+- [x] No visible change on any existing Document

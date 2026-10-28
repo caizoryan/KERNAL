@@ -30,6 +30,7 @@ import { For, Show, batch, createMemo, createSignal, onCleanup, untrack } from "
 import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
+import { routeAt, routePath, routePoints } from "/core/ties.js";
 import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeEdges, removeNodes, replaceNodes, resizeNode, swapConnections, ungroupNodes } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
@@ -154,6 +155,9 @@ export function Board({ document, components, results, transact, preview, view, 
 		return { x: x + offset.x, y: y + offset.y };
 	};
 
+	// The points an edge is drawn through: its output port, then its input port (ties go between).
+	const routeOf = (edge) => [port(edge.from.node, "output", edge.from.output), port(edge.to.node, "input", edge.to.input)];
+
 	// What an editable Frame needs: the shared selection, results, and an `edit` for any node its
 	// Handles are from (the same live/final convention as a node's own editFields).
 	const editor = {
@@ -215,7 +219,7 @@ export function Board({ document, components, results, transact, preview, view, 
 					.filter(([, edge]) => edge.from.node in document().nodes && edge.to.node in document().nodes)
 					.filter(([, edge]) => shown(edge.from.node) && shown(edge.to.node))
 					.filter(([, edge]) => {
-						const points = curvePoints(port(edge.from.node, "output", edge.from.output), port(edge.to.node, "input", edge.to.input));
+						const points = routePoints(routeOf(edge));
 						return points.some((p) => p.x >= left && p.x <= right && p.y >= top && p.y <= bottom);
 					})
 					.map(([id]) => id);
@@ -647,7 +651,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				h(For, { each: edgeIds }, (id) =>
 					EdgeView({
 						edge: () => document().edges[id],
-						port,
+						route: () => routeOf(document().edges[id]),
 						selected: () => selectedEdges().includes(id),
 						hidden: () => !shown(document().edges[id]?.from.node) || !shown(document().edges[id]?.to.node),
 						related: () => [document().edges[id]?.from.node, document().edges[id]?.to.node].some((node) => selectedNodes().includes(node)),
@@ -657,7 +661,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				),
 				h(Show, { when: drawing }, () => {
 					const start = () => port(drawing().from.node, "output", drawing().from.output);
-					return h("path.drawing", { d: () => curve(start(), drawing()) });
+					return h("path.drawing", { d: () => routePath([start(), drawing()]) });
 				})
 			),
 			h(For, { each: () => nodeIds().filter((id) => !isPinned(id)) }, (id) => nodeView(id)),
@@ -821,28 +825,6 @@ function ClusterView({ id, cluster, position, size, transact, onLabelDown }) {
 	)(); // built here so its effects belong to this For item, not to the insert effect that re-runs on every edit
 }
 
-// An edge leaves an output and arrives at an input horizontally, as an S-curve.
-// Points along the curve below, for testing it against a region.
-function curvePoints(from, to, steps = 48) {
-	return Array.from({ length: steps + 1 }, (_, i) => curveAt(from, to, i / steps));
-}
-
-// The point a fraction `t` of the way along the curve (by its parameter, not its length).
-function curveAt(from, to, t) {
-	const bend = Math.max(40, Math.abs(to.x - from.x) / 2);
-	const [c1, c2] = [from.x + bend, to.x - bend];
-	const u = 1 - t;
-	return {
-		x: u ** 3 * from.x + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t ** 3 * to.x,
-		y: u ** 3 * from.y + 3 * u * u * t * from.y + 3 * u * t * t * to.y + t ** 3 * to.y,
-	};
-}
-
-function curve(from, to) {
-	const bend = Math.max(40, Math.abs(to.x - from.x) / 2);
-	return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
-}
-
 // The old edge ends: an X where an edge leaves, an open arrow where it arrives. Coloured by .edge-marker.
 // The X sits just outside its node (refX 1) and the arrow's tip touches the input (refX 9), so neither hides under a node.
 function EdgeMarkers() {
@@ -854,10 +836,9 @@ function EdgeMarkers() {
 // Near its end an edge has a dot that mutes it: a muted edge is drawn dashed and evaluates as no connection.
 const MUTE_AT = 0.85;
 
-function EdgeView({ edge, port, selected, hidden = () => false, related, onPointerDown, onMute }) {
-	const ends = () => [port(edge().from.node, "output", edge().from.output), port(edge().to.node, "input", edge().to.input)];
-	const d = () => curve(...ends());
-	const dot = () => curveAt(...ends(), MUTE_AT);
+function EdgeView({ edge, route, selected, hidden = () => false, related, onPointerDown, onMute }) {
+	const d = () => routePath(route());
+	const dot = () => routeAt(route(), MUTE_AT);
 	return h(
 		"g.edge",
 		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, "focus-hidden": hidden() }), onPointerDown },
