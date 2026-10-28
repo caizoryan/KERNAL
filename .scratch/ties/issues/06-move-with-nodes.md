@@ -4,10 +4,10 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Moving a self-contained subgraph carries its ties along and keeps its bundles intact
-- [ ] Moving one of several reviewers fed by a bundle leaves the shared tie in place
-- [ ] Dragging a Cluster moves the ties inside it
-- [ ] One undo reverts nodes and ties together
-- [ ] Node `--test` tests cover both cases
+- [x] Moving a self-contained subgraph carries its ties along and keeps its bundles intact
+- [x] Moving one of several reviewers fed by a bundle leaves the shared tie in place
+- [x] Dragging a Cluster moves the ties inside it
+- [x] One undo reverts nodes and ties together
+- [x] Node `--test` tests cover both cases

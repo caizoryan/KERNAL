@@ -310,7 +310,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		drag(event, {
 			move(dx, dy) {
 				const nodes = moveNodes(before, ids, dx / zoom, dy / zoom);
-				const tied = moveTies(before, ties, dx / zoom, dy / zoom);
+				const carried = new Set(nodes.operations.filter((op) => op.path[0] === "ties").map((op) => op.path[1]));
+				const tied = moveTies(before, ties.filter((id) => !carried.has(id)), dx / zoom, dy / zoom);
 				moved = { name: ids.length ? nodes.name : tied.name, operations: [...nodes.operations, ...tied.operations] };
 				preview(moved.operations);
 			},

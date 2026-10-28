@@ -580,3 +580,44 @@ test("duplicating a node fed by a bundle adds its edges to that bundle", () => {
 	assert.deepEqual(added.map(([, e]) => e.ties), [["t"]]);
 	assert.deepEqual(Object.keys(after.ties), ["t"]);
 });
+
+// ---- ties move with nodes
+
+// a → b and a → c through shared tie t (x), and d → e through its own tie u (y); f is an outsider.
+const roaming = () => ({
+	nodes: {
+		a: { component: "number", x: 0, y: 0, data: {} },
+		b: { component: "circle", x: 200, y: 0, data: {} },
+		c: { component: "circle", x: 200, y: 100, data: {} },
+		d: { component: "number", x: 0, y: 300, data: {} },
+		e: { component: "circle", x: 200, y: 300, data: {} },
+	},
+	edges: {
+		ab: { from: { node: "a", output: "value" }, to: { node: "b", input: "radius" }, ties: ["t"] },
+		ac: { from: { node: "a", output: "value" }, to: { node: "c", input: "radius" }, ties: ["t"] },
+		de: { from: { node: "d", output: "value" }, to: { node: "e", input: "radius" }, ties: ["u"] },
+	},
+	ties: { t: { x: 100, y: 50 }, u: { x: 100, y: 300 } },
+	variables: {},
+	functions: {},
+});
+
+test("moving a self-contained subgraph carries its ties along", () => {
+	const after = applyTransaction(roaming(), moveNodes(roaming(), ["a", "b", "c"], 10, 20));
+	assert.deepEqual(after.ties.t, { x: 110, y: 70 });
+	assert.deepEqual(after.ties.u, { x: 100, y: 300 });
+	assert.deepEqual(after.edges.ab.ties, ["t"]);
+	assert.deepEqual(after.edges.ac.ties, ["t"]);
+});
+
+test("moving one of several nodes fed by a bundle leaves the shared tie in place", () => {
+	const after = applyTransaction(roaming(), moveNodes(roaming(), ["a", "b"], 10, 20));
+	assert.deepEqual(after.ties.t, { x: 100, y: 50 });
+});
+
+test("moving a node leaves ties of unrelated edges alone, and one undo reverts nodes and ties", () => {
+	const doc = roaming();
+	const { document: after, inverse } = applyWithInverse(doc, moveNodes(doc, ["d", "e", "a", "b", "c"], 5, 5).operations);
+	assert.deepEqual(after.ties, { t: { x: 105, y: 55 }, u: { x: 105, y: 305 } });
+	assert.deepEqual(applyWithInverse(after, inverse).document, doc);
+});
