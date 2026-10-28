@@ -18,8 +18,8 @@ export const schema = {
 			{ kind: "number", default: value },
 		])
 	),
-	fill: { kind: "colour", default: "white" },
-	stroke: { kind: "colour", default: "black" },
+	fill: { kind: "colour", default: "white", group: "style" },
+	stroke: { kind: "colour", default: "black", group: "style" },
 };
 export const inputs = Object.fromEntries(Object.entries(schema).map(([key, field]) => [key, { kind: field.kind }]));
 export const outputs = { marks: { kind: "marks" }, lines: { kind: "array" }, letter: { kind: "object" } };

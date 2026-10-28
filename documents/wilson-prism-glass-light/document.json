@@ -1,0 +1,1102 @@
+{
+	"logPosition": 17,
+	"document": {
+		"nodes": {
+			"frame": {
+				"component": "frame",
+				"x": 2303.4643103275257,
+				"y": -334.58109571389264,
+				"data": {
+					"width": 1800,
+					"height": 1000
+				},
+				"width": 2590.8522111433613,
+				"height": 1667.464462660772
+			},
+			"swirl": {
+				"component": "swirl",
+				"x": -229.30240950807058,
+				"y": 254.87483322880502,
+				"data": {
+					"width": 1496.25,
+					"height": 950,
+					"mode": "swirl",
+					"content": "shape",
+					"spacing": 121,
+					"spacingDiff": 0,
+					"wavelength": 1218,
+					"speed": 0,
+					"depth": 23,
+					"originX": 0.3885363672726962,
+					"originY": 0.5822588777017608,
+					"angle": 300,
+					"cameraYaw": 3.2,
+					"cameraPitch": 8.36,
+					"cameraDistance": 600,
+					"layers": 1,
+					"length": 93,
+					"stroke": 5.2,
+					"strength": 100,
+					"colour": "#450304",
+					"background": null,
+					"colourOrder": "random",
+					"difference": 0,
+					"showBackground": "no",
+					"colourSpacing": 4
+				}
+			},
+			"grain": {
+				"component": "grain",
+				"x": 1706.189942680406,
+				"y": 313.40625773767425,
+				"data": {
+					"width": 1800,
+					"height": 1000,
+					"size": 0.8,
+					"amount": 0.08,
+					"softness": 0.8,
+					"midtones": 0.7,
+					"scanlines": 0.12,
+					"lineSpacing": 4
+				}
+			},
+			"group": {
+				"component": "group",
+				"x": 857.460258699386,
+				"y": 144.58327467634857,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"scale": 12,
+					"originX": 1250,
+					"originY": 750
+				}
+			},
+			"rect": {
+				"component": "rect",
+				"x": -4.520278374679492,
+				"y": 1030.0387923729606,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 1800,
+					"height": 1000
+				}
+			},
+			"885c70a3": {
+				"component": "colour",
+				"x": -980.2502048322673,
+				"y": 1187.4782212054636,
+				"data": {
+					"h": 50,
+					"s": 100,
+					"l": 94.1
+				}
+			},
+			"0dceccf4": {
+				"component": "colour",
+				"x": -1155.5224056327618,
+				"y": 103.34951827776548,
+				"data": {
+					"h": 74.74285714285713,
+					"s": 100,
+					"l": 65.68627450980392
+				}
+			},
+			"cb723b87": {
+				"component": "colour",
+				"x": -1140.4446397559768,
+				"y": 575.5880257421151,
+				"data": {
+					"h": 205.3416149068323,
+					"s": 71.55555555555554,
+					"l": 44.11764705882353
+				},
+				"width": 200.60874017231066
+			},
+			"5435323c": {
+				"component": "colour",
+				"x": -946.3428740546367,
+				"y": -374.34651250348753,
+				"data": {
+					"h": 209.53846153846155,
+					"s": 100,
+					"l": 12.745098039215685
+				}
+			},
+			"db377f4b": {
+				"component": "colour",
+				"x": -1434.5074037148488,
+				"y": 580.3827048184811,
+				"data": {
+					"h": 46.66666666666666,
+					"s": 100,
+					"l": 54.11764705882353
+				}
+			},
+			"1148c304": {
+				"component": "colour",
+				"x": -272.69871633945206,
+				"y": 1357.284546714408,
+				"data": {
+					"h": 26.146788990825687,
+					"s": 90.08264462809919,
+					"l": 47.45098039215686
+				},
+				"width": 200.60874017231066
+			},
+			"c80117c9": {
+				"component": "colour",
+				"x": -858.6443291187138,
+				"y": 131.33735524584955,
+				"data": {
+					"h": 189.54545454545456,
+					"s": 100,
+					"l": 74.11764705882354
+				},
+				"width": 200.60874017231066
+			},
+			"b0307217": {
+				"component": "colour",
+				"x": -1412.0349001324948,
+				"y": 121.00165137850786,
+				"data": {
+					"h": 99.23076923076923,
+					"s": 57.77777777777777,
+					"l": 17.647058823529413
+				}
+			},
+			"e104e222": {
+				"component": "colour",
+				"x": -1458.0655321193437,
+				"y": -350.35587869359733,
+				"data": {
+					"h": 3.6144578313253013,
+					"s": 63.3587786259542,
+					"l": 25.68627450980392
+				}
+			},
+			"5afdad9b": {
+				"component": "colour",
+				"x": -1208.7462243608438,
+				"y": -373.7390129225325,
+				"data": {
+					"h": 15.918367346938773,
+					"s": 38.582677165354326,
+					"l": 24.901960784313726
+				}
+			},
+			"a8cb3e6f": {
+				"component": "colour",
+				"x": -845.8010430935734,
+				"y": 636.0828886646349,
+				"data": {
+					"h": 256.4705882352941,
+					"s": 100,
+					"l": 90
+				},
+				"width": 200.60874017231066
+			},
+			"7c44327b": {
+				"component": "number",
+				"x": -326.19932912017305,
+				"y": -485.07586029614777,
+				"data": {
+					"value": 2500
+				}
+			},
+			"087548df": {
+				"component": "number",
+				"x": -459.8798067343431,
+				"y": -244.46842101227782,
+				"data": {
+					"value": 1500
+				}
+			},
+			"intersections-5b19eb51": {
+				"component": "intersections",
+				"x": 67.59852520000857,
+				"y": 644.5225192423992,
+				"data": {
+					"fill": "#59ffff"
+				}
+			},
+			"recolour-680d9add": {
+				"component": "recolour",
+				"x": 408.3997931279799,
+				"y": 1189.418923391321,
+				"data": {
+					"strokeWeight": 4.1
+				}
+			},
+			"depth": {
+				"component": "depth",
+				"x": 736.4177381491675,
+				"y": 2052.6767777274436,
+				"data": {
+					"radius": 30,
+					"focus": 0.55,
+					"range": 0.15,
+					"angle": 90,
+					"haze": 0,
+					"darken": 0,
+					"resolution": 0.5
+				},
+				"passThrough": true
+			},
+			"glass-a": {
+				"component": "glass",
+				"x": 1660,
+				"y": 1898.2740599012375,
+				"data": {
+					"frost": 2,
+					"refraction": 4,
+					"bevel": 30,
+					"dispersion": 10,
+					"resolution": 0.5,
+					"edge": 0.3,
+					"shadow": 0.5,
+					"tint": "#2a3cff",
+					"tintAmount": 0,
+					"halo": 0,
+					"edgeColour": "#ff4f9a",
+					"sheen": 0.2,
+					"lightAngle": -60,
+					"brightness": 1
+				},
+				"passThrough": true
+			},
+			"glow": {
+				"component": "glow",
+				"x": 2800,
+				"y": 1900,
+				"data": {
+					"radius": 260,
+					"threshold": 0.9,
+					"softness": 0.4,
+					"intensity": 0.1,
+					"saturation": 1.2,
+					"resolution": 0.5
+				},
+				"passThrough": true
+			},
+			"turned-bars": {
+				"component": "group",
+				"x": 1000,
+				"y": 1100,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"scale": 1,
+					"rotation": 8,
+					"originX": 1250,
+					"originY": 750
+				}
+			},
+			"overlap-light": {
+				"component": "blend",
+				"x": 1380,
+				"y": 1100,
+				"data": {
+					"mode": "screen",
+					"opacity": 1,
+					"resolution": 0.5
+				}
+			},
+			"streaks": {
+				"component": "motion-blur",
+				"x": 1000,
+				"y": 1500,
+				"data": {
+					"angle": 90,
+					"distance": 1400,
+					"align": "centre",
+					"falloff": 0.3,
+					"resolution": 0.5
+				}
+			},
+			"streaks-offset": {
+				"component": "group",
+				"x": 1380,
+				"y": 1500,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"scale": 1
+				}
+			},
+			"streak-light": {
+				"component": "blend",
+				"x": 1760,
+				"y": 1300,
+				"data": {
+					"mode": "screen",
+					"opacity": 1,
+					"resolution": 0.5
+				}
+			},
+			"over-ground": {
+				"component": "blend",
+				"x": 2140,
+				"y": 1300,
+				"data": {
+					"mode": "normal",
+					"opacity": 1,
+					"resolution": 0.5
+				}
+			},
+			"fringe": {
+				"component": "chromatic",
+				"x": 2900,
+				"y": 1900,
+				"data": {
+					"amount": 5,
+					"radial": 1,
+					"resolution": 1
+				}
+			}
+		},
+		"edges": {
+			"grain-to-frame": {
+				"from": {
+					"node": "grain",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame",
+					"input": "marks"
+				}
+			},
+			"fea64f64": {
+				"from": {
+					"node": "swirl",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame",
+					"input": "handle"
+				}
+			},
+			"swirl-to-group": {
+				"from": {
+					"node": "swirl",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group",
+					"input": "marks"
+				}
+			},
+			"bd4fb714": {
+				"from": {
+					"node": "group",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame",
+					"input": "handle"
+				}
+			},
+			"a3b1eba7": {
+				"from": {
+					"node": "885c70a3",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "background"
+				}
+			},
+			"1956db6f": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "width"
+				}
+			},
+			"471b1155": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "height"
+				}
+			},
+			"e488353a": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "grain",
+					"input": "width"
+				},
+				"ties": [
+					"524371d3"
+				]
+			},
+			"af575f0a": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "grain",
+					"input": "height"
+				},
+				"ties": [
+					"524371d3"
+				]
+			},
+			"b6d5cb38": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "rect",
+					"input": "width"
+				},
+				"ties": [
+					"524371d3",
+					"05809c78"
+				]
+			},
+			"65ca5c87": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "rect",
+					"input": "height"
+				},
+				"ties": [
+					"524371d3",
+					"05809c78"
+				]
+			},
+			"3e532b53": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "frame",
+					"input": "width"
+				},
+				"ties": [
+					"524371d3"
+				]
+			},
+			"61a2ec9e": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "frame",
+					"input": "height"
+				},
+				"ties": [
+					"524371d3"
+				]
+			},
+			"65060a3a": {
+				"from": {
+					"node": "swirl",
+					"output": "marks"
+				},
+				"to": {
+					"node": "intersections-5b19eb51",
+					"input": "marks"
+				}
+			},
+			"ca8dc105": {
+				"from": {
+					"node": "intersections-5b19eb51",
+					"output": "marks"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "marks"
+				}
+			},
+			"c3297247": {
+				"from": {
+					"node": "recolour-680d9add",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group",
+					"input": "marks"
+				},
+				"muted": true
+			},
+			"968a7e0c": {
+				"from": {
+					"node": "5435323c",
+					"output": "colour"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "colour"
+				}
+			},
+			"86e12f9d": {
+				"from": {
+					"node": "c80117c9",
+					"output": "colour"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "colour"
+				}
+			},
+			"950c9238": {
+				"from": {
+					"node": "a8cb3e6f",
+					"output": "colour"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "colour"
+				}
+			},
+			"336b7b32": {
+				"from": {
+					"node": "cb723b87",
+					"output": "colour"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "colour"
+				}
+			},
+			"b9b35ec0": {
+				"from": {
+					"node": "0dceccf4",
+					"output": "colour"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "colour"
+				}
+			},
+			"96c23ae1": {
+				"from": {
+					"node": "b0307217",
+					"output": "colour"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "colour"
+				}
+			},
+			"073e72c1": {
+				"from": {
+					"node": "db377f4b",
+					"output": "colour"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "colour"
+				}
+			},
+			"8515c1a3": {
+				"from": {
+					"node": "5afdad9b",
+					"output": "colour"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "colour"
+				}
+			},
+			"7ff39635": {
+				"from": {
+					"node": "e104e222",
+					"output": "colour"
+				},
+				"to": {
+					"node": "recolour-680d9add",
+					"input": "colour"
+				}
+			},
+			"a328734b": {
+				"from": {
+					"node": "5435323c",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				}
+			},
+			"83058cef": {
+				"from": {
+					"node": "db377f4b",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				}
+			},
+			"1869dac5": {
+				"from": {
+					"node": "b0307217",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				}
+			},
+			"b9505e3a": {
+				"from": {
+					"node": "1148c304",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				}
+			},
+			"5545236a": {
+				"from": {
+					"node": "cb723b87",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				}
+			},
+			"e34fc06c": {
+				"from": {
+					"node": "0dceccf4",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				}
+			},
+			"71c6ec3c": {
+				"from": {
+					"node": "c80117c9",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				}
+			},
+			"908ed72e": {
+				"from": {
+					"node": "e104e222",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				},
+				"muted": true
+			},
+			"06f26f71": {
+				"from": {
+					"node": "5afdad9b",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				},
+				"muted": true
+			},
+			"8ebd541b": {
+				"from": {
+					"node": "a8cb3e6f",
+					"output": "colour"
+				},
+				"to": {
+					"node": "swirl",
+					"input": "colour"
+				}
+			},
+			"e-w-depth": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "depth",
+					"input": "width"
+				},
+				"ties": [
+					"524371d3",
+					"05809c78",
+					"a06c8675"
+				]
+			},
+			"e-h-depth": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "depth",
+					"input": "height"
+				},
+				"ties": [
+					"524371d3",
+					"05809c78",
+					"a06c8675"
+				]
+			},
+			"e-w-glass-a": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "glass-a",
+					"input": "width"
+				},
+				"ties": [
+					"524371d3",
+					"05809c78"
+				]
+			},
+			"e-h-glass-a": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "glass-a",
+					"input": "height"
+				},
+				"ties": [
+					"524371d3",
+					"05809c78"
+				]
+			},
+			"e-w-glow": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "glow",
+					"input": "width"
+				},
+				"ties": [
+					"524371d3"
+				]
+			},
+			"e-h-glow": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "glow",
+					"input": "height"
+				},
+				"ties": [
+					"524371d3",
+					"05809c78"
+				]
+			},
+			"e-glow-grain": {
+				"from": {
+					"node": "glow",
+					"output": "marks"
+				},
+				"to": {
+					"node": "grain",
+					"input": "marks"
+				}
+			},
+			"e-tint-glass-a": {
+				"from": {
+					"node": "cb723b87",
+					"output": "colour"
+				},
+				"to": {
+					"node": "glass-a",
+					"input": "tint"
+				}
+			},
+			"7d00f126": {
+				"from": {
+					"node": "885c70a3",
+					"output": "colour"
+				},
+				"to": {
+					"node": "rect",
+					"input": "fill"
+				}
+			},
+			"e-group-glass-a": {
+				"from": {
+					"node": "group",
+					"output": "marks"
+				},
+				"to": {
+					"node": "glass-a",
+					"input": "shape"
+				}
+			},
+			"e-edge-glass-a": {
+				"from": {
+					"node": "885c70a3",
+					"output": "colour"
+				},
+				"to": {
+					"node": "glass-a",
+					"input": "edgeColour"
+				}
+			},
+			"e-group-turned-bars": {
+				"from": {
+					"node": "group",
+					"output": "marks"
+				},
+				"to": {
+					"node": "turned-bars",
+					"input": "marks"
+				}
+			},
+			"e-group-overlap-light": {
+				"from": {
+					"node": "group",
+					"output": "marks"
+				},
+				"to": {
+					"node": "overlap-light",
+					"input": "marks"
+				}
+			},
+			"e-turned-bars-overlap-light": {
+				"from": {
+					"node": "turned-bars",
+					"output": "marks"
+				},
+				"to": {
+					"node": "overlap-light",
+					"input": "layer"
+				}
+			},
+			"e-w-overlap-light": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "overlap-light",
+					"input": "width"
+				}
+			},
+			"e-h-overlap-light": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "overlap-light",
+					"input": "height"
+				}
+			},
+			"e-overlap-light-streaks": {
+				"from": {
+					"node": "overlap-light",
+					"output": "marks"
+				},
+				"to": {
+					"node": "streaks",
+					"input": "marks"
+				}
+			},
+			"e-streaks-streaks-offset": {
+				"from": {
+					"node": "streaks",
+					"output": "marks"
+				},
+				"to": {
+					"node": "streaks-offset",
+					"input": "marks"
+				}
+			},
+			"e-overlap-light-streak-light": {
+				"from": {
+					"node": "overlap-light",
+					"output": "marks"
+				},
+				"to": {
+					"node": "streak-light",
+					"input": "marks"
+				}
+			},
+			"e-streaks-offset-streak-light": {
+				"from": {
+					"node": "streaks-offset",
+					"output": "marks"
+				},
+				"to": {
+					"node": "streak-light",
+					"input": "layer"
+				}
+			},
+			"e-w-streaks": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "streaks",
+					"input": "width"
+				}
+			},
+			"e-h-streaks": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "streaks",
+					"input": "height"
+				}
+			},
+			"e-w-streak-light": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "streak-light",
+					"input": "width"
+				}
+			},
+			"e-h-streak-light": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "streak-light",
+					"input": "height"
+				}
+			},
+			"e-rect-over-ground": {
+				"from": {
+					"node": "rect",
+					"output": "marks"
+				},
+				"to": {
+					"node": "over-ground",
+					"input": "marks"
+				}
+			},
+			"e-streak-light-over-ground": {
+				"from": {
+					"node": "streak-light",
+					"output": "marks"
+				},
+				"to": {
+					"node": "over-ground",
+					"input": "layer"
+				}
+			},
+			"e-w-over-ground": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "over-ground",
+					"input": "width"
+				}
+			},
+			"e-h-over-ground": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "over-ground",
+					"input": "height"
+				}
+			},
+			"e-over-ground-depth": {
+				"from": {
+					"node": "over-ground",
+					"output": "marks"
+				},
+				"to": {
+					"node": "depth",
+					"input": "marks"
+				}
+			},
+			"e-depth-glass-a": {
+				"from": {
+					"node": "depth",
+					"output": "marks"
+				},
+				"to": {
+					"node": "glass-a",
+					"input": "marks"
+				}
+			},
+			"e-glass-a-fringe": {
+				"from": {
+					"node": "glass-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "fringe",
+					"input": "marks"
+				}
+			},
+			"e-fringe-glow": {
+				"from": {
+					"node": "fringe",
+					"output": "marks"
+				},
+				"to": {
+					"node": "glow",
+					"input": "marks"
+				}
+			},
+			"e-w-fringe": {
+				"from": {
+					"node": "7c44327b",
+					"output": "value"
+				},
+				"to": {
+					"node": "fringe",
+					"input": "width"
+				}
+			},
+			"e-h-fringe": {
+				"from": {
+					"node": "087548df",
+					"output": "value"
+				},
+				"to": {
+					"node": "fringe",
+					"input": "height"
+				}
+			}
+		},
+		"variables": {},
+		"functions": {}
+	}
+}

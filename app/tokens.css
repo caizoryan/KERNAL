@@ -60,6 +60,7 @@
 	--group: #ffff0022;
 	--shadow: 6px 6px 0 #00000021;
 	--shadow-small: 3px 3px 0 #0000004d;
+	--shadow-selected: 8px 8px 0 #00000038;
 
 	/* edges: grey curves with an X where they leave and an open arrow where they arrive */
 	--edge: #999999;

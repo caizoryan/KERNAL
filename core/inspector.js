@@ -2,8 +2,8 @@
 // a change to one of its rows turns into.
 //
 // inspect() gives one entry per field, matched on name plus kind across the selection, in
-// first-seen schema order: { name, kind, field, rows }. `field` is the first node's declaration
-// (range, step, options). Each row is { value, nodes, wired }: nodes holding equal values (deep
+// first-seen schema order: { name, kind, group, field, rows }. `field` is the first node's declaration
+// (range, step, options) and `group` its optional `group` (null without one). Each row is { value, nodes, wired }: nodes holding equal values (deep
 // equality) share a row; wired and unwired nodes never share one. A wired row's value is what the
 // node receives over its edge. Hidden fields are left out.
 
@@ -20,7 +20,7 @@ export function inspect(document, components, selection, results = {}) {
 		for (const [name, field] of Object.entries(schema)) {
 			if (field.hidden) continue;
 			const key = `${name}\0${field.kind}`;
-			if (!entries.has(key)) entries.set(key, { name, kind: field.kind, field, rows: [] });
+			if (!entries.has(key)) entries.set(key, { name, kind: field.kind, group: field.group ?? null, field, rows: [] });
 			const isWired = wired.includes(name);
 			const value = isWired ? results[id].inputs?.[name] : data[name];
 			const { rows } = entries.get(key);
@@ -32,8 +32,20 @@ export function inspect(document, components, selection, results = {}) {
 	return [...entries.values()];
 }
 
+// inspect()'s entries as sections the Inspector shows under foldable headers: [{ group, entries }].
+// Ungrouped entries come first in one section with group null (shown without a header), then each
+// group in the order its first field appears. Entries keep their order within a section.
+export function groups(entries) {
+	const sections = new Map([[null, []]]);
+	for (const entry of entries) {
+		if (!sections.has(entry.group)) sections.set(entry.group, []);
+		sections.get(entry.group).push(entry);
+	}
+	return [...sections].filter(([, entries]) => entries.length).map(([group, entries]) => ({ group, entries }));
+}
+
 // The edges feeding each collecting input of the selected nodes that has more than one, in the order
-// the input gathers them: [{ node, input, edges: [{ id, from }] }]. Reordering them reorders what the
+// the input gathers them: [{ node, input, kind, edges: [{ id, from }] }]. Reordering them reorders what the
 // node receives (a Frame draws its marks in this order).
 export function connections(document, components, selection) {
 	const lists = [];
@@ -44,7 +56,7 @@ export function connections(document, components, selection) {
 			const edges = Object.entries(document.edges)
 				.filter(([, edge]) => edge.to.node === node && edge.to.input === input && edge.from.node in document.nodes)
 				.map(([id, edge]) => ({ id, from: edge.from }));
-			if (edges.length > 1) lists.push({ node, input, edges });
+			if (edges.length > 1) lists.push({ node, input, kind: declaration.kind, edges });
 		}
 	}
 	return lists;

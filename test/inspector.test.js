@@ -141,6 +141,20 @@ test("editing a shared row changes every linked node in one transaction that app
 	assert.equal(transaction.operations.length, 2);
 });
 
+test("collecting colour lists expose their kind for colour previews", async () => {
+	const { connections } = await import("../core/inspector.js");
+	const swirl = await import("../components/swirl/swirl.js");
+	const colour = await import("../components/colour/colour.js");
+	const document = {
+		nodes: { s: { component: "swirl", data: {} }, a: { component: "colour", data: { h: 0, s: 100, l: 50 } }, b: { component: "colour", data: { h: 240, s: 100, l: 50 } } },
+		edges: Object.fromEntries(["a", "b"].map((id) => [id, { from: { node: id, output: "colour" }, to: { node: "s", input: "colour" } }])),
+	};
+	const [list] = connections(document, { swirl, colour }, ["s"]);
+	assert.equal(list.kind, "colour");
+	const results = evaluate(document, { swirl, colour });
+	assert.deepEqual(list.edges.map(({ from }) => results[from.node].outputs[from.output]), ["#ff0000", "#0000ff"]);
+});
+
 test("a collecting input lists its edges in order, and reordering them changes the order it gathers", async () => {
 	const { connections } = await import("../core/inspector.js");
 	const { reorderEdges } = await import("../core/edits.js");
@@ -153,9 +167,35 @@ test("a collecting input lists its edges in order, and reordering them changes t
 		edges: { e1: edge("a"), e2: edge("b") },
 	};
 	const [list] = connections(document, components, ["f"]);
+	assert.equal(list.kind, "marks");
 	assert.deepEqual(list.edges.map((e) => e.id), ["e1", "e2"]);
 	const { operations } = reorderEdges(document, ["e2", "e1"]);
 	const reordered = applyTransaction(document, { operations });
 	assert.deepEqual(Object.keys(reordered.edges), ["e2", "e1"]);
 	assert.deepEqual(connections(reordered, components, ["f"])[0].edges.map((e) => e.id), ["e2", "e1"]);
+});
+
+test("fields are sectioned by group: ungrouped first, then each group in first-seen order, merged across components", async () => {
+	const { groups } = await import("../core/inspector.js");
+	const a = { schema: { x: { kind: "number", group: "transform" }, label: { kind: "string" }, fill: { kind: "colour", group: "style" }, y: { kind: "number", group: "transform" } } };
+	const b = { schema: { width: { kind: "number", group: "transform" }, note: { kind: "string" } } };
+	const document = { nodes: { a: { component: "a", data: {} }, b: { component: "b", data: {} } }, edges: {} };
+
+	const entries = inspect(document, { a, b }, ["a", "b"]);
+	assert.equal(entries.find((entry) => entry.name === "label").group, null);
+	assert.deepEqual(
+		groups(entries).map(({ group, entries }) => [group, entries.map((entry) => entry.name)]),
+		[
+			[null, ["label", "note"]],
+			["transform", ["x", "y", "width"]],
+			["style", ["fill"]],
+		]
+	);
+});
+
+test("with no ungrouped fields there is no headerless section", async () => {
+	const { groups } = await import("../core/inspector.js");
+	const a = { schema: { x: { kind: "number", group: "transform" } } };
+	const entries = inspect({ nodes: { a: { component: "a", data: {} } }, edges: {} }, { a }, ["a"]);
+	assert.deepEqual(groups(entries).map((section) => section.group), ["transform"]);
 });

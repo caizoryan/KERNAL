@@ -7,6 +7,7 @@
 
 import h from "solid-js/h";
 import { colourControl } from "./colour-picker.js";
+import { fontControl } from "./font-picker.js";
 
 const controls = {
 	number: (field, value, edit) =>
@@ -45,6 +46,12 @@ const controls = {
 
 	// Any CSS colour; null means none. A swatch that opens a picker (colour-picker.js).
 	colour: colourControl,
+};
+
+// Controls a field opts into with `control: "<name>"`, in place of its kind's. The field keeps its
+// kind (so edges and matching across a selection are unchanged); only the Inspector's widget differs.
+const special = {
+	font: fontControl,
 };
 
 // Structured fields use JSON; an unquoted value in an arbitrary field is a string.
@@ -170,5 +177,5 @@ export function pad({ x: xr, y: yr }, value, edit) {
 
 // The Control for a field's kind.
 export function control(field, value, edit) {
-	return controls[field.kind]?.(field, value, edit);
+	return (special[field.control] ?? controls[field.kind])?.(field, value, edit);
 }

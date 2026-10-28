@@ -23,10 +23,10 @@ export const runtime = await loadDisplay(() => import("./shader-gl.js"), "create
 
 export const schema = {
 	fragment: { kind: "string", multiline: true, default: defaultFragment() },
-	x: { kind: "number", default: 0 },
-	y: { kind: "number", default: 0 },
-	width: { kind: "number", default: 300, min: 1 },
-	height: { kind: "number", default: 300, min: 1 },
+	x: { kind: "number", default: 0, group: "transform" },
+	y: { kind: "number", default: 0, group: "transform" },
+	width: { kind: "number", default: 300, min: 1, group: "transform" },
+	height: { kind: "number", default: 300, min: 1, group: "transform" },
 	resolution: { kind: "number", default: 1, min: 0.1 },
 	time: { kind: "number", default: 0 },
 };

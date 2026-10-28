@@ -6,12 +6,12 @@ export const id = "circle";
 export const icon = "./circle.svg";
 
 export const schema = {
-	x: { kind: "number", default: 100 },
-	y: { kind: "number", default: 100 },
-	radius: { kind: "number", default: 50, min: 0 },
-	strokeWeight: { kind: "number", default: 1, min: 0 },
-	stroke: { kind: "colour", default: "black" },
-	fill: { kind: "colour", default: null },
+	x: { kind: "number", default: 100, group: "transform" },
+	y: { kind: "number", default: 100, group: "transform" },
+	radius: { kind: "number", default: 50, min: 0, group: "transform" },
+	strokeWeight: { kind: "number", default: 1, min: 0, group: "style" },
+	stroke: { kind: "colour", default: "black", group: "style" },
+	fill: { kind: "colour", default: null, group: "style" },
 };
 
 export const inputs = {

@@ -2,15 +2,15 @@ export const id = "quad-grid";
 export const icon = "./icons/quad-grid.svg";
 
 export const schema = {
-	width: { kind: "number", default: 500 },
-	height: { kind: "number", default: 500 },
+	width: { kind: "number", default: 500, group: "transform" },
+	height: { kind: "number", default: 500, group: "transform" },
 	points: { kind: "points", default: [] },
 	drawPoints: { kind: "number", default: 0 },
 	capacity: { kind: "number", default: 1 },
 	drawGrid: { kind: "number", default: 1 },
 	shape: { kind: "string", default: "rect" },
-	strokeWeight: { kind: "number", default: 1 },
-	strokeColor: { kind: "colour", default: "brown" },
+	strokeWeight: { kind: "number", default: 1, group: "style" },
+	strokeColor: { kind: "colour", default: "brown", group: "style" },
 };
 
 export const inputs = Object.fromEntries(Object.entries(schema).map(([key, field]) => [key, { kind: field.kind }]));

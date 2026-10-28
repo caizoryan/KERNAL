@@ -30,17 +30,17 @@ export const icon = "./lens-blur.svg";
 const SAMPLES = 128;
 
 export const schema = {
-	width: { kind: "number", default: 300, min: 1 },
-	height: { kind: "number", default: 300, min: 1 },
+	width: { kind: "number", default: 300, min: 1, group: "transform" },
+	height: { kind: "number", default: 300, min: 1, group: "transform" },
 	radius: { kind: "number", default: 8, min: 0 },
 	blades: { kind: "number", default: 0, min: 0, step: 1 },
 	curvature: { kind: "number", default: 0, min: 0, max: 1, step: 0.01 },
 	rotation: { kind: "number", default: 0 },
 	brightness: { kind: "number", default: 0.3, min: 0, max: 1, step: 0.01 },
 	threshold: { kind: "number", default: 0.7, min: 0, max: 1, step: 0.01 },
-	originX: { kind: "number", default: null },
-	originY: { kind: "number", default: null },
-	focus: { kind: "number", default: 0, min: 0 },
+	originX: { kind: "number", default: null, group: "focus" },
+	originY: { kind: "number", default: null, group: "focus" },
+	focus: { kind: "number", default: 0, min: 0, group: "focus" },
 	resolution: { kind: "number", default: 1, min: 0.1 },
 };
 

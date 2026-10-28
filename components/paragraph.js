@@ -2,13 +2,13 @@ import { paragraphWordWidth } from "../core/paragraph-metrics.js";
 export const id = "paragraph";
 export const icon = "./icons/paragraph.svg";
 export const schema = {
-	text: { kind: "string", default: "Hello world" },
-	x: { kind: "number", default: 0 },
-	y: { kind: "number", default: 0 },
-	width: { kind: "number", default: 80 },
-	height: { kind: "number", default: 300 },
-	fontFamily: { kind: "string", default: "Times New Roman" },
-	fontSize: { kind: "number", default: 9 },
+	text: { kind: "string", default: "Hello world", multiline: true, group: "typography" },
+	x: { kind: "number", default: 0, group: "transform" },
+	y: { kind: "number", default: 0, group: "transform" },
+	width: { kind: "number", default: 80, group: "transform" },
+	height: { kind: "number", default: 300, group: "transform" },
+	fontFamily: { kind: "string", default: "Times New Roman", control: "font", group: "typography" },
+	fontSize: { kind: "number", default: 9, group: "typography" },
 };
 export const inputs = Object.fromEntries(Object.entries(schema).map(([key, field]) => [key, { kind: field.kind }]));
 export const outputs = { marks: { kind: "marks" } };

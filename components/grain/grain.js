@@ -10,6 +10,8 @@ import { originOf } from "../lens-blur/iris.js";
 //   colour      0 is monochrome grain, 1 shifts each colour channel on its own
 //   midtones    0 grains everything alike, 1 leaves pure shadows and highlights clean, as film does
 //   seed        a different seed is a different grain
+//   scanlines   how dark faint horizontal lines across the area are, 0 to 1
+//   lineSpacing the distance between scanlines, in points
 //   originX/Y   the clean spot, in the marks' coordinates (the middle of the area when unset)
 //   focus       the distance from the origin at which the grain reaches its full amount; the origin
 //               itself is clean. 0 grains the whole area alike.
@@ -25,17 +27,19 @@ export const id = "grain";
 export const icon = "./grain.svg";
 
 export const schema = {
-	width: { kind: "number", default: 300, min: 1 },
-	height: { kind: "number", default: 300, min: 1 },
+	width: { kind: "number", default: 300, min: 1, group: "transform" },
+	height: { kind: "number", default: 300, min: 1, group: "transform" },
 	amount: { kind: "number", default: 0.3, min: 0, max: 1, step: 0.01 },
 	size: { kind: "number", default: 1.5, min: 0.1 },
 	softness: { kind: "number", default: 0.5, min: 0, max: 1, step: 0.01 },
-	colour: { kind: "number", default: 0, min: 0, max: 1, step: 0.01 },
+	colour: { kind: "number", default: 0, min: 0, max: 1, step: 0.01, group: "style" },
 	midtones: { kind: "number", default: 0.5, min: 0, max: 1, step: 0.01 },
 	seed: { kind: "number", default: 0, step: 1 },
-	originX: { kind: "number", default: null },
-	originY: { kind: "number", default: null },
-	focus: { kind: "number", default: 0, min: 0 },
+	scanlines: { kind: "number", default: 0, min: 0, max: 1, step: 0.01, group: "style" },
+	lineSpacing: { kind: "number", default: 4, min: 0.5, step: 0.5, group: "style" },
+	originX: { kind: "number", default: null, group: "focus" },
+	originY: { kind: "number", default: null, group: "focus" },
+	focus: { kind: "number", default: 0, min: 0, group: "focus" },
 	resolution: { kind: "number", default: 1, min: 0.1 },
 };
 
@@ -49,6 +53,8 @@ export const inputs = {
 	colour: { kind: "number" },
 	midtones: { kind: "number" },
 	seed: { kind: "number" },
+	scanlines: { kind: "number" },
+	lineSpacing: { kind: "number" },
 	originX: { kind: "number" },
 	originY: { kind: "number" },
 	focus: { kind: "number" },
@@ -83,6 +89,8 @@ export const transform = (inputs, data, { resource, invalidate }) => {
 				uColour: inputs.colour,
 				uMidtones: inputs.midtones,
 				uSeed: inputs.seed,
+				uScanlines: inputs.scanlines,
+				uLineSpacing: Math.max(0.5, inputs.lineSpacing) * data.resolution,
 				uOriginX: origin.x * data.resolution,
 				uOriginY: origin.y * data.resolution,
 				uFocus: Math.max(0, inputs.focus) * data.resolution,
@@ -107,6 +115,8 @@ uniform float uSoftness;
 uniform float uColour;
 uniform float uMidtones;
 uniform float uSeed;
+uniform float uScanlines;
+uniform float uLineSpacing;
 uniform float uOriginX;
 uniform float uOriginY;
 uniform float uFocus;
@@ -134,6 +144,8 @@ void main() {
 	float amount = uAmount;
 	vec2 pixel = vUv * uResolution;
 	if (uFocus > 0.0) amount *= clamp(distance(pixel, vec2(uOriginX, uOriginY)) / uFocus, 0.0, 1.0);
+	// Scanlines darken a soft band across each line, scaled by alpha like the grain.
+	s.rgb *= 1.0 - uScanlines * 0.5 * (1.0 + cos(pixel.y / uLineSpacing * 6.2831853)) * 0.5;
 	if (amount <= 0.0 || s.a <= 0.0) {
 		gl_FragColor = s;
 		return;

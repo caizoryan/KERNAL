@@ -9,9 +9,9 @@ export const icon = "./icons/image.svg";
 
 export const schema = {
 	src: { kind: "string", default: "" },
-	x: { kind: "number", default: 50 },
-	y: { kind: "number", default: 50 },
-	width: { kind: "number", default: 100, min: 0 },
+	x: { kind: "number", default: 50, group: "transform" },
+	y: { kind: "number", default: 50, group: "transform" },
+	width: { kind: "number", default: 100, min: 0, group: "transform" },
 };
 
 export const inputs = {

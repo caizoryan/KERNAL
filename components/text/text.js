@@ -7,17 +7,17 @@ export const id = "text";
 export const icon = "./text.svg";
 
 export const schema = {
-	text: { kind: "string", default: "text" },
-	x: { kind: "number", default: 50 },
-	y: { kind: "number", default: 50 },
-	width: { kind: "number", default: 100, min: 0 },
-	height: { kind: "number", default: 100, min: 0 },
-	fontSize: { kind: "number", default: 12, min: 0 },
-	leading: { kind: "number", default: null, min: 0 },
-	fontFamily: { kind: "string", default: "sans-serif" },
-	fill: { kind: "colour", default: "black" },
-	weight: { kind: "number", default: null, min: 100, max: 900, step: 100 },
-	align: { kind: "choice", options: ["left", "center", "right"], default: "left" },
+	text: { kind: "string", default: "text", multiline: true, group: "typography" },
+	x: { kind: "number", default: 50, group: "transform" },
+	y: { kind: "number", default: 50, group: "transform" },
+	width: { kind: "number", default: 100, min: 0, group: "transform" },
+	height: { kind: "number", default: 100, min: 0, group: "transform" },
+	fontSize: { kind: "number", default: 12, min: 0, group: "typography" },
+	leading: { kind: "number", default: null, min: 0, group: "typography" },
+	fontFamily: { kind: "string", default: "sans-serif", control: "font", group: "typography" },
+	fill: { kind: "colour", default: "black", group: "style" },
+	weight: { kind: "number", default: null, min: 100, max: 900, step: 100, group: "typography" },
+	align: { kind: "choice", options: ["left", "center", "right"], default: "left", group: "typography" },
 };
 
 export const inputs = {

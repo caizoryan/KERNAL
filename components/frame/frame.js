@@ -12,8 +12,8 @@ export const display = await loadDisplay(() => import("./frame-display.js"), "Fr
 export const packetInputs = true;
 
 export const schema = {
-	width: { kind: "number", default: 300, min: 1 },
-	height: { kind: "number", default: 300, min: 1 },
+	width: { kind: "number", default: 300, min: 1, group: "transform" },
+	height: { kind: "number", default: 300, min: 1, group: "transform" },
 	renderer: { kind: "choice", options: ["canvas", "svg"], default: "canvas" },
 	dpi: { kind: "number", default: 300, min: 1 },
 	index: { kind: "number", default: null, min: 0, step: 1 },

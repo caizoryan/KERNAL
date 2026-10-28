@@ -1,5 +1,5 @@
 {
-	"logPosition": 121,
+	"logPosition": 191,
 	"document": {
 		"nodes": {
 			"tiny-stroke-a6dcc8f8": {
@@ -5077,10 +5077,7 @@
 				"component": "dither",
 				"x": 1151,
 				"y": -99,
-				"data": {
-					"width": 800,
-					"height": 800
-				},
+				"data": {},
 				"passThrough": true
 			},
 			"duotone-dither-47d53992": {
@@ -5089,12 +5086,14 @@
 				"y": -67,
 				"data": {
 					"width": 800,
-					"height": 800,
-					"pattern": "bayer2",
-					"shadow": "#00082a",
-					"highlight": "#95ffff"
-				},
-				"passThrough": true
+					"height": 800
+				}
+			},
+			"create-function-6f4b3fb8": {
+				"component": "create-function",
+				"x": 1497,
+				"y": 330.8291417913037,
+				"data": {}
 			}
 		},
 		"edges": {

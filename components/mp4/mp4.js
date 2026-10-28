@@ -17,8 +17,8 @@ export const icon = "./mp4.svg";
 export const display = await loadDisplay(() => import("./mp4-display.js"), "Mp4Display");
 
 export const schema = {
-	width: { kind: "number", default: 300, min: 2 },
-	height: { kind: "number", default: 300, min: 2 },
+	width: { kind: "number", default: 300, min: 2, group: "transform" },
+	height: { kind: "number", default: 300, min: 2, group: "transform" },
 };
 
 export const inputs = {

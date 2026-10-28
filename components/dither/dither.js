@@ -28,16 +28,16 @@ export const PATTERNS = ["bayer2", "bayer4", "bayer8", "noise"];
 
 export const schema = {
 	pattern: { kind: "choice", options: PATTERNS, default: "bayer4" },
-	width: { kind: "number", default: 300, min: 1 },
-	height: { kind: "number", default: 300, min: 1 },
+	width: { kind: "number", default: 300, min: 1, group: "transform" },
+	height: { kind: "number", default: 300, min: 1, group: "transform" },
 	levels: { kind: "number", default: 2, min: 2, step: 1 },
 	size: { kind: "number", default: 2, min: 0.1 },
 	amount: { kind: "number", default: 1, min: 0, max: 1, step: 0.01 },
-	colour: { kind: "number", default: 0, min: 0, max: 1, step: 0.01 },
+	colour: { kind: "number", default: 0, min: 0, max: 1, step: 0.01, group: "style" },
 	seed: { kind: "number", default: 0, step: 1 },
-	originX: { kind: "number", default: null },
-	originY: { kind: "number", default: null },
-	focus: { kind: "number", default: 0, min: 0 },
+	originX: { kind: "number", default: null, group: "focus" },
+	originY: { kind: "number", default: null, group: "focus" },
+	focus: { kind: "number", default: 0, min: 0, group: "focus" },
 	resolution: { kind: "number", default: 1, min: 0.1 },
 };
 

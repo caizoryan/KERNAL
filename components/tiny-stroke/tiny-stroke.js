@@ -11,11 +11,11 @@ export const icon = "./tiny-stroke.svg";
 export const display = await loadDisplay(() => import("./tiny-stroke-display.js"), "TinyStrokeDisplay");
 
 export const schema = {
-	x: { kind: "number", default: 0 },
-	y: { kind: "number", default: 0 },
-	size: { kind: "number", default: 480, min: 1 },
-	stroke: { kind: "colour", default: "#111111" },
-	strokeWeight: { kind: "number", default: 4, min: 1, max: 200 },
+	x: { kind: "number", default: 0, group: "transform" },
+	y: { kind: "number", default: 0, group: "transform" },
+	size: { kind: "number", default: 480, min: 1, group: "transform" },
+	stroke: { kind: "colour", default: "#111111", group: "style" },
+	strokeWeight: { kind: "number", default: 4, min: 1, max: 200, group: "style" },
 	at: { kind: "number", default: 0, min: 0, step: 1 },
 	strokes: { kind: "strokes", default: [] },
 };

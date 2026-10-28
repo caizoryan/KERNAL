@@ -7,12 +7,12 @@ export const id = "group";
 export const icon = "./icons/group.svg";
 
 export const schema = {
-	x: { kind: "number", default: 0 },
-	y: { kind: "number", default: 0 },
-	rotation: { kind: "number", default: 0 },
-	scale: { kind: "number", default: 1 },
-	originX: { kind: "number", default: 0 },
-	originY: { kind: "number", default: 0 },
+	x: { kind: "number", default: 0, group: "transform" },
+	y: { kind: "number", default: 0, group: "transform" },
+	rotation: { kind: "number", default: 0, group: "transform" },
+	scale: { kind: "number", default: 1, group: "transform" },
+	originX: { kind: "number", default: 0, group: "transform" },
+	originY: { kind: "number", default: 0, group: "transform" },
 };
 
 export const inputs = {

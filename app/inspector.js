@@ -2,24 +2,31 @@
 // What it shows comes from the DOM-free model in /core/inspector.js. A Control only shows a
 // value and emits edits: live while gesturing (previewed, not sent) and one transaction when done.
 // A field fed by an edge is read-only, shows the value it receives and is marked as wired.
+// Fields a schema puts in a `group` sit under that group's header, which folds them away; which
+// groups are folded is remembered per browser. Ungrouped fields come first, with no header.
 
 import h from "solid-js/h";
 import { For, Show, createMemo, createSignal } from "solid-js";
-import { connections, inspect, setField } from "/core/inspector.js";
+import { connections, groups, inspect, setField } from "/core/inspector.js";
 import { control } from "./controls.js";
 import { Icon } from "./icon.js";
 import { reorderEdges } from "/core/edits.js";
+import { colour } from "./renderers/colour.js";
 
 export function Inspector({ open, setOpen, document, components, results, selection, transact, preview }) {
 	const entries = createMemo(() => inspect(document(), components, selection(), results()));
 	// Controls are kept across edits (rebuilding one mid-gesture would drop it), so the list is
 	// keyed by selection, name and kind, and rows by position; each reads its current entry
 	// reactively. A new selection rebuilds them, so no control keeps a value from the last one.
-	const keys = createMemo(
-		() => entries().map((entry) => `${selection().join()}\0${entry.name}\0${entry.kind}`),
-		[],
-		{ equals: (a, b) => a.join() === b.join() }
-	);
+	// Element by element: join() would read [null] (the ungrouped section alone) as [].
+	const same = { equals: (a, b) => a.length === b.length && a.every((item, i) => item === b[i]) };
+	const sections = createMemo(() => groups(entries()).map((section) => section.group), [], same);
+	const keys = (group) =>
+		createMemo(
+			() => entries().filter((entry) => entry.group === group).map((entry) => `${selection().join()}\0${entry.name}\0${entry.kind}`),
+			[],
+			same
+		);
 	const lists = createMemo(() => connections(document(), components, selection()));
 	const entry = (key) => entries().find((other) => key.endsWith(`\0${other.name}\0${other.kind}`));
 
@@ -38,15 +45,62 @@ export function Inspector({ open, setOpen, document, components, results, select
 							h("div.inspector-kind", Icon(components[id], 32), id)
 						)
 					),
+					// A list inserted straight into this array would be read by the array's own effect, which
+					// re-runs when it changes and disposes what it built before (the kinds above). So each list
+					// gets its own element, and its rows are built here, owned by their row, not by an effect.
 					h(
-						"div.controls",
-						h(For, { each: keys }, (key) => Field({ entry: () => entry(key), document, transact, preview }))
+						"div.inspector-sections",
+						h(For, { each: sections }, (group) => {
+							const groupKeys = keys(group);
+							const fields = h(
+								"div.controls",
+								h(For, { each: groupKeys }, (key) => Field({ entry: () => entry(key), document, transact, preview }).map((part) => part()))
+							)();
+							return group === null ? fields : Group({ group, fields });
+						})
 					),
-					h(For, { each: lists }, (list) => Connections({ list, document, transact })),
+					h("div.inspector-connections", h(For, { each: lists }, (list) => Connections({ list, document, results, transact })())),
 				])
 			)
 		)
 	);
+}
+
+// Folded group names, shared by every Inspector on the page and remembered per browser.
+const FOLDED = "local-publisher/inspector-folded";
+const [folded, setFolded] = createSignal(
+	(() => {
+		try {
+			return new Set(JSON.parse(localStorage.getItem(FOLDED)) ?? []);
+		} catch {
+			return new Set();
+		}
+	})()
+);
+
+// A group's header and its fields; clicking the header folds or unfolds them.
+function Group({ group, fields }) {
+	const open = () => !folded().has(group);
+	const toggle = () => {
+		const next = new Set(folded());
+		if (next.has(group)) next.delete(group);
+		else next.add(group);
+		setFolded(next);
+		try {
+			localStorage.setItem(FOLDED, JSON.stringify([...next]));
+		} catch {}
+	};
+	return h(
+		"section.inspector-group",
+		{ classList: () => ({ folded: !open() }) },
+		h(
+			"button.inspector-group-header",
+			{ type: "button", onClick: toggle, "aria-expanded": () => String(open()), title: () => (open() ? `Fold ${group}` : `Show ${group}`) },
+			h("span.inspector-group-arrow", { "aria-hidden": "true" }, () => (open() ? "▾" : "▸")),
+			group
+		),
+		h(Show, { when: open }, () => fields)
+	)();
 }
 
 function Field({ entry, document, transact, preview }) {
@@ -87,7 +141,7 @@ function Field({ entry, document, transact, preview }) {
 
 // The edges feeding one collecting input, as rows that drag into a new order. While dragging, the
 // row under the pointer shows a line where the dragged row would land.
-function Connections({ list, document, transact }) {
+function Connections({ list, document, results, transact }) {
 	const [dragging, setDragging] = createSignal(null);
 	const [over, setOver] = createSignal(null);
 	const index = (id) => list.edges.findIndex((edge) => edge.id === id);
@@ -128,6 +182,11 @@ function Connections({ list, document, transact }) {
 					},
 					h("span.connection-grip", { "aria-hidden": "true" }, "⋮⋮"),
 					h("span.connection-index", String(i + 1)),
+					list.kind === "colour" && h("span.connection-colour", {
+						style: () => ({ "background-color": colour(results()?.[edge.from.node]?.outputs?.[edge.from.output]) ?? "transparent" }),
+						title: () => display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "No colour",
+						"aria-label": () => `Colour: ${display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "none"}`,
+					}),
 					h("span.connection-label", () => `${document().nodes[edge.from.node]?.component ?? "?"} · ${edge.from.output}`)
 				)
 			)

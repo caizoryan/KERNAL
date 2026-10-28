@@ -228,8 +228,11 @@ a {
 	opacity: 0.5;
 }
 
+/* Outline, not a wider border: board.js port offsets assume --border. */
 .node.selected {
-	border-color: var(--line);
+	border-color: var(--red);
+	outline: 2px solid var(--red);
+	box-shadow: var(--shadow-selected);
 }
 
 .node.errored {
@@ -317,6 +320,44 @@ a {
 .controls input,
 .controls select {
 	width: 100%;
+}
+
+/* The font Control (font-picker.js): a search input over a list of families, each in its face.
+   The list sits in the flow, not floating, so the Inspector's scrolling body does not clip it. */
+.font-picker {
+	min-width: 0;
+}
+
+.font-list {
+	max-height: 240px;
+	margin: var(--space-small) 0 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+	background: var(--panel);
+	border: var(--border-thin) solid var(--line);
+}
+
+.font-option,
+.font-empty {
+	padding: var(--space-small) var(--space);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: pointer;
+}
+
+.font-option.current {
+	color: var(--red);
+}
+
+.font-option.active {
+	background: var(--pressed);
+}
+
+.font-empty {
+	opacity: 0.6;
+	cursor: default;
 }
 
 .controls .pad {
@@ -731,8 +772,47 @@ a {
 	user-select: text;
 }
 
+/* One label width for every group, so inputs line up across sections. */
 .inspector-body .controls {
+	grid-template-columns: 35% 1fr;
 	border-top: none;
+}
+
+.inspector-body .controls label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* A group of fields under a header that folds them (inspector.js). */
+.inspector-group {
+	border-top: var(--rule) solid var(--faint);
+}
+
+.inspector-group-header {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+	width: 100%;
+	padding: var(--space-small) var(--space);
+	border: none;
+	background: none;
+	box-shadow: none;
+	text-align: left;
+	font-weight: bold;
+	text-transform: capitalize;
+}
+
+.inspector-group-header:hover {
+	background: var(--pressed);
+	box-shadow: none;
+}
+
+.inspector-group-header:active {
+	transform: none;
+}
+
+.inspector-group-arrow {
+	width: 1ch;
 }
 
 .inspector-hint {
@@ -813,6 +893,15 @@ a {
 	opacity: 0.5;
 	min-width: 1.5ch;
 	text-align: right;
+}
+
+.connection-colour {
+	width: 16px;
+	height: 16px;
+	flex: 0 0 16px;
+	align-self: center;
+	box-sizing: border-box;
+	border: var(--border-thin) solid var(--rule);
 }
 
 .connection-label {

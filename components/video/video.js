@@ -17,9 +17,9 @@ export const schema = {
 	src: { kind: "string", default: "" },
 	time: { kind: "number", default: 0, min: 0 },
 	end: { kind: "choice", options: ["loop", "hold"], default: "loop" },
-	x: { kind: "number", default: 50 },
-	y: { kind: "number", default: 50 },
-	width: { kind: "number", default: 300, min: 0 },
+	x: { kind: "number", default: 50, group: "transform" },
+	y: { kind: "number", default: 50, group: "transform" },
+	width: { kind: "number", default: 300, min: 0, group: "transform" },
 };
 
 export const inputs = {

@@ -1,6 +1,7 @@
 import { CONTENTS, MODES, SHAPE, camera, cells, field2D, field3D, offset } from "./field.js";
 import { lineGlyph } from "./line-glyph.js";
 import { swirlHandle } from "./swirl-handle.js";
+import { interpolatePalette, paletteColour } from "../../core/palette-colour.js";
 
 // A swirl: a grid of glyphs, each turned by a wave spreading from an origin. A port of
 // wilson-tool/swirl; its maths is in field.js.
@@ -34,34 +35,36 @@ export const icon = "./swirl.svg";
 export const schema = {
 	mode: { kind: "choice", options: MODES, default: "ripple" },
 	content: { kind: "choice", options: CONTENTS, default: "lines" },
-	text: { kind: "string", default: "TEST" },
-	fontSize: { kind: "number", default: 14, min: 1 },
-	fontFamily: { kind: "string", default: "Cera, sans-serif" },
-	width: { kind: "number", default: 500, min: 1 },
-	height: { kind: "number", default: 500, min: 1 },
-	stroke: { kind: "number", default: 1.4, min: 0, step: 0.1 },
-	difference: { kind: "number", default: 1.2, min: 0, step: 0.1 },
-	length: { kind: "number", default: 22, min: 0 },
-	shapeWidth: { kind: "number", default: 100, min: 0, step: 5 },
-	spacing: { kind: "number", default: 34, min: 1 },
-	spacingDiff: { kind: "number", default: 0, min: -3, max: 3, step: 0.05 },
-	spacingOriginX: { kind: "number", default: null, min: 0, max: 1, step: 0.01 },
-	spacingOriginY: { kind: "number", default: null, min: 0, max: 1, step: 0.01 },
-	angle: { kind: "number", default: -25 },
-	strength: { kind: "number", default: 65, min: 0, max: 100 },
-	wavelength: { kind: "number", default: 340, min: 1 },
-	speed: { kind: "number", default: 0.35, min: 0, step: 0.05 },
-	originX: { kind: "number", default: 0.57, min: 0, max: 1, step: 0.01 },
-	originY: { kind: "number", default: 0.52, min: 0, max: 1, step: 0.01 },
-	depth: { kind: "number", default: 240, min: 0 },
-	layers: { kind: "number", default: 5, min: 1, step: 1 },
-	cameraYaw: { kind: "number", default: -25, min: -75, max: 175 },
-	cameraPitch: { kind: "number", default: 25, min: -75, max: 175 },
-	cameraDistance: { kind: "number", default: 900, min: 0 },
-	colour: { kind: "colour", default: "white" },
-	colourOrder: { kind: "choice", options: ["ordered", "random"], default: "ordered" },
-	background: { kind: "colour", default: "black" },
-	time: { kind: "number", default: 0 },
+	text: { kind: "string", default: "TEST", group: "typography" },
+	fontSize: { kind: "number", default: 14, min: 1, group: "typography" },
+	fontFamily: { kind: "string", default: "Cera, sans-serif", control: "font", group: "typography" },
+	width: { kind: "number", default: 500, min: 1, group: "transform" },
+	height: { kind: "number", default: 500, min: 1, group: "transform" },
+	stroke: { kind: "number", default: 1.4, min: 0, step: 0.1, group: "style" },
+	difference: { kind: "number", default: 1.2, min: 0, step: 0.1, group: "field" },
+	length: { kind: "number", default: 22, min: 0, group: "field" },
+	shapeWidth: { kind: "number", default: 100, min: 0, step: 5, group: "field" },
+	spacing: { kind: "number", default: 34, min: 1, group: "field" },
+	spacingDiff: { kind: "number", default: 0, min: -3, max: 3, step: 0.05, group: "field" },
+	spacingOriginX: { kind: "number", default: null, min: 0, max: 1, step: 0.01, group: "field" },
+	spacingOriginY: { kind: "number", default: null, min: 0, max: 1, step: 0.01, group: "field" },
+	angle: { kind: "number", default: -25, group: "field" },
+	strength: { kind: "number", default: 65, min: 0, max: 100, group: "field" },
+	wavelength: { kind: "number", default: 340, min: 1, group: "field" },
+	speed: { kind: "number", default: 0.35, min: 0, step: 0.05, group: "field" },
+	originX: { kind: "number", default: 0.57, min: 0, max: 1, step: 0.01, group: "field" },
+	originY: { kind: "number", default: 0.52, min: 0, max: 1, step: 0.01, group: "field" },
+	depth: { kind: "number", default: 240, min: 0, group: "camera" },
+	layers: { kind: "number", default: 5, min: 1, step: 1, group: "camera" },
+	cameraYaw: { kind: "number", default: -25, min: -75, max: 175, group: "camera" },
+	cameraPitch: { kind: "number", default: 25, min: -75, max: 175, group: "camera" },
+	cameraDistance: { kind: "number", default: 900, min: 0, group: "camera" },
+	colour: { kind: "colour", default: "white", group: "style" },
+	colourOrder: { kind: "choice", options: ["ordered", "ordered-interpolate", "random", "x", "y", "x-interpolate", "y-interpolate"], default: "ordered", group: "style" },
+	colourSpacing: { kind: "number", default: 34, min: 1, step: 1, group: "style" },
+	background: { kind: "colour", default: "black", group: "style" },
+	showBackground: { kind: "choice", options: ["yes", "no"], default: "yes", group: "style" },
+	time: { kind: "number", default: 0, group: "field" },
 };
 
 const NUMBERS = Object.keys(schema).filter((key) => schema[key].kind === "number");
@@ -86,7 +89,7 @@ export const transform = (inputs, data) => {
 	const glyph = glyphFor(values, inputs.marks.flat(Infinity));
 	const phase = inputs.time * inputs.speed * 2;
 	const drawn = values.mode === "swirl3d" ? draw3D(values, glyph, phase) : draw2D(values, glyph, phase);
-	const backdrop = inputs.background == null ? [] : [{ type: "rect", x: 0, y: 0, width: inputs.width, height: inputs.height, fill: inputs.background, stroke: null }];
+	const backdrop = data.showBackground === "no" || inputs.background == null ? [] : [{ type: "rect", x: 0, y: 0, width: inputs.width, height: inputs.height, fill: inputs.background, stroke: null }];
 	return { marks: [...backdrop, ...drawn], handle: swirlHandle(values) };
 };
 
@@ -98,14 +101,12 @@ function glyphFor(values, stamp) {
 	// and 3D depth sorting. Unset slots do not interrupt the palette.
 	const { palette } = values;
 	const cellColour = (cell) => {
-		if (!palette.length) return colour;
-		let index = cell.index;
-		if (values.colourOrder === "random") {
-			index = Math.imul(index ^ (index >>> 16), 0x45d9f3b);
-			index = Math.imul(index ^ (index >>> 16), 0x45d9f3b);
-			index = (index ^ (index >>> 16)) >>> 0;
-		}
-		return palette[index % palette.length];
+		const order = values.colourOrder;
+		const axis = order === "x" || order === "x-interpolate" ? "x" : order === "y" || order === "y-interpolate" ? "y" : null;
+		if (order === "ordered-interpolate") return interpolatePalette(palette, cell.index / Math.max(1, values.colourSpacing)) ?? colour;
+		if (!axis) return paletteColour(palette, cell.index, order) ?? colour;
+		const position = cell[axis] / Math.max(1, values.colourSpacing);
+		return (order.endsWith("-interpolate") ? interpolatePalette(palette, position) : paletteColour(palette, Math.floor(position))) ?? colour;
 	};
 	if (stamp.length) {
 		const group = (x, y, rotation, scaleX, scaleY) => ({ type: "group", x, y, rotation: degrees(rotation), scale: 1, scaleX, scaleY, marks: stamp });

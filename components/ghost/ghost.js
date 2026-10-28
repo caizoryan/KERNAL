@@ -6,12 +6,12 @@ export const schema = {
 	paragraphs: { kind: "ghost-layout", default: [] },
 	decay: { kind: "number", default: 0.0001 },
 	residue: { kind: "array", default: [], hidden: true },
-	width: { kind: "number", default: 80 },
-	height: { kind: "number", default: 300 },
-	textFontFamily: { kind: "string", default: "Times New Roman" },
-	annotationFontFamily: { kind: "string", default: "Hermit" },
-	fontSize: { kind: "number", default: 11 },
-	leading: { kind: "number", default: 13 },
+	width: { kind: "number", default: 80, group: "transform" },
+	height: { kind: "number", default: 300, group: "transform" },
+	textFontFamily: { kind: "string", default: "Times New Roman", control: "font", group: "typography" },
+	annotationFontFamily: { kind: "string", default: "Hermit", control: "font", group: "typography" },
+	fontSize: { kind: "number", default: 11, group: "typography" },
+	leading: { kind: "number", default: 13, group: "typography" },
 };
 export const inputs = {
 	paragraphs: { kind: "array" },

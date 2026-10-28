@@ -6,14 +6,14 @@ export const id = "rect";
 export const icon = "./rect.svg";
 
 export const schema = {
-	x: { kind: "number", default: 50 },
-	y: { kind: "number", default: 50 },
-	width: { kind: "number", default: 100, min: 0 },
-	height: { kind: "number", default: 100, min: 0 },
-	cornerRadius: { kind: "number", default: 0, min: 0 },
-	strokeWeight: { kind: "number", default: 1, min: 0 },
-	stroke: { kind: "colour", default: "black" },
-	fill: { kind: "colour", default: null },
+	x: { kind: "number", default: 50, group: "transform" },
+	y: { kind: "number", default: 50, group: "transform" },
+	width: { kind: "number", default: 100, min: 0, group: "transform" },
+	height: { kind: "number", default: 100, min: 0, group: "transform" },
+	cornerRadius: { kind: "number", default: 0, min: 0, group: "style" },
+	strokeWeight: { kind: "number", default: 1, min: 0, group: "style" },
+	stroke: { kind: "colour", default: "black", group: "style" },
+	fill: { kind: "colour", default: null, group: "style" },
 };
 
 export const inputs = {

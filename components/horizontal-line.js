@@ -1,12 +1,12 @@
 export const id = "horizontal-line";
 export const icon = "./icons/horizontal-line.svg";
 export const schema = {
-	x: { kind: "number", default: 0 },
-	y: { kind: "number", default: 10 },
-	length: { kind: "number", default: 100 },
-	stroke: { kind: "colour", default: "black" },
-	strokeWeight: { kind: "number", default: 5 },
-	taper: { kind: "number", default: 0, min: 0, max: 100 },
+	x: { kind: "number", default: 0, group: "transform" },
+	y: { kind: "number", default: 10, group: "transform" },
+	length: { kind: "number", default: 100, group: "transform" },
+	stroke: { kind: "colour", default: "black", group: "style" },
+	strokeWeight: { kind: "number", default: 5, group: "style" },
+	taper: { kind: "number", default: 0, min: 0, max: 100, group: "style" },
 };
 export const inputs = {
 	x: { kind: "number" },

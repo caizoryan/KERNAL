@@ -4,11 +4,17 @@ import { evaluate } from "../core/evaluate.js";
 import { renderSVG } from "../app/renderers/svg.js";
 import * as swirl from "../components/swirl/swirl.js";
 import * as circle from "../components/circle/circle.js";
+import * as number from "../components/number/number.js";
 import { camera, cells, field2D, field3D, orbit, originAt, originPoint } from "../components/swirl/field.js";
 
 const close = (a, b, message) => assert.ok(Math.abs(a - b) < 1e-9, `${message ?? ""} ${a} ≈ ${b}`);
 const defaults = Object.fromEntries(Object.entries(swirl.schema).map(([key, field]) => [key, field.default]));
-const run = (data = {}, extra = {}) => evaluate({ nodes: { s: { component: "swirl", data }, ...extra.nodes }, edges: extra.edges ?? {} }, { swirl, circle }).s;
+const colourSource = { schema: { value: { default: "white" } }, inputs: { value: { kind: "colour" } }, outputs: { colour: { kind: "colour" } }, transform: ({ value }) => ({ colour: value }) };
+const run = (data = {}, extra = {}) => evaluate({ nodes: { s: { component: "swirl", data }, ...extra.nodes }, edges: extra.edges ?? {} }, { swirl, circle, colourSource, number }).s;
+const paletteWires = (colours) => ({
+	nodes: Object.fromEntries(colours.map((value, i) => [`c${i}`, { component: "colourSource", data: { value } }])),
+	edges: Object.fromEntries(colours.map((_, i) => [`e${i}`, { from: { node: `c${i}`, output: "colour" }, to: { node: "s", input: "colour" } }])),
+});
 
 test("cells sit on the spacing grid, centred in the area, 18 points clear of its edges", () => {
 	const grid = cells({ width: 500, height: 300, spacing: 34, mode: "ripple" });
@@ -82,6 +88,89 @@ test("a swirl draws its background, then one round-capped line per cell, `length
 	}
 	assert.equal(outputs.handle.hit({ x: 10, y: 10 }), true);
 	assert.equal(outputs.handle.hit({ x: 210, y: 10 }), false);
+});
+
+test("the background can be turned off without changing the glyphs", () => {
+	const data = { width: 100, height: 100 };
+	const withBackground = run(data).outputs.marks;
+	assert.equal(withBackground[0].type, "rect");
+	assert.deepEqual(run({ ...data, showBackground: "no" }).outputs.marks, withBackground.slice(1));
+});
+
+test("line colours cycle through any number of collected colours in edge order", () => {
+	const data = { width: 400, height: 60, spacing: 34, background: null, colour: "white" };
+	const palette = ["red", "orange", "yellow", "green", "blue", "purple", "pink", "black"];
+	assert.deepEqual(run(data, paletteWires(palette)).outputs.marks.map((line) => line.stroke), [...palette, "red", "orange"]);
+	assert.ok(run({ width: 140, height: 60, colour: "red" }).outputs.marks.slice(1).every((line) => line.stroke === "red"));
+});
+
+test("3D line colours stay attached to cells when depth sorting changes", () => {
+	const data = { mode: "swirl3d", width: 140, height: 100, spacing: 34, layers: 2, depth: 100, colour: "red", background: null };
+	const marks = run(data, paletteWires(["red", "blue"])).outputs.marks;
+	const grid = cells({ ...defaults, ...data });
+	const view = camera({ ...defaults, ...data });
+	const expected = [...grid].sort((a, b) => view.rotate({ x: a.x - data.width / 2, y: a.y - data.height / 2, z: a.z }).z - view.rotate({ x: b.x - data.width / 2, y: b.y - data.height / 2, z: b.z }).z).map((cell) => cell.index % 2 ? "blue" : "red");
+	assert.deepEqual(marks.map((line) => line.stroke), expected);
+});
+
+test("shapes use the same ordered palette in 2D and 3D", () => {
+	const data = { width: 300, height: 60, spacing: 34, content: "shape", colour: "red", background: null };
+	for (const mode of ["ripple", "swirl3d"]) {
+		const marks = run({ ...data, mode, depth: 0, cameraYaw: 0, cameraPitch: 0 }, paletteWires(["red", "blue"])).outputs.marks;
+		assert.deepEqual(marks.map((mark) => mark.fill), ["red", "blue", "red", "blue", "red", "blue", "red"]);
+		assert.ok(marks.every((mark) => mark.stroke === mark.fill));
+	}
+});
+
+test("random colours are stable across time and shared by line and shape cells", () => {
+	const data = { width: 300, height: 200, spacing: 34, background: null, colour: "red", colourOrder: "random" };
+	const colours = (extra) => run({ ...data, ...extra }, paletteWires(["red", "blue", "green"])).outputs.marks.map((mark) => mark.stroke);
+	const random = colours({});
+	assert.notDeepEqual(random, colours({ colourOrder: "ordered" }));
+	assert.deepEqual(random, colours({ time: 3 }));
+	assert.deepEqual(random, colours({ content: "shape" }));
+	assert.deepEqual(new Set(random), new Set(["red", "blue", "green"]));
+});
+
+test("x and y colour modes use position bands of wireable colourSpacing", () => {
+	const palette = ["red", "blue", "green"];
+	const data = { width: 200, height: 200, spacing: 40, colourSpacing: 80, background: null };
+	const wires = paletteWires(palette);
+	const grid = cells({ ...defaults, ...data });
+	for (const mode of ["x", "y"]) for (const content of ["lines", "shape"]) {
+		const marks = run({ ...data, content, colourOrder: mode }, wires).outputs.marks;
+		assert.deepEqual(marks.map((mark) => mark.stroke), grid.map((cell) => palette[Math.floor(cell[mode] / 80) % palette.length]));
+	}
+	const wired = { nodes: { ...wires.nodes, n: { component: "number", data: { value: 40 } } }, edges: { ...wires.edges, n: { from: { node: "n", output: "value" }, to: { node: "s", input: "colourSpacing" } } } };
+	assert.deepEqual(run({ ...data, colourOrder: "x" }, wired).outputs.marks.map((mark) => mark.stroke), grid.map((cell) => palette[Math.floor(cell.x / 40) % palette.length]));
+});
+
+test("x and y interpolation blend successive colours and wrap back to the first", () => {
+	const data = { width: 200, height: 200, spacing: 40, colourSpacing: 80, background: null };
+	const palette = ["#ff0000", "#0000ff"];
+	const grid = cells({ ...defaults, ...data });
+	for (const axis of ["x", "y"]) for (const content of ["lines", "shape"]) {
+		const marks = run({ ...data, content, colourOrder: `${axis}-interpolate` }, paletteWires(palette)).outputs.marks;
+		const expected = grid.map((cell) => {
+			const position = cell[axis] / 80;
+			const amount = position % 1;
+			const red = Math.floor(position) % 2 === 0 ? 1 - amount : amount;
+			return `#${Math.round(red * 255).toString(16).padStart(2, "0")}00${Math.round((1 - red) * 255).toString(16).padStart(2, "0")}`;
+		});
+		assert.deepEqual(marks.map((mark) => mark.stroke), expected);
+	}
+	assert.deepEqual(run({ ...data, colourOrder: "x-interpolate" }, paletteWires(["red", "blue"])).outputs.marks.map((m) => ({ red: "#ff0000", blue: "#0000ff" })[m.stroke] ?? m.stroke), run({ ...data, colourOrder: "x-interpolate" }, paletteWires(palette)).outputs.marks.map((m) => m.stroke));
+	assert.ok(run({ ...data, colourOrder: "y-interpolate", colour: "red" }).outputs.marks.every((mark) => mark.stroke === "red"));
+});
+
+test("ordered interpolation blends along cell order, wrapping after the last colour", () => {
+	const data = { width: 300, height: 60, spacing: 34, colourSpacing: 2, background: null, colourOrder: "ordered-interpolate" };
+	const palette = paletteWires(["#ff0000", "#0000ff"]);
+	const expected = ["#ff0000", "#800080", "#0000ff", "#800080", "#ff0000", "#800080", "#0000ff"];
+	for (const content of ["lines", "shape"]) {
+		assert.deepEqual(run({ ...data, content }, palette).outputs.marks.map((mark) => mark.stroke), expected);
+	}
+	assert.deepEqual(run({ ...data, time: 3 }, palette).outputs.marks.map((mark) => mark.stroke), expected);
 });
 
 test("the wave moves with time", () => {

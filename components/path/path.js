@@ -11,13 +11,13 @@ export const display = await loadDisplay(() => import("./path-display.js"), "Pat
 
 export const schema = {
 	d: { kind: "string", default: "M0 100 A100 100 0 0 1 100 0 L100 100 Z" },
-	x: { kind: "number", default: 50 },
-	y: { kind: "number", default: 50 },
-	strokeWeight: { kind: "number", default: 1, min: 0 },
-	stroke: { kind: "colour", default: "black" },
-	fill: { kind: "colour", default: null },
-	lineCap: { kind: "choice", options: ["butt", "round", "square"], default: "butt" },
-	lineJoin: { kind: "choice", options: ["miter", "round", "bevel"], default: "miter" },
+	x: { kind: "number", default: 50, group: "transform" },
+	y: { kind: "number", default: 50, group: "transform" },
+	strokeWeight: { kind: "number", default: 1, min: 0, group: "style" },
+	stroke: { kind: "colour", default: "black", group: "style" },
+	fill: { kind: "colour", default: null, group: "style" },
+	lineCap: { kind: "choice", options: ["butt", "round", "square"], default: "butt", group: "style" },
+	lineJoin: { kind: "choice", options: ["miter", "round", "bevel"], default: "miter", group: "style" },
 };
 
 export const inputs = {

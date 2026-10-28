@@ -7,6 +7,7 @@
 //       GET  /api/documents/details   JSON list of { name, created, updated } (ISO dates)
 //       GET  /api/documents/<name>/preview   the Document's preview PNG (404 if none)
 //       POST /api/documents/<name>/preview   a PNG body replaces it
+//       GET  /api/fonts       JSON list of the font families installed on this machine (see fonts.js)
 //       /mcp                  the MCP server for agents (Streamable HTTP; see mcp.js)
 //
 // Websocket protocol (JSON messages):
@@ -35,6 +36,7 @@ import { createMcpHandler } from "./mcp.js";
 import { createViewerResults } from "./viewer-results.js";
 import { createHeadless } from "./headless.js";
 import { componentFiles } from "./component-files.js";
+import { installedFonts } from "./fonts.js";
 
 const repo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const PORT = Number(process.env.PORT ?? 4173);
@@ -107,6 +109,10 @@ async function route(request, response) {
 	if (/^\/d\/[^/]+$/.test(pathname)) {
 		response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
 		return response.end(await readFile(repo("app/index.html")));
+	}
+	if (pathname === "/api/fonts") {
+		response.writeHead(200, { "content-type": "application/json" });
+		return response.end(JSON.stringify(await installedFonts()));
 	}
 	if (pathname === "/api/components") {
 		const files = await componentFiles(repo("components"));

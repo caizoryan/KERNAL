@@ -7,12 +7,12 @@ export const id = "line";
 export const icon = "./line.svg";
 
 export const schema = {
-	x1: { kind: "number", default: 50 },
-	y1: { kind: "number", default: 50 },
-	x2: { kind: "number", default: 250 },
-	y2: { kind: "number", default: 250 },
-	strokeWeight: { kind: "number", default: 1, min: 0 },
-	stroke: { kind: "colour", default: "black" },
+	x1: { kind: "number", default: 50, group: "transform" },
+	y1: { kind: "number", default: 50, group: "transform" },
+	x2: { kind: "number", default: 250, group: "transform" },
+	y2: { kind: "number", default: 250, group: "transform" },
+	strokeWeight: { kind: "number", default: 1, min: 0, group: "style" },
+	stroke: { kind: "colour", default: "black", group: "style" },
 	points: { kind: "points", default: null },
 };
 
