@@ -1,6 +1,6 @@
 # Spec: Ties
 
-Status: ready-for-agent
+Status: resolved
 
 Read first: `GLOSSARY.md` (Tie, Edge, Muted edge, Cluster, Board, Document, Transaction, View state, Focus), `docs/adr/0010-tie-lists-live-on-edges.md`. This spec uses the glossary's vocabulary throughout.
 
