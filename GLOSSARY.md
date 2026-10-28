@@ -130,6 +130,10 @@ _Avoid_: canvas, workspace, stage
 A labelled set of nodes grouped on the Board, shown as a box around them and selected and moved together. Part of the Document (`clusters`); a node is in at most one cluster.
 _Avoid_: group (which is a mark), frame
 
+**Tie**:
+A point on the Board that one or more edges are drawn through, side by side, so a tangle of edges reads as a tidy bundle. An edge may pass through several ties in turn. Part of the Document; changes nothing about evaluation.
+_Avoid_: wire tie, zip tie, reroute, dot, junction, control point
+
 **Viewer**:
 One connected client looking at a Document: a browser tab, the headless client, or an agent.
 
