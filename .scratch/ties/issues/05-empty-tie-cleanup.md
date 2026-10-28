@@ -4,10 +4,10 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Deleting the last edge through a tie removes the tie; one undo restores both
-- [ ] Deleting a node removes ties held only by its edges
-- [ ] Replacing a node keeps the ties of the edges it keeps
-- [ ] Splicing a node onto tied edges leaves the new edges untied and removes emptied ties
-- [ ] Every edge-rebuilding edit is checked, with a Node `--test` test each
+- [x] Deleting the last edge through a tie removes the tie; one undo restores both
+- [x] Deleting a node removes ties held only by its edges
+- [x] Replacing a node keeps the ties of the edges it keeps
+- [x] Splicing a node onto tied edges leaves the new edges untied and removes emptied ties
+- [x] Every edge-rebuilding edit is checked, with a Node `--test` test each

@@ -327,3 +327,132 @@ test("undoing a tie edit removes the tie and restores the plain edges in one ste
 	assert.ok(tied.ties.t1);
 	assert.deepEqual(applyWithInverse(tied, inverse).document, doc);
 });
+
+// ---- ties never outlive their edges
+const tied = () => {
+	const doc = sketch();
+	doc.ties = { t1: { x: 300, y: 40 }, t2: { x: 10, y: 10 } };
+	doc.edges.ab.ties = ["t1", "t2"];
+	doc.edges.bc.ties = ["t1"];
+	return doc;
+};
+
+test("deleting the last edge through a tie removes the tie, and one undo restores both", async () => {
+	const { removeEdges } = await import("../core/edits.js");
+	const doc = tied();
+	const one = applyTransaction(doc, removeEdges(doc, ["ab"]));
+	assert.deepEqual(Object.keys(one.ties), ["t1"], "t1 still has bc; t2 had only ab");
+	const both = removeEdges(doc, ["ab", "bc"]);
+	const { document: after, inverse } = applyWithInverse(doc, both.operations);
+	assert.deepEqual(after.ties, {});
+	assert.deepEqual(applyWithInverse(after, inverse).document, doc);
+});
+
+test("deleting a node removes ties held only by its edges", () => {
+	const after = applyTransaction(tied(), removeNodes(tied(), ["a"]));
+	assert.deepEqual(Object.keys(after.ties), ["t1"]);
+	assert.deepEqual(applyTransaction(tied(), removeNodes(tied(), ["d"])).ties, tied().ties);
+});
+
+test("edits on a Document with no ties still work", () => {
+	assert.equal(applyTransaction(sketch(), removeNodes(sketch(), ["b"])).ties, undefined);
+});
+
+test("replacing a node keeps the ties of the edges it keeps and removes those of dropped ones", async () => {
+	const { replaceNodes } = await import("../core/edits.js");
+	const rect = await import("../components/rect/rect.js");
+	const circle = await import("../components/circle/circle.js");
+	const frame = await import("../components/frame/frame.js");
+	const number = await import("../components/number/number.js");
+	const components = { rect, circle, frame, number };
+	const document = {
+		nodes: {
+			n: { component: "number", x: 0, y: 0, data: {} },
+			r: { component: "rect", x: 0, y: 0, data: {} },
+			f: { component: "frame", x: 100, y: 0, data: {} },
+		},
+		edges: {
+			a: { from: { node: "n", output: "value" }, to: { node: "r", input: "width" }, ties: ["t2"] },
+			b: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" }, ties: ["t1"] },
+		},
+		ties: { t1: { x: 0, y: 0 }, t2: { x: 5, y: 5 } },
+	};
+	let n = 0;
+	const result = replaceNodes(document, components, ["r"], { component: "circle", newId: () => `n${n++}` });
+	const after = applyTransaction(document, result.transaction);
+	assert.deepEqual(Object.keys(after.ties), ["t1"], "the width edge is dropped with its tie");
+	const [kept] = Object.values(after.edges);
+	assert.deepEqual(kept.ties, ["t1"]);
+});
+
+test("a node spliced onto tied edges leaves the new edges untied and removes emptied ties", async () => {
+	const { addNodeOnEdges } = await import("../core/edits.js");
+	const group = await import("../components/group.js");
+	const rect = await import("../components/rect/rect.js");
+	const frame = await import("../components/frame/frame.js");
+	const document = {
+		nodes: { r: { component: "rect", x: 0, y: 0, data: {} }, f: { component: "frame", x: 100, y: 100, data: {} } },
+		edges: {
+			rm: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" }, ties: ["t1"] },
+			rh: { from: { node: "r", output: "handle" }, to: { node: "f", input: "handle" }, ties: ["t1", "t2"] },
+		},
+		ties: { t1: { x: 0, y: 0 }, t2: { x: 1, y: 1 } },
+	};
+	let n = 0;
+	const { transaction } = addNodeOnEdges(document, { group, rect, frame }, ["rm"], { component: "group", newId: () => `n${n++}` });
+	const after = applyTransaction(document, transaction);
+	assert.deepEqual(Object.keys(after.ties), ["t1", "t2"], "rh still holds both");
+	assert.deepEqual(Object.values(after.edges).filter((e) => e.ties).length, 1, "only rh is tied");
+	const lone = { ...document, edges: { rm: document.edges.rm }, ties: { t1: document.ties.t1 } };
+	const solo = applyTransaction(lone, addNodeOnEdges(lone, { group, rect, frame }, ["rm"], { component: "group", newId: () => `m${n++}` }).transaction);
+	assert.deepEqual(solo.ties, {}, "the tie lost its last edge");
+	assert.ok(Object.values(solo.edges).every((e) => !e.ties));
+});
+
+test("merging nodes keeps the ties of moved edges and removes those of dropped ones", async () => {
+	const { mergeNodes } = await import("../core/edits.js");
+	const rect = await import("../components/rect/rect.js");
+	const frame = await import("../components/frame/frame.js");
+	const document = {
+		nodes: {
+			r: { component: "rect", x: 0, y: 0, data: {} },
+			s: { component: "rect", x: 0, y: 0, data: {} },
+			f: { component: "frame", x: 0, y: 0, data: {} },
+		},
+		edges: {
+			b: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" }, ties: ["t1"] },
+			d: { from: { node: "s", output: "marks" }, to: { node: "f", input: "marks" } },
+		},
+		ties: { t1: { x: 0, y: 0 } },
+	};
+	const after = applyTransaction(document, mergeNodes(document, { rect, frame }, ["r", "s"]));
+	assert.deepEqual(after.ties, {}, "b duplicates d, so it is dropped with its tie");
+});
+
+test("muting, reordering and swapping keep the ties of the edges they rebuild", async () => {
+	const { muteEdges, reorderEdges, swapConnections } = await import("../core/edits.js");
+	const doc = tied();
+	assert.deepEqual(applyTransaction(doc, muteEdges(doc, ["ab"])).ties, doc.ties);
+	const reordered = applyTransaction(doc, reorderEdges(doc, ["bc", "ab"]));
+	assert.deepEqual(reordered.edges.ab.ties, ["t1", "t2"]);
+	assert.deepEqual(reordered.ties, doc.ties);
+	const circle = await import("../components/circle/circle.js");
+	const rect = await import("../components/rect/rect.js");
+	const frame = await import("../components/frame/frame.js");
+	const swapDoc = {
+		nodes: { r: { component: "rect", x: 0, y: 0, data: {} }, c: { component: "circle", x: 0, y: 0, data: {} }, f: { component: "frame", x: 0, y: 0, data: {} } },
+		edges: { b: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" }, ties: ["t1"] } },
+		ties: { t1: { x: 0, y: 0 } },
+	};
+	const swapped = applyTransaction(swapDoc, swapConnections(swapDoc, { rect, circle, frame }, ["r", "c"]));
+	assert.deepEqual(swapped.edges.b.ties, ["t1"]);
+	assert.deepEqual(swapped.ties, swapDoc.ties);
+});
+
+test("connecting adds untied edges and leaves ties alone", async () => {
+	const { connect } = await import("../core/edits.js");
+	const doc = tied();
+	const after = applyTransaction(doc, connect(doc, { id: "n", from: { node: "a", output: "value" }, to: { node: "d", input: "value" } }));
+	assert.equal(after.edges.n.ties, undefined);
+	assert.deepEqual(after.ties, doc.ties);
+});

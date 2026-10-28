@@ -1,6 +1,8 @@
 // Edits: the Board's gestures turned into transactions ({ name, operations }) against a Document.
 // Each multi-node edit is one transaction, so it applies, and undoes, all at once. DOM-free.
 
+import { applyTransaction } from "./operations.js";
+
 export function addNode(document, { id, component, x, y }) {
 	return { name: `add ${component}`, operations: [insert(["nodes", id], { component, x, y, data: {} })] };
 }
@@ -60,7 +62,7 @@ export function addNodeOnEdges(document, components, edgeIds, { component, newId
 		}
 	}
 	if (!ids.length) return null;
-	return { transaction: { name: `add ${component} on connections`, operations }, ids };
+	return { transaction: { name: `add ${component} on connections`, operations: [...operations, ...emptiedTies(document, operations)] }, ids };
 }
 
 // Replaces nodes with a new component, each in place: same position and size, same cluster, and the
@@ -102,11 +104,12 @@ export function replaceNodes(document, components, ids, { component, newId }) {
 		edgeOperations.push(insert(["edges", id], { ...structuredClone(edge), from: { ...edge.from, node: fromNew ?? edge.from.node }, to: { ...edge.to, node: toNew ?? edge.to.node } }));
 	}
 	// Remove the old nodes with their connections, then put the new ones into the old ones' clusters.
-	const removal = removeNodes(document, Object.keys(renamed)).operations.filter((op) => op.path[0] !== "clusters");
+	const removal = removeNodes(document, Object.keys(renamed)).operations.filter((op) => op.path[0] !== "clusters" && op.path[0] !== "ties");
 	const clusters = Object.entries(document.clusters ?? {})
 		.filter(([, cluster]) => cluster.nodes.some((node) => renamed[node]))
 		.map(([id, cluster]) => set(["clusters", id, "nodes"], cluster.nodes.map((node) => renamed[node] ?? node)));
-	return { transaction: { name: `replace with ${component}`, operations: [...removal, ...operations, ...edgeOperations, ...clusters] }, ids: Object.values(renamed) };
+	const rebuilt = [...removal, ...operations, ...edgeOperations, ...clusters];
+	return { transaction: { name: `replace with ${component}`, operations: [...rebuilt, ...emptiedTies(document, rebuilt)] }, ids: Object.values(renamed) };
 }
 
 // Swaps two nodes' connections: every connection into or out of one moves to the same port on the
@@ -166,8 +169,9 @@ export function mergeNodes(document, components, [a, b], results = {}) {
 		kept.push(moved);
 		operations.push(set(["edges", id], moved));
 	}
-	const removal = removeNodes(document, [a]).operations.filter((op) => !(op.path[0] === "edges" && operations.some((moved) => moved.path[1] === op.path[1])));
-	return { name: "merge nodes", operations: [...operations, ...removal] };
+	const removal = removeNodes(document, [a]).operations.filter((op) => op.path[0] !== "ties" && !(op.path[0] === "edges" && operations.some((moved) => moved.path[1] === op.path[1])));
+	const merged = [...operations, ...removal];
+	return { name: "merge nodes", operations: [...merged, ...emptiedTies(document, merged)] };
 }
 
 export function moveNodes(document, ids, dx, dy) {
@@ -199,7 +203,7 @@ export function removeNodes(document, ids) {
 	}
 	operations.push(...leaveClusters(document, removing));
 	for (const id of ids) operations.push(remove(["nodes", id]));
-	return { name: "delete nodes", operations };
+	return { name: "delete nodes", operations: [...operations, ...emptiedTies(document, operations)] };
 }
 
 // An edge runs from one node's output to another node's input. Drawing the same edge twice changes nothing.
@@ -272,7 +276,8 @@ export function tieEdges(document, edgeIds, { id, x, y, crossings = {} }) {
 }
 
 export function removeEdges(document, ids) {
-	return { name: "delete edges", operations: ids.map((id) => remove(["edges", id])) };
+	const operations = ids.map((id) => remove(["edges", id]));
+	return { name: "delete edges", operations: [...operations, ...emptiedTies(document, operations)] };
 }
 
 // A cluster is a labelled set of nodes the Board draws a box around. A node is in at most one cluster,
@@ -299,6 +304,18 @@ export function ungroupNodes(document, ids) {
 		.filter(([, cluster]) => cluster.nodes.some((node) => selected.has(node)))
 		.map(([id]) => remove(["clusters", id]));
 	return { name: "ungroup nodes", operations };
+}
+
+// The removals of the ties that `operations` leave with no edge: a tie some edge held in `document`
+// and none holds once they are applied. Every edit that removes or rebuilds edges adds these to its
+// own operations, so a tie never outlives its last edge, and one undo brings both back.
+export function emptiedTies(document, operations) {
+	const ties = Object.keys(document.ties ?? {});
+	if (!ties.length) return [];
+	const held = (doc) => new Set(Object.values(doc.edges).flatMap((edge) => edge.ties ?? []));
+	const before = held(document);
+	const after = held(applyTransaction(document, { operations }));
+	return ties.filter((id) => before.has(id) && !after.has(id)).map((id) => remove(["ties", id]));
 }
 
 function leaveClusters(document, leaving) {
