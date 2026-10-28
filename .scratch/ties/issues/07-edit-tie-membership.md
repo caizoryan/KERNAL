@@ -4,10 +4,10 @@
 
 **Blocked by:** 02, 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Adding edges to a tie keeps its position and re-slots the bundle
-- [ ] Untying one edge returns it to its route without that tie; the rest stay tied
-- [ ] Untying a one-edge tie removes it
-- [ ] Both gestures are listed in the Board's gesture table
-- [ ] Node `--test` tests cover adding to and untying from a tie
+- [x] Adding edges to a tie keeps its position and re-slots the bundle
+- [x] Untying one edge returns it to its route without that tie; the rest stay tied
+- [x] Untying a one-edge tie removes it
+- [x] Both gestures are listed in the Board's gesture table
+- [x] Node `--test` tests cover adding to and untying from a tie

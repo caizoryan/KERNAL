@@ -621,3 +621,54 @@ test("moving a node leaves ties of unrelated edges alone, and one undo reverts n
 	assert.deepEqual(after.ties, { t: { x: 105, y: 55 }, u: { x: 105, y: 305 } });
 	assert.deepEqual(applyWithInverse(after, inverse).document, doc);
 });
+
+
+// ---- changing a tie's edges
+import { untieEdge } from "../core/edits.js";
+
+const wired = () => {
+	const doc = sketch();
+	doc.ties = { w1: { x: 300, y: 40 }, w2: { x: 10, y: 10 } };
+	doc.edges.ab.ties = ["w1", "w2"];
+	doc.edges.bc.ties = ["w1"];
+	return doc;
+};
+
+test("untying an edge takes it out of that tie only; the tie and the other ties stay", () => {
+	const doc = wired();
+	const transaction = untieEdge(doc, "ab", "w1");
+	const after = applyTransaction(doc, transaction);
+	assert.equal(transaction.name, "untie edge");
+	assert.deepEqual(after.edges.ab.ties, ["w2"]);
+	assert.deepEqual(after.edges.bc.ties, ["w1"]);
+	assert.deepEqual(Object.keys(after.ties), ["w1", "w2"]);
+});
+
+test("untying an edge's only tie leaves it plain; untying the last edge removes the tie, in one transaction", () => {
+	const doc = wired();
+	const after = applyTransaction(doc, untieEdge(doc, "bc", "w1"));
+	assert.equal("ties" in after.edges.bc, false);
+	assert.ok(after.ties.w1, "ab still holds w1");
+
+	const single = applyTransaction(doc, untieEdge(doc, "ab", "w2"));
+	assert.deepEqual(Object.keys(single.ties), ["w1"]);
+	assert.deepEqual(single.edges.ab.ties, ["w1"]);
+
+	const { document: gone, inverse } = applyWithInverse(doc, untieEdge(doc, "ab", "w2").operations);
+	assert.equal(gone.ties.w2, undefined);
+	assert.deepEqual(applyWithInverse(gone, inverse).document, doc);
+});
+
+test("untying an edge from a tie it is not in does nothing", () => {
+	assert.deepEqual(untieEdge(wired(), "bc", "w2").operations, []);
+	assert.deepEqual(untieEdge(wired(), "nope", "w1").operations, []);
+});
+
+test("adding an edge to an existing tie keeps the tie where it is and puts it in the edge's list at the crossed stretch", () => {
+	const doc = wired();
+	doc.edges.cd = { from: { node: "c", output: "x" }, to: { node: "d", input: "y" }, ties: ["w2"] };
+	const after = applyTransaction(doc, tieEdges(doc, ["cd", "ab"], { id: "w1", x: 0, y: 0, crossings: { cd: 0, ab: 0 } }));
+	assert.deepEqual(after.ties.w1, { x: 300, y: 40 });
+	assert.deepEqual(after.edges.cd.ties, ["w1", "w2"]);
+	assert.deepEqual(after.edges.ab.ties, ["w1", "w2"], "ab was already in w1: skipped");
+});

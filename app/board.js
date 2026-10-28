@@ -11,6 +11,8 @@
 //   drag output → input      draw an edge     click an edge          select it
 //   click an edge's dot       mute / unmute it (kept, but evaluated as no connection)
 //   ⌥ drag background         tie the edges the line crosses (a tie is where they run together)
+//   ⌥ drag onto a tie bar     add the edges the line crosses to that tie
+//   ⌥ click an edge at a tie  untie it from that tie (the tie goes when no edge is left)
 //   click / ⇧ click a tie bar  select a tie     drag a tie bar         move the selection
 //   ⌫                         delete selection ⌘C ⌘V                  copy, paste
 //   ⌘G                        group selection  ⌘A                     select all
@@ -33,7 +35,7 @@ import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
 import { crossedEdges, routeAt, routePath, routePoints, tieLayout } from "/core/ties.js";
-import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, moveTies, pasteNodes, muteEdges, passThroughNodes, removeEdges, removeNodes, removeTies, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes } from "/core/edits.js";
+import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, moveTies, pasteNodes, muteEdges, passThroughNodes, removeEdges, removeNodes, removeTies, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
@@ -101,6 +103,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- gestures in progress (local, never sent)
 	const [drawing, setDrawing] = createSignal(null); // { from: { node, output }, x, y } while drawing an edge
+	const [untieHint, setUntieHint] = createSignal(null); // { x, y } (screen) while ⌥ is over an edge at a tie
 	const [tieLine, setTieLine] = createSignal(null); // { from, to, hint, screen } (Board points) while ⌥ dragging a tie line
 	const [band, setBand] = createSignal(null); // { x0, y0, x1, y1 } while selecting a region
 
@@ -253,19 +256,52 @@ export function Board({ document, components, results, transact, preview, view, 
 		);
 		return crossedEdges({ from, to }, routes);
 	};
+	// The tie whose bar (with its padding) the point is on, if any.
+	const tieAt = (point) => {
+		const padding = tokenNumber("--tie-padding", 6);
+		const reach = Math.max(4, tokenNumber("--tie-width", 3));
+		return Object.entries(layout().ties).find(([id, { bar, axis }]) => {
+			if (!tieShown(id)) return false;
+			const [a, b] = [-1, 1].map((sign, i) => ({ x: bar[i].x + sign * axis.x * padding, y: bar[i].y + sign * axis.y * padding }));
+			const [dx, dy] = [b.x - a.x, b.y - a.y];
+			const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+			return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy)) <= reach;
+		})?.[0];
+	};
+	// The tie an edge passes through at `point`: the one whose slot on the edge is near it.
+	const tieOnEdge = (id, point) => {
+		const list = (document().edges[id]?.ties ?? []).filter((tie) => tie in (document().ties ?? {}));
+		const route = routeOf(id);
+		const reach = tokenNumber("--tie-padding", 6) + tokenNumber("--tie-pitch", 6);
+		const near = list.map((tie, i) => ({ tie, distance: Math.hypot(route[i + 1].x - point.x, route[i + 1].y - point.y) })).filter((c) => c.distance <= reach);
+		return near.sort((a, b) => a.distance - b.distance)[0]?.tie;
+	};
+	const tieHint = (start, to) => {
+		const crossed = crossedBy(start, to);
+		if (!crossed) return "";
+		const target = tieAt(to);
+		if (target) {
+			const adding = crossed.edges.filter((edge) => !document().edges[edge].ties?.includes(target)).length;
+			return adding ? `add ${adding} edge${adding === 1 ? "" : "s"} to tie` : "";
+		}
+		const count = crossed.edges.length;
+		return count === 1 ? "add a control point" : `tie ${count} edges`;
+	};
 	const tieGesture = (event, start) => {
 		const rect = element.getBoundingClientRect();
 		drag(event, {
 			move(_dx, _dy, e) {
 				const to = toBoard(e.clientX, e.clientY);
-				const count = crossedBy(start, to)?.edges.length ?? 0;
-				const hint = count === 0 ? "" : count === 1 ? "add a control point" : `tie ${count} edges`;
+				const hint = tieHint(start, to);
 				setTieLine({ from: start, to, hint, screen: { x: e.clientX - rect.left, y: e.clientY - rect.top } });
 			},
 			end(_dx, _dy, e) {
 				setTieLine(null);
-				const crossed = crossedBy(start, toBoard(e.clientX, e.clientY));
+				const end = toBoard(e.clientX, e.clientY);
+				const crossed = crossedBy(start, end);
 				if (!crossed) return;
+				const target = tieAt(end);
+				if (target) return run(tieEdges(document(), crossed.edges, { id: target, x: 0, y: 0, crossings: crossed.crossings }));
 				run(tieEdges(document(), crossed.edges, { id: newId(), x: Math.round(crossed.at.x), y: Math.round(crossed.at.y), crossings: crossed.crossings }));
 			},
 			cancel: () => setTieLine(null),
@@ -419,6 +455,8 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	const onEdgeDown = (event, id) => {
 		event.stopPropagation();
+		const tie = event.altKey && event.button === 0 ? tieOnEdge(id, toBoard(event.clientX, event.clientY)) : undefined;
+		if (tie) return run(untieEdge(document(), id, tie));
 		select(selectedNodes(), event.shiftKey ? toggle(selectedEdges(), id) : [id], event.shiftKey ? selectedTies() : []);
 	};
 
@@ -717,6 +755,11 @@ export function Board({ document, components, results, transact, preview, view, 
 						hidden: () => !shown(document().edges[id]?.from.node) || !shown(document().edges[id]?.to.node),
 						related: () => [document().edges[id]?.from.node, document().edges[id]?.to.node].some((node) => selectedNodes().includes(node)),
 						onPointerDown: (event) => onEdgeDown(event, id),
+						onPointerMove: (event) => {
+							const rect = element.getBoundingClientRect();
+							setUntieHint(event.altKey && tieOnEdge(id, toBoard(event.clientX, event.clientY)) ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : null);
+						},
+						onPointerLeave: () => setUntieHint(null),
 						onMute: () => run(muteEdges(document(), [id])),
 					})
 				),
@@ -748,6 +791,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			)
 		),
 		h(Show, { when: () => tieLine()?.hint }, () => h("div.tie-hint", { style: () => ({ left: `${tieLine().screen.x + 14}px`, top: `${tieLine().screen.y + 14}px` }) }, () => tieLine().hint)),
+		h(Show, { when: untieHint }, () => h("div.tie-hint", { style: () => ({ left: `${untieHint().x + 14}px`, top: `${untieHint().y + 14}px` }) }, "untie")),
 		h("div.pinned-layer", h(For, { each: pinnedIds }, (id) => nodeView(id))),
 		CommandBar({ open: commandBarOpen, setOpen: setCommandBarOpen, commands }),
 		ConnectBar({ nodes: connectBarNodes, close: () => setConnecting(null), connect: connectPorts }),
@@ -908,12 +952,12 @@ function EdgeMarkers() {
 // Near its end an edge has a dot that mutes it: a muted edge is drawn dashed and evaluates as no connection.
 const MUTE_AT = 0.85;
 
-function EdgeView({ edge, route, selected, hidden = () => false, related, onPointerDown, onMute }) {
+function EdgeView({ edge, route, selected, hidden = () => false, related, onPointerDown, onPointerMove, onPointerLeave, onMute }) {
 	const d = () => routePath(route());
 	const dot = () => routeAt(route(), MUTE_AT);
 	return h(
 		"g.edge",
-		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, "focus-hidden": hidden() }), onPointerDown },
+		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
 		h("path.edge-hit", { d }),
 		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
 		h(
