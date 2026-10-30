@@ -10,3 +10,5 @@
 - [ ] The search lists matching Variables before nodes, with `@name` (no dot)
 - [ ] `connect` with `from: { variable }` over MCP makes one
 - [ ] Node `--test` tests cover evaluation order and the delivered value
+
+**Notes:** Evaluation maps a Variable Reference to an edge from its writer's `value` (core/evaluate.js `evaluationEdges`), so ordering, dirtiness and `wired` follow. `connect` accepts `from: { variable }` (reference only). `searchVariables` lists named writers whose carried kind fits, before nodes; the Board never routes Variable References, and its `@` marker selects the writer. Not verified in the browser (Browser pane denied); no kind/broken check (ticket 08).

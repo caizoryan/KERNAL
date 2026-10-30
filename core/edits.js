@@ -255,10 +255,13 @@ export function removeSelection(document, { nodes = [], edges = [], ties = [] })
 // An edge always names both ports. Dropped on an "ANY" node (a function or variable), which has
 // no fixed slots, it takes the output's name as its input.
 export function connect(document, { id, from, to, reference }) {
-	if (from.output === undefined) return { name: "connect", operations: [] };
+	// A Reference may come from a Variable, `from: { variable }`, which has no output to name.
+	const variable = from.variable !== undefined;
+	if (from.output === undefined && !variable) return { name: "connect", operations: [] };
+	if (variable && (!reference || to.input === undefined)) return { name: "connect", operations: [] };
 	to = { ...to, input: to.input ?? from.output };
 	const same = Object.values(document.edges).some(
-		(edge) => edge.from.node === from.node && edge.from.output === from.output && edge.to.node === to.node && edge.to.input === to.input
+		(edge) => edge.from.node === from.node && edge.from.variable === from.variable && edge.from.output === from.output && edge.to.node === to.node && edge.to.input === to.input
 	);
 	if (same || from.node === to.node) return { name: "connect", operations: [] };
 	return { name: "connect", operations: [insert(["edges", id], reference ? { from, to, reference: true } : { from, to })] };

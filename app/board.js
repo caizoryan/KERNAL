@@ -176,7 +176,8 @@ export function Board({ document, components, results, transact, preview, view, 
 	// The ties' slots and every edge's route through them (see /core/ties.js), derived each render.
 	const layout = createMemo(() => {
 		const ends = Object.fromEntries(
-			Object.entries(document().edges).map(([id, edge]) => [id, { from: port(edge.from.node, "output", edge.from.output), to: port(edge.to.node, "input", edge.to.input) }])
+			// A Reference from a Variable has no source node to route from, so it is never drawn.
+			Object.entries(document().edges).filter(([, edge]) => edge.from.variable === undefined).map(([id, edge]) => [id, { from: port(edge.from.node, "output", edge.from.output), to: port(edge.to.node, "input", edge.to.input) }])
 		);
 		return tieLayout({ ties: document().ties ?? {}, edges: document().edges, ends }, tieTokens().pitch);
 	});
@@ -703,7 +704,11 @@ export function Board({ document, components, results, transact, preview, view, 
 			components,
 			connected: (input) => Object.values(document().edges).some((edge) => !edge.muted && edge.to.node === id && edge.to.input === input),
 			references: (input) => Object.values(document().edges).filter((edge) => edge.reference && !edge.muted && edge.to.node === id && edge.to.input === input),
-			onReference: (source) => select([source]),
+			// A Variable is selected through its writer.
+			onReference: (from) => {
+				const writers = Object.entries(document().nodes).filter(([, node]) => components[node.component]?.relation === "variable-writer" && node.data?.name === from.variable);
+				select(from.variable === undefined ? [from.node] : writers.map(([writer]) => writer).slice(-1));
+			},
 			result: () => results()[id],
 			ports: () => portsOf(document(), components, id, results()[id]),
 			transact,
@@ -719,7 +724,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 
 	const nodeIds = () => Object.keys(document().nodes);
-	const edgeIds = () => Object.keys(document().edges);
+	const edgeIds = () => Object.entries(document().edges).filter(([, edge]) => edge.from.variable === undefined).map(([id]) => id);
 	const tieIds = () => Object.keys(layout().ties);
 	const clusterIds = () => Object.keys(document().clusters ?? {});
 
@@ -1104,9 +1109,9 @@ function NodeView({
 							h(
 								"span.reference-marker",
 								{
-									title: `@${edge.from.node}.${edge.from.output}`,
+									title: edge.from.variable !== undefined ? `@${edge.from.variable}` : `@${edge.from.node}.${edge.from.output}`,
 									onPointerDown: (event) => event.stopPropagation(),
-									onClick: (event) => (event.stopPropagation(), onReference(edge.from.node)),
+									onClick: (event) => (event.stopPropagation(), onReference(edge.from)),
 								},
 								"@"
 							)
