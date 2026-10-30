@@ -53,13 +53,23 @@ export function searchVariables(document, components, target, query = "") {
 }
 
 // One Transaction making `from` ({ node, output } or { variable }) a Reference into `target`, replacing the edges
-// feeding it: all of them, or on a collecting input just the ones in `replacing` (the row's edge).
+// feeding it: all of them, or on a collecting input just the ones in `replacing` (the row's edge;
+// none for its empty row, which only adds one at the end). The Reference takes the place of the
+// first edge it replaces, so a row rewired keeps its position in the order the input gathers.
 export function pickReference(document, target, from, { id, replacing }) {
-	const feeding = Object.entries(document.edges)
-		.filter(([edgeId, edge]) => edge.to.node === target.node && edge.to.input === target.input && (!replacing || replacing.includes(edgeId)))
-		.map(([edgeId]) => edgeId);
+	const feeding = Object.entries(document.edges).filter(([, edge]) => edge.to.node === target.node && edge.to.input === target.input);
+	const replaced = feeding.filter(([edgeId]) => !replacing || replacing.includes(edgeId));
 	const insert = { type: "insert", path: ["edges", id], value: { from, to: { node: target.node, input: target.input }, reference: true } };
-	return { name: "connect", operations: [...removeEdges(document, feeding).operations, insert] };
+	const operations = [...removeEdges(document, replaced.map(([edgeId]) => edgeId)).operations, insert];
+	// Edges are ordered by insertion, so those that followed the replaced one go in again after it.
+	const first = feeding.findIndex(([edgeId]) => replacing?.includes(edgeId));
+	if (first >= 0) {
+		for (const [edgeId, edge] of feeding.slice(first)) {
+			if (replacing.includes(edgeId)) continue;
+			operations.push({ type: "remove", path: ["edges", edgeId] }, { type: "insert", path: ["edges", edgeId], value: structuredClone(edge) });
+		}
+	}
+	return { name: "connect", operations };
 }
 
 // Escape leaves the typed query in the field as plain text: the text with `@query` at the caret,

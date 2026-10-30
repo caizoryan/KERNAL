@@ -4,9 +4,11 @@
 
 **Blocked by:** 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A Frame's `marks` input lists each incoming edge as a chip, in order
-- [ ] The empty row's `@` adds a Reference at the end; dragging reorders
-- [ ] A chip's × removes only that row's edge
-- [ ] A `handle` input can be referenced the same way, and the Frame mounts that Handle
+- [x] A Frame's `marks` input lists each incoming edge as a chip, in order
+- [x] The empty row's `@` adds a Reference at the end; dragging reorders
+- [x] A chip's × removes only that row's edge
+- [x] A `handle` input can be referenced the same way, and the Frame mounts that Handle
+
+**Notes:** `connections()` in `core/inspector.js` now lists every input without a field (fed or not) and every collecting input with several edges, each edge with its chip `source` and `reference`. `Connections` in `app/inspector.js` renders a chip row per edge (click to rewire just that edge, × cuts just that edge, drag to reorder when it collects) plus an empty `@` row (collecting inputs always, others when unfed). `pickReference` now keeps a rewired row in its place in the edge order. Checked by hand in a browser on a Frame (add, rewire, ×). Drag reordering and picking a Handle through the UI were not exercised by hand (the handle path is covered by an evaluation test).

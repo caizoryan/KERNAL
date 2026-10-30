@@ -150,7 +150,7 @@ test("collecting colour lists expose their kind for colour previews", async () =
 		nodes: { s: { component: "swirl", data: {} }, a: { component: "colour", data: { h: 0, s: 100, l: 50 } }, b: { component: "colour", data: { h: 240, s: 100, l: 50 } } },
 		edges: Object.fromEntries(["a", "b"].map((id) => [id, { from: { node: id, output: "colour" }, to: { node: "s", input: "colour" } }])),
 	};
-	const [list] = connections(document, { swirl, colour }, ["s"]);
+	const list = connections(document, { swirl, colour }, ["s"]).find((l) => l.input === "colour");
 	assert.equal(list.kind, "colour");
 	const results = evaluate(document, { swirl, colour });
 	assert.deepEqual(list.edges.map(({ from }) => results[from.node].outputs[from.output]), ["#ff0000", "#0000ff"]);
@@ -239,4 +239,76 @@ test("nodes sharing a value but fed from different sources get separate rows; sa
 	const x = inspectNodes(document, ["c", "d", "f"]).find((entry) => entry.name === "x");
 
 	assert.deepEqual(x.rows.map((row) => [row.source, row.reference, row.nodes]), [["@n.value", false, ["c"]], ["@n2.value", false, ["d"]], ["@n.value", true, ["f"]]]);
+});
+
+// A Frame with two circles' marks wired in (one a Reference).
+const framed = () => ({
+	nodes: { a: { component: "circle", data: {} }, b: { component: "circle", data: {} }, f: { component: "frame", data: {} } },
+	edges: {
+		e1: { from: { node: "a", output: "marks" }, to: { node: "f", input: "marks" } },
+		e2: { from: { node: "b", output: "marks" }, to: { node: "f", input: "marks" }, reference: true },
+	},
+	variables: {},
+	functions: {},
+});
+
+test("a Frame's marks input lists each incoming edge as a source, in order, even a single one", async () => {
+	const { connections } = await import("../core/inspector.js");
+	const frame = await import("../components/frame/frame.js");
+	const all = { circle, frame };
+	const marks = connections(framed(), all, ["f"]).find((list) => list.input === "marks");
+	assert.deepEqual(marks.edges.map((e) => [e.id, e.source, e.reference]), [["e1", "@a.marks", false], ["e2", "@b.marks", true]]);
+	assert.equal(marks.collect, true);
+
+	const single = framed();
+	delete single.edges.e2;
+	assert.deepEqual(connections(single, all, ["f"]).find((list) => list.input === "marks").edges.map((e) => e.id), ["e1"]);
+});
+
+test("inputs without a field are listed even when nothing feeds them, so the empty row has a home", async () => {
+	const { connections } = await import("../core/inspector.js");
+	const frame = await import("../components/frame/frame.js");
+	const lists = connections({ nodes: { f: { component: "frame", data: {} } }, edges: {} }, { frame }, ["f"]);
+	assert.deepEqual(lists.map((list) => [list.input, list.kind, list.collect, list.edges]), [["marks", "marks", true, []], ["handle", "handle", true, []]]);
+});
+
+test("an input with a field is left to its field row", async () => {
+	const { connections } = await import("../core/inspector.js");
+	assert.deepEqual(connections(sketch(), components, ["c"]), [], "circle's x has a field and one edge");
+});
+
+test("a non-collecting input without a field lists only the edge evaluation honours", async () => {
+	const { connections } = await import("../core/inspector.js");
+	const keyframes = await import("../components/keyframes/keyframes.js");
+	const edge = (from) => ({ from: { node: from, output: "value" }, to: { node: "k", input: "time" } });
+	const document = {
+		nodes: { k: { component: "keyframes", data: {} }, a: { component: "number", data: {} }, b: { component: "number", data: {} } },
+		edges: { ea: edge("a"), eb: edge("b") },
+	};
+	const list = connections(document, { keyframes, number }, ["k"]).find((l) => l.input === "time");
+	assert.equal(list.collect, false);
+	assert.equal(list.kind, "number");
+	assert.deepEqual(list.edges.map((e) => e.id), ["eb"]);
+});
+
+test("a Reference into a Frame's handle input mounts that Handle, like a drawn edge", async () => {
+	const frame = await import("../components/frame/frame.js");
+	const document = {
+		nodes: { c: { component: "circle", data: {} }, f: { component: "frame", data: {} } },
+		edges: { h: { from: { node: "c", output: "handle" }, to: { node: "f", input: "handle" }, reference: true } },
+		variables: {},
+		functions: {},
+	};
+	const { f } = evaluate(document, { circle, frame }, { time: 0 });
+	assert.deepEqual(f.outputs.handles.map((entry) => entry.node), ["c"]);
+});
+
+test("a Reference to a missing node keeps its row in a collecting input, with its reason", async () => {
+	const { connections } = await import("../core/inspector.js");
+	const frame = await import("../components/frame/frame.js");
+	const document = framed();
+	document.edges.e2.from.node = "gone";
+	const results = evaluate(document, { circle, frame }, { time: 0 });
+	const marks = connections(document, { circle, frame }, ["f"], results).find((list) => list.input === "marks");
+	assert.deepEqual(marks.edges.map((e) => [e.id, e.source, e.broken]), [["e1", "@a.marks", undefined], ["e2", "@gone.marks", "missing"]]);
 });
