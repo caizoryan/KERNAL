@@ -83,15 +83,16 @@ export function createDocumentService({ dir, snapshotInterval = 10_000 }) {
 			await open(name);
 		},
 
-		apply: (name, { id, name: transactionName, author, operations }) =>
-			commit(name, () => ({ id, name: transactionName, author, operations })),
+		// `rename` ({ from, to }) marks a node rename, so viewers' View state can follow it.
+		apply: (name, { id, name: transactionName, author, operations, rename }) =>
+			commit(name, () => ({ id, name: transactionName, author, operations, ...(rename && { rename }) })),
 
 		// Appends the inverse of the latest not-yet-undone transaction.
 		undo: (name, author) =>
 			commit(name, ({ undo }) => {
 				const target = undo.at(-1);
 				if (!target) throw new Error("nothing to undo");
-				return { name: `undo ${original(target.name)}`, author, operations: target.inverse, undoes: target.position };
+				return { name: `undo ${original(target.name)}`, author, operations: target.inverse, undoes: target.position, ...reversed(target) };
 			}),
 
 		// Re-applies the latest undone transaction (by inverting its undo).
@@ -99,7 +100,7 @@ export function createDocumentService({ dir, snapshotInterval = 10_000 }) {
 			commit(name, ({ redo }) => {
 				const target = redo.at(-1);
 				if (!target) throw new Error("nothing to redo");
-				return { name: `redo ${original(target.name)}`, author, operations: target.inverse, redoes: target.position };
+				return { name: `redo ${original(target.name)}`, author, operations: target.inverse, redoes: target.position, ...reversed(target) };
 			}),
 
 		read: async (name) => (await open(name)).document,
@@ -170,6 +171,9 @@ function track(loaded, entry) {
 		loaded.redo = [];
 	}
 }
+
+// Undoing or redoing a rename renames the other way.
+const reversed = ({ rename }) => (rename ? { rename: { from: rename.to, to: rename.from } } : {});
 
 // "redo undo move node" → "move node"
 const original = (name) => name.replace(/^((undo|redo) )+/, "");

@@ -382,6 +382,46 @@ export function groupNodes(document, ids, { id, label = "Group" }) {
 	return { name: "group nodes", operations };
 }
 
+// A node's id is its name (GLOSSARY.md, Node). Renaming rewrites the node's key and every mention of
+// it: both ends of every edge (References too, so one that named `newId` while it was missing starts
+// working) and its cluster. Ties live on edges and so come along. The node keeps its place in the
+// Document's node order: the nodes after it are taken out and put back behind the new key, so undo
+// restores that order too. Refuses a name that is empty, contains ".", or is taken; the transaction
+// carries `rename` so the server can move each viewer's View state (ADR 0002) with it.
+export function renameNode(document, id, newId) {
+	if (!(id in document.nodes)) throw new Error(`no node "${id}"`);
+	newId = String(newId).trim();
+	if (newId === "") throw new Error("a name can't be empty");
+	if (newId.includes(".")) throw new Error('a name can\'t contain "."');
+	if (newId === id) return { name: "rename node", operations: [] };
+	if (newId in document.nodes) throw new Error(`the name "${newId}" is taken`);
+	const order = Object.keys(document.nodes);
+	const behind = order.slice(order.indexOf(id));
+	const operations = [
+		...behind.map((key) => remove(["nodes", key])).reverse(),
+		...behind.map((key) => insert(["nodes", key === id ? newId : key], document.nodes[key])),
+	];
+	for (const [edgeId, edge] of Object.entries(document.edges)) {
+		if (edge.from.node === id) operations.push(set(["edges", edgeId, "from", "node"], newId));
+		if (edge.to.node === id) operations.push(set(["edges", edgeId, "to", "node"], newId));
+	}
+	for (const [clusterId, cluster] of Object.entries(document.clusters ?? {})) {
+		if (cluster.nodes.includes(id)) operations.push(set(["clusters", clusterId, "nodes"], cluster.nodes.map((node) => (node === id ? newId : node))));
+	}
+	return { name: "rename node", operations, rename: { from: id, to: newId } };
+}
+
+// A viewer's View state after a node was renamed: its selection, pinned nodes and per-node settings
+// follow the node. Anything not mentioning the old id is returned as it was.
+export function renameInView(view, from, to) {
+	const rekey = (map) => (map && from in map ? Object.fromEntries(Object.entries(map).map(([key, value]) => [key === from ? to : key, value])) : map);
+	const next = { ...view };
+	if (view?.selection?.nodes) next.selection = { ...view.selection, nodes: view.selection.nodes.map((node) => (node === from ? to : node)) };
+	if (view?.pinned) next.pinned = rekey(view.pinned);
+	if (view?.nodes) next.nodes = rekey(view.nodes);
+	return next;
+}
+
 // Edge order is the order of the Document's edges, and a collecting input gathers its values in that
 // order. Putting the listed edges in a new order takes them out and puts them back one by one, so
 // they end up in the order given (after every edge not listed) with their ids and contents intact.
