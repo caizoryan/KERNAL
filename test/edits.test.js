@@ -778,3 +778,65 @@ test("duplicating nodes keeps only ties that were cloned on the copies of inside
 	const copies = Object.entries(after.edges).filter(([id]) => !(id in doc.edges));
 	assert.ok(copies.every(([, edge]) => !edge.ties));
 });
+
+// ---- References survive copy, paste and duplicate (ADR 0011)
+
+// colour k feeds path p's fill through a Reference; p also reads number a through a drawn edge.
+const referenced = () => ({
+	nodes: {
+		k: { component: "color", x: 0, y: 0, data: {} },
+		p: { component: "path", x: 200, y: 0, data: {} },
+		a: { component: "number", x: 0, y: 200, data: {} },
+	},
+	edges: {
+		kp: { from: { node: "k", output: "value" }, to: { node: "p", input: "fill" }, reference: true },
+		ap: { from: { node: "a", output: "value" }, to: { node: "p", input: "width" } },
+	},
+	variables: {},
+	functions: {},
+});
+const added = (before, after) => Object.entries(after.edges).filter(([id]) => !(id in before.edges)).map(([, edge]) => edge);
+
+test("copying a node carries the References into it from nodes outside the copy, not the drawn edges", () => {
+	const clipboard = copyNodes(referenced(), ["p"]);
+	assert.deepEqual(clipboard.edges, [referenced().edges.kp]);
+});
+
+test("pasting a copied node keeps its Reference pointing at the same source", () => {
+	const clipboard = copyNodes(referenced(), ["p"]);
+	const { transaction, ids } = pasteNodes(referenced(), clipboard, { dx: 10, dy: 10, newId: counter("n") });
+	const [edge] = added(referenced(), applyTransaction(referenced(), transaction));
+	assert.deepEqual(edge, { from: { node: "k", output: "value" }, to: { node: ids[0], input: "fill" }, reference: true });
+});
+
+test("pasting source and target together points the Reference at the pasted source", () => {
+	const clipboard = copyNodes(referenced(), ["k", "p"]);
+	const { transaction, ids } = pasteNodes(referenced(), clipboard, { dx: 10, dy: 10, newId: counter("n") });
+	const [edge] = added(referenced(), applyTransaction(referenced(), transaction));
+	assert.deepEqual(edge, { from: { node: ids[0], output: "value" }, to: { node: ids[1], input: "fill" }, reference: true });
+});
+
+test("pasting into a Document without the source keeps the Reference, broken, and it revives when the source appears", () => {
+	const clipboard = copyNodes(referenced(), ["p"]);
+	const target = { nodes: {}, edges: {}, variables: {}, functions: {} };
+	const after = applyTransaction(target, pasteNodes(target, clipboard, { dx: 0, dy: 0, newId: counter("n") }).transaction);
+	const [edge] = Object.values(after.edges);
+	assert.equal(edge.from.node, "k");
+	assert.equal(edge.reference, true);
+	assert.equal(after.nodes.k, undefined);
+});
+
+test("duplicating a node repeats its References, duplicating both joins the copies", () => {
+	const one = duplicateNodes(referenced(), ["p"], { dx: 0, dy: 300, newId: counter("n") });
+	const fills = added(referenced(), applyTransaction(referenced(), one.transaction)).filter((edge) => edge.to.input === "fill");
+	assert.deepEqual(fills, [{ from: { node: "k", output: "value" }, to: { node: one.ids[0], input: "fill" }, reference: true }]);
+
+	const both = duplicateNodes(referenced(), ["k", "p"], { dx: 0, dy: 300, newId: counter("n") });
+	const [edge] = added(referenced(), applyTransaction(referenced(), both.transaction));
+	assert.deepEqual(edge, { from: { node: both.ids[0], output: "value" }, to: { node: both.ids[1], input: "fill" }, reference: true });
+});
+
+test("duplicating a source does not repeat its References into nodes left behind", () => {
+	const { transaction } = duplicateNodes(referenced(), ["k"], { dx: 0, dy: 300, newId: counter("n") });
+	assert.deepEqual(added(referenced(), applyTransaction(referenced(), transaction)), []);
+});

@@ -2,6 +2,7 @@
 // Each multi-node edit is one transaction, so it applies, and undoes, all at once. DOM-free.
 
 import { applyTransaction } from "./operations.js";
+import { isVariableSource } from "./evaluate.js";
 
 export function addNode(document, { id, component, x, y }) {
 	return { name: `add ${component}`, operations: [insert(["nodes", id], { component, x, y, data: {} })] };
@@ -211,19 +212,23 @@ export function resizeNode(document, id, bounds) {
 	return { name: "resize node", operations };
 }
 
-// Deleting nodes also deletes every edge touching them and drops them from their clusters.
+// Deleting nodes also deletes their drawn edges and every edge into them, and drops them from their
+// clusters. References from them stay, broken.
 export function removeNodes(document, ids) {
-	const operations = nodeRemovals(document, ids);
+	const operations = nodeRemovals(document, ids, { keepReferences: true });
 	return { name: "delete nodes", operations: [...operations, ...emptiedTies(document, operations)] };
 }
 
 // The removals of nodes alone: their edges, their place in clusters, the nodes. Ties are left to the
-// caller, who adds `emptiedTies` over everything it removes.
-function nodeRemovals(document, ids) {
+// caller, who adds `emptiedTies` over everything it removes. With `keepReferences`, References from
+// the nodes stay, broken (ADR 0011); the ones into them still go. Replacing and merging rebuild
+// those edges on other nodes, so they take them all.
+function nodeRemovals(document, ids, { keepReferences = false } = {}) {
 	const removing = new Set(ids);
 	const operations = [];
 	for (const [id, edge] of Object.entries(document.edges)) {
-		if (removing.has(edge.from.node) || removing.has(edge.to.node)) operations.push(remove(["edges", id]));
+		const kept = keepReferences && edge.reference && !removing.has(edge.to.node);
+		if (!kept && (removing.has(edge.from.node) || removing.has(edge.to.node))) operations.push(remove(["edges", id]));
 	}
 	operations.push(...leaveClusters(document, removing));
 	for (const id of ids) operations.push(remove(["nodes", id]));
@@ -233,7 +238,7 @@ function nodeRemovals(document, ids) {
 // ⌫ on a selection: its nodes (with their edges), its edges, and its ties, as one transaction. A selected
 // tie comes off the edges that stay; a tie left with no edge goes too, whether selected or emptied by the rest.
 export function removeSelection(document, { nodes = [], edges = [], ties = [] }) {
-	const operations = nodeRemovals(document, nodes);
+	const operations = nodeRemovals(document, nodes, { keepReferences: true });
 	const gone = new Set(operations.filter((op) => op.path[0] === "edges").map((op) => op.path[1]));
 	for (const id of edges) {
 		if (!document.edges[id] || gone.has(id)) continue;
@@ -251,16 +256,20 @@ export function removeSelection(document, { nodes = [], edges = [], ties = [] })
 }
 
 // An edge runs from one node's output to another node's input. Drawing the same edge twice changes nothing.
+// With `reference` the edge is a Reference (ADR 0011): evaluated like any edge, but not drawn on the Board.
 // An edge always names both ports. Dropped on an "ANY" node (a function or variable), which has
 // no fixed slots, it takes the output's name as its input.
-export function connect(document, { id, from, to }) {
-	if (from.output === undefined) return { name: "connect", operations: [] };
+export function connect(document, { id, from, to, reference }) {
+	// A Reference may come from a Variable, `from: { variable }`, which has no output to name.
+	const variable = isVariableSource(from);
+	if (from.output === undefined && !variable) return { name: "connect", operations: [] };
+	if (variable && !reference) throw new Error("a Variable can only be connected as a Reference (reference: true)");
+	if (variable && to.input === undefined) throw new Error("a Reference from a Variable needs the target input (to.input)");
 	to = { ...to, input: to.input ?? from.output };
-	const same = Object.values(document.edges).some(
-		(edge) => edge.from.node === from.node && edge.from.output === from.output && edge.to.node === to.node && edge.to.input === to.input
-	);
+	const sameSource = (other) => (variable ? other.variable === from.variable : !isVariableSource(other) && other.node === from.node && other.output === from.output);
+	const same = Object.values(document.edges).some((edge) => sameSource(edge.from) && edge.to.node === to.node && edge.to.input === to.input);
 	if (same || from.node === to.node) return { name: "connect", operations: [] };
-	return { name: "connect", operations: [insert(["edges", id], { from, to })] };
+	return { name: "connect", operations: [insert(["edges", id], reference ? { from, to, reference: true } : { from, to })] };
 }
 
 // Connects every output of node `a` to the input of node `b` with the same name, where both kinds,
@@ -282,6 +291,14 @@ export function connectMatching(document, components, [a, b], ports, { newId }) 
 		})
 		.flatMap((name) => connect(document, { id: newId(), from: { node: a, output: name }, to: { node: b, input: name } }).operations);
 	return operations.length ? { name: "connect matching ports", operations } : null;
+}
+
+// Makes edges References, or draws them again (`reference` false). Nothing else about an edge changes.
+export function setReference(document, ids, reference) {
+	const operations = ids
+		.filter((id) => document.edges[id] && !document.edges[id].reference !== !reference)
+		.map((id) => (reference ? insert(["edges", id, "reference"], true) : remove(["edges", id, "reference"])));
+	return { name: reference ? "make reference" : "draw as edge", operations };
 }
 
 // Mutes edges, or unmutes them when all are muted already. A muted edge stays in the Document but
@@ -382,6 +399,35 @@ export function groupNodes(document, ids, { id, label = "Group" }) {
 	return { name: "group nodes", operations };
 }
 
+// A node's id is its name (GLOSSARY.md, Node). Renaming rewrites the node's key and every mention of
+// it: both ends of every edge (References too, so one that named `newId` while it was missing starts
+// working) and its cluster. Ties live on edges and so come along. The node keeps its place in the
+// Document's node order: the nodes after it are taken out and put back behind the new key, so undo
+// restores that order too. Refuses a name that is empty, contains ".", or is taken; the transaction
+// carries `rename` so the server can move each viewer's View state (ADR 0002) with it.
+export function renameNode(document, id, newId) {
+	if (!(id in document.nodes)) throw new Error(`no node "${id}"`);
+	newId = String(newId).trim();
+	if (newId === "") throw new Error("a name can't be empty");
+	if (newId.includes(".")) throw new Error('a name can\'t contain "."');
+	if (newId === id) return { name: "rename node", operations: [] };
+	if (newId in document.nodes) throw new Error(`the name "${newId}" is taken`);
+	const order = Object.keys(document.nodes);
+	const behind = order.slice(order.indexOf(id));
+	const operations = [
+		...behind.map((key) => remove(["nodes", key])).reverse(),
+		...behind.map((key) => insert(["nodes", key === id ? newId : key], document.nodes[key])),
+	];
+	for (const [edgeId, edge] of Object.entries(document.edges)) {
+		if (edge.from.node === id) operations.push(set(["edges", edgeId, "from", "node"], newId));
+		if (edge.to.node === id) operations.push(set(["edges", edgeId, "to", "node"], newId));
+	}
+	for (const [clusterId, cluster] of Object.entries(document.clusters ?? {})) {
+		if (cluster.nodes.includes(id)) operations.push(set(["clusters", clusterId, "nodes"], cluster.nodes.map((node) => (node === id ? newId : node))));
+	}
+	return { name: "rename node", operations, rename: { from: id, to: newId } };
+}
+
 // Edge order is the order of the Document's edges, and a collecting input gathers its values in that
 // order. Putting the listed edges in a new order takes them out and puts them back one by one, so
 // they end up in the order given (after every edge not listed) with their ids and contents intact.
@@ -420,11 +466,12 @@ function leaveClusters(document, leaving) {
 }
 
 // A clipboard is plain data: the copied nodes, the edges between them, and the ties those edges hold.
+// A Reference into a copied node comes along even when its source is outside the copy (ADR 0011).
 export function copyNodes(document, ids) {
 	const copying = new Set(ids);
 	const nodes = Object.fromEntries(ids.map((id) => [id, structuredClone(document.nodes[id])]));
 	const edges = Object.values(document.edges)
-		.filter((edge) => copying.has(edge.from.node) && copying.has(edge.to.node))
+		.filter((edge) => copying.has(edge.to.node) && (copying.has(edge.from.node) || edge.reference))
 		.map((edge) => structuredClone(edge));
 	const clipboard = { nodes, edges };
 	const held = [...new Set(edges.flatMap((edge) => edge.ties ?? []))].filter((tie) => document.ties?.[tie]);
@@ -465,7 +512,7 @@ export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newI
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
 	}
 	for (const edge of edges) {
-		const from = { ...edge.from, node: renamed[edge.from.node] };
+		const from = { ...edge.from, node: renamed[edge.from.node] ?? edge.from.node };
 		const to = { ...edge.to, node: renamed[edge.to.node] };
 		operations.push(insert(["edges", unused(document.edges, newId)], { ...retied(edge, cloned.renamed), from, to }));
 	}
@@ -474,7 +521,8 @@ export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newI
 
 // Duplicates nodes offset by (dx, dy), keeping their connections: an edge between two duplicated
 // nodes joins the copies (through copied ties), and an edge to a node left behind is repeated to the
-// copy, staying on the original ties so the copy joins their bundle.
+// copy, staying on the original ties so the copy joins their bundle. A Reference belongs to the input
+// it fills, so one from a duplicated node into a node left behind is not repeated.
 export function duplicateNodes(document, ids, { dx, dy, newId }) {
 	const duplicating = new Set(ids);
 	const renamed = {};
@@ -484,7 +532,7 @@ export function duplicateNodes(document, ids, { dx, dy, newId }) {
 		renamed[old] = unused(document.nodes, newId);
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
 	}
-	const touching = Object.values(document.edges).filter((edge) => duplicating.has(edge.from.node) || duplicating.has(edge.to.node));
+	const touching = Object.values(document.edges).filter((edge) => duplicating.has(edge.to.node) || (duplicating.has(edge.from.node) && !edge.reference));
 	const inside = (edge) => duplicating.has(edge.from.node) && duplicating.has(edge.to.node);
 	const copying = {};
 	for (const edge of touching.filter(inside)) for (const tie of edge.ties ?? []) if (document.ties?.[tie]) copying[tie] = document.ties[tie];
@@ -511,3 +559,8 @@ function unused(taken, newId) {
 const set = (path, value) => ({ type: "set", path, value });
 const insert = (path, value) => ({ type: "insert", path, value });
 const remove = (path) => ({ type: "remove", path });
+
+// Operations on single edges, for edits built elsewhere (the `@` search): add an edge, or take one
+// out and put it back at the end of the Document's edge order.
+export const insertEdge = (id, edge) => insert(["edges", id], edge);
+export const restoreEdge = (id, edge) => [remove(["edges", id]), insert(["edges", id], structuredClone(edge))];

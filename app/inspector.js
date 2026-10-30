@@ -1,7 +1,8 @@
 // The Inspector: a hideable panel beside the Board showing Controls for the selected nodes.
 // What it shows comes from the DOM-free model in /core/inspector.js. A Control only shows a
 // value and emits edits: live while gesturing (previewed, not sent) and one transaction when done.
-// A field fed by an edge is read-only, shows the value it receives and is marked as wired.
+// A name row heads it for a single selected node. A field fed by an edge shows its source as a chip instead of its Control; × on the chip cuts the edge.
+// Inputs without a field (a Frame's `marks`, `handle`) and collecting inputs get rows of their own: a chip per edge, in order, and an empty `@` row.
 // Fields a schema puts in a `group` sit under that group's header, which folds them away; which
 // groups are folded is remembered per browser. Ungrouped fields come first, with no header.
 
@@ -10,10 +11,13 @@ import { For, Show, createMemo, createSignal } from "solid-js";
 import { connections, groups, inspect, setField } from "/core/inspector.js";
 import { control } from "./controls.js";
 import { Icon } from "./icon.js";
-import { reorderEdges } from "/core/edits.js";
+import { removeEdges, reorderEdges, setReference } from "/core/edits.js";
+import { escapeText, inputKind, pickReference } from "/core/reference-search.js";
+import { ReferenceSearch } from "./reference-search.js";
 import { colour } from "./renderers/colour.js";
+import { NameInput } from "./name-input.js";
 
-export function Inspector({ open, setOpen, document, components, results, selection, transact, preview }) {
+export function Inspector({ open, setOpen, document, components, results, selection, transact, preview, rename = () => null }) {
 	const entries = createMemo(() => inspect(document(), components, selection(), results()));
 	// Controls are kept across edits (rebuilding one mid-gesture would drop it), so the list is
 	// keyed by selection, name and kind, and rows by position; each reads its current entry
@@ -27,7 +31,7 @@ export function Inspector({ open, setOpen, document, components, results, select
 			[],
 			same
 		);
-	const lists = createMemo(() => connections(document(), components, selection()));
+	const lists = createMemo(() => connections(document(), components, selection(), results()));
 	const entry = (key) => entries().find((other) => key.endsWith(`\0${other.name}\0${other.kind}`));
 
 	return h(
@@ -38,6 +42,15 @@ export function Inspector({ open, setOpen, document, components, results, select
 			h(
 				"div.inspector-body",
 				h(Show, { when: () => selection().length > 0, fallback: h("p.inspector-hint", "Select a node to edit its fields.") }, () => [
+					// A single selected node's name: its id, renamed here (or by double-clicking its header).
+					h(Show, { when: () => selection().length === 1 }, () =>
+						h(
+							"div.inspector-name",
+							h("label", "name"),
+							// Keyed by the id, so the field starts over on the node's new name after a rename.
+							h(For, { each: () => [selection()[0]] }, (id) => NameInput({ value: () => id, rename: (name) => rename(id, name) }))
+						)
+					),
 					// One row per kind of selected node: its icon and component name.
 					h(
 						"div.inspector-kinds",
@@ -54,12 +67,12 @@ export function Inspector({ open, setOpen, document, components, results, select
 							const groupKeys = keys(group);
 							const fields = h(
 								"div.controls",
-								h(For, { each: groupKeys }, (key) => Field({ entry: () => entry(key), document, transact, preview }).map((part) => part()))
+								h(For, { each: groupKeys }, (key) => Field({ entry: () => entry(key), document, components, transact, preview }).map((part) => part()))
 							)();
 							return group === null ? fields : Group({ group, fields });
 						})
 					),
-					h("div.inspector-connections", h(For, { each: lists }, (list) => Connections({ list, document, results, transact })())),
+					h("div.inspector-connections", h(For, { each: lists }, (list) => Connections({ list, document, components, results, selection, transact })())),
 				])
 			)
 		)
@@ -103,7 +116,10 @@ function Group({ group, fields }) {
 	)();
 }
 
-function Field({ entry, document, transact, preview }) {
+// Fields whose Control takes typed text, where pressing `@` opens the search. Others get an `@` button.
+const TEXT_KINDS = ["number", "string"];
+
+function Field({ entry, document, components, transact, preview }) {
 	const rowCount = createMemo(() => entry()?.rows.length ?? 0);
 	// The Document as it was when the gesture began, so every live edit of it is shaped alike
 	// (set or insert) and the final edit matches.
@@ -118,30 +134,122 @@ function Field({ entry, document, transact, preview }) {
 		if (operations.length) transact(name, operations);
 		else preview(null);
 	};
+	// The search sends one Transaction: a Reference from the picked output into this row's input on
+	// every node in the row, replacing what fed it.
+	const pick = (index, from) => {
+		const row = entry()?.rows[index];
+		if (!row) return;
+		const operations = row.nodes
+			.filter((node) => node !== from.node)
+			.flatMap((node) => pickReference(document(), { node, input: entry().name }, from, { id: crypto.randomUUID().slice(0, 8) }).operations);
+		if (operations.length) transact("connect", operations);
+	};
 	return [
 		h("label", () => entry()?.name),
 		h(
 			"div.inspector-rows",
 			h(For, { each: () => Array.from({ length: rowCount() }, (_, i) => i) }, (index) => {
 				const row = () => entry()?.rows[index];
+				// Open: { text, caret, element } when it came from `@` typed in the field's text, else {}.
+				const [search, setSearch] = createSignal(null);
+				const target = () => ({ node: row()?.nodes[0], input: entry()?.name });
+				const searchable = () => row() && inputKind(document(), components, target()) !== undefined;
+				const hasText = () => TEXT_KINDS.includes(entry()?.kind);
+				const open = (from = {}) => searchable() && setSearch(from);
+				const typed = (event) => {
+					const element = event.target;
+					if (event.key !== "@" || row()?.wired || !hasText() || !element.matches("input, textarea") || !searchable()) return;
+					event.preventDefault();
+					open({ text: element.value, caret: element.selectionStart ?? element.value.length, element });
+				};
+				// Escape from `@` typed in the field puts it back, with the query, as plain text; from a
+				// button or chip it just closes. A number input can't hold text, so it turns to text
+				// until it loses focus.
+				const escape = (query) => {
+					const { element, text, caret } = search();
+					setSearch(null);
+					if (!element) return;
+					const next = escapeText(text, caret, query);
+					if (element.type === "number") {
+						element.type = "text";
+						element.addEventListener(
+							"blur",
+							() => {
+								const typed = element.value;
+								element.type = "number";
+								if (!Number.isFinite(Number(typed)) || typed.trim() === "") element.value = row()?.value ?? "";
+							},
+							{ once: true }
+						);
+					}
+					element.value = next.text;
+					element.focus();
+					element.setSelectionRange(next.caret, next.caret);
+				};
 				return h(
-					Show,
-					{ when: () => row()?.wired, fallback: control(entry().field, () => row()?.value, editRow(index)) },
-					() =>
-						h(
-							"div.wired",
-							h("span.wired-value", () => display(row()?.value)),
-							h("span.wired-mark", { title: "Fed by an edge, so read-only" }, "wired")
-						)
+					"div.inspector-row",
+					{ classList: () => ({ searching: !!search() }), onKeyDown: typed },
+					// A broken Reference gives the input back to its own value, so its red chip sits above the Control.
+					h(Show, { when: () => row()?.broken }, () => Chip({ row, document, transact, open })),
+					h(
+						Show,
+						{ when: () => row()?.wired, fallback: control(entry().field, () => row()?.value, editRow(index)) },
+						() => Chip({ row, document, transact, open })
+					),
+					h(
+						Show,
+						{ when: () => !row()?.wired && !hasText() && searchable() },
+						() => h("button.reference-button", { type: "button", title: "Take this from another node (@)", onClick: () => open() }, "@")
+					),
+					h(Show, { when: search }, () =>
+						ReferenceSearch({
+							document,
+							components,
+							target: target(),
+							kind: entry().kind,
+							onPick: (from) => (setSearch(null), pick(index, from)),
+							onEscape: escape,
+							onClose: () => setSearch(null),
+						})
+					)
 				);
 			})
 		),
 	];
 }
 
-// The edges feeding one collecting input, as rows that drag into a new order. While dragging, the
-// row under the pointer shows a line where the dragged row would land.
-function Connections({ list, document, results, transact }) {
+// A wired row's source as an `@node.output` chip: clicking it opens the search, × cuts the edge (the field's own Control comes
+// back), and the toggle switches the edge between drawn and a Reference.
+function Chip({ row, document, transact, open }) {
+	const edit = (make) => {
+		const { name, operations } = make(document(), row().edges);
+		if (operations.length) transact(name, operations);
+	};
+	return h(
+		"div.wired",
+		{ title: () => (row()?.broken ? `${row().source}: ${row().broken}` : `${display(row()?.value)}`), classList: () => ({ broken: !!row()?.broken }) },
+		h(
+			"span.chip",
+			h("button.chip-source", { type: "button", title: "Pick another source", onClick: () => open() }, () => row()?.source),
+			h("button.chip-remove", { type: "button", title: "Remove this connection", "aria-label": "Remove connection", onClick: () => edit(removeEdges) }, "×")
+		),
+		h(
+			"button.chip-toggle",
+			{
+				type: "button",
+				title: () => (row()?.reference ? "Draw this connection as an edge on the Board" : "Hide this edge; keep it as a reference"),
+				onClick: () => edit((doc, ids) => setReference(doc, ids, !row()?.reference)),
+			},
+			() => (row()?.reference ? "draw as edge" : "make reference")
+		)
+	);
+}
+
+// The sources of an input without a field, or of a collecting input: one row per edge, each a chip
+// (click it to pick another source, × cuts that edge), and an empty row whose `@` opens the search
+// to add one. A collecting input's rows drag into a new order; while dragging, the row under the
+// pointer shows a line where the dragged row would land.
+function Connections({ list, document, components, results, selection, transact }) {
 	const [dragging, setDragging] = createSignal(null);
 	const [over, setOver] = createSignal(null);
 	const index = (id) => list.edges.findIndex((edge) => edge.id === id);
@@ -157,39 +265,67 @@ function Connections({ list, document, results, transact }) {
 		const { name, operations } = reorderEdges(document(), ids);
 		transact(name, operations);
 	};
+	// A row's chip or empty slot with its search. The search replaces this row's edge only (on a
+	// collecting input; the empty row replaces none, so it adds one at the end).
+	const Source = (edge) => {
+		const [searching, setSearching] = createSignal(false);
+		const target = { node: list.node, input: list.input };
+		const row = () => ({ ...edge, edges: [edge.id], value: results()?.[edge.from.node]?.outputs?.[edge.from.output] });
+		const pick = (from) => {
+			setSearching(false);
+			const replacing = list.collect ? (edge ? [edge.id] : []) : undefined;
+			transact("connect", pickReference(document(), target, from, { id: crypto.randomUUID().slice(0, 8), replacing }).operations);
+		};
+		const open = () => inputKind(document(), components, target) !== undefined && setSearching(true);
+		const element = h(
+			"div.inspector-row",
+			{ classList: () => ({ searching: searching() }) },
+			edge
+				? Chip({ row, document, transact, open })
+				: h("button.reference-button.reference-empty", { type: "button", title: `Add a source for ${list.input} (@)`, onClick: open }, "@"),
+			h(Show, { when: searching }, () =>
+				ReferenceSearch({ document, components, target, kind: list.kind, onPick: pick, onEscape: () => setSearching(false), onClose: () => setSearching(false) })
+			)
+		);
+		return { element, searching };
+	};
+	const Row = (edge, i) => {
+		const slot = Source(edge);
+		return h(
+			"li.connection-row",
+			{
+				draggable: () => list.collect && list.edges.length > 1 && !slot.searching(),
+				classList: () => ({
+					dragging: dragging() === edge.id,
+					"drop-before": over() === edge.id && dragging() !== edge.id && side(edge.id) === "before",
+					"drop-after": over() === edge.id && dragging() !== edge.id && side(edge.id) === "after",
+				}),
+				onDragStart: (event) => {
+					event.dataTransfer.effectAllowed = "move";
+					setDragging(edge.id);
+				},
+				onDragEnd: end,
+				onDragOver: (event) => (event.preventDefault(), setOver(edge.id)),
+				onDrop: (event) => (event.preventDefault(), drop(edge.id)),
+			},
+			list.collect && list.edges.length > 1 ? h("span.connection-grip", { "aria-hidden": "true" }, "⋮⋮") : null,
+			list.collect ? h("span.connection-index", String(i + 1)) : null,
+			list.kind === "colour" ? h("span.connection-colour", {
+				style: () => ({ "background-color": colour(results()?.[edge.from.node]?.outputs?.[edge.from.output]) ?? "transparent" }),
+				title: () => display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "No colour",
+				"aria-label": () => `Colour: ${display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "none"}`,
+			}) : null,
+			slot.element
+		);
+	};
 	return h(
 		"div.connections",
-		h("label", `${list.input} order`),
+		h("label", () => (selection().length > 1 ? `${list.node} · ${list.input}` : list.input)),
 		h(
 			"ol.connection-rows",
-			list.edges.map((edge, i) =>
-				h(
-					"li.connection-row",
-					{
-						draggable: true,
-						classList: () => ({
-							dragging: dragging() === edge.id,
-							"drop-before": over() === edge.id && dragging() !== edge.id && side(edge.id) === "before",
-							"drop-after": over() === edge.id && dragging() !== edge.id && side(edge.id) === "after",
-						}),
-						onDragStart: (event) => {
-							event.dataTransfer.effectAllowed = "move";
-							setDragging(edge.id);
-						},
-						onDragEnd: end,
-						onDragOver: (event) => (event.preventDefault(), setOver(edge.id)),
-						onDrop: (event) => (event.preventDefault(), drop(edge.id)),
-					},
-					h("span.connection-grip", { "aria-hidden": "true" }, "⋮⋮"),
-					h("span.connection-index", String(i + 1)),
-					list.kind === "colour" && h("span.connection-colour", {
-						style: () => ({ "background-color": colour(results()?.[edge.from.node]?.outputs?.[edge.from.output]) ?? "transparent" }),
-						title: () => display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "No colour",
-						"aria-label": () => `Colour: ${display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "none"}`,
-					}),
-					h("span.connection-label", () => `${document().nodes[edge.from.node]?.component ?? "?"} · ${edge.from.output}`)
-				)
-			)
+			list.edges.map(Row),
+			// The empty row: where a collecting input takes another source, or an unfed one its first.
+			list.collect || !list.edges.length ? h("li.connection-row.connection-empty", Source(null).element) : null
 		)
 	);
 }

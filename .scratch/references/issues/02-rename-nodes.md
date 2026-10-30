@@ -4,11 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The header shows the id and the component name
-- [ ] Renaming from the header and from the Inspector both work, and one undo restores the old name and every edge
-- [ ] Edges into and out of the node, its ties and its cluster membership survive the rename
-- [ ] A selected node stays selected after its rename, in every viewer
-- [ ] Taken, empty and dotted names are refused
-- [ ] Node `--test` tests cover the rename edit (edges, clusters, refusals, undo inverse)
+- [x] The header shows the id and the component name
+- [x] Renaming from the header and from the Inspector both work, and one undo restores the old name and every edge
+- [x] Edges into and out of the node, its ties and its cluster membership survive the rename
+- [x] A selected node stays selected after its rename, in every viewer
+- [x] Taken, empty and dotted names are refused
+- [x] Node `--test` tests cover the rename edit (edges, clusters, refusals, undo inverse)
+
+**Notes:** `renameNode` and `renameInView` in `core/edits.js` (node keeps its place in node order; transaction carries `rename`). The server stores `rename` in the Log, reverses it for undo/redo, and moves every viewer's View state (`views.rename`, called from `broadcast`); the browser channel follows at once and rolls back if rejected. Header shows id plus small component name, double-click renames; Inspector has a name row for a single selected node; agents get a `renameNode` edit. Checked by hand in the Board (refusal reason, rename, selection follow, undo); not checked with two tabs open at once, or pinned nodes.

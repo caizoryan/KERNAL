@@ -4,9 +4,11 @@
 
 **Blocked by:** 03
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A drawn edge's input shows `@source.output`; so does a Reference's
-- [ ] × removes the edge and the field's own Control comes back with its value
-- [ ] Toggling turns a drawn edge into a Reference (no longer drawn) and back, each one undoable step
-- [ ] With several nodes selected, rows behave as today (one row per distinct value), chips included
+- [x] A drawn edge's input shows `@source.output`; so does a Reference's
+- [x] × removes the edge and the field's own Control comes back with its value
+- [x] Toggling turns a drawn edge into a Reference (no longer drawn) and back, each one undoable step
+- [x] With several nodes selected, rows behave as today (one row per distinct value), chips included
+
+**Notes:** inspect() rows now carry `source` (chip text), `reference` and `edges`, and rows of different sources never share; `setReference` in core/edits.js toggles the flag; the Inspector draws a chip with x (removeEdges) and a "draw as wire" / "make reference" button in place of the read-only value. Tests in test/inspector.test.js. Not verified by hand in the browser (chip layout/CSS; multi-selection chips only covered by model tests). Variable sources (`@name`) are labelled, but evaluating Variable References is a later ticket.

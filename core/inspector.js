@@ -5,9 +5,12 @@
 // first-seen schema order: { name, kind, group, field, rows }. `field` is the first node's declaration
 // (range, step, options) and `group` its optional `group` (null without one). Each row is { value, nodes, wired }: nodes holding equal values (deep
 // equality) share a row; wired and unwired nodes never share one. A wired row's value is what the
-// node receives over its edge. Hidden fields are left out.
+// node receives over its edge, and it also names that edge's `source` (the chip text, "@node.output"
+// or "@variable"), whether it is a `reference`, and the `edges` feeding it, one per node. Rows of
+// different sources never share. A broken Reference is no wiring: its row is unwired, holds the node's own
+// value and carries `source`, `reference`, `edges` and the `broken` reason (`missing` or `kind`). Hidden fields are left out.
 
-import { withDefaults } from "./evaluate.js";
+import { isVariableSource, withDefaults } from "./evaluate.js";
 
 export function inspect(document, components, selection, results = {}) {
 	const entries = new Map();
@@ -24,13 +27,36 @@ export function inspect(document, components, selection, results = {}) {
 			const isWired = wired.includes(name);
 			const value = isWired ? results[id].inputs?.[name] : data[name];
 			const { rows } = entries.get(key);
-			const row = rows.find((other) => other.wired === isWired && equal(other.value, value));
-			if (row) row.nodes.push(id);
-			else rows.push({ value, nodes: [id], wired: isWired });
+			// A broken Reference isn't wired: the row keeps the node's own value and shows the chip in red.
+			const found = inputEdges(document, id, name, results[id]?.broken);
+			const broken = isWired ? undefined : found.broken;
+			const edge = isWired ? found.honoured : broken ? found.brokenEdge : null;
+			const { source, reference } = edge ? describeEdge(edge) : {};
+			const row = rows.find((other) => other.wired === isWired && other.source === source && other.reference === reference && other.broken === broken?.reason && equal(other.value, value));
+			if (row) {
+				row.nodes.push(id);
+				if (edge) row.edges.push(edge[0]);
+			} else if (broken) rows.push({ value, nodes: [id], wired: false, source, reference, edges: [edge[0]], broken: broken.reason });
+			else rows.push(isWired ? { value, nodes: [id], wired: true, source, reference, edges: [edge?.[0]].filter(Boolean) } : { value, nodes: [id], wired: false });
 		}
 	}
 	return [...entries.values()];
 }
+
+// The edges a node's input shows, as [id, edge]: `honoured`, the last unmuted one that isn't a
+// broken Reference (what evaluation delivers), and the last broken Reference into it (`broken`, with
+// its reason, and `brokenEdge`). `brokenList` is the node's `broken` list from the results.
+function inputEdges(document, node, input, brokenList = []) {
+	const honoured = Object.entries(document.edges).filter(([id, edge]) => edge.to.node === node && edge.to.input === input && !edge.muted && !brokenList.some((other) => other.edge === id)).at(-1) ?? null;
+	const broken = brokenList.findLast((other) => other.input === input && document.edges[other.edge]);
+	return { honoured, broken, brokenEdge: broken ? [broken.edge, document.edges[broken.edge]] : null };
+}
+
+// What a row or connection says about an edge: its id, `from`, chip text and whether it's a Reference,
+// and the reason it is broken if it is (from the node's `broken` list).
+const describeEdge = ([id, edge], brokenList = []) => ({ id, from: edge.from, source: sourceLabel(edge.from), reference: !!edge.reference, broken: brokenList.find((other) => other.edge === id)?.reason });
+
+export const sourceLabel = (from) => (isVariableSource(from) ? `@${from.variable}` : `@${from.node}.${from.output}`);
 
 // inspect()'s entries as sections the Inspector shows under foldable headers: [{ group, entries }].
 // Ungrouped entries come first in one section with group null (shown without a header), then each
@@ -44,19 +70,32 @@ export function groups(entries) {
 	return [...sections].filter(([, entries]) => entries.length).map(([group, entries]) => ({ group, entries }));
 }
 
-// The edges feeding each collecting input of the selected nodes that has more than one, in the order
-// the input gathers them: [{ node, input, kind, edges: [{ id, from }] }]. Reordering them reorders what the
-// node receives (a Frame draws its marks in this order).
-export function connections(document, components, selection) {
+// The sources of the selected nodes' inputs the Inspector lists as rows of their own, in the
+// order each node declares them: [{ node, input, kind, collect, edges: [{ id, from, source, reference }] }].
+// That is every input without a field (`marks`, `handle`), fed or not, plus a collecting input with
+// a field once it gathers more than one edge. A collecting input lists all its edges in the order it
+// gathers them (a Frame draws its marks in this order, so reordering them reorders what the node
+// receives); any other lists only the edge evaluation honours, if any. `source` is the chip text and
+// `broken` the reason a Reference isn't live (see evaluate's `broken`), undefined otherwise.
+export function connections(document, components, selection, results = {}) {
 	const lists = [];
 	for (const node of selection) {
-		const inputs = components[document.nodes[node]?.component]?.inputs ?? {};
+		const component = components[document.nodes[node]?.component];
+		const inputs = component?.inputs;
+		if (typeof inputs !== "object") continue;
+		const fields = Object.entries(component.schema ?? {}).filter(([, field]) => !field.hidden).map(([name]) => name);
 		for (const [input, declaration] of Object.entries(inputs)) {
-			if (!declaration.collect) continue;
-			const edges = Object.entries(document.edges)
-				.filter(([, edge]) => edge.to.node === node && edge.to.input === input && edge.from.node in document.nodes)
-				.map(([id, edge]) => ({ id, from: edge.from }));
-			if (edges.length > 1) lists.push({ node, input, kind: declaration.kind, edges });
+			const collect = !!declaration.collect;
+			const broken = results[node]?.broken ?? [];
+			// A broken Reference stays in its row, shown with its reason, but a non-collecting input
+			// lists it only while nothing else feeds it.
+			const shown = inputEdges(document, node, input, broken);
+			const into = collect
+				? Object.entries(document.edges).filter(([, edge]) => edge.to.node === node && edge.to.input === input)
+				: [shown.honoured ?? shown.brokenEdge].filter(Boolean);
+			if (fields.includes(input) && !(collect && into.length > 1)) continue;
+			const edges = into.map((entry) => describeEdge(entry, broken));
+			lists.push({ node, input, kind: declaration.kind, collect, edges });
 		}
 	}
 	return lists;

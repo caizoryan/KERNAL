@@ -75,7 +75,7 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 		resources.sweep(latest);
 		let dirty = null;
 		if (evaluated) {
-			const changed = changedNodes(evaluated, latest);
+			const changed = changedNodes(evaluated, latest, components);
 			if (timeChanged) for (const id of timedNodes(latest, components)) changed.add(id);
 			for (const id of stale) changed.add(id);
 			dirty = downstream(changed, [...evaluationEdges(evaluated, components), ...evaluationEdges(latest, components)]);
@@ -118,7 +118,7 @@ function timedNodes(document, components) {
 	return Object.keys(document.nodes).filter((id) => components[document.nodes[id].component]?.time);
 }
 
-function changedNodes(before, after) {
+function changedNodes(before, after, components) {
 	const changed = new Set(Object.keys(before.nodes).filter((id) => !(id in after.nodes)));
 	if (JSON.stringify(before.functions) !== JSON.stringify(after.functions)) {
 		for (const [id, node] of Object.entries(after.nodes)) if (node.component === "apply-function") changed.add(id);
@@ -128,8 +128,8 @@ function changedNodes(before, after) {
 		if (old === node) continue;
 		if (!old || old.component !== node.component || old.passThrough !== node.passThrough || JSON.stringify(old.data) !== JSON.stringify(node.data)) changed.add(id);
 	}
-	const edgesBefore = Object.fromEntries(Object.entries(before.edges).filter(([, e]) => isLive(e, before)));
-	const edgesAfter = Object.fromEntries(Object.entries(after.edges).filter(([, e]) => isLive(e, after)));
+	const edgesBefore = Object.fromEntries(Object.entries(before.edges).filter(([, e]) => isLive(e, before, components)));
+	const edgesAfter = Object.fromEntries(Object.entries(after.edges).filter(([, e]) => isLive(e, after, components)));
 	for (const id of new Set([...Object.keys(edgesBefore), ...Object.keys(edgesAfter)])) {
 		const [old, now] = [edgesBefore[id], edgesAfter[id]];
 		if (JSON.stringify(old) === JSON.stringify(now)) continue;
@@ -168,6 +168,17 @@ function run(document, components, options, dirty, previous) {
 		if (options.seeds && id in options.seeds) continue;
 		if (dirty && !dirty.has(id) && id in previous) results[id] = previous[id];
 		else results[id] = evaluateNode(id, document.nodes[id], components, edges, results, { ...options, document });
+	}
+	// The References that don't count, reported on the node whose input they feed. A node kept from
+	// `previous` already carries its own: a Reference going live or broken makes its node dirty.
+	const brokenByNode = {};
+	for (const [edgeId, reason] of brokenReferences(document, components)) {
+		const edge = document.edges[edgeId];
+		(brokenByNode[edge.to.node] ??= []).push({ edge: edgeId, input: edge.to.input, reason });
+	}
+	for (const [id, broken] of Object.entries(brokenByNode)) {
+		const carriedOver = dirty && !dirty.has(id) && id in previous;
+		if (!carriedOver && !(options.seeds && id in options.seeds)) results[id] = { ...results[id], broken };
 	}
 	return results;
 }
@@ -231,13 +242,15 @@ function passThrough(id, component, inputs, edges) {
 	);
 }
 
-// Wireless relations take part in ordering, cycle detection and incremental dirtiness.
+// Wireless relations take part in ordering, cycle detection and incremental dirtiness. A Reference
+// from a Variable becomes an edge from its writer's `value`, as a reader's is.
 function evaluationEdges(document, components) {
-	const edges = liveEdges(document);
-	const writers = new Map();
-	for (const [id, node] of Object.entries(document.nodes)) {
-		if (components[node.component]?.relation === "variable-writer") writers.set(node.data?.name ?? "", id);
-	}
+	const writers = variableWriters(document, components);
+	const edges = liveEdges(document, components).flatMap((edge) => {
+		if (!isVariableSource(edge.from)) return [edge];
+		const writer = writers.get(edge.from.variable);
+		return writer === undefined ? [] : [{ ...edge, from: { node: writer, output: "value" } }];
+	});
 	for (const [id, node] of Object.entries(document.nodes)) {
 		if (components[node.component]?.relation !== "variable-reader") continue;
 		const writer = writers.get(node.data?.name ?? "");
@@ -264,7 +277,7 @@ function functionDefinitions(document, components) {
 		const nodes = [];
 		let returned = null;
 		const visit = (id) => {
-			for (const edge of liveEdges(document)) {
+			for (const edge of liveEdges(document, components)) {
 				const next = edge.to.node;
 				if (edge.from.node !== id || next === entry || nodes.includes(next)) continue;
 				nodes.push(next);
@@ -326,13 +339,75 @@ export function functionPorts(document, components, id) {
 	return { inputs: argsOf(entry), outputs: [] };
 }
 
-function liveEdges(document) {
-	return Object.values(document.edges).filter((edge) => isLive(edge, document));
+function liveEdges(document, components) {
+	return Object.values(document.edges).filter((edge) => isLive(edge, document, components));
 }
 
-// A muted edge stays in the Document but evaluates as no connection.
-function isLive(edge, document) {
-	return !edge.muted && edge.from.node in document.nodes && edge.to.node in document.nodes;
+// A muted edge stays in the Document but evaluates as no connection, and so does a Reference that
+// isn't live (see `brokenReferences`).
+function isLive(edge, document, components) {
+	if (edge.muted || !(edge.to.node in document.nodes)) return false;
+	if (!isVariableSource(edge.from) && !(edge.from.node in document.nodes)) return false;
+	return !edge.reference || !brokenReason(edge, document, components);
+}
+
+// An edge's `from` is { node, output } or, for a Reference from a Variable, { variable }.
+export const isVariableSource = (from) => from.variable !== undefined;
+
+// The writer node of each Variable name, as a Map (the last writer of a name wins).
+function variableWriters(document, components) {
+	const writers = new Map();
+	for (const [id, node] of Object.entries(document.nodes)) {
+		if (components[node.component]?.relation === "variable-writer") writers.set(node.data?.name ?? "", id);
+	}
+	return writers;
+}
+
+// The kind declared for a node's port (`side` is "inputs" or "outputs"), undefined when it declares
+// none: "ANY" nodes, and nodes whose ports are named by their data or edges.
+export function portKind(document, components, node, side, port) {
+	const ports = components[document.nodes[node]?.component]?.[side];
+	return typeof ports === "object" ? ports[port]?.kind : undefined;
+}
+
+// The kind a Variable carries: the declared kind of the output feeding its writer (the last unmuted
+// edge into it), undefined while nothing, or nothing declaring a kind, feeds it.
+export function variableKind(document, components, writer) {
+	const feeding = Object.values(document.edges).filter((edge) => edge.to.node === writer && !edge.muted && edge.from.node in document.nodes);
+	const edge = feeding.at(-1);
+	return edge && portKind(document, components, edge.from.node, "outputs", edge.from.output);
+}
+
+// Every unmuted Reference that evaluation ignores, as [edge id, reason]: `missing` when its source
+// node, output or Variable writer isn't there, `kind` when the source's kind differs from the input's.
+// Muted ones are already off.
+export function brokenReferences(document, components) {
+	return Object.entries(document.edges)
+		.filter(([, edge]) => edge.reference && !edge.muted && edge.to.node in document.nodes)
+		.map(([id, edge]) => [id, brokenReason(edge, document, components)])
+		.filter(([, reason]) => reason);
+}
+
+// A source declaring no kind is never judged `kind`, and one whose output names aren't fixed (a
+// relation node, or `outputs` without entries such as a keyframes track) is never judged `missing`:
+// its Reference stays live.
+function brokenReason(edge, document, components) {
+	const { from } = edge;
+	let kind;
+	if (isVariableSource(from)) {
+		const writer = variableWriters(document, components).get(from.variable);
+		if (writer === undefined) return "missing";
+		kind = variableKind(document, components, writer);
+	} else {
+		const source = document.nodes[from.node];
+		if (!source) return "missing";
+		const outputs = components[source.component]?.outputs;
+		const named = typeof outputs === "object" && Object.keys(outputs).length > 0 && !components[source.component].relation;
+		if (named && !(from.output in outputs)) return "missing";
+		kind = portKind(document, components, from.node, "outputs", from.output);
+	}
+	const input = portKind(document, components, edge.to.node, "inputs", edge.to.input);
+	return kind !== undefined && input !== undefined && kind !== input ? "kind" : null;
 }
 
 // Node data with every missing schema field filled from its default. Fields outside the schema
