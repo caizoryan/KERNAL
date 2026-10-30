@@ -35,12 +35,13 @@ import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
 import { crossedEdges, paddedBar, routeAt, routePath, routePoints, tieLayout } from "/core/ties.js";
-import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeSelection, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
+import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeSelection, renameNode, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
 import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
 import { boardToScreen, pinnedPort, screenToBoard } from "/core/pinned.js";
 import { Inspector } from "./inspector.js";
+import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
 import { ConnectBar } from "./connect-bar.js";
 
@@ -99,7 +100,16 @@ export function Board({ document, components, results, transact, preview, view, 
 		}
 	}
 
-	const run = ({ name, operations }) => operations.length > 0 && transact(name, operations);
+	const run = ({ name, operations, rename }) => operations.length > 0 && transact(name, operations, { rename });
+	// Renames a node; returns null, or the reason it was refused (shown by the name field).
+	const rename = (id, name) => {
+		try {
+			run(renameNode(document(), id, name));
+			return null;
+		} catch (error) {
+			return error.message;
+		}
+	};
 	const newId = () => crypto.randomUUID().slice(0, 8);
 
 	// ---- gestures in progress (local, never sent)
@@ -685,6 +695,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			position: () => (isPinned(id) ? pinned()[id] : position(id)),
 			pinned: () => isPinned(id),
 			onPin: () => togglePin(id),
+			onRename: (name) => rename(id, name),
 			layer: () => stack()[id] ?? 0,
 			onRaise: () => raise(id),
 			selected: () => selectedNodes().includes(id),
@@ -812,6 +823,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			selection: selectedNodes,
 			transact,
 			preview,
+			rename,
 		})
 	)();
 	return element;
@@ -1029,6 +1041,7 @@ function NodeView({
 	ports: nodePorts,
 	pinned = () => false,
 	onPin = () => {},
+	onRename = () => null,
 	layer = () => 0,
 	onRaise = () => {},
 	transact,
@@ -1042,6 +1055,7 @@ function NodeView({
 	onOutputDown,
 	editor,
 }) {
+	const [renaming, setRenaming] = createSignal(false);
 	const component = () => components[node()?.component];
 	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
 
@@ -1135,7 +1149,19 @@ function NodeView({
 			"div.node-title",
 			{ onPointerDown: onTitleDown },
 			() => Icon(component(), 32),
-			h("span.node-name", () => node()?.component),
+			h(
+				Show,
+				{
+					when: renaming,
+					fallback: h(
+						"span.node-name",
+						{ title: "Double-click to rename", onDblClick: () => setRenaming(true) },
+						h("span.node-id", id),
+						h("span.node-component", () => node()?.component)
+					),
+				},
+				() => NameInput({ value: () => id, rename: onRename, done: () => setRenaming(false) })
+			),
 			h("button.node-pin", { title: () => (pinned() ? "Unpin from the screen" : "Pin to the screen"), onPointerDown: (event) => event.stopPropagation(), onClick: onPin }, () => (pinned() ? "unpin" : "pin"))
 		),
 		// Untracked: reading `component()` here would rebuild the controls on every edit, which

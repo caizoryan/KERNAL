@@ -1,7 +1,7 @@
 // The Inspector: a hideable panel beside the Board showing Controls for the selected nodes.
 // What it shows comes from the DOM-free model in /core/inspector.js. A Control only shows a
 // value and emits edits: live while gesturing (previewed, not sent) and one transaction when done.
-// A field fed by an edge shows its source as a chip instead of its Control; × on the chip cuts the edge.
+// A name row heads it for a single selected node. A field fed by an edge shows its source as a chip instead of its Control; × on the chip cuts the edge.
 // Fields a schema puts in a `group` sit under that group's header, which folds them away; which
 // groups are folded is remembered per browser. Ungrouped fields come first, with no header.
 
@@ -14,8 +14,9 @@ import { removeEdges, reorderEdges, setReference } from "/core/edits.js";
 import { escapeText, inputKind, pickReference } from "/core/reference-search.js";
 import { ReferenceSearch } from "./reference-search.js";
 import { colour } from "./renderers/colour.js";
+import { NameInput } from "./name-input.js";
 
-export function Inspector({ open, setOpen, document, components, results, selection, transact, preview }) {
+export function Inspector({ open, setOpen, document, components, results, selection, transact, preview, rename = () => null }) {
 	const entries = createMemo(() => inspect(document(), components, selection(), results()));
 	// Controls are kept across edits (rebuilding one mid-gesture would drop it), so the list is
 	// keyed by selection, name and kind, and rows by position; each reads its current entry
@@ -40,6 +41,15 @@ export function Inspector({ open, setOpen, document, components, results, select
 			h(
 				"div.inspector-body",
 				h(Show, { when: () => selection().length > 0, fallback: h("p.inspector-hint", "Select a node to edit its fields.") }, () => [
+					// A single selected node's name: its id, renamed here (or by double-clicking its header).
+					h(Show, { when: () => selection().length === 1 }, () =>
+						h(
+							"div.inspector-name",
+							h("label", "name"),
+							// Keyed by the id, so the field starts over on the node's new name after a rename.
+							h(For, { each: () => [selection()[0]] }, (id) => NameInput({ value: () => id, rename: (name) => rename(id, name) }))
+						)
+					),
 					// One row per kind of selected node: its icon and component name.
 					h(
 						"div.inspector-kinds",

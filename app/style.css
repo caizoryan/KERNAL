@@ -1711,6 +1711,10 @@ input[type="number"].scrubbing {
 	text-transform: uppercase;
 }
 .command .icon { margin-right: var(--space-small); vertical-align: middle; }
+.inspector-name { margin-bottom: var(--space); }
+.inspector-name .name-input { width: 100%; }
+.name-edit { min-width: 0; }
+.name-error { color: var(--red); font-size: var(--font-size-small); }
 .inspector-kinds { display: flex; flex-wrap: wrap; gap: var(--space); margin-bottom: var(--space); }
 .inspector-kind { display: flex; align-items: center; gap: var(--space-small); }
 
@@ -1822,6 +1826,28 @@ g.tie.focus-hidden {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+.node-component {
+	margin-left: var(--space-small);
+	font-size: var(--font-size-small);
+	opacity: 0.6;
+}
+.node-title .name-edit {
+	position: relative;
+	flex: 1;
+}
+.node-title .name-input {
+	width: 100%;
+}
+.node-title .name-error {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	z-index: 1;
+	white-space: nowrap;
+	padding: 0 var(--space-small);
+	background: var(--paper);
+	border: var(--rule) solid var(--red);
 }
 .node-pin {
 	font: inherit;
