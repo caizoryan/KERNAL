@@ -11,6 +11,8 @@ import { connections, groups, inspect, setField } from "/core/inspector.js";
 import { control } from "./controls.js";
 import { Icon } from "./icon.js";
 import { removeEdges, reorderEdges, setReference } from "/core/edits.js";
+import { escapeText, inputKind, pickReference } from "/core/reference-search.js";
+import { ReferenceSearch } from "./reference-search.js";
 import { colour } from "./renderers/colour.js";
 
 export function Inspector({ open, setOpen, document, components, results, selection, transact, preview }) {
@@ -54,7 +56,7 @@ export function Inspector({ open, setOpen, document, components, results, select
 							const groupKeys = keys(group);
 							const fields = h(
 								"div.controls",
-								h(For, { each: groupKeys }, (key) => Field({ entry: () => entry(key), document, transact, preview }).map((part) => part()))
+								h(For, { each: groupKeys }, (key) => Field({ entry: () => entry(key), document, components, transact, preview }).map((part) => part()))
 							)();
 							return group === null ? fields : Group({ group, fields });
 						})
@@ -103,7 +105,10 @@ function Group({ group, fields }) {
 	)();
 }
 
-function Field({ entry, document, transact, preview }) {
+// Fields whose Control takes typed text, where pressing `@` opens the search. Others get an `@` button.
+const TEXT_KINDS = ["number", "string"];
+
+function Field({ entry, document, components, transact, preview }) {
 	const rowCount = createMemo(() => entry()?.rows.length ?? 0);
 	// The Document as it was when the gesture began, so every live edit of it is shaped alike
 	// (set or insert) and the final edit matches.
@@ -118,25 +123,91 @@ function Field({ entry, document, transact, preview }) {
 		if (operations.length) transact(name, operations);
 		else preview(null);
 	};
+	// The search sends one Transaction: a Reference from the picked output into this row's input on
+	// every node in the row, replacing what fed it.
+	const pick = (index, from) => {
+		const row = entry()?.rows[index];
+		if (!row) return;
+		const operations = row.nodes
+			.filter((node) => node !== from.node)
+			.flatMap((node) => pickReference(document(), { node, input: entry().name }, from, { id: crypto.randomUUID().slice(0, 8) }).operations);
+		if (operations.length) transact("connect", operations);
+	};
 	return [
 		h("label", () => entry()?.name),
 		h(
 			"div.inspector-rows",
 			h(For, { each: () => Array.from({ length: rowCount() }, (_, i) => i) }, (index) => {
 				const row = () => entry()?.rows[index];
+				// Open: { text, caret, element } when it came from `@` typed in the field's text, else {}.
+				const [search, setSearch] = createSignal(null);
+				const target = () => ({ node: row()?.nodes[0], input: entry()?.name });
+				const searchable = () => row() && inputKind(document(), components, target()) !== undefined;
+				const hasText = () => TEXT_KINDS.includes(entry()?.kind);
+				const open = (from = {}) => searchable() && setSearch(from);
+				const typed = (event) => {
+					const element = event.target;
+					if (event.key !== "@" || row()?.wired || !hasText() || !element.matches("input, textarea") || !searchable()) return;
+					event.preventDefault();
+					open({ text: element.value, caret: element.selectionStart ?? element.value.length, element });
+				};
+				// Escape from `@` typed in the field puts it back, with the query, as plain text; from a
+				// button or chip it just closes. A number input can't hold text, so it turns to text
+				// until it loses focus.
+				const escape = (query) => {
+					const { element, text, caret } = search();
+					setSearch(null);
+					if (!element) return;
+					const next = escapeText(text, caret, query);
+					if (element.type === "number") {
+						element.type = "text";
+						element.addEventListener(
+							"blur",
+							() => {
+								const typed = element.value;
+								element.type = "number";
+								if (!Number.isFinite(Number(typed)) || typed.trim() === "") element.value = row()?.value ?? "";
+							},
+							{ once: true }
+						);
+					}
+					element.value = next.text;
+					element.focus();
+					element.setSelectionRange(next.caret, next.caret);
+				};
 				return h(
-					Show,
-					{ when: () => row()?.wired, fallback: control(entry().field, () => row()?.value, editRow(index)) },
-					() => Chip({ row, document, transact })
+					"div.inspector-row",
+					{ classList: () => ({ searching: !!search() }), onKeyDown: typed },
+					h(
+						Show,
+						{ when: () => row()?.wired, fallback: control(entry().field, () => row()?.value, editRow(index)) },
+						() => Chip({ row, document, transact, open })
+					),
+					h(
+						Show,
+						{ when: () => !row()?.wired && !hasText() && searchable() },
+						() => h("button.reference-button", { type: "button", title: "Take this from another node (@)", onClick: () => open() }, "@")
+					),
+					h(Show, { when: search }, () =>
+						ReferenceSearch({
+							document,
+							components,
+							target: target(),
+							kind: entry().kind,
+							onPick: (from) => (setSearch(null), pick(index, from)),
+							onEscape: escape,
+							onClose: () => setSearch(null),
+						})
+					)
 				);
 			})
 		),
 	];
 }
 
-// A wired row's source as an `@node.output` chip: × cuts the edge (the field's own Control comes
+// A wired row's source as an `@node.output` chip: clicking it opens the search, × cuts the edge (the field's own Control comes
 // back), and the toggle switches the edge between drawn and a Reference.
-function Chip({ row, document, transact }) {
+function Chip({ row, document, transact, open }) {
 	const edit = (make) => {
 		const { name, operations } = make(document(), row().edges);
 		if (operations.length) transact(name, operations);
@@ -146,7 +217,7 @@ function Chip({ row, document, transact }) {
 		{ title: () => `${display(row()?.value)}` },
 		h(
 			"span.chip",
-			h("span.chip-source", () => row()?.source),
+			h("button.chip-source", { type: "button", title: "Pick another source", onClick: () => open() }, () => row()?.source),
 			h("button.chip-remove", { type: "button", title: "Remove this connection", "aria-label": "Remove connection", onClick: () => edit(removeEdges) }, "×")
 		),
 		h(

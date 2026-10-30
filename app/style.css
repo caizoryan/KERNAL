@@ -868,8 +868,83 @@ a {
 	white-space: nowrap;
 }
 
+/* The `@` search takes the row's place while open (reference-search.js). */
+.inspector-row {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-small);
+}
+
+.inspector-row > :first-child {
+	flex: 1;
+	min-width: 0;
+}
+
+.inspector-row.searching > :not(.reference-search) {
+	display: none;
+}
+
+.reference-button {
+	border: 0;
+	background: none;
+	padding: 0 var(--space-small);
+	font: inherit;
+	color: var(--blue);
+	cursor: pointer;
+}
+
+.reference-search {
+	flex: 1;
+	min-width: 0;
+}
+
+.reference-search-field {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-small);
+	color: var(--blue);
+}
+
+.reference-search-results {
+	margin: var(--space-small) 0 0;
+	padding: 0;
+	list-style: none;
+	max-height: 160px;
+	overflow-y: auto;
+	background: var(--paper);
+	border: var(--border-thin) solid var(--line);
+}
+
+.reference-search-result {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space);
+	width: 100%;
+	border: 0;
+	background: none;
+	padding: var(--space-small);
+	font: inherit;
+	color: var(--ink);
+	text-align: left;
+	cursor: pointer;
+}
+
+.reference-search-result.active {
+	background: var(--pressed);
+}
+
+.reference-search-kind {
+	opacity: 0.6;
+}
+
+.reference-search-empty {
+	padding: var(--space-small);
+	opacity: 0.6;
+}
+
 .chip-remove,
-.chip-toggle {
+.chip-toggle,
+.chip-source {
 	border: 0;
 	background: none;
 	padding: 0;
