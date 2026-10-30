@@ -630,26 +630,37 @@ export function Board({ document, components, results, transact, preview, view, 
 		event.preventDefault();
 	};
 
+	// A copy also records the Board point at the middle of the view. Pasting after the view has
+	// moved shifts the nodes by how far that point moved, so they land where they sat on screen.
+	// Pasting again without moving cascades each copy 30 further down and right.
 	const CLIPBOARD = "local-publisher/nodes";
-	let lastPaste = { text: null, count: 0 };
+	const VIEW = "local-publisher/view";
+	const viewMiddle = () => {
+		const rect = element.getBoundingClientRect();
+		return toBoard(rect.left + rect.width / 2, rect.top + rect.height / 2);
+	};
+	let lastPaste = { key: null, count: 0 };
 	const onCopy = (event) => {
 		const ids = selectedNodes().filter(shown);
 		if (typing(event) || ids.length === 0) return;
 		event.preventDefault();
-		event.clipboardData.setData("text/plain", JSON.stringify({ [CLIPBOARD]: copyNodes(document(), ids) }));
+		event.clipboardData.setData("text/plain", JSON.stringify({ [CLIPBOARD]: copyNodes(document(), ids), [VIEW]: viewMiddle() }));
 	};
 	const onPaste = (event) => {
 		if (typing(event)) return;
 		const text = event.clipboardData.getData("text/plain");
-		let clipboard;
+		let clipboard, copiedView;
 		try {
-			clipboard = JSON.parse(text)[CLIPBOARD];
+			({ [CLIPBOARD]: clipboard, [VIEW]: copiedView } = JSON.parse(text));
 		} catch {}
 		if (!clipboard) return;
 		event.preventDefault();
-		lastPaste = { text, count: lastPaste.text === text ? lastPaste.count + 1 : 1 };
+		const middle = viewMiddle();
+		const moved = copiedView ? { x: Math.round(middle.x - copiedView.x), y: Math.round(middle.y - copiedView.y) } : { x: 0, y: 0 };
+		const key = `${moved.x},${moved.y} ${text}`;
+		lastPaste = { key, count: lastPaste.key === key ? lastPaste.count + 1 : moved.x || moved.y ? 0 : 1 };
 		const offset = 30 * lastPaste.count;
-		const { transaction, ids } = pasteNodes(document(), clipboard, { dx: offset, dy: offset, newId });
+		const { transaction, ids } = pasteNodes(document(), clipboard, { dx: moved.x + offset, dy: moved.y + offset, newId });
 		batch(() => {
 			run(transaction);
 			select(ids);
