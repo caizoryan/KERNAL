@@ -285,6 +285,14 @@ export function connectMatching(document, components, [a, b], ports, { newId }) 
 	return operations.length ? { name: "connect matching ports", operations } : null;
 }
 
+// Makes edges References, or draws them again (`reference` false). Nothing else about an edge changes.
+export function setReference(document, ids, reference) {
+	const operations = ids
+		.filter((id) => document.edges[id] && !document.edges[id].reference !== !reference)
+		.map((id) => (reference ? insert(["edges", id, "reference"], true) : remove(["edges", id, "reference"])));
+	return { name: reference ? "make reference" : "draw as wire", operations };
+}
+
 // Mutes edges, or unmutes them when all are muted already. A muted edge stays in the Document but
 // evaluates as no connection.
 export function muteEdges(document, ids) {

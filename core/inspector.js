@@ -5,7 +5,9 @@
 // first-seen schema order: { name, kind, group, field, rows }. `field` is the first node's declaration
 // (range, step, options) and `group` its optional `group` (null without one). Each row is { value, nodes, wired }: nodes holding equal values (deep
 // equality) share a row; wired and unwired nodes never share one. A wired row's value is what the
-// node receives over its edge. Hidden fields are left out.
+// node receives over its edge, and it also names that edge's `source` (the chip text, "@node.output"
+// or "@variable"), whether it is a `reference`, and the `edges` feeding it, one per node. Rows of
+// different sources never share. Hidden fields are left out.
 
 import { withDefaults } from "./evaluate.js";
 
@@ -24,13 +26,25 @@ export function inspect(document, components, selection, results = {}) {
 			const isWired = wired.includes(name);
 			const value = isWired ? results[id].inputs?.[name] : data[name];
 			const { rows } = entries.get(key);
-			const row = rows.find((other) => other.wired === isWired && equal(other.value, value));
-			if (row) row.nodes.push(id);
-			else rows.push({ value, nodes: [id], wired: isWired });
+			const edge = isWired ? feeding(document, id, name) : null;
+			const source = edge ? label(edge[1].from) : undefined;
+			const reference = edge ? !!edge[1].reference : undefined;
+			const row = rows.find((other) => other.wired === isWired && other.source === source && other.reference === reference && equal(other.value, value));
+			if (row) {
+				row.nodes.push(id);
+				if (edge) row.edges.push(edge[0]);
+			} else rows.push(isWired ? { value, nodes: [id], wired: true, source, reference, edges: [edge?.[0]].filter(Boolean) } : { value, nodes: [id], wired: false });
 		}
 	}
 	return [...entries.values()];
 }
+
+// The edge (as [id, edge]) feeding a node's input that evaluation honours: the last unmuted one.
+function feeding(document, node, input) {
+	return Object.entries(document.edges).filter(([, edge]) => edge.to.node === node && edge.to.input === input && !edge.muted).at(-1) ?? null;
+}
+
+const label = (from) => (from.variable !== undefined ? `@${from.variable}` : `@${from.node}.${from.output}`);
 
 // inspect()'s entries as sections the Inspector shows under foldable headers: [{ group, entries }].
 // Ungrouped entries come first in one section with group null (shown without a header), then each

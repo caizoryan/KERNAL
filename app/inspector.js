@@ -1,7 +1,7 @@
 // The Inspector: a hideable panel beside the Board showing Controls for the selected nodes.
 // What it shows comes from the DOM-free model in /core/inspector.js. A Control only shows a
 // value and emits edits: live while gesturing (previewed, not sent) and one transaction when done.
-// A field fed by an edge is read-only, shows the value it receives and is marked as wired.
+// A field fed by an edge shows its source as a chip instead of its Control; × on the chip cuts the edge.
 // Fields a schema puts in a `group` sit under that group's header, which folds them away; which
 // groups are folded is remembered per browser. Ungrouped fields come first, with no header.
 
@@ -10,7 +10,7 @@ import { For, Show, createMemo, createSignal } from "solid-js";
 import { connections, groups, inspect, setField } from "/core/inspector.js";
 import { control } from "./controls.js";
 import { Icon } from "./icon.js";
-import { reorderEdges } from "/core/edits.js";
+import { removeEdges, reorderEdges, setReference } from "/core/edits.js";
 import { colour } from "./renderers/colour.js";
 
 export function Inspector({ open, setOpen, document, components, results, selection, transact, preview }) {
@@ -127,16 +127,38 @@ function Field({ entry, document, transact, preview }) {
 				return h(
 					Show,
 					{ when: () => row()?.wired, fallback: control(entry().field, () => row()?.value, editRow(index)) },
-					() =>
-						h(
-							"div.wired",
-							h("span.wired-value", () => display(row()?.value)),
-							h("span.wired-mark", { title: "Fed by an edge, so read-only" }, "wired")
-						)
+					() => Chip({ row, document, transact })
 				);
 			})
 		),
 	];
+}
+
+// A wired row's source as an `@node.output` chip: × cuts the edge (the field's own Control comes
+// back), and the toggle switches the edge between drawn and a Reference.
+function Chip({ row, document, transact }) {
+	const edit = (make) => {
+		const { name, operations } = make(document(), row().edges);
+		if (operations.length) transact(name, operations);
+	};
+	return h(
+		"div.wired",
+		{ title: () => `${display(row()?.value)}` },
+		h(
+			"span.chip",
+			h("span.chip-source", () => row()?.source),
+			h("button.chip-remove", { type: "button", title: "Remove this connection", "aria-label": "Remove connection", onClick: () => edit(removeEdges) }, "×")
+		),
+		h(
+			"button.chip-toggle",
+			{
+				type: "button",
+				title: () => (row()?.reference ? "Draw this connection as a wire on the Board" : "Hide this wire; keep it as a reference"),
+				onClick: () => edit((doc, ids) => setReference(doc, ids, !row()?.reference)),
+			},
+			() => (row()?.reference ? "draw as wire" : "make reference")
+		)
+	);
 }
 
 // The edges feeding one collecting input, as rows that drag into a new order. While dragging, the
