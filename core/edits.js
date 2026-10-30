@@ -211,19 +211,23 @@ export function resizeNode(document, id, bounds) {
 	return { name: "resize node", operations };
 }
 
-// Deleting nodes also deletes every edge touching them and drops them from their clusters.
+// Deleting nodes also deletes their drawn edges and every edge into them, and drops them from their
+// clusters. References from them stay, broken.
 export function removeNodes(document, ids) {
-	const operations = nodeRemovals(document, ids);
+	const operations = nodeRemovals(document, ids, { keepReferences: true });
 	return { name: "delete nodes", operations: [...operations, ...emptiedTies(document, operations)] };
 }
 
 // The removals of nodes alone: their edges, their place in clusters, the nodes. Ties are left to the
-// caller, who adds `emptiedTies` over everything it removes.
-function nodeRemovals(document, ids) {
+// caller, who adds `emptiedTies` over everything it removes. With `keepReferences`, References from
+// the nodes stay, broken (ADR 0011); the ones into them still go. Replacing and merging rebuild
+// those edges on other nodes, so they take them all.
+function nodeRemovals(document, ids, { keepReferences = false } = {}) {
 	const removing = new Set(ids);
 	const operations = [];
 	for (const [id, edge] of Object.entries(document.edges)) {
-		if (removing.has(edge.from.node) || removing.has(edge.to.node)) operations.push(remove(["edges", id]));
+		const kept = keepReferences && edge.reference && !removing.has(edge.to.node);
+		if (!kept && (removing.has(edge.from.node) || removing.has(edge.to.node))) operations.push(remove(["edges", id]));
 	}
 	operations.push(...leaveClusters(document, removing));
 	for (const id of ids) operations.push(remove(["nodes", id]));
@@ -233,7 +237,7 @@ function nodeRemovals(document, ids) {
 // ⌫ on a selection: its nodes (with their edges), its edges, and its ties, as one transaction. A selected
 // tie comes off the edges that stay; a tie left with no edge goes too, whether selected or emptied by the rest.
 export function removeSelection(document, { nodes = [], edges = [], ties = [] }) {
-	const operations = nodeRemovals(document, nodes);
+	const operations = nodeRemovals(document, nodes, { keepReferences: true });
 	const gone = new Set(operations.filter((op) => op.path[0] === "edges").map((op) => op.path[1]));
 	for (const id of edges) {
 		if (!document.edges[id] || gone.has(id)) continue;

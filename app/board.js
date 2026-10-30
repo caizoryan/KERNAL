@@ -40,6 +40,7 @@ import { openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
 import { boardToScreen, pinnedPort, screenToBoard } from "/core/pinned.js";
+import { sourceLabel } from "/core/inspector.js";
 import { Inspector } from "./inspector.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
@@ -161,6 +162,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		const node = document().nodes[id];
 		return { x: node?.x ?? 0, y: node?.y ?? 0 };
 	};
+	// Why evaluation ignores a Reference into `node`: `missing` or `kind`, else undefined.
+	const reasonOf = (node, edgeId) => results()[node]?.broken?.find((other) => other.edge === edgeId)?.reason;
 	const size = (id) => sizes()[id] ?? { width: 0, height: 0 };
 
 	const port = (id, side, name) => {
@@ -173,11 +176,13 @@ export function Board({ document, components, results, transact, preview, view, 
 		return { x: x + offset.x, y: y + offset.y };
 	};
 
+	// A Reference may outlive its source (ADR 0011), so only an edge with both ends on the Board is drawn.
+	const drawn = (edge) => edge.from.node in document().nodes && edge.to.node in document().nodes;
+
 	// The ties' slots and every edge's route through them (see /core/ties.js), derived each render.
 	const layout = createMemo(() => {
 		const ends = Object.fromEntries(
-			// A Reference from a Variable has no source node to route from, so it is never drawn.
-			Object.entries(document().edges).filter(([, edge]) => edge.from.variable === undefined).map(([id, edge]) => [id, { from: port(edge.from.node, "output", edge.from.output), to: port(edge.to.node, "input", edge.to.input) }])
+			Object.entries(document().edges).filter(([, edge]) => drawn(edge)).map(([id, edge]) => [id, { from: port(edge.from.node, "output", edge.from.output), to: port(edge.to.node, "input", edge.to.input) }])
 		);
 		return tieLayout({ ties: document().ties ?? {}, edges: document().edges, ends }, tieTokens().pitch);
 	});
@@ -263,7 +268,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const crossedBy = (from, to) => {
 		const routes = Object.fromEntries(
 			Object.entries(document().edges)
-				.filter(([, edge]) => shown(edge.from.node) && shown(edge.to.node))
+				.filter(([, edge]) => drawn(edge) && shown(edge.from.node) && shown(edge.to.node))
 				.map(([id]) => [id, routeOf(id)])
 		);
 		return crossedEdges({ from, to }, routes);
@@ -702,12 +707,17 @@ export function Board({ document, components, results, transact, preview, view, 
 			selected: () => selectedNodes().includes(id),
 			hidden: () => !shown(id),
 			components,
-			connected: (input) => Object.values(document().edges).some((edge) => !edge.muted && edge.to.node === id && edge.to.input === input),
-			references: (input) => Object.values(document().edges).filter((edge) => edge.reference && !edge.muted && edge.to.node === id && edge.to.input === input),
+			connected: (input) => Object.entries(document().edges).some(([edgeId, edge]) => !edge.muted && edge.to.node === id && edge.to.input === input && !reasonOf(id, edgeId)),
+			// The References into an input, each with why it isn't live, if it isn't.
+			references: (input) =>
+				Object.entries(document().edges)
+					.filter(([, edge]) => edge.reference && !edge.muted && edge.to.node === id && edge.to.input === input)
+					.map(([edgeId, edge]) => ({ source: sourceLabel(edge.from), node: edge.from.node, variable: edge.from.variable, reason: reasonOf(id, edgeId) })),
 			// A Variable is selected through its writer.
-			onReference: (from) => {
-				const writers = Object.entries(document().nodes).filter(([, node]) => components[node.component]?.relation === "variable-writer" && node.data?.name === from.variable);
-				select(from.variable === undefined ? [from.node] : writers.map(([writer]) => writer).slice(-1));
+			onReference: (source, variable) => {
+				if (variable === undefined) return source in document().nodes && select([source]);
+				const writers = Object.entries(document().nodes).filter(([, node]) => components[node.component]?.relation === "variable-writer" && node.data?.name === variable);
+				if (writers.length) select([writers.at(-1)[0]]);
 			},
 			result: () => results()[id],
 			ports: () => portsOf(document(), components, id, results()[id]),
@@ -724,7 +734,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 
 	const nodeIds = () => Object.keys(document().nodes);
-	const edgeIds = () => Object.entries(document().edges).filter(([, edge]) => edge.from.variable === undefined).map(([id]) => id);
+	const edgeIds = () => Object.keys(document().edges).filter((id) => drawn(document().edges[id]));
 	const tieIds = () => Object.keys(layout().ties);
 	const clusterIds = () => Object.keys(document().clusters ?? {});
 
@@ -1105,13 +1115,14 @@ function NodeView({
 						{ "data-node": id, "data-input": input ?? "", classList: () => ({ connected: connected(input) }) },
 						Arrow(),
 						input ?? "any",
-						h(For, { each: () => references(input) }, (edge) =>
+						h(For, { each: () => references(input) }, (reference) =>
 							h(
 								"span.reference-marker",
 								{
-									title: edge.from.variable !== undefined ? `@${edge.from.variable}` : `@${edge.from.node}.${edge.from.output}`,
+									title: reference.reason ? `${reference.source} (${reference.reason})` : reference.source,
+									classList: () => ({ broken: !!reference.reason }),
 									onPointerDown: (event) => event.stopPropagation(),
-									onClick: (event) => (event.stopPropagation(), onReference(edge.from)),
+									onClick: (event) => (event.stopPropagation(), onReference(reference.node, reference.variable)),
 								},
 								"@"
 							)

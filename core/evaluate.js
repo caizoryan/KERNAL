@@ -75,7 +75,7 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 		resources.sweep(latest);
 		let dirty = null;
 		if (evaluated) {
-			const changed = changedNodes(evaluated, latest);
+			const changed = changedNodes(evaluated, latest, components);
 			if (timeChanged) for (const id of timedNodes(latest, components)) changed.add(id);
 			for (const id of stale) changed.add(id);
 			dirty = downstream(changed, [...evaluationEdges(evaluated, components), ...evaluationEdges(latest, components)]);
@@ -118,7 +118,7 @@ function timedNodes(document, components) {
 	return Object.keys(document.nodes).filter((id) => components[document.nodes[id].component]?.time);
 }
 
-function changedNodes(before, after) {
+function changedNodes(before, after, components) {
 	const changed = new Set(Object.keys(before.nodes).filter((id) => !(id in after.nodes)));
 	if (JSON.stringify(before.functions) !== JSON.stringify(after.functions)) {
 		for (const [id, node] of Object.entries(after.nodes)) if (node.component === "apply-function") changed.add(id);
@@ -128,8 +128,8 @@ function changedNodes(before, after) {
 		if (old === node) continue;
 		if (!old || old.component !== node.component || old.passThrough !== node.passThrough || JSON.stringify(old.data) !== JSON.stringify(node.data)) changed.add(id);
 	}
-	const edgesBefore = Object.fromEntries(Object.entries(before.edges).filter(([, e]) => isLive(e, before)));
-	const edgesAfter = Object.fromEntries(Object.entries(after.edges).filter(([, e]) => isLive(e, after)));
+	const edgesBefore = Object.fromEntries(Object.entries(before.edges).filter(([, e]) => isLive(e, before, components)));
+	const edgesAfter = Object.fromEntries(Object.entries(after.edges).filter(([, e]) => isLive(e, after, components)));
 	for (const id of new Set([...Object.keys(edgesBefore), ...Object.keys(edgesAfter)])) {
 		const [old, now] = [edgesBefore[id], edgesAfter[id]];
 		if (JSON.stringify(old) === JSON.stringify(now)) continue;
@@ -168,6 +168,17 @@ function run(document, components, options, dirty, previous) {
 		if (options.seeds && id in options.seeds) continue;
 		if (dirty && !dirty.has(id) && id in previous) results[id] = previous[id];
 		else results[id] = evaluateNode(id, document.nodes[id], components, edges, results, { ...options, document });
+	}
+	// The References that don't count, reported on the node whose input they feed. A node kept from
+	// `previous` already carries its own: a Reference going live or broken makes its node dirty.
+	const reported = {};
+	for (const [edgeId, reason] of brokenReferences(document, components)) {
+		const edge = document.edges[edgeId];
+		(reported[edge.to.node] ??= []).push({ edge: edgeId, input: edge.to.input, reason });
+	}
+	for (const [id, broken] of Object.entries(reported)) {
+		const kept = dirty && !dirty.has(id) && id in previous;
+		if (!kept && !(options.seeds && id in options.seeds)) results[id] = { ...results[id], broken };
 	}
 	return results;
 }
@@ -233,7 +244,7 @@ function passThrough(id, component, inputs, edges) {
 
 // Wireless relations take part in ordering, cycle detection and incremental dirtiness.
 function evaluationEdges(document, components) {
-	const edges = liveEdges(document);
+	const edges = liveEdges(document, components);
 	const writers = new Map();
 	for (const [id, node] of Object.entries(document.nodes)) {
 		if (components[node.component]?.relation === "variable-writer") writers.set(node.data?.name ?? "", id);
@@ -270,7 +281,7 @@ function functionDefinitions(document, components) {
 		const nodes = [];
 		let returned = null;
 		const visit = (id) => {
-			for (const edge of liveEdges(document)) {
+			for (const edge of liveEdges(document, components)) {
 				const next = edge.to.node;
 				if (edge.from.node !== id || next === entry || nodes.includes(next)) continue;
 				nodes.push(next);
@@ -332,13 +343,36 @@ export function functionPorts(document, components, id) {
 	return { inputs: argsOf(entry), outputs: [] };
 }
 
-function liveEdges(document) {
-	return Object.values(document.edges).filter((edge) => isLive(edge, document));
+function liveEdges(document, components) {
+	return Object.values(document.edges).filter((edge) => isLive(edge, document, components));
 }
 
-// A muted edge stays in the Document but evaluates as no connection.
-function isLive(edge, document) {
-	return !edge.muted && edge.from.node in document.nodes && edge.to.node in document.nodes;
+// A muted edge stays in the Document but evaluates as no connection, and so does a Reference that
+// isn't live (see `brokenReferences`).
+function isLive(edge, document, components) {
+	if (edge.muted || !(edge.from.node in document.nodes) || !(edge.to.node in document.nodes)) return false;
+	return !edge.reference || !brokenReason(edge, document, components);
+}
+
+// Every unmuted Reference that evaluation ignores, as [edge id, reason]: `missing` when its source
+// node or output isn't there, `kind` when the source's output kind differs from the input's. Muted
+// ones are already off, and Variable sources (`from.variable`) have no node to check here.
+export function brokenReferences(document, components) {
+	return Object.entries(document.edges)
+		.filter(([, edge]) => edge.reference && !edge.muted && edge.from.node !== undefined && edge.to.node in document.nodes)
+		.map(([id, edge]) => [id, brokenReason(edge, document, components)])
+		.filter(([, reason]) => reason);
+}
+
+function brokenReason(edge, document, components) {
+	const source = document.nodes[edge.from.node];
+	if (!source) return "missing";
+	const outputs = components[source.component]?.outputs;
+	const declared = typeof outputs === "object" && !components[source.component].relation;
+	if (declared && !(edge.from.output in outputs)) return "missing";
+	const inputs = components[document.nodes[edge.to.node].component]?.inputs;
+	const [from, to] = [declared ? outputs[edge.from.output].kind : undefined, typeof inputs === "object" ? inputs[edge.to.input]?.kind : undefined];
+	return from !== undefined && to !== undefined && from !== to ? "kind" : null;
 }
 
 // Node data with every missing schema field filled from its default. Fields outside the schema
