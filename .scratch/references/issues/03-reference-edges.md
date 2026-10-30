@@ -4,11 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A Reference feeds its input: the downstream node's output changes with the source
-- [ ] It isn't drawn until either end is selected, then shows faint and dashed
-- [ ] The `@` marker shows on the input port; hover names the source; click selects the source node
-- [ ] Focus (linked, neighbours) treats a Reference as a connection
-- [ ] `connect` with `reference: true` over MCP makes one; undo removes it
-- [ ] Node `--test` tests cover evaluation through a Reference and the connect edit
+- [x] A Reference feeds its input: the downstream node's output changes with the source
+- [x] It isn't drawn until either end is selected, then shows faint and dashed
+- [x] The `@` marker shows on the input port; hover names the source; click selects the source node
+- [x] Focus (linked, neighbours) treats a Reference as a connection
+- [x] `connect` with `reference: true` over MCP makes one; undo removes it
+- [x] Node `--test` tests cover evaluation through a Reference and the connect edit
+
+**Notes:** `connect` takes `reference` (core/edits.js, documented in the MCP tool text); the Board hides `.edge.reference` unless related, dashed and faint, and input ports show a red `@` marker (title `@node.output`, click selects the source). Tests in test/reference-edges.test.js. Not verified by hand in the browser (CSS, marker click, and the undo path over MCP are untested beyond the pure edit).

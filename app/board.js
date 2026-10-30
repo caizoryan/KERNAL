@@ -691,6 +691,8 @@ export function Board({ document, components, results, transact, preview, view, 
 			hidden: () => !shown(id),
 			components,
 			connected: (input) => Object.values(document().edges).some((edge) => !edge.muted && edge.to.node === id && edge.to.input === input),
+			references: (input) => Object.values(document().edges).filter((edge) => edge.reference && !edge.muted && edge.to.node === id && edge.to.input === input),
+			onReference: (source) => select([source]),
 			result: () => results()[id],
 			ports: () => portsOf(document(), components, id, results()[id]),
 			transact,
@@ -955,7 +957,7 @@ function EdgeView({ edge, route, selected, hidden = () => false, related, onPoin
 	const dot = () => routeAt(route(), MUTE_AT);
 	return h(
 		"g.edge",
-		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
+		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, reference: !!edge()?.reference, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
 		h("path.edge-hit", { d }),
 		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
 		h(
@@ -1021,6 +1023,8 @@ function NodeView({
 	hidden = () => false,
 	components,
 	connected,
+	references = () => [],
+	onReference = () => {},
 	result,
 	ports: nodePorts,
 	pinned = () => false,
@@ -1081,7 +1085,18 @@ function NodeView({
 						"div.port.input",
 						{ "data-node": id, "data-input": input ?? "", classList: () => ({ connected: connected(input) }) },
 						Arrow(),
-						input ?? "any"
+						input ?? "any",
+						h(For, { each: () => references(input) }, (edge) =>
+							h(
+								"span.reference-marker",
+								{
+									title: `@${edge.from.node}.${edge.from.output}`,
+									onPointerDown: (event) => event.stopPropagation(),
+									onClick: (event) => (event.stopPropagation(), onReference(edge.from.node)),
+								},
+								"@"
+							)
+						)
 					)
 				)
 			),

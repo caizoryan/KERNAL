@@ -142,6 +142,20 @@ a {
 	opacity: 0.5;
 }
 
+/* A Reference isn't drawn, except faintly while either of its nodes is selected. */
+.edge.reference {
+	display: none;
+}
+
+.edge.reference.related {
+	display: inline;
+}
+
+.edge.reference .edge-line {
+	stroke-dasharray: 6 6;
+	opacity: 0.5;
+}
+
 .edge-mute {
 	fill: var(--background);
 	stroke: var(--edge);
@@ -289,6 +303,12 @@ a {
 
 .port.input.connected .arrow {
 	color: var(--red);
+}
+
+.reference-marker {
+	color: var(--red);
+	font-weight: bold;
+	cursor: pointer;
 }
 
 .port.output:hover,
