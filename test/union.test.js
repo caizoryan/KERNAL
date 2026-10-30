@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as union from "../components/union.js";
+import { pathPoints } from "../core/handles.js";
+
+const rect = (x, y, width, height) => ({ type: "rect", x, y, width, height });
+const merge = (...columns) => union.transform({ marks: columns, precision: 1 }).d;
+// The area inside a d of straight subpaths, holes (wound the other way) taken out.
+const area = (d) =>
+	d.split("Z").filter(Boolean).reduce((sum, ring) => {
+		const points = pathPoints(`${ring}Z`);
+		return sum + points.reduce((s, p, i) => { const q = points[(i + 1) % points.length]; return s + p.x * q.y - q.x * p.y; }, 0) / 2;
+	}, 0);
+
+test("overlapping shapes from different wires merge into one outline", () => {
+	const d = merge([rect(0, 0, 10, 10)], [rect(5, 5, 10, 10)]);
+	assert.equal(d.match(/M/g).length, 1);
+	assert.equal(Math.abs(area(d)), 175);
+});
+
+test("shapes apart stay apart, and nothing wired is an empty d", () => {
+	assert.equal(merge([rect(0, 0, 1, 1), rect(5, 0, 1, 1)]).match(/M/g).length, 2);
+	assert.equal(merge(), "");
+});
+
+test("a ring with a hole keeps the hole open", () => {
+	const ring = [rect(0, 0, 10, 2), rect(0, 8, 10, 2), rect(0, 0, 2, 10), rect(8, 0, 2, 10)];
+	const d = merge(ring);
+	assert.equal(d.match(/M/g).length, 2);
+	assert.equal(Math.abs(area(d)), 64);
+});
+
+test("paths count with their x and y, arcs and curves flattened, and group transforms baked in", () => {
+	const half = { type: "path", d: "M0 0A10 10 0 0 1 0 20Z", x: 10, y: 0 };
+	const d = merge([{ type: "group", x: 100, y: 0, rotation: 0, scale: 2, marks: [half] }]);
+	const xs = pathPoints(d).map((p) => p.x);
+	assert.ok(Math.abs(Math.min(...xs) - 120) < 1e-6 && Math.abs(Math.max(...xs) - 140) < 0.05);
+	assert.ok(Math.abs(Math.abs(area(d)) - (Math.PI * 400) / 2) < 5);
+});
+
+test("circles and rounded rects are flattened into the union", () => {
+	assert.ok(Math.abs(Math.abs(area(merge([{ type: "circle", x: 0, y: 0, radius: 10 }]))) - Math.PI * 100) < 1);
+	const rounded = Math.abs(area(merge([{ ...rect(0, 0, 20, 20), cornerRadius: 5 }])));
+	assert.ok(Math.abs(rounded - (400 - (4 - Math.PI) * 25)) < 1);
+});

@@ -42,6 +42,7 @@
 	/* colours: the two accents */
 	--blue: #68a0d4; /* outputs, things that send */
 	--red: #d46883; /* connected inputs, selection, errors, agents */
+	--spacing: #f24ea7; /* spacing handles, as in Figma */
 	--green: #4caf72; /* websocket connected */
 
 	/* colours: ground and ink */
