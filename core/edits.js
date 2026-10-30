@@ -473,11 +473,12 @@ function leaveClusters(document, leaving) {
 }
 
 // A clipboard is plain data: the copied nodes, the edges between them, and the ties those edges hold.
+// A Reference into a copied node comes along even when its source is outside the copy (ADR 0011).
 export function copyNodes(document, ids) {
 	const copying = new Set(ids);
 	const nodes = Object.fromEntries(ids.map((id) => [id, structuredClone(document.nodes[id])]));
 	const edges = Object.values(document.edges)
-		.filter((edge) => copying.has(edge.from.node) && copying.has(edge.to.node))
+		.filter((edge) => copying.has(edge.to.node) && (copying.has(edge.from.node) || edge.reference))
 		.map((edge) => structuredClone(edge));
 	const clipboard = { nodes, edges };
 	const held = [...new Set(edges.flatMap((edge) => edge.ties ?? []))].filter((tie) => document.ties?.[tie]);
@@ -518,7 +519,7 @@ export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newI
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
 	}
 	for (const edge of edges) {
-		const from = { ...edge.from, node: renamed[edge.from.node] };
+		const from = { ...edge.from, node: renamed[edge.from.node] ?? edge.from.node };
 		const to = { ...edge.to, node: renamed[edge.to.node] };
 		operations.push(insert(["edges", unused(document.edges, newId)], { ...retied(edge, cloned.renamed), from, to }));
 	}
@@ -527,7 +528,8 @@ export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newI
 
 // Duplicates nodes offset by (dx, dy), keeping their connections: an edge between two duplicated
 // nodes joins the copies (through copied ties), and an edge to a node left behind is repeated to the
-// copy, staying on the original ties so the copy joins their bundle.
+// copy, staying on the original ties so the copy joins their bundle. A Reference belongs to the input
+// it fills, so one from a duplicated node into a node left behind is not repeated.
 export function duplicateNodes(document, ids, { dx, dy, newId }) {
 	const duplicating = new Set(ids);
 	const renamed = {};
@@ -537,7 +539,7 @@ export function duplicateNodes(document, ids, { dx, dy, newId }) {
 		renamed[old] = unused(document.nodes, newId);
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
 	}
-	const touching = Object.values(document.edges).filter((edge) => duplicating.has(edge.from.node) || duplicating.has(edge.to.node));
+	const touching = Object.values(document.edges).filter((edge) => duplicating.has(edge.to.node) || (duplicating.has(edge.from.node) && !edge.reference));
 	const inside = (edge) => duplicating.has(edge.from.node) && duplicating.has(edge.to.node);
 	const copying = {};
 	for (const edge of touching.filter(inside)) for (const tie of edge.ties ?? []) if (document.ties?.[tie]) copying[tie] = document.ties[tie];
