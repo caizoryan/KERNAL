@@ -2,6 +2,7 @@
 // Each multi-node edit is one transaction, so it applies, and undoes, all at once. DOM-free.
 
 import { applyTransaction } from "./operations.js";
+import { isVariableSource } from "./evaluate.js";
 
 export function addNode(document, { id, component, x, y }) {
 	return { name: `add ${component}`, operations: [insert(["nodes", id], { component, x, y, data: {} })] };
@@ -260,13 +261,13 @@ export function removeSelection(document, { nodes = [], edges = [], ties = [] })
 // no fixed slots, it takes the output's name as its input.
 export function connect(document, { id, from, to, reference }) {
 	// A Reference may come from a Variable, `from: { variable }`, which has no output to name.
-	const variable = from.variable !== undefined;
+	const variable = isVariableSource(from);
 	if (from.output === undefined && !variable) return { name: "connect", operations: [] };
-	if (variable && (!reference || to.input === undefined)) return { name: "connect", operations: [] };
+	if (variable && !reference) throw new Error("a Variable can only be connected as a Reference (reference: true)");
+	if (variable && to.input === undefined) throw new Error("a Reference from a Variable needs the target input (to.input)");
 	to = { ...to, input: to.input ?? from.output };
-	const same = Object.values(document.edges).some(
-		(edge) => edge.from.node === from.node && edge.from.variable === from.variable && edge.from.output === from.output && edge.to.node === to.node && edge.to.input === to.input
-	);
+	const sameSource = (other) => (variable ? other.variable === from.variable : !isVariableSource(other) && other.node === from.node && other.output === from.output);
+	const same = Object.values(document.edges).some((edge) => sameSource(edge.from) && edge.to.node === to.node && edge.to.input === to.input);
 	if (same || from.node === to.node) return { name: "connect", operations: [] };
 	return { name: "connect", operations: [insert(["edges", id], reference ? { from, to, reference: true } : { from, to })] };
 }
@@ -297,7 +298,7 @@ export function setReference(document, ids, reference) {
 	const operations = ids
 		.filter((id) => document.edges[id] && !document.edges[id].reference !== !reference)
 		.map((id) => (reference ? insert(["edges", id, "reference"], true) : remove(["edges", id, "reference"])));
-	return { name: reference ? "make reference" : "draw as wire", operations };
+	return { name: reference ? "make reference" : "draw as edge", operations };
 }
 
 // Mutes edges, or unmutes them when all are muted already. A muted edge stays in the Document but
@@ -425,17 +426,6 @@ export function renameNode(document, id, newId) {
 		if (cluster.nodes.includes(id)) operations.push(set(["clusters", clusterId, "nodes"], cluster.nodes.map((node) => (node === id ? newId : node))));
 	}
 	return { name: "rename node", operations, rename: { from: id, to: newId } };
-}
-
-// A viewer's View state after a node was renamed: its selection, pinned nodes and per-node settings
-// follow the node. Anything not mentioning the old id is returned as it was.
-export function renameInView(view, from, to) {
-	const rekey = (map) => (map && from in map ? Object.fromEntries(Object.entries(map).map(([key, value]) => [key === from ? to : key, value])) : map);
-	const next = { ...view };
-	if (view?.selection?.nodes) next.selection = { ...view.selection, nodes: view.selection.nodes.map((node) => (node === from ? to : node)) };
-	if (view?.pinned) next.pinned = rekey(view.pinned);
-	if (view?.nodes) next.nodes = rekey(view.nodes);
-	return next;
 }
 
 // Edge order is the order of the Document's edges, and a collecting input gathers its values in that
@@ -569,3 +559,8 @@ function unused(taken, newId) {
 const set = (path, value) => ({ type: "set", path, value });
 const insert = (path, value) => ({ type: "insert", path, value });
 const remove = (path) => ({ type: "remove", path });
+
+// Operations on single edges, for edits built elsewhere (the `@` search): add an edge, or take one
+// out and put it back at the end of the Document's edge order.
+export const insertEdge = (id, edge) => insert(["edges", id], edge);
+export const restoreEdge = (id, edge) => [remove(["edges", id]), insert(["edges", id], structuredClone(edge))];

@@ -98,3 +98,10 @@ test("connect with from: { variable } stores a Reference", () => {
 	const made = applyTransaction(base, connect(base, { id: "e2", from: { variable: "size" }, to, reference: true }));
 	assert.deepEqual(made.edges.e2, { from: { variable: "size" }, to, reference: true });
 });
+
+test("connect refuses a Variable source that isn't a Reference or has no target input, saying why", () => {
+	const base = variableDocument(1);
+	delete base.edges.e2;
+	assert.throws(() => connect(base, { id: "e2", from: { variable: "size" }, to: { node: "c", input: "radius" } }), /reference/i);
+	assert.throws(() => connect(base, { id: "e2", from: { variable: "size" }, to: { node: "c" }, reference: true }), /input/i);
+});

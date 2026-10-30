@@ -4,7 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { applyTransaction, applyWithInverse } from "../core/operations.js";
-import { renameNode, renameInView } from "../core/edits.js";
+import { renameNode } from "../core/edits.js";
+import { renameInView } from "../core/view-state.js";
 import { createViewStates } from "../server/view-states.js";
 import { createDocumentService } from "../server/document-service.js";
 
