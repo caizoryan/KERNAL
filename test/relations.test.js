@@ -48,6 +48,36 @@ test("variable readers receive the named writer in order, including incremental 
 	assert.deepEqual(evaluator.results().end.outputs, {});
 });
 
+test("a writer's one value reaches every reader of its name, and nothing else of the writer does", () => {
+	const document = doc(
+		{
+			w: node("create-variable", { name: "size" }),
+			s: node("source", { value: 12 }),
+			r1: node("read-variable", { name: "size" }),
+			r2: node("read-variable", { name: "size" }),
+			a: node("echo"),
+			b: node("echo"),
+		},
+		{ e1: edge("s", "w"), e2: edge("r1", "a"), e3: edge("r2", "b") }
+	);
+	const results = evaluate(document, kit);
+	assert.deepEqual(results.a.outputs, { value: 12 });
+	assert.deepEqual(results.b.outputs, { value: 12 });
+	assert.deepEqual(results.w.wired, ["value"]);
+	assert.deepEqual(Object.keys(kit["create-variable"].inputs), ["value"]);
+	assert.deepEqual(Object.keys(kit["read-variable"].outputs), ["value"]);
+});
+
+test("a writer ignores an edge into any input other than value", () => {
+	const document = doc(
+		{ w: node("create-variable", { name: "size" }), s: node("source", { value: 12 }), r: node("read-variable", { name: "size" }), end: node("echo") },
+		{ e1: edge("s", "w", "value"), e2: { from: { node: "s", output: "value" }, to: { node: "w", input: "colour" } }, e3: edge("r", "end") }
+	);
+	const results = evaluate(document, kit);
+	assert.deepEqual(results.end.outputs, { value: 12 });
+	assert.deepEqual(results.w.wired, ["value"]);
+});
+
 test("wireless cycles error only their members and leave downstream defaults usable", () => {
 	const document = doc(
 		{ w: node("create-variable", { name: "loop" }), r: node("read-variable", { name: "loop" }), end: node("source", { value: 8 }) },
