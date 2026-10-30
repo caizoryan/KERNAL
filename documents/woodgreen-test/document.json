@@ -1,0 +1,236 @@
+{
+	"logPosition": 59,
+	"document": {
+		"nodes": {
+			"funnel-path": {
+				"component": "path",
+				"x": -123.7259593881557,
+				"y": 188.06540241886984,
+				"data": {
+					"d": "M3.42966 7.5507L95.6478 64.6458V196H235.281V64.6458L336.464 2H5.00888C1.98817 2 0.861352 5.96058 3.42966 7.5507Z",
+					"x": 114,
+					"y": 169,
+					"strokeWeight": 4,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				}
+			},
+			"frame-5772216a": {
+				"component": "frame",
+				"x": 559.2068367230258,
+				"y": 95.70727048108813,
+				"data": {
+					"width": 1200,
+					"height": 800
+				},
+				"width": 1218.549735497057,
+				"height": 965.8697848212646
+			},
+			"repeat-5297a50c": {
+				"component": "repeat",
+				"x": 201.60627893066348,
+				"y": -11.461736600441384,
+				"data": {
+					"stepX": 336,
+					"count": 2
+				}
+			},
+			"variations-frame": {
+				"component": "frame",
+				"x": 470.35684308611314,
+				"y": 1399.0087692052412,
+				"data": {
+					"width": 1200,
+					"height": 800
+				},
+				"width": 1218,
+				"height": 966
+			},
+			"stems-c": {
+				"component": "stems",
+				"x": -375.0098050621257,
+				"y": 1579.793709387943,
+				"data": {
+					"width": 520,
+					"count": 2,
+					"stemWidth": 70,
+					"shoulder": 50,
+					"bottom": 134,
+					"peak": 16,
+					"seed": 31,
+					"xJitter": 31,
+					"widthJitter": 5,
+					"shoulderJitter": 20
+				}
+			},
+			"stems-path-c": {
+				"component": "path",
+				"x": -61.36890628932963,
+				"y": 1578.6780574634913,
+				"data": {
+					"d": "",
+					"x": 84.67340435126124,
+					"y": 303.6339253177961,
+					"strokeWeight": 4,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
+			},
+			"308b3f24": {
+				"component": "stems",
+				"x": -373.9418371325278,
+				"y": 2448.8226394296034,
+				"data": {
+					"width": 520,
+					"count": 2,
+					"stemWidth": 70,
+					"shoulder": 50,
+					"bottom": 134,
+					"peak": 16,
+					"seed": 31,
+					"xJitter": 31,
+					"widthJitter": 5,
+					"shoulderJitter": 20
+				}
+			},
+			"ab382d83": {
+				"component": "path",
+				"x": -60.30093835973172,
+				"y": 2447.706987505152,
+				"data": {
+					"d": "",
+					"x": 84.67340435126124,
+					"y": 303.6339253177961,
+					"strokeWeight": 4,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
+			},
+			"35626fb8": {
+				"component": "stems",
+				"x": 332.0581628674722,
+				"y": 3193.8226394296034,
+				"data": {
+					"width": 520,
+					"count": 2,
+					"stemWidth": 70,
+					"shoulder": 50,
+					"bottom": 134,
+					"peak": 16,
+					"seed": 31,
+					"xJitter": 31,
+					"widthJitter": 5,
+					"shoulderJitter": 20
+				}
+			},
+			"2faf9b05": {
+				"component": "path",
+				"x": 645.6990616402683,
+				"y": 3192.706987505152,
+				"data": {
+					"d": "",
+					"x": 84.67340435126124,
+					"y": 303.6339253177961,
+					"strokeWeight": 4,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
+			}
+		},
+		"edges": {
+			"9a318cff": {
+				"from": {
+					"node": "funnel-path",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-5772216a",
+					"input": "handle"
+				}
+			},
+			"daead668": {
+				"from": {
+					"node": "funnel-path",
+					"output": "marks"
+				},
+				"to": {
+					"node": "repeat-5297a50c",
+					"input": "marks"
+				}
+			},
+			"1af8052d": {
+				"from": {
+					"node": "repeat-5297a50c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-5772216a",
+					"input": "marks"
+				}
+			},
+			"stems-d-c": {
+				"from": {
+					"node": "stems-c",
+					"output": "d"
+				},
+				"to": {
+					"node": "stems-path-c",
+					"input": "d"
+				}
+			},
+			"stems-marks-c": {
+				"from": {
+					"node": "stems-path-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "variations-frame",
+					"input": "marks"
+				}
+			},
+			"249e5aa9": {
+				"from": {
+					"node": "stems-path-c",
+					"output": "handle"
+				},
+				"to": {
+					"node": "variations-frame",
+					"input": "handle"
+				}
+			},
+			"d5249a67": {
+				"from": {
+					"node": "308b3f24",
+					"output": "d"
+				},
+				"to": {
+					"node": "ab382d83",
+					"input": "d"
+				}
+			},
+			"6dfdbd75": {
+				"from": {
+					"node": "35626fb8",
+					"output": "d"
+				},
+				"to": {
+					"node": "2faf9b05",
+					"input": "d"
+				}
+			}
+		},
+		"variables": {},
+		"functions": {}
+	}
+}
