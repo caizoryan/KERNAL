@@ -8,7 +8,7 @@
 
 import { createSignal } from "solid-js";
 import { applyTransaction } from "/core/operations.js";
-import { renameInView } from "/core/edits.js";
+import { renameInView } from "/core/view-state.js";
 
 const RECENT = 20;
 

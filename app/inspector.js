@@ -237,10 +237,10 @@ function Chip({ row, document, transact, open }) {
 			"button.chip-toggle",
 			{
 				type: "button",
-				title: () => (row()?.reference ? "Draw this connection as a wire on the Board" : "Hide this wire; keep it as a reference"),
+				title: () => (row()?.reference ? "Draw this connection as an edge on the Board" : "Hide this edge; keep it as a reference"),
 				onClick: () => edit((doc, ids) => setReference(doc, ids, !row()?.reference)),
 			},
-			() => (row()?.reference ? "draw as wire" : "make reference")
+			() => (row()?.reference ? "draw as edge" : "make reference")
 		)
 	);
 }

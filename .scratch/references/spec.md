@@ -68,7 +68,7 @@ edges: {
   - Escape closes the search and puts the caret back in the field with `@` and the query still typed, as plain text. Opened from a button or chip, Escape just closes it.
   - The search never makes a Reference from text alone, so nothing typed needs escaping.
 - A collecting input shows one row per edge, in edge order (draggable, as today), plus an empty row to add one.
-- Each wired row offers "draw as wire" / "make reference" to toggle `reference`.
+- Each wired row offers "draw as edge" / "make reference" to toggle `reference`.
 - A name row at the top shows the node's id and renames it (below).
 
 ### Board (`app/board.js`, `app/style.css`)

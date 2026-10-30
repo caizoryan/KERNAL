@@ -2,7 +2,7 @@
 // Kept per Document and viewer, apart from the Document service: never in the Document, never logged,
 // never undoable. Held in memory, so it survives a browser reload but not a server restart.
 
-import { renameInView } from "../core/edits.js";
+import { renameInView } from "../core/view-state.js";
 
 export function createViewStates() {
 	const documents = new Map(); // Document name → Map of viewer → view state

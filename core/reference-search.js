@@ -2,13 +2,11 @@
 // and the text Escape hands back. A Reference is only made by picking in the search (spec decision
 // 13); text is never parsed. Spec: .scratch/references/spec.md.
 
-import { removeEdges } from "./edits.js";
+import { insertEdge, removeEdges, restoreEdge } from "./edits.js";
+import { portKind, variableKind } from "./evaluate.js";
 
 // The kind an input takes: its declaration on the component. "ANY" nodes declare none.
-export function inputKind(document, components, { node, input }) {
-	const inputs = components[document.nodes[node]?.component]?.inputs;
-	return typeof inputs === "object" ? inputs[input]?.kind : undefined;
-}
+export const inputKind = (document, components, { node, input }) => portKind(document, components, node, "inputs", input);
 
 // The nodes the search lists for `target` ({ node, input }), as [{ id, component, outputs }]. `query`
 // is what was typed after `@`: the part before a dot matches node ids (case-insensitive substring,
@@ -43,9 +41,8 @@ export function searchVariables(document, components, target, query = "") {
 	const names = new Set();
 	for (const [id, node] of Object.entries(document.nodes)) {
 		if (components[node.component]?.relation !== "variable-writer" || !node.data?.name) continue;
-		const feeds = Object.values(document.edges).filter((edge) => edge.to.node === id && !edge.muted && edge.from.node in document.nodes);
-		const carried = feeds.map((edge) => components[document.nodes[edge.from.node].component]?.outputs?.[edge.from.output]?.kind);
-		if (carried.every((other) => other === undefined || other === kind)) names.add(node.data.name);
+		const carried = variableKind(document, components, id);
+		if (carried === undefined || carried === kind) names.add(node.data.name);
 	}
 	const found = [...names].filter((variable) => variable.toLowerCase().includes(name));
 	const prefix = (variable) => variable.toLowerCase().startsWith(name);
@@ -59,14 +56,13 @@ export function searchVariables(document, components, target, query = "") {
 export function pickReference(document, target, from, { id, replacing }) {
 	const feeding = Object.entries(document.edges).filter(([, edge]) => edge.to.node === target.node && edge.to.input === target.input);
 	const replaced = feeding.filter(([edgeId]) => !replacing || replacing.includes(edgeId));
-	const insert = { type: "insert", path: ["edges", id], value: { from, to: { node: target.node, input: target.input }, reference: true } };
-	const operations = [...removeEdges(document, replaced.map(([edgeId]) => edgeId)).operations, insert];
+	const operations = [...removeEdges(document, replaced.map(([edgeId]) => edgeId)).operations, insertEdge(id, { from, to: { node: target.node, input: target.input }, reference: true })];
 	// Edges are ordered by insertion, so those that followed the replaced one go in again after it.
 	const first = feeding.findIndex(([edgeId]) => replacing?.includes(edgeId));
 	if (first >= 0) {
 		for (const [edgeId, edge] of feeding.slice(first)) {
 			if (replacing.includes(edgeId)) continue;
-			operations.push({ type: "remove", path: ["edges", edgeId] }, { type: "insert", path: ["edges", edgeId], value: structuredClone(edge) });
+			operations.push(...restoreEdge(edgeId, edge));
 		}
 	}
 	return { name: "connect", operations };

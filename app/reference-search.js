@@ -5,6 +5,7 @@
 
 import h from "solid-js/h";
 import { For, Show, createMemo, createSignal, onMount } from "solid-js";
+import { isVariableSource } from "/core/evaluate.js";
 import { searchSources, searchVariables } from "/core/reference-search.js";
 
 // `target` is { node, input }; `onPick({ node, output } or { variable })` and `onEscape(query)` are the ways out,
@@ -21,7 +22,7 @@ export function ReferenceSearch({ document, components, target, kind, onPick, on
 	});
 	const choose = (row) => {
 		if (!row) return;
-		if (row.variable !== undefined) onPick({ variable: row.variable });
+		if (isVariableSource(row)) onPick({ variable: row.variable });
 		else if (row.output === undefined) {
 			setQuery(`${row.node}.`);
 			setActive(0);
@@ -70,8 +71,8 @@ export function ReferenceSearch({ document, components, target, kind, onPick, on
 					h(
 						"button.reference-search-result",
 						{ type: "button", classList: () => ({ active: index() === active() }), onClick: () => choose(row), onMouseEnter: () => setActive(index()) },
-						h("span.reference-search-name", () => (row.variable !== undefined ? `@${row.variable}` : row.output === undefined ? row.node : `${row.node}.${row.output}`)),
-						h(Show, { when: () => row.component || row.variable !== undefined }, () => h("span.reference-search-kind", row.component ?? "variable"))
+						h("span.reference-search-name", () => (isVariableSource(row) ? `@${row.variable}` : row.output === undefined ? row.node : `${row.node}.${row.output}`)),
+						h(Show, { when: () => row.component || isVariableSource(row) }, () => h("span.reference-search-kind", row.component ?? "variable"))
 					)
 				)
 			)

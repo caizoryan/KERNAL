@@ -6,13 +6,13 @@
 import h from "solid-js/h";
 import { Show, createSignal } from "solid-js";
 
-export function NameInput({ value, rename, done: finish = () => {} }) {
+export function NameInput({ value, rename, done: onDone = () => {} }) {
 	const [error, setError] = createSignal(null);
 	let input;
 	let finished = false; // removing the field fires blur, which must not rename a second time
-	const done = () => {
+	const finishEditing = () => {
 		finished = true;
-		finish();
+		onDone();
 		finished = false;
 	};
 	const attempt = () => {
@@ -24,7 +24,7 @@ export function NameInput({ value, rename, done: finish = () => {} }) {
 	const leave = () => {
 		input.value = value();
 		setError(null);
-		done();
+		finishEditing();
 	};
 	input = h("input.name-input", {
 		type: "text",
@@ -35,10 +35,10 @@ export function NameInput({ value, rename, done: finish = () => {} }) {
 		onDblClick: (event) => event.stopPropagation(),
 		onKeyDown: (event) => {
 			event.stopPropagation();
-			if (event.key === "Enter") attempt() && done();
+			if (event.key === "Enter") attempt() && finishEditing();
 			else if (event.key === "Escape") leave();
 		},
-		onBlur: () => finished || (attempt() ? done() : leave()),
+		onBlur: () => finished || (attempt() ? finishEditing() : leave()),
 	})();
 	return h("div.name-edit", input, h(Show, { when: error }, () => h("div.name-error", error)))();
 }
