@@ -121,7 +121,7 @@ const TOOLS = [
 			"Edit a Document with one named transaction, applied all-or-nothing, logged and shown live to every viewer. " +
 			"Give either `operations`, or `edit` with `args` to use one of the Board's edits: " +
 			"addNode [{ id, component, x, y }], moveNodes [ids, dx, dy], removeNodes [ids] (also removes their edges), " +
-			"connect [{ id, from: { node, output }, to: { node, input } }], removeEdges [ids], groupNodes [ids, { id, label }], resizeNode [id, { x, y, width, height }]. " +
+			"connect [{ id, from: { node, output }, to: { node, input }, reference? }] (reference: true makes a Reference: an edge the Board draws only while an end is selected), removeEdges [ids], groupNodes [ids, { id, label }], resizeNode [id, { x, y, width, height }]. " +
 			"Returns the Log entry.",
 		inputSchema: {
 			type: "object",
