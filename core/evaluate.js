@@ -254,6 +254,12 @@ function evaluationEdges(document, components) {
 		const writer = writers.get(node.data?.name ?? "");
 		if (writer) edges.push({ from: { node: writer }, to: { node: id }, variable: true });
 	}
+	// A Reference from a Variable is an edge from its writer's `value`, as a reader's is.
+	for (const edge of Object.values(document.edges)) {
+		if (edge.from.variable === undefined || edge.muted || !(edge.to.node in document.nodes)) continue;
+		const writer = writers.get(edge.from.variable);
+		if (writer) edges.push({ ...edge, from: { node: writer, output: "value" } });
+	}
 	const definitions = functionDefinitions(document, components);
 	for (const [id, node] of Object.entries(document.nodes)) {
 		if (components[node.component]?.relation !== "function-call") continue;

@@ -712,8 +712,13 @@ export function Board({ document, components, results, transact, preview, view, 
 			references: (input) =>
 				Object.entries(document().edges)
 					.filter(([, edge]) => edge.reference && !edge.muted && edge.to.node === id && edge.to.input === input)
-					.map(([edgeId, edge]) => ({ source: sourceLabel(edge.from), node: edge.from.node, reason: reasonOf(id, edgeId) })),
-			onReference: (source) => source in document().nodes && select([source]),
+					.map(([edgeId, edge]) => ({ source: sourceLabel(edge.from), node: edge.from.node, variable: edge.from.variable, reason: reasonOf(id, edgeId) })),
+			// A Variable is selected through its writer.
+			onReference: (source, variable) => {
+				if (variable === undefined) return source in document().nodes && select([source]);
+				const writers = Object.entries(document().nodes).filter(([, node]) => components[node.component]?.relation === "variable-writer" && node.data?.name === variable);
+				if (writers.length) select([writers.at(-1)[0]]);
+			},
 			result: () => results()[id],
 			ports: () => portsOf(document(), components, id, results()[id]),
 			transact,
@@ -1117,7 +1122,7 @@ function NodeView({
 									title: reference.reason ? `${reference.source} (${reference.reason})` : reference.source,
 									classList: () => ({ broken: !!reference.reason }),
 									onPointerDown: (event) => event.stopPropagation(),
-									onClick: (event) => (event.stopPropagation(), onReference(reference.node)),
+									onClick: (event) => (event.stopPropagation(), onReference(reference.node, reference.variable)),
 								},
 								"@"
 							)
