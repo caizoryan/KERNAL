@@ -134,9 +134,10 @@ function Field({ entry, document, transact, preview }) {
 			"div.inspector-rows",
 			h(For, { each: () => Array.from({ length: rowCount() }, (_, i) => i) }, (index) => {
 				const row = () => entry()?.rows[index];
+				// A broken Reference gives the input back to its own value, so its red chip sits above the Control.
 				return h(
 					Show,
-					{ when: () => row()?.wired, fallback: control(entry().field, () => row()?.value, editRow(index)) },
+					{ when: () => row()?.wired, fallback: [h(Show, { when: () => row()?.broken }, () => Chip({ row, document, transact })), control(entry().field, () => row()?.value, editRow(index))] },
 					() => Chip({ row, document, transact })
 				);
 			})
@@ -153,7 +154,7 @@ function Chip({ row, document, transact }) {
 	};
 	return h(
 		"div.wired",
-		{ title: () => `${display(row()?.value)}` },
+		{ title: () => (row()?.broken ? `${row().source}: ${row().broken}` : `${display(row()?.value)}`), classList: () => ({ broken: !!row()?.broken }) },
 		h(
 			"span.chip",
 			h("span.chip-source", () => row()?.source),
