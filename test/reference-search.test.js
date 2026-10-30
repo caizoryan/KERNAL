@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyTransaction } from "../core/operations.js";
-import { inputKind, searchSources, pickReference, escapeText } from "../core/reference-search.js";
+import { inputKind, searchSources, searchVariables, pickReference, escapeText } from "../core/reference-search.js";
 import * as number from "../components/number/number.js";
 import * as circle from "../components/circle/circle.js";
 import * as add from "../components/add/add.js";
@@ -92,4 +92,34 @@ test("replacing one row's edge of a collecting input keeps its place in the orde
 	const after = applyTransaction(doc, pickReference(doc, { node: "sum", input: "value" }, { node: "radius", output: "value" }, { id: "new", replacing: ["second"] }));
 	assert.deepEqual(Object.keys(after.edges).filter((id) => after.edges[id].to.node === "sum"), ["first", "new", "third"]);
 	assert.equal(after.edges.third.to.input, "value");
+});
+
+const variableDocument = () => {
+	const doc = document();
+	doc.nodes.size = node("create-variable", { name: "armSpan" });
+	doc.nodes.marksVar = node("create-variable", { name: "outline" });
+	doc.nodes.free = node("create-variable", { name: "free" });
+	doc.nodes.unnamed = node("create-variable", { name: "" });
+	doc.edges.w1 = { from: { node: "radius", output: "value" }, to: { node: "size", input: "value" } };
+	doc.edges.w2 = { from: { node: "c", output: "marks" }, to: { node: "marksVar", input: "value" } };
+	return doc;
+};
+const withVariables = { ...components, "create-variable": await import("../components/create-variable.js") };
+
+test("Variables are matched by name, and only those carrying the input's kind are offered", () => {
+	const names = (query) => searchVariables(variableDocument(), withVariables, target, query).map((result) => result.name);
+	assert.deepEqual(names(""), ["armSpan", "free"]);
+	assert.deepEqual(names("SPAN"), ["armSpan"]);
+	assert.deepEqual(names("outline"), []);
+});
+
+test("a dot in the query makes it a node search, so no Variable is listed", () => {
+	assert.deepEqual(searchVariables(variableDocument(), withVariables, target, "arm.x"), []);
+});
+
+test("picking a Variable is one Transaction: a Reference from { variable } replacing the input's edge", () => {
+	const doc = variableDocument();
+	const after = applyTransaction(doc, pickReference(doc, target, { variable: "armSpan" }, { id: "new" }));
+	assert.equal("old" in after.edges, false);
+	assert.deepEqual(after.edges.new, { from: { variable: "armSpan" }, to: target, reference: true });
 });

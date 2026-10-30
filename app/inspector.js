@@ -31,7 +31,7 @@ export function Inspector({ open, setOpen, document, components, results, select
 			[],
 			same
 		);
-	const lists = createMemo(() => connections(document(), components, selection()));
+	const lists = createMemo(() => connections(document(), components, selection(), results()));
 	const entry = (key) => entries().find((other) => key.endsWith(`\0${other.name}\0${other.kind}`));
 
 	return h(
@@ -189,6 +189,8 @@ function Field({ entry, document, components, transact, preview }) {
 				return h(
 					"div.inspector-row",
 					{ classList: () => ({ searching: !!search() }), onKeyDown: typed },
+					// A broken Reference gives the input back to its own value, so its red chip sits above the Control.
+					h(Show, { when: () => row()?.broken }, () => Chip({ row, document, transact, open })),
 					h(
 						Show,
 						{ when: () => row()?.wired, fallback: control(entry().field, () => row()?.value, editRow(index)) },
@@ -225,7 +227,7 @@ function Chip({ row, document, transact, open }) {
 	};
 	return h(
 		"div.wired",
-		{ title: () => `${display(row()?.value)}` },
+		{ title: () => (row()?.broken ? `${row().source}: ${row().broken}` : `${display(row()?.value)}`), classList: () => ({ broken: !!row()?.broken }) },
 		h(
 			"span.chip",
 			h("button.chip-source", { type: "button", title: "Pick another source", onClick: () => open() }, () => row()?.source),

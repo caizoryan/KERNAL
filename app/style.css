@@ -306,9 +306,13 @@ a {
 }
 
 .reference-marker {
-	color: var(--red);
+	color: var(--blue);
 	font-weight: bold;
 	cursor: pointer;
+}
+
+.reference-marker.broken {
+	color: var(--red);
 }
 
 .port.output:hover,
@@ -860,6 +864,10 @@ a {
 	align-items: baseline;
 	gap: var(--space-small);
 	color: var(--blue);
+}
+
+.wired.broken .chip {
+	color: var(--red);
 }
 
 .chip-source {

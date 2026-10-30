@@ -302,3 +302,13 @@ test("a Reference into a Frame's handle input mounts that Handle, like a drawn e
 	const { f } = evaluate(document, { circle, frame }, { time: 0 });
 	assert.deepEqual(f.outputs.handles.map((entry) => entry.node), ["c"]);
 });
+
+test("a Reference to a missing node keeps its row in a collecting input, with its reason", async () => {
+	const { connections } = await import("../core/inspector.js");
+	const frame = await import("../components/frame/frame.js");
+	const document = framed();
+	document.edges.e2.from.node = "gone";
+	const results = evaluate(document, { circle, frame }, { time: 0 });
+	const marks = connections(document, { circle, frame }, ["f"], results).find((list) => list.input === "marks");
+	assert.deepEqual(marks.edges.map((e) => [e.id, e.source, e.broken]), [["e1", "@a.marks", undefined], ["e2", "@gone.marks", "missing"]]);
+});
