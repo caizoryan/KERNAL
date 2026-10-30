@@ -2,6 +2,7 @@
 // What it shows comes from the DOM-free model in /core/inspector.js. A Control only shows a
 // value and emits edits: live while gesturing (previewed, not sent) and one transaction when done.
 // A name row heads it for a single selected node. A field fed by an edge shows its source as a chip instead of its Control; × on the chip cuts the edge.
+// Inputs without a field (a Frame's `marks`, `handle`) and collecting inputs get rows of their own: a chip per edge, in order, and an empty `@` row.
 // Fields a schema puts in a `group` sit under that group's header, which folds them away; which
 // groups are folded is remembered per browser. Ungrouped fields come first, with no header.
 
@@ -71,7 +72,7 @@ export function Inspector({ open, setOpen, document, components, results, select
 							return group === null ? fields : Group({ group, fields });
 						})
 					),
-					h("div.inspector-connections", h(For, { each: lists }, (list) => Connections({ list, document, results, transact })())),
+					h("div.inspector-connections", h(For, { each: lists }, (list) => Connections({ list, document, components, results, selection, transact })())),
 				])
 			)
 		)
@@ -242,9 +243,11 @@ function Chip({ row, document, transact, open }) {
 	);
 }
 
-// The edges feeding one collecting input, as rows that drag into a new order. While dragging, the
-// row under the pointer shows a line where the dragged row would land.
-function Connections({ list, document, results, transact }) {
+// The sources of an input without a field, or of a collecting input: one row per edge, each a chip
+// (click it to pick another source, × cuts that edge), and an empty row whose `@` opens the search
+// to add one. A collecting input's rows drag into a new order; while dragging, the row under the
+// pointer shows a line where the dragged row would land.
+function Connections({ list, document, components, results, selection, transact }) {
 	const [dragging, setDragging] = createSignal(null);
 	const [over, setOver] = createSignal(null);
 	const index = (id) => list.edges.findIndex((edge) => edge.id === id);
@@ -260,39 +263,67 @@ function Connections({ list, document, results, transact }) {
 		const { name, operations } = reorderEdges(document(), ids);
 		transact(name, operations);
 	};
+	// A row's chip or empty slot with its search. The search replaces this row's edge only (on a
+	// collecting input; the empty row replaces none, so it adds one at the end).
+	const Source = (edge) => {
+		const [searching, setSearching] = createSignal(false);
+		const target = { node: list.node, input: list.input };
+		const row = () => ({ ...edge, edges: [edge.id], value: results()?.[edge.from.node]?.outputs?.[edge.from.output] });
+		const pick = (from) => {
+			setSearching(false);
+			const replacing = list.collect ? (edge ? [edge.id] : []) : undefined;
+			transact("connect", pickReference(document(), target, from, { id: crypto.randomUUID().slice(0, 8), replacing }).operations);
+		};
+		const open = () => inputKind(document(), components, target) !== undefined && setSearching(true);
+		const element = h(
+			"div.inspector-row",
+			{ classList: () => ({ searching: searching() }) },
+			edge
+				? Chip({ row, document, transact, open })
+				: h("button.reference-button.reference-empty", { type: "button", title: `Add a source for ${list.input} (@)`, onClick: open }, "@"),
+			h(Show, { when: searching }, () =>
+				ReferenceSearch({ document, components, target, kind: list.kind, onPick: pick, onEscape: () => setSearching(false), onClose: () => setSearching(false) })
+			)
+		);
+		return { element, searching };
+	};
+	const Row = (edge, i) => {
+		const slot = Source(edge);
+		return h(
+			"li.connection-row",
+			{
+				draggable: () => list.collect && list.edges.length > 1 && !slot.searching(),
+				classList: () => ({
+					dragging: dragging() === edge.id,
+					"drop-before": over() === edge.id && dragging() !== edge.id && side(edge.id) === "before",
+					"drop-after": over() === edge.id && dragging() !== edge.id && side(edge.id) === "after",
+				}),
+				onDragStart: (event) => {
+					event.dataTransfer.effectAllowed = "move";
+					setDragging(edge.id);
+				},
+				onDragEnd: end,
+				onDragOver: (event) => (event.preventDefault(), setOver(edge.id)),
+				onDrop: (event) => (event.preventDefault(), drop(edge.id)),
+			},
+			list.collect && list.edges.length > 1 ? h("span.connection-grip", { "aria-hidden": "true" }, "⋮⋮") : null,
+			list.collect ? h("span.connection-index", String(i + 1)) : null,
+			list.kind === "colour" ? h("span.connection-colour", {
+				style: () => ({ "background-color": colour(results()?.[edge.from.node]?.outputs?.[edge.from.output]) ?? "transparent" }),
+				title: () => display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "No colour",
+				"aria-label": () => `Colour: ${display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "none"}`,
+			}) : null,
+			slot.element
+		);
+	};
 	return h(
 		"div.connections",
-		h("label", `${list.input} order`),
+		h("label", () => (selection().length > 1 ? `${list.node} · ${list.input}` : list.input)),
 		h(
 			"ol.connection-rows",
-			list.edges.map((edge, i) =>
-				h(
-					"li.connection-row",
-					{
-						draggable: true,
-						classList: () => ({
-							dragging: dragging() === edge.id,
-							"drop-before": over() === edge.id && dragging() !== edge.id && side(edge.id) === "before",
-							"drop-after": over() === edge.id && dragging() !== edge.id && side(edge.id) === "after",
-						}),
-						onDragStart: (event) => {
-							event.dataTransfer.effectAllowed = "move";
-							setDragging(edge.id);
-						},
-						onDragEnd: end,
-						onDragOver: (event) => (event.preventDefault(), setOver(edge.id)),
-						onDrop: (event) => (event.preventDefault(), drop(edge.id)),
-					},
-					h("span.connection-grip", { "aria-hidden": "true" }, "⋮⋮"),
-					h("span.connection-index", String(i + 1)),
-					list.kind === "colour" && h("span.connection-colour", {
-						style: () => ({ "background-color": colour(results()?.[edge.from.node]?.outputs?.[edge.from.output]) ?? "transparent" }),
-						title: () => display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "No colour",
-						"aria-label": () => `Colour: ${display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "none"}`,
-					}),
-					h("span.connection-label", () => `${document().nodes[edge.from.node]?.component ?? "?"} · ${edge.from.output}`)
-				)
-			)
+			list.edges.map(Row),
+			// The empty row: where a collecting input takes another source, or an unfed one its first.
+			list.collect || !list.edges.length ? h("li.connection-row.connection-empty", Source(null).element) : null
 		)
 	);
 }

@@ -58,19 +58,27 @@ export function groups(entries) {
 	return [...sections].filter(([, entries]) => entries.length).map(([group, entries]) => ({ group, entries }));
 }
 
-// The edges feeding each collecting input of the selected nodes that has more than one, in the order
-// the input gathers them: [{ node, input, kind, edges: [{ id, from }] }]. Reordering them reorders what the
-// node receives (a Frame draws its marks in this order).
+// The sources of the selected nodes' inputs the Inspector lists as rows of their own, in the
+// order each node declares them: [{ node, input, kind, collect, edges: [{ id, from, source, reference }] }].
+// That is every input without a field (`marks`, `handle`), fed or not, plus a collecting input with
+// a field once it gathers more than one edge. A collecting input lists all its edges in the order it
+// gathers them (a Frame draws its marks in this order, so reordering them reorders what the node
+// receives); any other lists only the edge evaluation honours, if any. `source` is the chip text.
 export function connections(document, components, selection) {
 	const lists = [];
 	for (const node of selection) {
-		const inputs = components[document.nodes[node]?.component]?.inputs ?? {};
+		const component = components[document.nodes[node]?.component];
+		const inputs = component?.inputs;
+		if (typeof inputs !== "object") continue;
+		const fields = Object.entries(component.schema ?? {}).filter(([, field]) => !field.hidden).map(([name]) => name);
 		for (const [input, declaration] of Object.entries(inputs)) {
-			if (!declaration.collect) continue;
-			const edges = Object.entries(document.edges)
-				.filter(([, edge]) => edge.to.node === node && edge.to.input === input && edge.from.node in document.nodes)
-				.map(([id, edge]) => ({ id, from: edge.from }));
-			if (edges.length > 1) lists.push({ node, input, kind: declaration.kind, edges });
+			const collect = !!declaration.collect;
+			const found = collect
+				? Object.entries(document.edges).filter(([, edge]) => edge.to.node === node && edge.to.input === input && (edge.from.variable !== undefined || edge.from.node in document.nodes))
+				: [feeding(document, node, input)].filter(Boolean);
+			if (fields.includes(input) && !(collect && found.length > 1)) continue;
+			const edges = found.map(([id, edge]) => ({ id, from: edge.from, source: label(edge.from), reference: !!edge.reference }));
+			lists.push({ node, input, kind: declaration.kind, collect, edges });
 		}
 	}
 	return lists;

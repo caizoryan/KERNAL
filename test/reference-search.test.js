@@ -80,3 +80,16 @@ test("Escape puts '@' and the query back into the text at the caret", () => {
 	assert.deepEqual(escapeText("ab", 1, "wood"), { text: "a@woodb", caret: 6 });
 	assert.deepEqual(escapeText("", 0, ""), { text: "@", caret: 1 });
 });
+
+test("replacing one row's edge of a collecting input keeps its place in the order", () => {
+	const doc = document();
+	doc.edges = {
+		first: { from: { node: "width", output: "value" }, to: { node: "sum", input: "value" } },
+		second: { from: { node: "radius", output: "value" }, to: { node: "sum", input: "value" } },
+		third: { from: { node: "width", output: "value" }, to: { node: "sum", input: "value" } },
+		elsewhere: { from: { node: "width", output: "value" }, to: { node: "c", input: "radius" } },
+	};
+	const after = applyTransaction(doc, pickReference(doc, { node: "sum", input: "value" }, { node: "radius", output: "value" }, { id: "new", replacing: ["second"] }));
+	assert.deepEqual(Object.keys(after.edges).filter((id) => after.edges[id].to.node === "sum"), ["first", "new", "third"]);
+	assert.equal(after.edges.third.to.input, "value");
+});

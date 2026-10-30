@@ -981,6 +981,15 @@ a {
 	user-select: none;
 }
 
+.connection-row:not([draggable="true"]) {
+	cursor: default;
+}
+
+.connection-row > .inspector-row {
+	flex: 1;
+	min-width: 0;
+}
+
 .connection-row:hover {
 	border-color: var(--blue);
 }
