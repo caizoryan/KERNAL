@@ -142,6 +142,8 @@ function notFound(response) {
 const channels = new Map(); // Document name → Set of sockets
 
 function broadcast(name, entry) {
+	// A rename moves every viewer's selection with it (ADR 0002); each browser does the same on receipt.
+	if (entry.rename) views.rename(name, entry.rename.from, entry.rename.to);
 	for (const viewer of channels.get(name) ?? []) viewer.send(JSON.stringify({ type: "transaction", entry }));
 }
 

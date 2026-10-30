@@ -8,6 +8,7 @@
 
 import { createSignal } from "solid-js";
 import { applyTransaction } from "/core/operations.js";
+import { renameInView } from "/core/edits.js";
 
 const RECENT = 20;
 
@@ -46,6 +47,21 @@ export function connect(name, viewer) {
 			}, confirmed)
 		);
 
+	// A renamed node keeps its place in this viewer's View state (ADR 0002); the server has moved its copy.
+	const followRename = (from, to) => {
+		if (view()) updateView(renameInView(view(), from, to));
+	};
+
+	// View state changes often (every pan step), so it is shown at once and sent at most every 200 ms.
+	function updateView(next) {
+		setView(next);
+		if (sendViewTimer) return;
+		sendViewTimer = setTimeout(() => {
+			sendViewTimer = null;
+			send({ type: "view", view: view() });
+		}, 200);
+	}
+
 	const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 	const send = (message) => socket.send(JSON.stringify(message));
 
@@ -83,10 +99,15 @@ export function connect(name, viewer) {
 		} else if (message.type === "transaction") {
 			confirmed = applyTransaction(confirmed, message.entry);
 			position = message.entry.position;
+			// This tab's own rename already moved its view when it was sent; any other (or an undo) moves it now.
+			const sentHere = pending.some((transaction) => transaction.id === message.entry.id);
 			pending = pending.filter((transaction) => transaction.id !== message.entry.id);
+			if (message.entry.rename && !sentHere) followRename(message.entry.rename.from, message.entry.rename.to);
 			setRecent([...recent().slice(-(RECENT - 1)), message.entry]);
 		} else if (message.type === "rejected") {
 			console.warn("transaction rejected:", message.message);
+			const refused = pending.find((transaction) => transaction.id === message.id);
+			if (refused?.rename) followRename(refused.rename.to, refused.rename.from);
 			pending = pending.filter((transaction) => transaction.id !== message.id);
 		}
 		show();
@@ -126,11 +147,13 @@ export function connect(name, viewer) {
 			show();
 		},
 
-		// Sends one transaction, ending any gesture preview.
-		transact(transactionName, operations) {
-			const transaction = { id: crypto.randomUUID(), name: transactionName, author, operations };
+		// Sends one transaction, ending any gesture preview. A `rename` ({ from, to }) moves this
+		// viewer's selection with the node at once; the server does the same for every viewer's view.
+		transact(transactionName, operations, { rename } = {}) {
+			const transaction = { id: crypto.randomUUID(), name: transactionName, author, operations, ...(rename && { rename }) };
 			preview = null;
 			pending.push(transaction);
+			if (rename) followRename(rename.from, rename.to);
 			show();
 			send({ type: "transaction", transaction });
 		},
@@ -141,14 +164,6 @@ export function connect(name, viewer) {
 
 		view,
 
-		// View state changes often (every pan step), so it is shown at once and sent at most every 200 ms.
-		setView(next) {
-			setView(next);
-			if (sendViewTimer) return;
-			sendViewTimer = setTimeout(() => {
-				sendViewTimer = null;
-				send({ type: "view", view: view() });
-			}, 200);
-		},
+		setView: updateView,
 	};
 }

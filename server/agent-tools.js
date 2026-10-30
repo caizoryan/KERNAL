@@ -9,10 +9,10 @@ import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { componentFiles, componentName } from "./component-files.js";
-import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode } from "../core/edits.js";
+import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode, renameNode } from "../core/edits.js";
 
 // The Board's edits an agent can name (copy and paste are clipboard gestures, not offered).
-export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode };
+export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode, renameNode };
 
 export function createAgentTools({ documents, views, components, broadcast, results }) {
 	async function commit(name, applied) {
@@ -28,13 +28,15 @@ export function createAgentTools({ documents, views, components, broadcast, resu
 		// the Document, e.g. { edit: "moveNodes", args: [["n1"], 10, 0] }.
 		applyTransaction: async (name, { name: transactionName, author, operations, edit, args = [] }) => {
 			author = agent(author);
+			let rename;
 			if (edit !== undefined) {
 				if (!Object.hasOwn(EDITS, edit)) throw new Error(`unknown edit "${edit}"; one of ${Object.keys(EDITS).join(", ")}`);
 				const built = EDITS[edit](await documents.read(name), ...args);
 				transactionName ??= built.name;
 				operations = built.operations;
+				rename = built.rename;
 			}
-			return commit(name, documents.apply(name, { name: transactionName, author, operations }));
+			return commit(name, documents.apply(name, { name: transactionName, author, operations, rename }));
 		},
 
 		// Undoes the latest not-yet-undone transaction, whoever authored it.
