@@ -11,12 +11,16 @@ The saved, authoritative state of one graph: its nodes, edges and variables. Liv
 _Avoid_: canvas, file, store, state
 
 **Node**:
-One instance of a component placed in a Document, with its own position and data.
+One instance of a component placed in a Document, with its own position and data. Its id is also its name: unique in the Document, renamable, and what people type to refer to it.
 _Avoid_: block
 
 **Edge**:
 A directed connection from one node's output to another node's input.
 _Avoid_: link, wire, connection
+
+**Reference**:
+An edge made by picking a source from the `@` search in an input's Inspector row, instead of drawing it. The Board marks its input with `@` and draws it, faintly, only while either end is selected. `@name` is a Variable; `@node.output` is a node's output, and a node is never referred to without its output. It is an edge in every other way, except that it outlives its source: deleting the source leaves it broken, and it works again once a node or Variable of that name exists.
+_Avoid_: link, binding, expression
 
 **Muted edge**:
 An edge kept in the Document that evaluation treats as no connection: its input falls back to node data. Toggled by the dot near the edge's end on the Board.
@@ -72,7 +76,7 @@ Computing every node's outputs from the Document by resolving inputs along edges
 _Avoid_: flow, run, execution
 
 **Variable**:
-A named, wireless connection: every node reading a variable receives what the node writing it receives, as if joined by an edge.
+A named, wireless connection carrying one value: every node reading a variable receives the value the node writing it receives, as if joined by an edge. `@name` refers to it from any field.
 _Avoid_: global, send/receive, channel
 
 **Function**:
@@ -138,7 +142,7 @@ _Avoid_: wire tie, zip tie, reroute, dot, junction, control point
 One connected client looking at a Document: a browser tab, the headless client, or an agent.
 
 **Inspector**:
-The hideable panel beside the Board showing Controls for the selected nodes. With several selected, each field appears once with one row per distinct value; editing a row changes every node holding that value. Fields fed by an edge are shown read-only.
+The hideable panel beside the Board showing a row for every input of the selected nodes: a Control for each field, and for inputs without a field only where they come from. With several selected, each field appears once with one row per distinct value; editing a row changes every node holding that value. An input fed by an edge, drawn or a Reference, shows where it comes from as `@node.output` or `@variable`.
 _Avoid_: properties panel, sidebar
 
 **View state**:
