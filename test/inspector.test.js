@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
 import { applyTransaction } from "../core/operations.js";
 import { inspect, setField } from "../core/inspector.js";
+import { removeEdges, setReference } from "../core/edits.js";
 import * as number from "../components/number/number.js";
 import * as circle from "../components/circle/circle.js";
 import * as ghost from "../components/ghost/ghost.js";
@@ -36,7 +37,7 @@ test("one selected node gives one entry per non-hidden field, in schema order, e
 test("a field fed by an edge is a wired row showing the value received", () => {
 	const x = inspectNodes(sketch(), ["c"]).find((entry) => entry.name === "x");
 
-	assert.deepEqual(x.rows, [{ value: 42, nodes: ["c"], wired: true }]);
+	assert.deepEqual(x.rows, [{ value: 42, nodes: ["c"], wired: true, source: "@n.value", reference: false, edges: ["e"] }]);
 });
 
 test("hidden fields are left out, and the editor declaration comes with the entry", () => {
@@ -78,7 +79,7 @@ test("several nodes: equal values share a row, wired and unwired never do, and a
 	]);
 	assert.deepEqual(rows("value"), [{ value: 1, nodes: ["n2"], wired: false }]);
 	assert.deepEqual(rows("x"), [
-		{ value: 42, nodes: ["c"], wired: true },
+		{ value: 42, nodes: ["c"], wired: true, source: "@n.value", reference: false, edges: ["e"] },
 		{ value: 100, nodes: ["c2"], wired: false },
 		{ value: 7, nodes: ["c3"], wired: false },
 	]);
@@ -198,4 +199,44 @@ test("with no ungrouped fields there is no headerless section", async () => {
 	const a = { schema: { x: { kind: "number", group: "transform" } } };
 	const entries = inspect({ nodes: { a: { component: "a", data: {} } }, edges: {} }, { a }, ["a"]);
 	assert.deepEqual(groups(entries).map((section) => section.group), ["transform"]);
+});
+
+test("a Reference's row shows its source as a chip like a drawn edge's, marked as a reference", () => {
+	const document = sketch();
+	document.edges.e.reference = true;
+	const x = inspectNodes(document, ["c"]).find((entry) => entry.name === "x");
+
+	assert.deepEqual(x.rows, [{ value: 42, nodes: ["c"], wired: true, source: "@n.value", reference: true, edges: ["e"] }]);
+});
+
+test("removing the edge behind a chip brings the field's own value back, as one transaction", () => {
+	const document = sketch();
+	const [row] = inspectNodes(document, ["c"]).find((entry) => entry.name === "x").rows;
+	const after = applyTransaction(document, removeEdges(document, row.edges));
+	const x = inspectNodes(after, ["c"]).find((entry) => entry.name === "x");
+
+	assert.deepEqual(x.rows.map((row) => [row.wired, row.value]), [[false, 100]]);
+});
+
+test("toggling a row's edges turns a drawn edge into a Reference and back, changing nothing else", () => {
+	const document = sketch();
+	document.edges.e.muted = false;
+	const toRef = setReference(document, ["e"], true);
+	const referenced = applyTransaction(document, toRef);
+	assert.deepEqual(referenced.edges.e, { from: { node: "n", output: "value" }, to: { node: "c", input: "x" }, muted: false, reference: true });
+
+	const back = applyTransaction(referenced, setReference(referenced, ["e"], false));
+	assert.deepEqual(back.edges.e, document.edges.e);
+});
+
+test("nodes sharing a value but fed from different sources get separate rows; same source shares one", () => {
+	const document = sketch();
+	document.nodes.n2 = { component: "number", x: 0, y: 0, data: { value: 42 } };
+	document.nodes.d = { component: "circle", x: 0, y: 0, data: {} };
+	document.nodes.f = { component: "circle", x: 0, y: 0, data: {} };
+	document.edges.e2 = { from: { node: "n2", output: "value" }, to: { node: "d", input: "x" } };
+	document.edges.e3 = { from: { node: "n", output: "value" }, to: { node: "f", input: "x" }, reference: true };
+	const x = inspectNodes(document, ["c", "d", "f"]).find((entry) => entry.name === "x");
+
+	assert.deepEqual(x.rows.map((row) => [row.source, row.reference, row.nodes]), [["@n.value", false, ["c"]], ["@n2.value", false, ["d"]], ["@n.value", true, ["f"]]]);
 });

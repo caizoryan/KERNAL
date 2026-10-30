@@ -142,6 +142,20 @@ a {
 	opacity: 0.5;
 }
 
+/* A Reference isn't drawn, except faintly while either of its nodes is selected. */
+.edge.reference {
+	display: none;
+}
+
+.edge.reference.related {
+	display: inline;
+}
+
+.edge.reference .edge-line {
+	stroke-dasharray: 6 6;
+	opacity: 0.5;
+}
+
 .edge-mute {
 	fill: var(--background);
 	stroke: var(--edge);
@@ -289,6 +303,12 @@ a {
 
 .port.input.connected .arrow {
 	color: var(--red);
+}
+
+.reference-marker {
+	color: var(--red);
+	font-weight: bold;
+	cursor: pointer;
 }
 
 .port.output:hover,
@@ -833,15 +853,34 @@ a {
 	gap: var(--space-small);
 }
 
-.wired-value {
+.chip {
 	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-small);
+	color: var(--blue);
+}
+
+.chip-source {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-.wired-mark {
-	color: var(--blue);
+.chip-remove,
+.chip-toggle {
+	border: 0;
+	background: none;
+	padding: 0;
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+}
+
+.chip-toggle {
+	opacity: 0.6;
+	white-space: nowrap;
 }
 
 .preview { display: block; width: 48px; height: 48px; line-height: 48px; text-align: center; overflow: hidden; }

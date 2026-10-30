@@ -251,16 +251,17 @@ export function removeSelection(document, { nodes = [], edges = [], ties = [] })
 }
 
 // An edge runs from one node's output to another node's input. Drawing the same edge twice changes nothing.
+// With `reference` the edge is a Reference (ADR 0011): evaluated like any edge, but not drawn on the Board.
 // An edge always names both ports. Dropped on an "ANY" node (a function or variable), which has
 // no fixed slots, it takes the output's name as its input.
-export function connect(document, { id, from, to }) {
+export function connect(document, { id, from, to, reference }) {
 	if (from.output === undefined) return { name: "connect", operations: [] };
 	to = { ...to, input: to.input ?? from.output };
 	const same = Object.values(document.edges).some(
 		(edge) => edge.from.node === from.node && edge.from.output === from.output && edge.to.node === to.node && edge.to.input === to.input
 	);
 	if (same || from.node === to.node) return { name: "connect", operations: [] };
-	return { name: "connect", operations: [insert(["edges", id], { from, to })] };
+	return { name: "connect", operations: [insert(["edges", id], reference ? { from, to, reference: true } : { from, to })] };
 }
 
 // Connects every output of node `a` to the input of node `b` with the same name, where both kinds,
@@ -282,6 +283,14 @@ export function connectMatching(document, components, [a, b], ports, { newId }) 
 		})
 		.flatMap((name) => connect(document, { id: newId(), from: { node: a, output: name }, to: { node: b, input: name } }).operations);
 	return operations.length ? { name: "connect matching ports", operations } : null;
+}
+
+// Makes edges References, or draws them again (`reference` false). Nothing else about an edge changes.
+export function setReference(document, ids, reference) {
+	const operations = ids
+		.filter((id) => document.edges[id] && !document.edges[id].reference !== !reference)
+		.map((id) => (reference ? insert(["edges", id, "reference"], true) : remove(["edges", id, "reference"])));
+	return { name: reference ? "make reference" : "draw as wire", operations };
 }
 
 // Mutes edges, or unmutes them when all are muted already. A muted edge stays in the Document but

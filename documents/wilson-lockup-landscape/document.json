@@ -3270,7 +3270,7 @@
 				},
 				"to": {
 					"node": "create-variable-32704625",
-					"input": "colour"
+					"input": "value"
 				}
 			},
 			"5794a793": {
@@ -3280,7 +3280,7 @@
 				},
 				"to": {
 					"node": "create-variable-19f8acbb",
-					"input": "colour"
+					"input": "value"
 				}
 			},
 			"4e3a8f56": {
