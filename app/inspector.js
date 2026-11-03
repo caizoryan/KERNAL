@@ -5,6 +5,7 @@
 // Inputs without a field (a Frame's `marks`, `handle`) and collecting inputs get rows of their own: a chip per edge, in order, and an empty `@` row.
 // Fields a schema puts in a `group` sit under that group's header, which folds them away; which
 // groups are folded is remembered per browser. Ungrouped fields come first, with no header.
+// A group with a layout (typography.js, transform.js) places the fields it names in slots of their own, above the rest.
 
 import h from "solid-js/h";
 import { For, Show, createMemo, createSignal } from "solid-js";
@@ -16,8 +17,13 @@ import { escapeText, inputKind, pickReference } from "/core/reference-search.js"
 import { ReferenceSearch } from "./reference-search.js";
 import { colour } from "./renderers/colour.js";
 import { NameInput } from "./name-input.js";
+import { EDGE, REFERENCE } from "./glyph.js";
+import { typography } from "./typography.js";
+import { transform } from "./transform.js";
 
-export function Inspector({ open, setOpen, document, components, results, selection, transact, preview, rename = () => null }) {
+const LAYOUTS = { typography, transform };
+
+export function Inspector({ open, setOpen, document, components, results, selection, transact, preview, rename = () => null, reveal = () => {} }) {
 	const entries = createMemo(() => inspect(document(), components, selection(), results()));
 	// Controls are kept across edits (rebuilding one mid-gesture would drop it), so the list is
 	// keyed by selection, name and kind, and rows by position; each reads its current entry
@@ -25,12 +31,19 @@ export function Inspector({ open, setOpen, document, components, results, select
 	// Element by element: join() would read [null] (the ungrouped section alone) as [].
 	const same = { equals: (a, b) => a.length === b.length && a.every((item, i) => item === b[i]) };
 	const sections = createMemo(() => groups(entries()).map((section) => section.group), [], same);
-	const keys = (group) =>
+	const key = (entry) => `${selection().join()}\0${entry.name}\0${entry.kind}`;
+	const keys = (group, laid) =>
 		createMemo(
-			() => entries().filter((entry) => entry.group === group).map((entry) => `${selection().join()}\0${entry.name}\0${entry.kind}`),
+			() => entries().filter((entry) => entry.group === group && !laid.has(entry.name)).map(key),
 			[],
 			same
 		);
+	// The key of the group's field a slot names, or null while no selected node has it.
+	const slotKey = (group, name) =>
+		createMemo(() => {
+			const found = entries().find((entry) => entry.group === group && entry.name === name);
+			return found ? key(found) : null;
+		});
 	const lists = createMemo(() => connections(document(), components, selection(), results()));
 	const entry = (key) => entries().find((other) => key.endsWith(`\0${other.name}\0${other.kind}`));
 
@@ -43,12 +56,17 @@ export function Inspector({ open, setOpen, document, components, results, select
 				"div.inspector-body",
 				h(Show, { when: () => selection().length > 0, fallback: h("p.inspector-hint", "Select a node to edit its fields.") }, () => [
 					// A single selected node's name: its id, renamed here (or by double-clicking its header).
-					h(Show, { when: () => selection().length === 1 }, () =>
-						h(
-							"div.inspector-name",
-							h("label", "name"),
-							// Keyed by the id, so the field starts over on the node's new name after a rename.
-							h(For, { each: () => [selection()[0]] }, (id) => NameInput({ value: () => id, rename: (name) => rename(id, name) }))
+					// In an element of its own: straight in this array, its coming and going (one node selected,
+					// then two) would rebuild the array and leave the fields below on screen, disposed.
+					h(
+						"div.inspector-name-slot",
+						h(Show, { when: () => selection().length === 1 }, () =>
+							h(
+								"div.inspector-name",
+								h("label", "name"),
+								// Keyed by the id, so the field starts over on the node's new name after a rename.
+								h(For, { each: () => [selection()[0]] }, (id) => NameInput({ value: () => id, rename: (name) => rename(id, name) }))
+							)
 						)
 					),
 					// One row per kind of selected node: its icon and component name.
@@ -64,15 +82,20 @@ export function Inspector({ open, setOpen, document, components, results, select
 					h(
 						"div.inspector-sections",
 						h(For, { each: sections }, (group) => {
-							const groupKeys = keys(group);
-							const fields = h(
-								"div.controls",
-								h(For, { each: groupKeys }, (key) => Field({ entry: () => entry(key), document, components, transact, preview }).map((part) => part()))
-							)();
+							const layout = LAYOUTS[group] ?? [];
+							const groupKeys = keys(group, new Set(layout.map((slot) => slot.name)));
+							const field = (key, slot) => Field({ entry: () => entry(key), document, components, transact, preview, slot, reveal });
+							const rest = h("div.controls", h(For, { each: groupKeys }, (key) => field(key).map((part) => part())))();
+							const slots = layout.map((slot) =>
+								h(Show, { when: slotKey(group, slot.name), keyed: true }, (key) =>
+									h("div.slot", { classList: { wide: !!slot.wide } }, slot.label ? h("label", slot.label) : null, field(key, slot)[1]())
+								)
+							);
+							const fields = layout.length ? [h(`div.layout.layout-${group}`, slots)(), rest] : rest;
 							return group === null ? fields : Group({ group, fields });
 						})
 					),
-					h("div.inspector-connections", h(For, { each: lists }, (list) => Connections({ list, document, components, results, selection, transact })())),
+					h("div.inspector-connections", h(For, { each: lists }, (list) => Connections({ list, document, components, results, selection, transact, reveal })())),
 				])
 			)
 		)
@@ -119,7 +142,7 @@ function Group({ group, fields }) {
 // Fields whose Control takes typed text, where pressing `@` opens the search. Others get an `@` button.
 const TEXT_KINDS = ["number", "string"];
 
-function Field({ entry, document, components, transact, preview }) {
+function Field({ entry, document, components, transact, preview, slot = {}, reveal }) {
 	const rowCount = createMemo(() => entry()?.rows.length ?? 0);
 	// The Document as it was when the gesture began, so every live edit of it is shaped alike
 	// (set or insert) and the final edit matches.
@@ -134,12 +157,11 @@ function Field({ entry, document, components, transact, preview }) {
 		if (operations.length) transact(name, operations);
 		else preview(null);
 	};
-	// The search sends one Transaction: a Reference from the picked output into this row's input on
-	// every node in the row, replacing what fed it.
-	const pick = (index, from) => {
-		const row = entry()?.rows[index];
-		if (!row) return;
-		const operations = row.nodes
+	// The search sends one Transaction: a Reference from the picked output into this input on every
+	// selected node that has it, whichever row it is in, replacing what fed it.
+	const pick = (from) => {
+		const nodes = entry()?.rows.flatMap((row) => row.nodes) ?? [];
+		const operations = nodes
 			.filter((node) => node !== from.node)
 			.flatMap((node) => pickReference(document(), { node, input: entry().name }, from, { id: crypto.randomUUID().slice(0, 8) }).operations);
 		if (operations.length) transact("connect", operations);
@@ -154,7 +176,7 @@ function Field({ entry, document, components, transact, preview }) {
 				const [search, setSearch] = createSignal(null);
 				const target = () => ({ node: row()?.nodes[0], input: entry()?.name });
 				const searchable = () => row() && inputKind(document(), components, target()) !== undefined;
-				const hasText = () => TEXT_KINDS.includes(entry()?.kind);
+				const hasText = () => (slot.control ? !!slot.text : TEXT_KINDS.includes(entry()?.kind));
 				const open = (from = {}) => searchable() && setSearch(from);
 				const typed = (event) => {
 					const element = event.target;
@@ -188,13 +210,13 @@ function Field({ entry, document, components, transact, preview }) {
 				};
 				return h(
 					"div.inspector-row",
-					{ classList: () => ({ searching: !!search() }), onKeyDown: typed },
+					{ classList: () => ({ searching: !!search(), broken: !!row()?.broken }), onKeyDown: typed },
 					// A broken Reference gives the input back to its own value, so its red chip sits above the Control.
-					h(Show, { when: () => row()?.broken }, () => Chip({ row, document, transact, open })),
+					h(Show, { when: () => row()?.broken }, () => Chip({ row, document, transact, open, reveal })),
 					h(
 						Show,
-						{ when: () => row()?.wired, fallback: control(entry().field, () => row()?.value, editRow(index)) },
-						() => Chip({ row, document, transact, open })
+						{ when: () => row()?.wired, fallback: (slot.control ?? control)(entry().field, () => row()?.value, editRow(index)) },
+						() => Chip({ row, document, transact, open, reveal })
 					),
 					h(
 						Show,
@@ -207,7 +229,7 @@ function Field({ entry, document, components, transact, preview }) {
 							components,
 							target: target(),
 							kind: entry().kind,
-							onPick: (from) => (setSearch(null), pick(index, from)),
+							onPick: (from) => (setSearch(null), pick(from)),
 							onEscape: escape,
 							onClose: () => setSearch(null),
 						})
@@ -218,9 +240,14 @@ function Field({ entry, document, components, transact, preview }) {
 	];
 }
 
-// A wired row's source as an `@node.output` chip: clicking it opens the search, × cuts the edge (the field's own Control comes
+// A wired row's source as an `@node.output` chip: clicking it selects the source node and brings it into view, ⌘/Ctrl-click opens the search, × cuts the edge (the field's own Control comes
 // back), and the toggle switches the edge between drawn and a Reference.
-function Chip({ row, document, transact, open }) {
+function Chip({ row, document, transact, open, reveal }) {
+	const click = (event) => {
+		const source = document().edges[row()?.edges?.[0]]?.from?.node;
+		if (event.metaKey || event.ctrlKey || !source || !document().nodes[source]) open();
+		else reveal(source);
+	};
 	const edit = (make) => {
 		const { name, operations } = make(document(), row().edges);
 		if (operations.length) transact(name, operations);
@@ -230,7 +257,7 @@ function Chip({ row, document, transact, open }) {
 		{ title: () => (row()?.broken ? `${row().source}: ${row().broken}` : `${display(row()?.value)}`), classList: () => ({ broken: !!row()?.broken }) },
 		h(
 			"span.chip",
-			h("button.chip-source", { type: "button", title: "Pick another source", onClick: () => open() }, () => row()?.source),
+			h("button.chip-source", { type: "button", title: "Go to source (⌘-click to pick another)", onClick: click }, () => row()?.source),
 			h("button.chip-remove", { type: "button", title: "Remove this connection", "aria-label": "Remove connection", onClick: () => edit(removeEdges) }, "×")
 		),
 		h(
@@ -238,9 +265,10 @@ function Chip({ row, document, transact, open }) {
 			{
 				type: "button",
 				title: () => (row()?.reference ? "Draw this connection as an edge on the Board" : "Hide this edge; keep it as a reference"),
+				"aria-label": () => (row()?.reference ? "Draw as edge" : "Make reference"),
 				onClick: () => edit((doc, ids) => setReference(doc, ids, !row()?.reference)),
 			},
-			() => (row()?.reference ? "draw as edge" : "make reference")
+			() => (row()?.reference ? EDGE() : REFERENCE())
 		)
 	);
 }
@@ -249,7 +277,7 @@ function Chip({ row, document, transact, open }) {
 // (click it to pick another source, × cuts that edge), and an empty row whose `@` opens the search
 // to add one. A collecting input's rows drag into a new order; while dragging, the row under the
 // pointer shows a line where the dragged row would land.
-function Connections({ list, document, components, results, selection, transact }) {
+function Connections({ list, document, components, results, selection, transact, reveal }) {
 	const [dragging, setDragging] = createSignal(null);
 	const [over, setOver] = createSignal(null);
 	const index = (id) => list.edges.findIndex((edge) => edge.id === id);
@@ -281,7 +309,7 @@ function Connections({ list, document, components, results, selection, transact 
 			"div.inspector-row",
 			{ classList: () => ({ searching: searching() }) },
 			edge
-				? Chip({ row, document, transact, open })
+				? Chip({ row, document, transact, open, reveal })
 				: h("button.reference-button.reference-empty", { type: "button", title: `Add a source for ${list.input} (@)`, onClick: open }, "@"),
 			h(Show, { when: searching }, () =>
 				ReferenceSearch({ document, components, target, kind: list.kind, onPick: pick, onEscape: () => setSearching(false), onClose: () => setSearching(false) })

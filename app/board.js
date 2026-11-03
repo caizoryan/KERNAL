@@ -20,7 +20,7 @@
 //   ⌘I                        two selected nodes swap connections (when every one fits the other)
 //   ⌘M                        merge the first selected node into the second (same component)
 //   ⇧C                        connect the first selected node to the second, picking each pair of ports
-//   ⌥⇧C                       connect every output of the first to the second's input of its name
+//   ⌥⌘C                       connect every output of the left node to the right one's input of its name
 //   ⌘K                        command bar: add a component, run an action
 //   ⌘= / ⌘-                   zoom in / out about the middle of the view
 //   ⌘ click a title           pass through: skip the node's transform, hand on what it receives
@@ -30,13 +30,13 @@
 //   view mode: Esc            back to normal mode, keeping the selection
 
 import h from "solid-js/h";
-import { For, Show, batch, createMemo, createSignal, onCleanup, untrack } from "solid-js";
+import { For, Show, batch, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { functionPorts, withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
 import { crossedEdges, paddedBar, routeAt, routePath, routePoints, tieLayout } from "/core/ties.js";
 import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeSelection, renameNode, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
-import { openingPan } from "/core/opening-view.js";
+import { centredPan, inView, openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
 import { boardToScreen, pinnedPort, screenToBoard } from "/core/pinned.js";
@@ -81,6 +81,14 @@ export function Board({ document, components, results, transact, preview, view, 
 	const selectedEdges = () => current().selection.edges.filter((id) => id in document().edges);
 	const selectedTies = () => (current().selection.ties ?? []).filter((id) => id in (document().ties ?? {}));
 	const select = (nodes, edges = [], ties = []) => update({ selection: { nodes, edges, ties } });
+	// Selects a node, panning to centre it when none of it is on screen (the Inspector's @ chips).
+	const reveal = (id) => {
+		const node = document().nodes[id];
+		if (!node) return;
+		const viewport = { width: innerWidth, height: innerHeight };
+		const pan = inView(node, current(), viewport) ? current().pan : centredPan(node, current(), viewport);
+		update({ pan, selection: selectionOf([id]) });
+	};
 	const toggle = (list, id) => (list.includes(id) ? list.filter((other) => other !== id) : [...list, id]);
 
 	// Opening onto empty space (every node off screen) goes to the node added last instead. Only once,
@@ -123,6 +131,13 @@ export function Board({ document, components, results, transact, preview, view, 
 	const [stack, setStack] = createSignal({}); // node id → its place in the stack, higher on top
 	let topmost = 0;
 	const raise = (id) => stack()[id] !== topmost && setStack({ ...stack(), [id]: ++topmost });
+	// A node added since the Board opened (from here, another tab or an agent) comes up on top.
+	let known = null;
+	createEffect(() => {
+		const ids = Object.keys(document().nodes);
+		if (known) untrack(() => ids.filter((id) => !known.has(id)).forEach(raise));
+		known = new Set(ids);
+	});
 
 	const [sizes, setSizes] = createSignal({});
 	const observer = new ResizeObserver((entries) => {
@@ -546,11 +561,11 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 
 	// ---- connecting the first selected node to the second: by hand in the connect bar (⇧C), or
-	// every port of the same name at once (⌥⇧C, see connectMatching)
+	// every port of the same name at once, from the left node into the right one (⌥⌘C, see connectMatching)
 	const [connecting, setConnecting] = createSignal(null); // [from, to] while the connect bar is open
 	const twoSelected = () => selectedNodes().length === 2;
 	const matching = () => {
-		const [a, b] = selectedNodes();
+		const [a, b] = [...selectedNodes()].sort((one, other) => position(one).x - position(other).x);
 		const ports = { outputs: portsOf(document(), components, a, results()[a]).outputs, inputs: portsOf(document(), components, b, results()[b]).inputs };
 		return twoSelected() ? connectMatching(document(), components, [a, b], ports, { newId }) : null;
 	};
@@ -605,7 +620,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Swap the two selected nodes' connections", run: swap, enabled: swappable },
 		{ kind: "Action", label: "Merge the first selected node into the second", run: merge, enabled: mergeable },
 		{ kind: "Action", label: "Connect the first selected node to the second…", run: openConnectBar, enabled: twoSelected },
-		{ kind: "Action", label: "Connect the first selected node's outputs to the second's inputs of the same name", run: connectMatchingPorts, enabled: () => matching() !== null },
+		{ kind: "Action", label: "Connect the left selected node's outputs to the right one's inputs of the same name", run: connectMatchingPorts, enabled: () => matching() !== null },
 		{ kind: "Action", label: "Ungroup selection", run: ungroup, enabled: inCluster },
 		{ kind: "Action", label: "Delete selection", run: deleteSelection, enabled: hasSelection },
 		{ kind: "Action", label: "Show or hide the Inspector", run: toggleInspector },
@@ -629,7 +644,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (command && !event.altKey && event.key.toLowerCase() === "i") swap();
 		else if (command && !event.altKey && event.key.toLowerCase() === "m") merge();
-		else if (!command && event.shiftKey && event.code === "KeyC") event.altKey ? connectMatchingPorts() : openConnectBar();
+		else if (!command && !event.altKey && event.shiftKey && event.code === "KeyC") openConnectBar();
+		else if (command && event.altKey && !event.shiftKey && event.code === "KeyC") (event.preventDefault(), connectMatchingPorts());
 		else if (!command && !event.altKey && event.key === "s") update({ mode: "normal" });
 		else if (!command && !event.altKey && event.key === "v") update({ mode: "view" });
 		else if (command && event.altKey && event.shiftKey && event.key === "Enter") update({ focus: NO_FOCUS });
@@ -839,6 +855,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			transact,
 			preview,
 			rename,
+			reveal,
 		})
 	)();
 	return element;

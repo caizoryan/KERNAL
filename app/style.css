@@ -787,19 +787,32 @@ a {
 }
 
 .inspector-body {
-	width: 280px;
+	width: 320px;
+	max-width: calc(100vw - 2 * var(--space));
 	margin-top: var(--space-small);
-	overflow: auto;
+	overflow-x: hidden;
+	overflow-y: auto;
 	background: var(--panel);
 	border: var(--border) solid var(--line);
 	box-shadow: var(--shadow);
 	user-select: text;
+	padding: 1.5em;
 }
 
 /* One label width for every group, so inputs line up across sections. */
 .inspector-body .controls {
-	grid-template-columns: 35% 1fr;
+	grid-template-columns: 35% minmax(0, 1fr);
 	border-top: none;
+}
+
+/* Every Control shrinks to its column instead of pushing the panel wider. */
+.inspector-body .controls > *,
+.inspector-body .controls input,
+.inspector-body .controls select,
+.inspector-body .controls textarea {
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
 }
 
 .inspector-body .controls label {
@@ -810,6 +823,8 @@ a {
 /* A group of fields under a header that folds them (inspector.js). */
 .inspector-group {
 	border-top: var(--rule) solid var(--faint);
+	margin-bottom: 1.5em;
+	margin-top: 1.5em;
 }
 
 .inspector-group-header {
@@ -888,17 +903,50 @@ a {
 	min-width: 0;
 }
 
+/* A broken Reference's chip takes a line of its own, above the Control it gave the input back to. */
+.inspector-row.broken {
+	flex-wrap: wrap;
+}
+
+.inspector-row.broken > .wired {
+	flex-basis: 100%;
+}
+
 .inspector-row.searching > :not(.reference-search) {
 	display: none;
 }
 
 .reference-button {
-	border: 0;
-	background: none;
-	padding: 0 var(--space-small);
+	padding: 0;
 	font: inherit;
 	color: var(--blue);
 	cursor: pointer;
+}
+
+/* Small round buttons beside a field: `@` to Reference, × to remove a connection. */
+.reference-button,
+.chip-remove {
+	flex: none;
+	align-self: center;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	border: var(--border-thin) solid var(--faint);
+	border-radius: 3px;
+	background: var(--faint);
+	box-shadow: none;
+	line-height: 1;
+}
+
+.chip-remove {
+	color: var(--red);
+}
+
+.reference-button:hover,
+.chip-remove:hover {
+	background: var(--faint);
 }
 
 .reference-search {
@@ -950,7 +998,6 @@ a {
 	opacity: 0.6;
 }
 
-.chip-remove,
 .chip-toggle,
 .chip-source {
 	border: 0;
@@ -961,9 +1008,162 @@ a {
 	cursor: pointer;
 }
 
+/* The source's name drawn as a chip, tinted by the chip's colour (blue, red when broken). */
+.chip-source {
+	flex: 0 1 auto;
+	align-self: center;
+	padding: 1px var(--space-small);
+	border: var(--border-thin) solid currentColor;
+	border-radius: 3px;
+	background: color-mix(in srgb, currentColor 18%, transparent);
+	box-shadow: none;
+}
+
+.chip-source:hover {
+	background: color-mix(in srgb, currentColor 30%, transparent);
+}
+
 .chip-toggle {
+	display: flex;
+	align-self: center;
 	opacity: 0.6;
-	white-space: nowrap;
+}
+
+.chip-toggle:hover {
+	opacity: 1;
+}
+
+.glyph,
+.glyph svg {
+	display: block;
+}
+
+/* The Typography group's slots (typography.js): two columns, a slot's label above its field. */
+.layout {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--space) var(--space-small);
+	padding: var(--space-small) var(--space);
+}
+
+.slot {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+	min-width: 0;
+}
+
+.slot.wide {
+	grid-column: 1 / -1;
+}
+
+.slot > label {
+	opacity: 0.6;
+}
+
+.slot input,
+.slot select,
+.slot textarea {
+	width: 100%;
+}
+
+/* A select drawn as a field with a chevron at its end. */
+.select,
+.prefixed,
+.size {
+	position: relative;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.select select {
+	appearance: none;
+	padding-right: calc(16px + var(--space-small));
+	cursor: pointer;
+}
+
+.select .glyph,
+.size-presets .glyph {
+	position: absolute;
+	right: var(--space-small);
+	pointer-events: none;
+}
+
+/* A number with an icon inside it, before the value. */
+.prefixed .glyph {
+	position: absolute;
+	left: var(--space-small);
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+.prefixed input {
+	padding-left: calc(16px + 2 * var(--space-small));
+}
+
+/* Transform (transform.js): x, y, width and height in two columns, a 2px square field each. */
+.layout-transform input {
+	border: var(--border-thin) solid var(--faint);
+	border-radius: 0;
+	padding-top: var(--space-small);
+	padding-bottom: var(--space-small);
+}
+
+.prefix-letter {
+	opacity: 0.6;
+	width: 16px;
+	text-align: center;
+}
+
+/* The size: a number, and a chevron that opens common sizes, joined into one field. */
+.size input {
+	flex: 1;
+	border-right: none;
+}
+
+.size-presets {
+	position: relative;
+	flex: none;
+	align-self: stretch;
+	width: calc(16px + 2 * var(--space-small));
+	border: var(--rule) solid var(--faint);
+}
+
+.size-presets:hover {
+	background: var(--pressed);
+}
+
+.size-presets select {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+/* Icon buttons side by side, the current one pressed. */
+.segmented {
+	display: flex;
+	border: var(--rule) solid var(--faint);
+}
+
+.segmented button {
+	flex: 1;
+	display: flex;
+	justify-content: center;
+	padding: 1.5px 0;
+	border: none;
+	background: none;
+}
+
+.segmented button:hover {
+	background: var(--pressed);
+	box-shadow: none;
+}
+
+.segmented button.pressed {
+	background: var(--paper);
+	box-shadow: inset 0 0 0 var(--rule) var(--line);
 }
 
 .preview { display: block; width: 48px; height: 48px; line-height: 48px; text-align: center; overflow: hidden; }
@@ -984,7 +1184,7 @@ a {
 	gap: var(--space-small);
 	padding: var(--space-small);
 	border: var(--border-thin) solid var(--rule);
-	background: var(--paper);
+	background: none;
 	cursor: grab;
 	user-select: none;
 }
@@ -1371,6 +1571,63 @@ input[type="number"].scrubbing {
 	cursor: grab;
 }
 
+/* wg-person's Display: the person on paper with dots to drag (wg-person-display.js). */
+.person-editor {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--space-small);
+	overflow: auto;
+	outline: none;
+}
+
+/* Focused, it takes ⇧H (swap arms). */
+.person-editor:focus svg {
+	border-color: var(--red);
+}
+
+.person-editor svg {
+	display: block;
+	background: var(--paper);
+	border: var(--rule) solid var(--faint);
+	touch-action: none;
+	overflow: visible;
+}
+
+.person-editor path {
+	fill: none;
+	stroke: var(--line);
+	stroke-width: 1.5;
+}
+
+.person-editor circle {
+	fill: var(--paper);
+	stroke: var(--line);
+	stroke-width: 1.5;
+	vector-effect: non-scaling-stroke;
+	cursor: grab;
+}
+
+.person-editor circle.arm {
+	fill: var(--blue);
+}
+
+.person-editor circle.dragging {
+	fill: var(--red);
+	cursor: grabbing;
+}
+
+.person-editor circle.locked {
+	opacity: 0.3;
+	cursor: not-allowed;
+}
+
+.person-editor-zoom {
+	display: flex;
+	gap: var(--space-small);
+}
+
 .colour-display {
 	display: flex;
 	flex-direction: column;
@@ -1728,6 +1985,7 @@ input[type="number"].scrubbing {
 	text-transform: uppercase;
 }
 .command .icon { margin-right: var(--space-small); vertical-align: middle; }
+.inspector-name-slot { display: contents; }
 .inspector-name { margin-bottom: var(--space); }
 .inspector-name .name-input { width: 100%; }
 .name-edit { min-width: 0; }

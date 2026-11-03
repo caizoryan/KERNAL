@@ -1,109 +1,37 @@
 {
-	"logPosition": 275,
+	"logPosition": 844,
 	"document": {
 		"nodes": {
-			"funnel-path": {
-				"component": "path",
-				"x": -123.7259593881557,
-				"y": 188.06540241886984,
-				"data": {
-					"d": "M3.42966 7.5507L95.6478 64.6458V196H235.281V64.6458L336.464 2H5.00888C1.98817 2 0.861352 5.96058 3.42966 7.5507Z",
-					"x": 114,
-					"y": 169,
-					"strokeWeight": 4,
-					"stroke": "black",
-					"fill": null,
-					"lineCap": "butt",
-					"lineJoin": "miter"
-				}
-			},
-			"frame-5772216a": {
-				"component": "frame",
-				"x": 559.2068367230258,
-				"y": 95.70727048108813,
-				"data": {
-					"width": 1200,
-					"height": 800
-				},
-				"width": 1218.549735497057,
-				"height": 965.8697848212646
-			},
-			"repeat-5297a50c": {
-				"component": "repeat",
-				"x": 201.60627893066348,
-				"y": -11.461736600441384,
-				"data": {
-					"stepX": 336,
-					"count": 2
-				}
-			},
-			"variations-frame": {
-				"component": "frame",
-				"x": 1394.556830209887,
-				"y": 2277.055546948811,
-				"data": {
-					"width": 527,
-					"height": 260
-				},
-				"width": 703.4176851332229,
-				"height": 538.0820977898018
-			},
-			"stems-c": {
-				"component": "wg-person",
-				"x": -413.6526830072758,
-				"y": 1654.2990884878182,
-				"data": {
-					"span": 197,
-					"torsoWidth": 74,
-					"shoulders": 71,
-					"height": 130,
-					"seed": 47,
-					"positionJitter": 8,
-					"torsoJitter": 21,
-					"shoulderJitter": 9,
-					"handRadius": 5
-				}
-			},
-			"stems-path-c": {
-				"component": "path",
-				"x": 254.07543532275778,
-				"y": 1598.3445371244418,
-				"data": {
-					"d": "",
-					"x": 0,
-					"y": 0,
-					"strokeWeight": 4,
-					"stroke": null,
-					"fill": null,
-					"lineCap": "butt",
-					"lineJoin": "miter"
-				},
-				"width": 180,
-				"height": 245
-			},
 			"308b3f24": {
 				"component": "wg-person",
-				"x": 332.4764499754603,
-				"y": 3552.452273121115,
+				"x": -84.23727416870173,
+				"y": 2024.7545063440793,
 				"data": {
-					"span": 260,
-					"torsoWidth": 70,
-					"shoulders": 50,
-					"height": 134,
-					"seed": -79,
-					"positionJitter": 31,
-					"torsoJitter": 5,
-					"shoulderJitter": 20,
-					"handRadius": 2
+					"torsoWidth": 83,
+					"height": 125,
+					"handRadius": 5,
+					"leftReach": 72.79,
+					"rightReach": 73,
+					"leftArmpit": 40.89,
+					"rightArmpit": 57,
+					"leftStub": 0,
+					"rightStub": 0,
+					"leftCurve": 0,
+					"rightCurve": -1,
+					"leftAngle": 0,
+					"rightAngle": -1,
+					"head": "yes",
+					"headGap": -4,
+					"headRadius": 28
 				}
 			},
 			"ab382d83": {
 				"component": "path",
-				"x": 620.9557621188925,
-				"y": 3575.145352339982,
+				"x": 699.7004216591407,
+				"y": 1424.7444962681607,
 				"data": {
 					"d": "",
-					"x": 84.67340435126124,
+					"x": 18.292978995601885,
 					"y": 303.6339253177961,
 					"strokeWeight": 4,
 					"stroke": "black",
@@ -113,207 +41,140 @@
 				},
 				"width": 180
 			},
-			"35626fb8": {
-				"component": "wg-person",
-				"x": 332.0581628674722,
-				"y": 3193.8226394296034,
-				"data": {
-					"span": 260,
-					"torsoWidth": 70,
-					"shoulders": 50,
-					"height": 134,
-					"seed": 31,
-					"positionJitter": 31,
-					"torsoJitter": 5,
-					"shoulderJitter": 20,
-					"handRadius": 2
-				}
-			},
-			"2faf9b05": {
-				"component": "path",
-				"x": 645.6990616402683,
-				"y": 3192.706987505152,
-				"data": {
-					"d": "",
-					"x": 84.67340435126124,
-					"y": 303.6339253177961,
-					"strokeWeight": 4,
-					"stroke": "black",
-					"fill": null,
-					"lineCap": "butt",
-					"lineJoin": "miter"
-				},
-				"width": 180
-			},
-			"colour-351fb226": {
+			"bg": {
 				"component": "colour",
-				"x": -1239.9388642932704,
-				"y": 1976.4946555752028,
+				"x": -1503.3785993091647,
+				"y": 1401.057752724886,
 				"data": {
 					"h": 210,
 					"s": 0,
 					"l": 100
 				}
 			},
-			"person-right": {
-				"component": "wg-person",
-				"x": -234.38823679131988,
-				"y": 1972.7805805391827,
-				"data": {
-					"span": 262,
-					"torsoWidth": 74,
-					"shoulders": 71,
-					"height": 130,
-					"seed": 25,
-					"positionJitter": 40,
-					"torsoJitter": 5,
-					"shoulderJitter": 20,
-					"handRadius": 5
-				}
-			},
-			"person-right-path": {
-				"component": "path",
-				"x": 191.34597581130163,
-				"y": 1885.8515380014253,
-				"data": {
-					"d": "",
-					"x": 0,
-					"y": 0,
-					"strokeWeight": 4,
-					"stroke": null,
-					"fill": null,
-					"lineCap": "butt",
-					"lineJoin": "miter"
-				}
-			},
-			"people-columns": {
-				"component": "columns",
-				"x": 519.8167390274555,
-				"y": 1626.58033654091,
-				"data": {
-					"x": 19.260064528963767,
-					"y": 67.9834720151281,
-					"gap": 21,
-					"columnWidth": 0
-				}
-			},
-			"1ed96445": {
+			"blue": {
 				"component": "colour",
 				"x": -1241.2671829437372,
 				"y": 1406.7811271234123,
-				"data": {}
-			},
-			"log-6e01c94e": {
-				"component": "log",
-				"x": -68.36638172352207,
-				"y": 1295.5971641245478,
-				"data": {}
-			},
-			"people-union": {
-				"component": "union",
-				"x": 759.2601751601097,
-				"y": 2332.557075093239,
 				"data": {
-					"precision": 1
+					"s": 81,
+					"h": 315,
+					"l": 51
 				}
 			},
-			"group-1190d2dc": {
-				"component": "group",
-				"x": 424.62403736079443,
-				"y": 2452.335513597857,
+			"stroke-weight": {
+				"component": "slider",
+				"x": -1505.3641128888498,
+				"y": 1868.5184986740437,
 				"data": {
-					"x": 16.053965180077626,
-					"y": 0.5385556883993559
+					"max": 5,
+					"value": 2.8
 				}
 			},
-			"8a7539bf": {
+			"frame-ad7c962f": {
 				"component": "frame",
-				"x": 1429.5029940219874,
-				"y": 1551.9412049681519,
+				"x": 1644.3430867556528,
+				"y": 1231.2993826126285,
 				"data": {
-					"width": 527,
-					"height": 260
-				},
-				"width": 703.4176851332229,
-				"height": 514.8793875519673
+					"width": 870,
+					"height": 600
+				}
 			},
-			"people-union-path": {
+			"f3e44c4e": {
+				"component": "wg-person",
+				"x": 252.28784962954433,
+				"y": 2015.4933855034146,
+				"data": {
+					"torsoWidth": 83,
+					"height": 125,
+					"handRadius": 5,
+					"leftReach": 72.79,
+					"rightReach": 73,
+					"leftArmpit": 40.89,
+					"rightArmpit": 96,
+					"leftStub": 0,
+					"rightStub": 28,
+					"leftCurve": 0,
+					"rightCurve": 0.88,
+					"leftAngle": 0,
+					"rightAngle": -1,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4
+				}
+			},
+			"cee92404": {
 				"component": "path",
-				"x": 1070.8684953224342,
-				"y": 2449.6903220550357,
+				"x": 705.7228631412947,
+				"y": 1740.797978223907,
 				"data": {
 					"d": "",
-					"x": 0,
-					"y": 0,
-					"strokeWeight": 4,
-					"stroke": null,
+					"x": 214,
+					"y": 304.6396893383364,
+					"strokeWeight": 3,
+					"stroke": "black",
 					"fill": null,
 					"lineCap": "butt",
 					"lineJoin": "miter"
+				},
+				"width": 180
+			},
+			"union-f4d112e0": {
+				"component": "union",
+				"x": 1002.7003018760158,
+				"y": 1571.0325300839206,
+				"data": {}
+			},
+			"path-ff242d1c": {
+				"component": "path",
+				"x": 1320.17515624847,
+				"y": 1402.6958611452133,
+				"data": {
+					"strokeWeight": 3,
+					"x": 93.93584329373078,
+					"y": -53.46301663776893
 				}
 			},
-			"rect-75fed105": {
-				"component": "rect",
-				"x": 761.5199153113654,
-				"y": 1851.4620102528447,
+			"8ec52bda": {
+				"component": "wg-person",
+				"x": 593.3297431661483,
+				"y": 2031.056841921547,
 				"data": {
-					"x": 190.88150694322294,
-					"y": 144.87948613974558,
-					"width": 60.43172144062066,
-					"height": 53.837008347390764
+					"torsoWidth": 83,
+					"height": 125,
+					"handRadius": 5,
+					"leftReach": 72.79,
+					"rightReach": 73,
+					"leftArmpit": 40.89,
+					"rightArmpit": 96,
+					"leftStub": 0,
+					"rightStub": 28,
+					"leftCurve": 0,
+					"rightCurve": 0.88,
+					"leftAngle": 0,
+					"rightAngle": -1,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4
 				}
 			},
-			"slider-7a5a405b": {
-				"component": "slider",
-				"x": -419.6959590654193,
-				"y": 1360.497017077191,
+			"562684b9": {
+				"component": "path",
+				"x": 1023.1413217257516,
+				"y": 1963.7226969997753,
 				"data": {
-					"max": 5,
-					"value": 3.97
-				}
+					"d": "",
+					"x": 414,
+					"y": 305,
+					"strokeWeight": 3,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
 			}
 		},
 		"edges": {
-			"9a318cff": {
-				"from": {
-					"node": "funnel-path",
-					"output": "handle"
-				},
-				"to": {
-					"node": "frame-5772216a",
-					"input": "handle"
-				}
-			},
-			"daead668": {
-				"from": {
-					"node": "funnel-path",
-					"output": "marks"
-				},
-				"to": {
-					"node": "repeat-5297a50c",
-					"input": "marks"
-				}
-			},
-			"1af8052d": {
-				"from": {
-					"node": "repeat-5297a50c",
-					"output": "marks"
-				},
-				"to": {
-					"node": "frame-5772216a",
-					"input": "marks"
-				}
-			},
-			"stems-d-c": {
-				"from": {
-					"node": "stems-c",
-					"output": "d"
-				},
-				"to": {
-					"node": "stems-path-c",
-					"input": "d"
-				}
-			},
 			"d5249a67": {
 				"from": {
 					"node": "308b3f24",
@@ -324,243 +185,83 @@
 					"input": "d"
 				}
 			},
-			"6dfdbd75": {
+			"0ea50597": {
 				"from": {
-					"node": "35626fb8",
+					"node": "f3e44c4e",
 					"output": "d"
 				},
 				"to": {
-					"node": "2faf9b05",
+					"node": "cee92404",
 					"input": "d"
 				}
 			},
-			"0afe35a1": {
+			"8357c217": {
 				"from": {
-					"node": "colour-351fb226",
-					"output": "colour"
+					"node": "cee92404",
+					"output": "marks"
 				},
 				"to": {
-					"node": "stems-path-c",
-					"input": "fill"
+					"node": "union-f4d112e0",
+					"input": "marks"
 				}
 			},
-			"person-right-d": {
+			"1f73869c": {
 				"from": {
-					"node": "person-right",
+					"node": "ab382d83",
+					"output": "marks"
+				},
+				"to": {
+					"node": "union-f4d112e0",
+					"input": "marks"
+				}
+			},
+			"1918e853": {
+				"from": {
+					"node": "union-f4d112e0",
 					"output": "d"
 				},
 				"to": {
-					"node": "person-right-path",
+					"node": "path-ff242d1c",
 					"input": "d"
 				}
 			},
-			"person-right-fill": {
+			"37afe6ad": {
 				"from": {
-					"node": "colour-351fb226",
-					"output": "colour"
-				},
-				"to": {
-					"node": "person-right-path",
-					"input": "fill"
-				}
-			},
-			"columns-left": {
-				"from": {
-					"node": "stems-path-c",
+					"node": "path-ff242d1c",
 					"output": "marks"
 				},
 				"to": {
-					"node": "people-columns",
+					"node": "frame-ad7c962f",
 					"input": "marks"
 				}
 			},
-			"columns-right": {
+			"600af7e7": {
 				"from": {
-					"node": "person-right-path",
-					"output": "marks"
-				},
-				"to": {
-					"node": "people-columns",
-					"input": "marks"
-				}
-			},
-			"564ab930": {
-				"from": {
-					"node": "1ed96445",
-					"output": "colour"
-				},
-				"to": {
-					"node": "stems-path-c",
-					"input": "stroke"
-				}
-			},
-			"299292e9": {
-				"from": {
-					"node": "1ed96445",
-					"output": "colour"
-				},
-				"to": {
-					"node": "person-right-path",
-					"input": "stroke"
-				}
-			},
-			"0e54c9c1": {
-				"from": {
-					"node": "people-columns",
-					"output": "marks"
-				},
-				"to": {
-					"node": "group-1190d2dc",
-					"input": "marks"
-				}
-			},
-			"cf02971d": {
-				"from": {
-					"node": "group-1190d2dc",
-					"output": "marks"
-				},
-				"to": {
-					"node": "people-union",
-					"input": "marks"
-				}
-			},
-			"92eee689": {
-				"from": {
-					"node": "people-columns",
+					"node": "path-ff242d1c",
 					"output": "handle"
 				},
 				"to": {
-					"node": "8a7539bf",
+					"node": "frame-ad7c962f",
 					"input": "handle"
 				}
 			},
-			"d08bebf1": {
+			"e609a2d7": {
 				"from": {
-					"node": "people-columns",
-					"output": "marks"
-				},
-				"to": {
-					"node": "8a7539bf",
-					"input": "marks"
-				}
-			},
-			"6b92f515": {
-				"from": {
-					"node": "group-1190d2dc",
-					"output": "handle"
-				},
-				"to": {
-					"node": "variations-frame",
-					"input": "handle"
-				}
-			},
-			"0853e03a": {
-				"from": {
-					"node": "people-union-path",
-					"output": "marks"
-				},
-				"to": {
-					"node": "variations-frame",
-					"input": "marks"
-				}
-			},
-			"union-stroke": {
-				"from": {
-					"node": "1ed96445",
-					"output": "colour"
-				},
-				"to": {
-					"node": "people-union-path",
-					"input": "stroke"
-				}
-			},
-			"union-fill": {
-				"from": {
-					"node": "colour-351fb226",
-					"output": "colour"
-				},
-				"to": {
-					"node": "people-union-path",
-					"input": "fill"
-				}
-			},
-			"union-d": {
-				"from": {
-					"node": "people-union",
+					"node": "8ec52bda",
 					"output": "d"
 				},
 				"to": {
-					"node": "people-union-path",
+					"node": "562684b9",
 					"input": "d"
 				}
 			},
-			"b5065860": {
+			"c3bb4fe0": {
 				"from": {
-					"node": "rect-75fed105",
+					"node": "562684b9",
 					"output": "marks"
 				},
 				"to": {
-					"node": "8a7539bf",
-					"input": "marks"
-				}
-			},
-			"aedd9745": {
-				"from": {
-					"node": "rect-75fed105",
-					"output": "handle"
-				},
-				"to": {
-					"node": "8a7539bf",
-					"input": "handle"
-				}
-			},
-			"7fe0df4c": {
-				"from": {
-					"node": "slider-7a5a405b",
-					"output": "value"
-				},
-				"to": {
-					"node": "rect-75fed105",
-					"input": "strokeWeight"
-				}
-			},
-			"7042f25f": {
-				"from": {
-					"node": "slider-7a5a405b",
-					"output": "value"
-				},
-				"to": {
-					"node": "stems-path-c",
-					"input": "strokeWeight"
-				}
-			},
-			"b2080f8f": {
-				"from": {
-					"node": "slider-7a5a405b",
-					"output": "value"
-				},
-				"to": {
-					"node": "person-right-path",
-					"input": "strokeWeight"
-				}
-			},
-			"673e2e7e": {
-				"from": {
-					"node": "1ed96445",
-					"output": "colour"
-				},
-				"to": {
-					"node": "rect-75fed105",
-					"input": "stroke"
-				}
-			},
-			"7a7f31b4": {
-				"from": {
-					"node": "rect-75fed105",
-					"output": "marks"
-				},
-				"to": {
-					"node": "variations-frame",
+					"node": "union-f4d112e0",
 					"input": "marks"
 				}
 			}

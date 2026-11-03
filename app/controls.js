@@ -9,6 +9,9 @@ import h from "solid-js/h";
 import { colourControl } from "./colour-picker.js";
 import { fontControl } from "./font-picker.js";
 
+// Numbers show at most 3 decimal places; the stored value keeps its full precision until edited.
+const rounded = (value) => (typeof value === "number" ? Number(value.toFixed(3)) : value);
+
 const controls = {
 	number: (field, value, edit) =>
 		h("input", {
@@ -16,7 +19,8 @@ const controls = {
 			min: field.min,
 			max: field.max,
 			step: field.step ?? "any",
-			value: () => value(),
+			placeholder: field.placeholder,
+			value: () => rounded(value()),
 			onChange: (event) => {
 				const next = event.target.value === "" && field.default === null ? null : parseFloat(event.target.value);
 				if (next === null || Number.isFinite(next)) edit(next);

@@ -22,7 +22,11 @@ export const lastAdded = (document) => Object.keys(document.nodes ?? {}).at(-1);
 export function openingPan(document, view, viewport) {
 	const nodes = Object.values(document.nodes ?? {});
 	if (!nodes.length || nodes.some((node) => inView(node, view, viewport))) return null;
-	const { x, y, width, height } = box(document.nodes[lastAdded(document)]);
-	const zoom = view.zoom;
+	return centredPan(document.nodes[lastAdded(document)], view, viewport);
+}
+
+// The pan that puts a node in the middle of the viewport at the view's zoom.
+export function centredPan(node, { zoom }, viewport) {
+	const { x, y, width, height } = box(node);
 	return { x: viewport.width / 2 - (x + width / 2) * zoom, y: viewport.height / 2 - (y + height / 2) * zoom };
 }
