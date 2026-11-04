@@ -4,7 +4,7 @@ import * as union from "../components/union.js";
 import { pathPoints } from "../core/handles.js";
 
 const rect = (x, y, width, height) => ({ type: "rect", x, y, width, height });
-const merge = (...columns) => union.transform({ marks: columns, precision: 1 }).d;
+const merge = (...columns) => union.transform({ marks: columns, precision: 1 }).marks[0].d;
 // The area inside a d of straight subpaths, holes (wound the other way) taken out.
 const area = (d) =>
 	d.split("Z").filter(Boolean).reduce((sum, ring) => {
@@ -42,4 +42,11 @@ test("circles and rounded rects are flattened into the union", () => {
 	assert.ok(Math.abs(Math.abs(area(merge([{ type: "circle", x: 0, y: 0, radius: 10 }]))) - Math.PI * 100) < 1);
 	const rounded = Math.abs(area(merge([{ ...rect(0, 0, 20, 20), cornerRadius: 5 }])));
 	assert.ok(Math.abs(rounded - (400 - (4 - Math.PI) * 25)) < 1);
+});
+
+test("the outline is one path mark, styled and moved by the union's own fields", () => {
+	const { marks, handle } = union.transform({ marks: [[rect(0, 0, 10, 10)]], precision: 1, x: 5, y: -5, stroke: "red", strokeWeight: 3, fill: null }, { lineCap: "round", lineJoin: "bevel" });
+	assert.equal(marks.length, 1);
+	assert.deepEqual({ ...marks[0], d: undefined }, { type: "path", d: undefined, x: 5, y: -5, stroke: "red", strokeWeight: 3, fill: null, lineCap: "round", lineJoin: "bevel" });
+	assert.ok(handle.hit({ x: 10, y: 0 }) && !handle.hit({ x: 1, y: 0 }));
 });

@@ -1105,8 +1105,9 @@ function NodeView({
 	// Rich controls can change several data fields in one gesture and one undo step.
 	let fieldTypes = null;
 	// `extra` operations (a rename moving the edges that leave the renamed output) join the same
-	// transaction, so undo puts everything back at once.
-	const editFields = (fields, live, extra = []) => {
+	// transaction, so undo puts everything back at once. `name` names the transaction in the Log in
+	// place of the fields it sets.
+	const editFields = (fields, live, extra = [], name = `set ${Object.keys(fields).join(" and ")}`) => {
 		fieldTypes ??= Object.fromEntries(Object.keys(fields).map((field) => [field, field in node().data ? "set" : "insert"]));
 		const operations = [
 			...Object.entries(fields).map(([field, value]) => ({
@@ -1118,7 +1119,7 @@ function NodeView({
 		];
 		if (live) return preview(operations);
 		fieldTypes = null;
-		transact(`set ${Object.keys(fields).join(" and ")}`, operations);
+		transact(name, operations);
 	};
 
 	const ports = () =>
@@ -1166,6 +1167,8 @@ function NodeView({
 				"focus-hidden": hidden(),
 				"has-display": Boolean(component()?.display),
 				"is-frame": node()?.component === "frame",
+				// Resized to a width of its own: a Display may then shrink below its default width.
+				sized: node()?.width != null,
 				pinned: pinned(),
 				[`category-${category(component())}`]: true,
 			}),

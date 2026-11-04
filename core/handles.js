@@ -134,6 +134,23 @@ export function scaledGroup({ scale, x, y, box }, grip, dx, dy, wired) {
 	return { scale: Math.max(0.01, scale * ratio) };
 }
 
+// A group turns about `centre` (its box's middle when the drag began): `rotation` grows by the angle
+// the drag sweeps around it from `start`, kept within ±180°, and `x`/`y` shift so the centre stays
+// put. With `x` or `y` wired it turns about its own pivot (x + originX, y + originY) instead.
+export function rotatedGroup({ rotation, x, y, originX, originY }, centre, start, dx, dy, wired) {
+	if (!free(wired, "rotation")) return {};
+	const pivot = { x: x + originX, y: y + originY };
+	const about = free(wired, "x", "y") ? centre : pivot;
+	const swept = Math.atan2(start.y + dy - about.y, start.x + dx - about.x) - Math.atan2(start.y - about.y, start.x - about.x);
+	const turn = ((((swept * 180) / Math.PI + 180) % 360) + 360) % 360 - 180;
+	if (about === pivot) return { rotation: rotation + turn };
+	// Turning about the pivot carries the centre to `moved`; shifting by the difference brings it back.
+	const [sin, cos] = [Math.sin((turn * Math.PI) / 180), Math.cos((turn * Math.PI) / 180)];
+	const [cx, cy] = [centre.x - pivot.x, centre.y - pivot.y];
+	const moved = { x: pivot.x + cx * cos - cy * sin, y: pivot.y + cx * sin + cy * cos };
+	return { rotation: rotation + turn, x: x + centre.x - moved.x, y: y + centre.y - moved.y };
+}
+
 const reach = (old, d) => (old > 0 ? Math.max(0, old + d) / old : 1);
 
 // Runs a drag from a pointerdown: `fields(origin, dx, dy)` says what to edit. Live while the

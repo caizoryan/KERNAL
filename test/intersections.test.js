@@ -6,7 +6,7 @@ import * as intersections from "../components/intersections/intersections.js";
 import * as swirl from "../components/swirl/swirl.js";
 
 const rect = (x, y, width, height) => ({ type: "rect", x, y, width, height });
-const intersect = (marks) => intersections.transform({ marks: [marks], fill: "red" }).marks;
+const intersect = (marks) => intersections.transform({ marks: [marks], fill: ["red"] }).marks;
 const area = (points) => Math.abs(points.reduce((sum, p, i) => { const q = points[(i + 1) % points.length]; return sum + p.x * q.y - q.x * p.y; }, 0)) / 2;
 
 test("pairwise intersections are filled vector polygons, not touching edges", () => {
@@ -40,6 +40,31 @@ test("swirl shape output feeds intersections, with the background disabled", () 
 	assert.ok(result.i.outputs.marks.every((mark) => mark.fill === "red"));
 });
 
-test("lines and unsupported shapes are ignored", () => {
-	assert.deepEqual(intersect([{ type: "line", points: [{ x: 0, y: 0 }, { x: 10, y: 10 }] }, { type: "circle", x: 5, y: 5, radius: 5 }, rect(0, 0, 10, 10)]), []);
+test("lines and text are ignored", () => {
+	assert.deepEqual(intersect([{ type: "line", points: [{ x: 0, y: 0 }, { x: 10, y: 10 }] }, { type: "text", x: 5, y: 5, text: "hi" }, rect(0, 0, 10, 10)]), []);
+});
+
+test("circles and rounded rects intersect as their curved outlines", () => {
+	const marks = intersect([{ type: "circle", x: 0, y: 0, radius: 10 }, rect(0, 0, 20, 20)]);
+	assert.equal(marks.length, 1);
+	assert.ok(Math.abs(area(marks[0].points) - Math.PI * 25) < 1);
+	const rounded = intersect([{ ...rect(0, 0, 10, 10), cornerRadius: 5 }, rect(5, 5, 10, 10)]);
+	assert.ok(area(rounded[0].points) < 25);
+});
+
+test("paths intersect, curves and offset included, and a path's own subpaths don't intersect each other", () => {
+	// Two overlapping subpaths in one path: one shape, so alone it has no intersections.
+	const path = { type: "path", x: 100, y: 0, d: "M0 0L10 0L10 10L0 10ZM5 5L15 5L15 15L5 15Z", stroke: "black", fill: null };
+	assert.deepEqual(intersect([path]), []);
+	const marks = intersect([path, rect(100, 0, 20, 20)]);
+	assert.equal(marks.length, 1);
+	assert.ok(Math.abs(area(marks[0].points) - 175) < 1e-6);
+	const curved = intersect([{ type: "path", d: "M0 0A10 10 0 0 1 20 0Z" }, rect(0, -20, 20, 20)]);
+	assert.ok(Math.abs(area(curved[0].points) - Math.PI * 50) < 2);
+});
+
+test("wired fills are collected and the overlaps take them in turn; with none, the node's own fill", () => {
+	const row = [rect(0, 0, 10, 10), rect(5, 0, 10, 10), rect(12, 0, 10, 10), rect(18, 0, 10, 10)];
+	assert.deepEqual(intersections.transform({ marks: [row], fill: ["red", "blue"] }).marks.map((mark) => mark.fill), ["red", "blue", "red"]);
+	assert.deepEqual(intersections.transform({ marks: [row], fill: [] }, { fill: "green" }).marks.map((mark) => mark.fill), ["green", "green", "green"]);
 });

@@ -477,6 +477,55 @@ a {
 	padding: var(--space-small) var(--space);
 }
 
+/* Fills the node: 420 × 320 until the node is resized, then whatever the node gives it. */
+.accordion {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
+.accordion-stage {
+	flex: 1 1 320px;
+	width: 100%;
+	min-width: 420px;
+	min-height: 120px;
+	touch-action: none;
+}
+
+.accordion-stage {
+	position: relative;
+	overflow: hidden;
+}
+
+/* The output frame; outside it is dimmed. */
+.accordion-frame {
+	position: absolute;
+	box-sizing: border-box;
+	border: 1px solid var(--red);
+	box-shadow: 0 0 0 9999px var(--faint);
+	pointer-events: none;
+}
+
+.node.sized .accordion-stage {
+	min-width: 0;
+}
+
+.accordion-stage canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	cursor: grab;
+}
+
+.accordion-bar {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-small);
+	padding: var(--space-small) var(--space);
+}
+
 .mp4 {
 	display: flex;
 	flex-direction: column;
@@ -2193,6 +2242,8 @@ g.tie.focus-hidden {
 .path-handle.editing .handle-grip { display: none; }
 .handle-dot.path-control { width: 8px; height: 8px; margin: -4px; border-radius: 0; }
 .columns-handle .handle-grip { display: none; }
+.handle-dot-rotate { cursor: grab; }
+.handle-dot-rotate:active { cursor: grabbing; }
 /* Figma's spacing handles: a bar in each gap, the gap striped pink while hovered or dragged, and the value under it. */
 .columns-gap { position: absolute; box-sizing: border-box; cursor: ew-resize; touch-action: none; }
 .columns-gap:hover, .columns-gap.dragging { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--spacing) 45%, transparent) 0 calc(var(--unit) * 1), transparent 0 calc(var(--unit) * 5)); }

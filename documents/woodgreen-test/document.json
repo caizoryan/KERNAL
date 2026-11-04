@@ -1,11 +1,11 @@
 {
-	"logPosition": 844,
+	"logPosition": 1655,
 	"document": {
 		"nodes": {
 			"308b3f24": {
 				"component": "wg-person",
-				"x": -84.23727416870173,
-				"y": 2024.7545063440793,
+				"x": -567.1503647798096,
+				"y": 2036.4919772964327,
 				"data": {
 					"torsoWidth": 83,
 					"height": 125,
@@ -25,10 +25,10 @@
 					"headRadius": 28
 				}
 			},
-			"ab382d83": {
+			"p3": {
 				"component": "path",
-				"x": 699.7004216591407,
-				"y": 1424.7444962681607,
+				"x": -105.87679750547179,
+				"y": 1520.7073157329855,
 				"data": {
 					"d": "",
 					"x": 18.292978995601885,
@@ -51,14 +51,14 @@
 					"l": 100
 				}
 			},
-			"blue": {
+			"col": {
 				"component": "colour",
 				"x": -1241.2671829437372,
 				"y": 1406.7811271234123,
 				"data": {
-					"s": 81,
-					"h": 315,
-					"l": 51
+					"s": 37.190082644628106,
+					"h": 197.33333333333331,
+					"l": 23.72549019607843
 				}
 			},
 			"stroke-weight": {
@@ -70,19 +70,19 @@
 					"value": 2.8
 				}
 			},
-			"frame-ad7c962f": {
+			"shape": {
 				"component": "frame",
 				"x": 1644.3430867556528,
-				"y": 1231.2993826126285,
+				"y": 1229.3933583566838,
 				"data": {
-					"width": 870,
+					"width": 1150,
 					"height": 600
 				}
 			},
 			"f3e44c4e": {
 				"component": "wg-person",
-				"x": 252.28784962954433,
-				"y": 2015.4933855034146,
+				"x": -230.62524098156354,
+				"y": 2027.230856455768,
 				"data": {
 					"torsoWidth": 83,
 					"height": 125,
@@ -102,10 +102,10 @@
 					"headGap": -4
 				}
 			},
-			"cee92404": {
+			"p2": {
 				"component": "path",
-				"x": 705.7228631412947,
-				"y": 1740.797978223907,
+				"x": 209.39552001321164,
+				"y": 1526.1699379523034,
 				"data": {
 					"d": "",
 					"x": 214,
@@ -120,68 +120,1543 @@
 			},
 			"union-f4d112e0": {
 				"component": "union",
-				"x": 1002.7003018760158,
-				"y": 1571.0325300839206,
-				"data": {}
-			},
-			"path-ff242d1c": {
-				"component": "path",
-				"x": 1320.17515624847,
-				"y": 1402.6958611452133,
+				"x": 990.9628309236624,
+				"y": 1698.4679289951853,
 				"data": {
-					"strokeWeight": 3,
-					"x": 93.93584329373078,
-					"y": -53.46301663776893
+					"x": 326.60857056859817,
+					"y": -58.183870575409344,
+					"strokeWeight": 3
 				}
 			},
 			"8ec52bda": {
 				"component": "wg-person",
-				"x": 593.3297431661483,
-				"y": 2031.056841921547,
+				"x": 115.44699724890616,
+				"y": 2034.4104050507908,
 				"data": {
-					"torsoWidth": 83,
+					"torsoWidth": 80,
 					"height": 125,
 					"handRadius": 5,
-					"leftReach": 72.79,
-					"rightReach": 73,
-					"leftArmpit": 40.89,
-					"rightArmpit": 96,
-					"leftStub": 0,
-					"rightStub": 28,
-					"leftCurve": 0,
-					"rightCurve": 0.88,
-					"leftAngle": 0,
-					"rightAngle": -1,
+					"leftReach": 73,
+					"rightReach": 72.79,
+					"leftArmpit": 29,
+					"rightArmpit": 69,
+					"leftStub": 27,
+					"rightStub": 0,
+					"leftCurve": 0.02,
+					"rightCurve": 0,
+					"leftAngle": -1,
+					"rightAngle": 0,
 					"head": "yes",
 					"headRadius": 28,
 					"headGap": -4
 				}
 			},
-			"562684b9": {
+			"p1": {
 				"component": "path",
-				"x": 1023.1413217257516,
-				"y": 1963.7226969997753,
+				"x": 528.4907601622905,
+				"y": 1519.3755823749714,
 				"data": {
 					"d": "",
-					"x": 414,
+					"x": 416,
 					"y": 305,
-					"strokeWeight": 3,
+					"strokeWeight": 2,
 					"stroke": "black",
 					"fill": null,
 					"lineCap": "butt",
 					"lineJoin": "miter"
 				},
 				"width": 180
+			},
+			"9e2340b0": {
+				"component": "wg-person",
+				"x": 504.16567218377867,
+				"y": 2027.3546923930749,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"leftReach": 73,
+					"rightReach": 72.79,
+					"leftArmpit": 29,
+					"rightArmpit": 80,
+					"leftStub": 27,
+					"rightStub": 0,
+					"leftCurve": 0.02,
+					"rightCurve": 0,
+					"leftAngle": -1,
+					"rightAngle": 0,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4
+				}
+			},
+			"p4": {
+				"component": "path",
+				"x": 818.4489764942218,
+				"y": 2028.366585365364,
+				"data": {
+					"d": "",
+					"x": -163,
+					"y": 304,
+					"strokeWeight": 2,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
+			},
+			"frame-d830d4e2": {
+				"component": "frame",
+				"x": 1774,
+				"y": 2261.9060242559444,
+				"data": {
+					"width": 1200,
+					"height": 600
+				},
+				"height": 729.0939757440553
+			},
+			"rect-9160258c": {
+				"component": "rect",
+				"x": 1484.2843130964166,
+				"y": 2300.026509374837,
+				"data": {
+					"width": 1030.1389206923368,
+					"height": 422.11778196107565,
+					"fill": "#cef8e9",
+					"stroke": null,
+					"x": 69.06022378467901,
+					"y": 72.87226854161483
+				}
+			},
+			"cfc98d92": {
+				"component": "wg-person",
+				"x": 616.1247151893978,
+				"y": 3117.104178698288,
+				"data": {
+					"torsoWidth": 78,
+					"height": 120,
+					"handRadius": 0,
+					"leftReach": 82,
+					"rightReach": 62,
+					"leftArmpit": 71,
+					"rightArmpit": 95,
+					"leftStub": 6,
+					"rightStub": 29,
+					"leftCurve": -0.05,
+					"rightCurve": 1,
+					"leftAngle": 0,
+					"rightAngle": 0,
+					"head": "yes",
+					"headRadius": 29,
+					"headGap": -5
+				}
+			},
+			"frame-7d957105": {
+				"component": "frame",
+				"x": 2181.889392627577,
+				"y": 3292.0726323048275,
+				"data": {
+					"width": 203
+				}
+			},
+			"union-4d7bb29f": {
+				"component": "union",
+				"x": 1219.88284824775,
+				"y": 3095.5622665638025,
+				"data": {
+					"x": -40.746847688072464,
+					"y": -9.491420481024718,
+					"strokeWeight": 2
+				}
+			},
+			"0e6e6109": {
+				"component": "path",
+				"x": 930.4080194998409,
+				"y": 3118.1160716705767,
+				"data": {
+					"d": "",
+					"x": 50,
+					"y": 100,
+					"strokeWeight": 2,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
+			},
+			"frame-6e4f0fcc": {
+				"component": "frame",
+				"x": 1595.708885649788,
+				"y": 3833.3203192497276,
+				"data": {
+					"width": 1050
+				}
+			},
+			"repeat-8794aab7": {
+				"component": "repeat",
+				"x": 2491.4102435429204,
+				"y": 3336.3421693601886,
+				"data": {
+					"stepX": 180,
+					"count": 4
+				}
+			},
+			"union-063ccaaf": {
+				"component": "union",
+				"x": 2818.6372609831915,
+				"y": 3559.274521966383,
+				"data": {
+					"x": 59.75498563209101,
+					"y": 12.689732516342104,
+					"strokeWeight": 3
+				}
+			},
+			"frame-658e848b": {
+				"component": "frame",
+				"x": 5855.288868728864,
+				"y": 1214.4257212324162,
+				"data": {
+					"width": 800,
+					"height": 400,
+					"renderer": "svg"
+				}
+			},
+			"intersections-05599dd9": {
+				"component": "intersections",
+				"x": 5647.713887319502,
+				"y": 2241.7429269842846,
+				"data": {
+					"fill": "#54ffff"
+				},
+				"width": 184.84589319629785,
+				"height": 183.6668066061017
+			},
+			"group-7314a095": {
+				"component": "group",
+				"x": 4918.911358191977,
+				"y": 1716.5764792502107,
+				"data": {
+					"x": 18.957873335485402,
+					"y": -169.84487130493724,
+					"rotation": -0.2770864297190201
+				}
+			},
+			"union-f9900bf8": {
+				"component": "union",
+				"x": 4561.42585663324,
+				"y": 1684.85991127397,
+				"data": {
+					"x": 50,
+					"y": 50,
+					"strokeWeight": 2,
+					"stroke": null
+				}
+			},
+			"union-p1": {
+				"component": "union",
+				"x": 4589.750866806937,
+				"y": 1996.3246897495271,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2,
+					"stroke": null
+				}
+			},
+			"group-p1": {
+				"component": "group",
+				"x": 4935.2361131304815,
+				"y": 2004.4105573125014,
+				"data": {
+					"x": 139.07670770154732,
+					"y": -109.72841858781186,
+					"rotation": 0.14639437150196954,
+					"scale": 0.9491283372201277
+				}
+			},
+			"union-p4": {
+				"component": "union",
+				"x": 4589.750866806937,
+				"y": 2296.324689749527,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2,
+					"stroke": null
+				}
+			},
+			"group-p4": {
+				"component": "group",
+				"x": 4935.764602127233,
+				"y": 2308.4904867324944,
+				"data": {
+					"x": 405.61550086748855,
+					"y": -116.87804807312592,
+					"rotation": -360,
+					"scale": 0.9842747395117902
+				}
+			},
+			"union-0e6e6109": {
+				"component": "union",
+				"x": 4589.750866806937,
+				"y": 2596.324689749527,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2,
+					"stroke": null
+				}
+			},
+			"group-0e6e6109": {
+				"component": "group",
+				"x": 4907.044996050221,
+				"y": 2602.8658639008704,
+				"data": {
+					"x": 339.96113788285805,
+					"y": 82.23569681477761,
+					"scale": 1
+				}
+			},
+			"a": {
+				"component": "colour",
+				"x": 6011.683180626676,
+				"y": 2160.7784400290316,
+				"data": {
+					"l": 39.01960784313726,
+					"h": 172.69565217391303,
+					"s": 57.788944723618094
+				}
+			},
+			"b": {
+				"component": "colour",
+				"x": 6262.2774870647945,
+				"y": 2158.489706430854,
+				"data": {
+					"s": 32,
+					"h": 185,
+					"l": 25
+				}
+			},
+			"f4f307f1": {
+				"component": "colour",
+				"x": 6514.918742238891,
+				"y": 2165.549539899028,
+				"data": {
+					"s": 37.190082644628106,
+					"h": 197.33333333333331,
+					"l": 23.72549019607843
+				}
+			},
+			"prim": {
+				"component": "colour",
+				"x": 5799.928088606107,
+				"y": 2560.669981553916,
+				"data": {
+					"s": 37.190082644628106,
+					"h": 197.33333333333331,
+					"l": 23.72549019607843
+				}
+			},
+			"alt": {
+				"component": "colour",
+				"x": 6390.620451626428,
+				"y": 2790.9703788591996,
+				"data": {
+					"s": 88.43930635838154,
+					"h": 145.49019607843135,
+					"l": 66.07843137254902
+				}
+			},
+			"np3-person": {
+				"component": "wg-person",
+				"x": 3400,
+				"y": 560,
+				"data": {
+					"torsoWidth": 83,
+					"height": 125,
+					"handRadius": 5,
+					"leftReach": 72.79,
+					"rightReach": 78,
+					"leftArmpit": 40.89,
+					"rightArmpit": 93,
+					"leftStub": 0,
+					"rightStub": 38,
+					"leftCurve": 0,
+					"rightCurve": 1,
+					"leftAngle": 0,
+					"rightAngle": 0,
+					"head": "yes",
+					"headGap": -7,
+					"headRadius": 28,
+					"headOffset": 9
+				},
+				"width": 286.9158742419071
+			},
+			"np3": {
+				"component": "path",
+				"x": 3400,
+				"y": 1180,
+				"data": {
+					"d": "",
+					"x": 18.292978995601885,
+					"y": 303.6339253177961,
+					"strokeWeight": 4,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
+			},
+			"np1-person": {
+				"component": "wg-person",
+				"x": 3780,
+				"y": 560,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"leftReach": 73,
+					"rightReach": 72.79,
+					"leftArmpit": 63,
+					"rightArmpit": 69,
+					"leftStub": 12,
+					"rightStub": 0,
+					"leftCurve": -1,
+					"rightCurve": -0.02,
+					"leftAngle": -1,
+					"rightAngle": 0,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4
+				},
+				"width": 299.5381901954092
+			},
+			"np1": {
+				"component": "path",
+				"x": 3780,
+				"y": 1180,
+				"data": {
+					"d": "",
+					"x": 416,
+					"y": 305,
+					"strokeWeight": 2,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
+			},
+			"np4-person": {
+				"component": "wg-person",
+				"x": 4160,
+				"y": 560,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"leftReach": 67,
+					"rightReach": 68,
+					"leftArmpit": 66,
+					"rightArmpit": 56,
+					"leftStub": 27,
+					"rightStub": 0,
+					"leftCurve": 0.02,
+					"rightCurve": 0,
+					"leftAngle": -1,
+					"rightAngle": -1,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4
+				},
+				"width": 286.9158742419071
+			},
+			"np4": {
+				"component": "path",
+				"x": 4160,
+				"y": 1180,
+				"data": {
+					"d": "",
+					"x": -163,
+					"y": 304,
+					"strokeWeight": 2,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
+			},
+			"np5-person": {
+				"component": "wg-person",
+				"x": 4540,
+				"y": 560,
+				"data": {
+					"torsoWidth": 78,
+					"height": 120,
+					"handRadius": 0,
+					"leftReach": 39,
+					"rightReach": 65,
+					"leftArmpit": 87,
+					"rightArmpit": 56,
+					"leftStub": 88,
+					"rightStub": 80,
+					"leftCurve": -0.07,
+					"rightCurve": 0,
+					"leftAngle": 0,
+					"rightAngle": 0,
+					"head": "yes",
+					"headRadius": 29,
+					"headGap": -5
+				},
+				"width": 294.4892638140083
+			},
+			"np5": {
+				"component": "path",
+				"x": 4540,
+				"y": 1180,
+				"data": {
+					"d": "",
+					"x": 50,
+					"y": 100,
+					"strokeWeight": 2,
+					"stroke": "black",
+					"fill": null,
+					"lineCap": "butt",
+					"lineJoin": "miter"
+				},
+				"width": 180
+			},
+			"wg-var-01-person": {
+				"component": "wg-person",
+				"x": -600,
+				"y": 5000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 73,
+					"leftStub": 27,
+					"leftArmpit": 29,
+					"leftCurve": 0,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 27,
+					"rightArmpit": 29,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-01": {
+				"component": "path",
+				"x": -600,
+				"y": 5640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-01-union": {
+				"component": "union",
+				"x": -300,
+				"y": 5640,
+				"data": {
+					"x": 67,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-01-frame": {
+				"component": "frame",
+				"x": -200,
+				"y": 5000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-02-person": {
+				"component": "wg-person",
+				"x": 220,
+				"y": 5000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 73,
+					"leftStub": 27,
+					"leftArmpit": 29,
+					"leftCurve": 0,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 0,
+					"rightArmpit": 45,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-02": {
+				"component": "path",
+				"x": 220,
+				"y": 5640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-02-union": {
+				"component": "union",
+				"x": 520,
+				"y": 5640,
+				"data": {
+					"x": 74.51,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-02-frame": {
+				"component": "frame",
+				"x": 620,
+				"y": 5000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-03-person": {
+				"component": "wg-person",
+				"x": 1040,
+				"y": 5000,
+				"data": {
+					"torsoWidth": 83,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 73,
+					"leftStub": 0,
+					"leftArmpit": 45,
+					"leftCurve": 0,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 0,
+					"rightArmpit": 82,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-03": {
+				"component": "path",
+				"x": 1040,
+				"y": 5640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-03-union": {
+				"component": "union",
+				"x": 1340,
+				"y": 5640,
+				"data": {
+					"x": 61.7,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-03-frame": {
+				"component": "frame",
+				"x": 1440,
+				"y": 5000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-04-person": {
+				"component": "wg-person",
+				"x": 1860,
+				"y": 5000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 73,
+					"leftStub": 0,
+					"leftArmpit": 57,
+					"leftCurve": -1,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 0,
+					"rightArmpit": 57,
+					"rightCurve": -1,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-04": {
+				"component": "path",
+				"x": 1860,
+				"y": 5640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-04-union": {
+				"component": "union",
+				"x": 2160,
+				"y": 5640,
+				"data": {
+					"x": 67,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-04-frame": {
+				"component": "frame",
+				"x": 2260,
+				"y": 5000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-05-person": {
+				"component": "wg-person",
+				"x": 2680,
+				"y": 5000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 128,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 75,
+					"leftStub": 28,
+					"leftArmpit": 96,
+					"leftCurve": 0.9,
+					"leftAngle": 0,
+					"rightReach": 75,
+					"rightStub": 28,
+					"rightArmpit": 96,
+					"rightCurve": 0.9,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-05": {
+				"component": "path",
+				"x": 2680,
+				"y": 5640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-05-union": {
+				"component": "union",
+				"x": 2980,
+				"y": 5640,
+				"data": {
+					"x": 65,
+					"y": 98,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-05-frame": {
+				"component": "frame",
+				"x": 3080,
+				"y": 5000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-06-person": {
+				"component": "wg-person",
+				"x": -600,
+				"y": 6000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 73,
+					"leftStub": 27,
+					"leftArmpit": 29,
+					"leftCurve": 0,
+					"leftAngle": 0,
+					"rightReach": 75,
+					"rightStub": 28,
+					"rightArmpit": 96,
+					"rightCurve": 0.9,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-06": {
+				"component": "path",
+				"x": -600,
+				"y": 6640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-06-union": {
+				"component": "union",
+				"x": -300,
+				"y": 6640,
+				"data": {
+					"x": 66,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-06-frame": {
+				"component": "frame",
+				"x": -200,
+				"y": 6000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-07-person": {
+				"component": "wg-person",
+				"x": 220,
+				"y": 6000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": -6,
+					"leftReach": 73,
+					"leftStub": 0,
+					"leftArmpit": 45,
+					"leftCurve": 0,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 0,
+					"rightArmpit": 57,
+					"rightCurve": -1,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-07": {
+				"component": "path",
+				"x": 220,
+				"y": 6640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-07-union": {
+				"component": "union",
+				"x": 520,
+				"y": 6640,
+				"data": {
+					"x": 59.49,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-07-frame": {
+				"component": "frame",
+				"x": 620,
+				"y": 6000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-08-person": {
+				"component": "wg-person",
+				"x": 1040,
+				"y": 6000,
+				"data": {
+					"torsoWidth": 78,
+					"height": 120,
+					"handRadius": 0,
+					"head": "yes",
+					"headRadius": 29,
+					"headGap": -5,
+					"headOffset": 0,
+					"leftReach": 46,
+					"leftStub": 84,
+					"leftArmpit": 56,
+					"leftCurve": 0,
+					"leftAngle": 0,
+					"rightReach": 46,
+					"rightStub": 84,
+					"rightArmpit": 56,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-08": {
+				"component": "path",
+				"x": 1040,
+				"y": 6640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-08-union": {
+				"component": "union",
+				"x": 1340,
+				"y": 6640,
+				"data": {
+					"x": 95,
+					"y": 102,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-08-frame": {
+				"component": "frame",
+				"x": 1440,
+				"y": 6000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-10-person": {
+				"component": "wg-person",
+				"x": 2680,
+				"y": 6000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -7,
+					"headOffset": 8,
+					"leftReach": 73,
+					"leftStub": 12,
+					"leftArmpit": 63,
+					"leftCurve": -1,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 27,
+					"rightArmpit": 29,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-10": {
+				"component": "path",
+				"x": 2680,
+				"y": 6640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-10-union": {
+				"component": "union",
+				"x": 2980,
+				"y": 6640,
+				"data": {
+					"x": 67,
+					"y": 98,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-10-frame": {
+				"component": "frame",
+				"x": 3080,
+				"y": 6000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-11-person": {
+				"component": "wg-person",
+				"x": -600,
+				"y": 7000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 70,
+					"leftStub": 10,
+					"leftArmpit": 108,
+					"leftCurve": 1,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 27,
+					"rightArmpit": 29,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-11": {
+				"component": "path",
+				"x": -600,
+				"y": 7640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-11-union": {
+				"component": "union",
+				"x": -300,
+				"y": 7640,
+				"data": {
+					"x": 68.5,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-11-frame": {
+				"component": "frame",
+				"x": -200,
+				"y": 7000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-12-person": {
+				"component": "wg-person",
+				"x": 220,
+				"y": 7000,
+				"data": {
+					"torsoWidth": 83,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 75,
+					"leftStub": 28,
+					"leftArmpit": 96,
+					"leftCurve": 0.9,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 0,
+					"rightArmpit": 82,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-12": {
+				"component": "path",
+				"x": 220,
+				"y": 7640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-12-union": {
+				"component": "union",
+				"x": 520,
+				"y": 7640,
+				"data": {
+					"x": 68.21,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-12-frame": {
+				"component": "frame",
+				"x": 620,
+				"y": 7000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-13-person": {
+				"component": "wg-person",
+				"x": 1040,
+				"y": 7000,
+				"data": {
+					"torsoWidth": 78,
+					"height": 125,
+					"handRadius": 0,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 46,
+					"leftStub": 84,
+					"leftArmpit": 56,
+					"leftCurve": 0,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 0,
+					"rightArmpit": 45,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-13": {
+				"component": "path",
+				"x": 1040,
+				"y": 7640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-13-union": {
+				"component": "union",
+				"x": 1340,
+				"y": 7640,
+				"data": {
+					"x": 81.5,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-13-frame": {
+				"component": "frame",
+				"x": 1440,
+				"y": 7000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-14-person": {
+				"component": "wg-person",
+				"x": 1860,
+				"y": 7000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 70,
+					"leftStub": 26,
+					"leftArmpit": 30,
+					"leftCurve": 0,
+					"leftAngle": 22,
+					"rightReach": 73,
+					"rightStub": 27,
+					"rightArmpit": 29,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-14": {
+				"component": "path",
+				"x": 1860,
+				"y": 7640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-14-union": {
+				"component": "union",
+				"x": 2160,
+				"y": 7640,
+				"data": {
+					"x": 64.32,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-14-frame": {
+				"component": "frame",
+				"x": 2260,
+				"y": 7000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-15-person": {
+				"component": "wg-person",
+				"x": 2680,
+				"y": 7000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -2,
+					"headOffset": 0,
+					"leftReach": 70,
+					"leftStub": 26,
+					"leftArmpit": 30,
+					"leftCurve": 0,
+					"leftAngle": 22,
+					"rightReach": 70,
+					"rightStub": 26,
+					"rightArmpit": 30,
+					"rightCurve": 0,
+					"rightAngle": 22
+				}
+			},
+			"wg-var-15": {
+				"component": "path",
+				"x": 2680,
+				"y": 7640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-15-union": {
+				"component": "union",
+				"x": 2980,
+				"y": 7640,
+				"data": {
+					"x": 70,
+					"y": 100.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-15-frame": {
+				"component": "frame",
+				"x": 3080,
+				"y": 7000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-17-person": {
+				"component": "wg-person",
+				"x": 220,
+				"y": 8000,
+				"data": {
+					"torsoWidth": 74,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 92,
+					"leftStub": 18,
+					"leftArmpit": 62,
+					"leftCurve": 0.5,
+					"leftAngle": 0,
+					"rightReach": 92,
+					"rightStub": 18,
+					"rightArmpit": 62,
+					"rightCurve": 0.5,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-17": {
+				"component": "path",
+				"x": 220,
+				"y": 8640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-17-union": {
+				"component": "union",
+				"x": 520,
+				"y": 8640,
+				"data": {
+					"x": 51,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-17-frame": {
+				"component": "frame",
+				"x": 620,
+				"y": 8000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-18-person": {
+				"component": "wg-person",
+				"x": 1040,
+				"y": 8000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 73,
+					"leftStub": 0,
+					"leftArmpit": 57,
+					"leftCurve": -1,
+					"leftAngle": 0,
+					"rightReach": 75,
+					"rightStub": 28,
+					"rightArmpit": 96,
+					"rightCurve": 0.9,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-18": {
+				"component": "path",
+				"x": 1040,
+				"y": 8640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-18-union": {
+				"component": "union",
+				"x": 1340,
+				"y": 8640,
+				"data": {
+					"x": 66,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-18-frame": {
+				"component": "frame",
+				"x": 1440,
+				"y": 8000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-19-person": {
+				"component": "wg-person",
+				"x": 1860,
+				"y": 8000,
+				"data": {
+					"torsoWidth": 86,
+					"height": 118,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 73,
+					"leftStub": 0,
+					"leftArmpit": 82,
+					"leftCurve": 0,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 0,
+					"rightArmpit": 82,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-19": {
+				"component": "path",
+				"x": 1860,
+				"y": 8640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-19-union": {
+				"component": "union",
+				"x": 2160,
+				"y": 8640,
+				"data": {
+					"x": 64,
+					"y": 103,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-19-frame": {
+				"component": "frame",
+				"x": 2260,
+				"y": 8000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-20-person": {
+				"component": "wg-person",
+				"x": 2680,
+				"y": 8000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 0,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 73,
+					"leftStub": 27,
+					"leftArmpit": 29,
+					"leftCurve": 0,
+					"leftAngle": 0,
+					"rightReach": 46,
+					"rightStub": 84,
+					"rightArmpit": 56,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-20": {
+				"component": "path",
+				"x": 2680,
+				"y": 8640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-20-union": {
+				"component": "union",
+				"x": 2980,
+				"y": 8640,
+				"data": {
+					"x": 80.5,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-20-frame": {
+				"component": "frame",
+				"x": 3080,
+				"y": 8000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
+			},
+			"wg-var-24-person": {
+				"component": "wg-person",
+				"x": 1860,
+				"y": 9000,
+				"data": {
+					"torsoWidth": 80,
+					"height": 125,
+					"handRadius": 5,
+					"head": "yes",
+					"headRadius": 28,
+					"headGap": -4,
+					"headOffset": 0,
+					"leftReach": 92,
+					"leftStub": 18,
+					"leftArmpit": 62,
+					"leftCurve": 0.5,
+					"leftAngle": 0,
+					"rightReach": 73,
+					"rightStub": 0,
+					"rightArmpit": 45,
+					"rightCurve": 0,
+					"rightAngle": 0
+				}
+			},
+			"wg-var-24": {
+				"component": "path",
+				"x": 1860,
+				"y": 9640,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 2
+				}
+			},
+			"wg-var-24-union": {
+				"component": "union",
+				"x": 2160,
+				"y": 9640,
+				"data": {
+					"x": 65.01,
+					"y": 99.5,
+					"strokeWeight": 3
+				}
+			},
+			"wg-var-24-frame": {
+				"component": "frame",
+				"x": 2260,
+				"y": 9000,
+				"data": {
+					"width": 360,
+					"height": 300
+				}
 			}
 		},
 		"edges": {
+			"93987023": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "p3",
+					"input": "stroke"
+				},
+				"reference": true
+			},
 			"d5249a67": {
 				"from": {
 					"node": "308b3f24",
 					"output": "d"
 				},
 				"to": {
-					"node": "ab382d83",
+					"node": "p3",
 					"input": "d"
 				}
 			},
@@ -191,57 +1666,49 @@
 					"output": "d"
 				},
 				"to": {
-					"node": "cee92404",
+					"node": "p2",
 					"input": "d"
 				}
 			},
 			"8357c217": {
 				"from": {
-					"node": "cee92404",
+					"node": "p2",
 					"output": "marks"
 				},
 				"to": {
 					"node": "union-f4d112e0",
 					"input": "marks"
-				}
+				},
+				"reference": true
 			},
 			"1f73869c": {
 				"from": {
-					"node": "ab382d83",
+					"node": "p3",
 					"output": "marks"
 				},
 				"to": {
 					"node": "union-f4d112e0",
 					"input": "marks"
-				}
-			},
-			"1918e853": {
-				"from": {
-					"node": "union-f4d112e0",
-					"output": "d"
 				},
-				"to": {
-					"node": "path-ff242d1c",
-					"input": "d"
-				}
+				"reference": true
 			},
 			"37afe6ad": {
 				"from": {
-					"node": "path-ff242d1c",
+					"node": "union-f4d112e0",
 					"output": "marks"
 				},
 				"to": {
-					"node": "frame-ad7c962f",
+					"node": "shape",
 					"input": "marks"
 				}
 			},
 			"600af7e7": {
 				"from": {
-					"node": "path-ff242d1c",
+					"node": "union-f4d112e0",
 					"output": "handle"
 				},
 				"to": {
-					"node": "frame-ad7c962f",
+					"node": "shape",
 					"input": "handle"
 				}
 			},
@@ -251,22 +1718,1581 @@
 					"output": "d"
 				},
 				"to": {
-					"node": "562684b9",
+					"node": "p1",
 					"input": "d"
 				}
 			},
 			"c3bb4fe0": {
 				"from": {
-					"node": "562684b9",
+					"node": "p1",
 					"output": "marks"
 				},
 				"to": {
 					"node": "union-f4d112e0",
 					"input": "marks"
+				},
+				"reference": true
+			},
+			"81841a4b": {
+				"from": {
+					"node": "9e2340b0",
+					"output": "d"
+				},
+				"to": {
+					"node": "p4",
+					"input": "d"
+				}
+			},
+			"e3c57f32": {
+				"from": {
+					"node": "p4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "union-f4d112e0",
+					"input": "marks"
+				},
+				"reference": true
+			},
+			"69be0120": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "p2",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"8028f150": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "p1",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"8afa9e9d": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "p4",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"8bb35667": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "union-f4d112e0",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"cebc7e49": {
+				"from": {
+					"node": "rect-9160258c",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-d830d4e2",
+					"input": "handle"
+				}
+			},
+			"79e2ffa6": {
+				"from": {
+					"node": "rect-9160258c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-d830d4e2",
+					"input": "marks"
+				}
+			},
+			"1bbb105b": {
+				"from": {
+					"node": "shape",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-d830d4e2",
+					"input": "marks"
+				},
+				"reference": true
+			},
+			"924718e1": {
+				"from": {
+					"node": "union-4d7bb29f",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-7d957105",
+					"input": "marks"
+				}
+			},
+			"c9cd7811": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "union-4d7bb29f",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"496b4cb4": {
+				"from": {
+					"node": "union-4d7bb29f",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-7d957105",
+					"input": "handle"
+				}
+			},
+			"60d3bf9d": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "0e6e6109",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"32ac1ddc": {
+				"from": {
+					"node": "0e6e6109",
+					"output": "marks"
+				},
+				"to": {
+					"node": "union-4d7bb29f",
+					"input": "marks"
+				}
+			},
+			"142a7559": {
+				"from": {
+					"node": "cfc98d92",
+					"output": "d"
+				},
+				"to": {
+					"node": "0e6e6109",
+					"input": "d"
+				}
+			},
+			"a7afdb1c": {
+				"from": {
+					"node": "frame-7d957105",
+					"output": "marks"
+				},
+				"to": {
+					"node": "repeat-8794aab7",
+					"input": "marks"
+				}
+			},
+			"9dcbb08b": {
+				"from": {
+					"node": "repeat-8794aab7",
+					"output": "marks"
+				},
+				"to": {
+					"node": "union-063ccaaf",
+					"input": "marks"
+				}
+			},
+			"0ffe07d3": {
+				"from": {
+					"node": "union-063ccaaf",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-6e4f0fcc",
+					"input": "marks"
+				}
+			},
+			"343404a1": {
+				"from": {
+					"node": "union-063ccaaf",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-6e4f0fcc",
+					"input": "handle"
+				}
+			},
+			"e6b935dd": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "union-063ccaaf",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"93da7c3e": {
+				"from": {
+					"node": "group-7314a095",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-658e848b",
+					"input": "handle"
+				}
+			},
+			"2253ff6c": {
+				"from": {
+					"node": "group-7314a095",
+					"output": "marks"
+				},
+				"to": {
+					"node": "intersections-05599dd9",
+					"input": "marks"
+				}
+			},
+			"76bc624c": {
+				"from": {
+					"node": "np3",
+					"output": "marks"
+				},
+				"to": {
+					"node": "union-f9900bf8",
+					"input": "marks"
+				}
+			},
+			"916be7ac": {
+				"from": {
+					"node": "union-f9900bf8",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-7314a095",
+					"input": "marks"
+				}
+			},
+			"ip1-ref": {
+				"from": {
+					"node": "np1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "union-p1",
+					"input": "marks"
+				}
+			},
+			"ip1-handle": {
+				"from": {
+					"node": "group-p1",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-658e848b",
+					"input": "handle"
+				},
+				"ties": [
+					"bc32cea8"
+				]
+			},
+			"ip1-int": {
+				"from": {
+					"node": "group-p1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "intersections-05599dd9",
+					"input": "marks"
+				},
+				"ties": [
+					"bc32cea8"
+				]
+			},
+			"ip4-ref": {
+				"from": {
+					"node": "np4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "union-p4",
+					"input": "marks"
+				}
+			},
+			"ip4-group": {
+				"from": {
+					"node": "union-p4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-p4",
+					"input": "marks"
+				}
+			},
+			"ip4-handle": {
+				"from": {
+					"node": "group-p4",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-658e848b",
+					"input": "handle"
+				},
+				"ties": [
+					"bc32cea8"
+				]
+			},
+			"ip4-int": {
+				"from": {
+					"node": "group-p4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "intersections-05599dd9",
+					"input": "marks"
+				},
+				"ties": [
+					"bc32cea8"
+				]
+			},
+			"i0e-ref": {
+				"from": {
+					"node": "np5",
+					"output": "marks"
+				},
+				"to": {
+					"node": "union-0e6e6109",
+					"input": "marks"
+				}
+			},
+			"i0e-group": {
+				"from": {
+					"node": "union-0e6e6109",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-0e6e6109",
+					"input": "marks"
+				}
+			},
+			"i0e-handle": {
+				"from": {
+					"node": "group-0e6e6109",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-658e848b",
+					"input": "handle"
+				},
+				"ties": [
+					"bc32cea8"
+				]
+			},
+			"i0e-int": {
+				"from": {
+					"node": "group-0e6e6109",
+					"output": "marks"
+				},
+				"to": {
+					"node": "intersections-05599dd9",
+					"input": "marks"
+				},
+				"ties": [
+					"bc32cea8"
+				]
+			},
+			"c0eb0477": {
+				"from": {
+					"node": "prim",
+					"output": "colour"
+				},
+				"to": {
+					"node": "intersections-05599dd9",
+					"input": "fill"
+				},
+				"reference": true
+			},
+			"683ae030": {
+				"from": {
+					"node": "group-7314a095",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-658e848b",
+					"input": "marks"
+				}
+			},
+			"ip1-frame": {
+				"from": {
+					"node": "group-p1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-658e848b",
+					"input": "marks"
+				},
+				"ties": [
+					"bc32cea8"
+				]
+			},
+			"ip4-frame": {
+				"from": {
+					"node": "group-p4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-658e848b",
+					"input": "marks"
+				},
+				"ties": [
+					"bc32cea8"
+				]
+			},
+			"i0e-frame": {
+				"from": {
+					"node": "group-0e6e6109",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-658e848b",
+					"input": "marks"
+				},
+				"ties": [
+					"bc32cea8"
+				]
+			},
+			"4384d9eb": {
+				"from": {
+					"node": "intersections-05599dd9",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-658e848b",
+					"input": "marks"
+				}
+			},
+			"f6843fe8": {
+				"from": {
+					"node": "b",
+					"output": "colour"
+				},
+				"to": {
+					"node": "intersections-05599dd9",
+					"input": "fill"
+				}
+			},
+			"ef4af5e0": {
+				"from": {
+					"node": "f4f307f1",
+					"output": "colour"
+				},
+				"to": {
+					"node": "intersections-05599dd9",
+					"input": "fill"
+				}
+			},
+			"e281b420": {
+				"from": {
+					"node": "a",
+					"output": "colour"
+				},
+				"to": {
+					"node": "union-f9900bf8",
+					"input": "fill"
+				},
+				"reference": true
+			},
+			"19b11bd6": {
+				"from": {
+					"node": "a",
+					"output": "colour"
+				},
+				"to": {
+					"node": "union-0e6e6109",
+					"input": "fill"
+				},
+				"reference": true
+			},
+			"e3e81149": {
+				"from": {
+					"node": "union-p1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-p1",
+					"input": "marks"
+				}
+			},
+			"6258c0db": {
+				"from": {
+					"node": "alt",
+					"output": "colour"
+				},
+				"to": {
+					"node": "union-p1",
+					"input": "fill"
+				},
+				"reference": true
+			},
+			"a8434a82": {
+				"from": {
+					"node": "alt",
+					"output": "colour"
+				},
+				"to": {
+					"node": "union-p4",
+					"input": "fill"
+				},
+				"reference": true
+			},
+			"np3-d": {
+				"from": {
+					"node": "np3-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "np3",
+					"input": "d"
+				}
+			},
+			"np3-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "np3",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"np1-d": {
+				"from": {
+					"node": "np1-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "np1",
+					"input": "d"
+				}
+			},
+			"np1-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "np1",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"np4-d": {
+				"from": {
+					"node": "np4-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "np4",
+					"input": "d"
+				}
+			},
+			"np4-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "np4",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"np5-d": {
+				"from": {
+					"node": "np5-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "np5",
+					"input": "d"
+				}
+			},
+			"np5-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "np5",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-01-d": {
+				"from": {
+					"node": "wg-var-01-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-01",
+					"input": "d"
+				}
+			},
+			"wg-var-01-merge": {
+				"from": {
+					"node": "wg-var-01",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-01-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-01-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-01-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-01-marks": {
+				"from": {
+					"node": "wg-var-01-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-01-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-01-handle": {
+				"from": {
+					"node": "wg-var-01-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-01-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-02-d": {
+				"from": {
+					"node": "wg-var-02-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-02",
+					"input": "d"
+				}
+			},
+			"wg-var-02-merge": {
+				"from": {
+					"node": "wg-var-02",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-02-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-02-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-02-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-02-marks": {
+				"from": {
+					"node": "wg-var-02-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-02-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-02-handle": {
+				"from": {
+					"node": "wg-var-02-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-02-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-03-d": {
+				"from": {
+					"node": "wg-var-03-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-03",
+					"input": "d"
+				}
+			},
+			"wg-var-03-merge": {
+				"from": {
+					"node": "wg-var-03",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-03-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-03-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-03-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-03-marks": {
+				"from": {
+					"node": "wg-var-03-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-03-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-03-handle": {
+				"from": {
+					"node": "wg-var-03-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-03-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-04-d": {
+				"from": {
+					"node": "wg-var-04-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-04",
+					"input": "d"
+				}
+			},
+			"wg-var-04-merge": {
+				"from": {
+					"node": "wg-var-04",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-04-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-04-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-04-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-04-marks": {
+				"from": {
+					"node": "wg-var-04-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-04-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-04-handle": {
+				"from": {
+					"node": "wg-var-04-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-04-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-05-d": {
+				"from": {
+					"node": "wg-var-05-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-05",
+					"input": "d"
+				}
+			},
+			"wg-var-05-merge": {
+				"from": {
+					"node": "wg-var-05",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-05-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-05-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-05-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-05-marks": {
+				"from": {
+					"node": "wg-var-05-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-05-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-05-handle": {
+				"from": {
+					"node": "wg-var-05-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-05-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-06-d": {
+				"from": {
+					"node": "wg-var-06-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-06",
+					"input": "d"
+				}
+			},
+			"wg-var-06-merge": {
+				"from": {
+					"node": "wg-var-06",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-06-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-06-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-06-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-06-marks": {
+				"from": {
+					"node": "wg-var-06-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-06-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-06-handle": {
+				"from": {
+					"node": "wg-var-06-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-06-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-07-d": {
+				"from": {
+					"node": "wg-var-07-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-07",
+					"input": "d"
+				}
+			},
+			"wg-var-07-merge": {
+				"from": {
+					"node": "wg-var-07",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-07-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-07-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-07-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-07-marks": {
+				"from": {
+					"node": "wg-var-07-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-07-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-07-handle": {
+				"from": {
+					"node": "wg-var-07-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-07-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-08-d": {
+				"from": {
+					"node": "wg-var-08-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-08",
+					"input": "d"
+				}
+			},
+			"wg-var-08-merge": {
+				"from": {
+					"node": "wg-var-08",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-08-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-08-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-08-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-08-marks": {
+				"from": {
+					"node": "wg-var-08-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-08-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-08-handle": {
+				"from": {
+					"node": "wg-var-08-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-08-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-10-d": {
+				"from": {
+					"node": "wg-var-10-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-10",
+					"input": "d"
+				}
+			},
+			"wg-var-10-merge": {
+				"from": {
+					"node": "wg-var-10",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-10-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-10-marks": {
+				"from": {
+					"node": "wg-var-10-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-10-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-10-handle": {
+				"from": {
+					"node": "wg-var-10-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-10-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-11-d": {
+				"from": {
+					"node": "wg-var-11-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-11",
+					"input": "d"
+				}
+			},
+			"wg-var-11-merge": {
+				"from": {
+					"node": "wg-var-11",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-11-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-11-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-11-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-11-marks": {
+				"from": {
+					"node": "wg-var-11-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-11-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-11-handle": {
+				"from": {
+					"node": "wg-var-11-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-11-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-12-d": {
+				"from": {
+					"node": "wg-var-12-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-12",
+					"input": "d"
+				}
+			},
+			"wg-var-12-merge": {
+				"from": {
+					"node": "wg-var-12",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-12-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-12-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-12-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-12-marks": {
+				"from": {
+					"node": "wg-var-12-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-12-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-12-handle": {
+				"from": {
+					"node": "wg-var-12-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-12-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-13-d": {
+				"from": {
+					"node": "wg-var-13-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-13",
+					"input": "d"
+				}
+			},
+			"wg-var-13-merge": {
+				"from": {
+					"node": "wg-var-13",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-13-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-13-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-13-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-13-marks": {
+				"from": {
+					"node": "wg-var-13-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-13-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-13-handle": {
+				"from": {
+					"node": "wg-var-13-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-13-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-14-d": {
+				"from": {
+					"node": "wg-var-14-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-14",
+					"input": "d"
+				}
+			},
+			"wg-var-14-merge": {
+				"from": {
+					"node": "wg-var-14",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-14-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-14-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-14-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-14-marks": {
+				"from": {
+					"node": "wg-var-14-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-14-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-14-handle": {
+				"from": {
+					"node": "wg-var-14-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-14-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-15-d": {
+				"from": {
+					"node": "wg-var-15-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-15",
+					"input": "d"
+				}
+			},
+			"wg-var-15-merge": {
+				"from": {
+					"node": "wg-var-15",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-15-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-15-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-15-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-15-marks": {
+				"from": {
+					"node": "wg-var-15-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-15-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-15-handle": {
+				"from": {
+					"node": "wg-var-15-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-15-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-17-d": {
+				"from": {
+					"node": "wg-var-17-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-17",
+					"input": "d"
+				}
+			},
+			"wg-var-17-merge": {
+				"from": {
+					"node": "wg-var-17",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-17-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-17-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-17-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-17-marks": {
+				"from": {
+					"node": "wg-var-17-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-17-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-17-handle": {
+				"from": {
+					"node": "wg-var-17-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-17-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-18-d": {
+				"from": {
+					"node": "wg-var-18-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-18",
+					"input": "d"
+				}
+			},
+			"wg-var-18-merge": {
+				"from": {
+					"node": "wg-var-18",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-18-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-18-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-18-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-18-marks": {
+				"from": {
+					"node": "wg-var-18-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-18-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-18-handle": {
+				"from": {
+					"node": "wg-var-18-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-18-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-19-d": {
+				"from": {
+					"node": "wg-var-19-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-19",
+					"input": "d"
+				}
+			},
+			"wg-var-19-merge": {
+				"from": {
+					"node": "wg-var-19",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-19-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-19-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-19-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-19-marks": {
+				"from": {
+					"node": "wg-var-19-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-19-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-19-handle": {
+				"from": {
+					"node": "wg-var-19-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-19-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-20-d": {
+				"from": {
+					"node": "wg-var-20-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-20",
+					"input": "d"
+				}
+			},
+			"wg-var-20-merge": {
+				"from": {
+					"node": "wg-var-20",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-20-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-20-stroke": {
+				"from": {
+					"node": "col",
+					"output": "colour"
+				},
+				"to": {
+					"node": "wg-var-20-union",
+					"input": "stroke"
+				},
+				"reference": true
+			},
+			"wg-var-20-marks": {
+				"from": {
+					"node": "wg-var-20-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-20-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-20-handle": {
+				"from": {
+					"node": "wg-var-20-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-20-frame",
+					"input": "handle"
+				}
+			},
+			"wg-var-24-d": {
+				"from": {
+					"node": "wg-var-24-person",
+					"output": "d"
+				},
+				"to": {
+					"node": "wg-var-24",
+					"input": "d"
+				}
+			},
+			"wg-var-24-merge": {
+				"from": {
+					"node": "wg-var-24",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-24-union",
+					"input": "marks"
+				}
+			},
+			"wg-var-24-marks": {
+				"from": {
+					"node": "wg-var-24-union",
+					"output": "marks"
+				},
+				"to": {
+					"node": "wg-var-24-frame",
+					"input": "marks"
+				}
+			},
+			"wg-var-24-handle": {
+				"from": {
+					"node": "wg-var-24-union",
+					"output": "handle"
+				},
+				"to": {
+					"node": "wg-var-24-frame",
+					"input": "handle"
 				}
 			}
 		},
 		"variables": {},
-		"functions": {}
+		"functions": {},
+		"ties": {
+			"bc32cea8": {
+				"x": 5448.242121959202,
+				"y": 2679.0530273646887
+			}
+		}
 	}
 }

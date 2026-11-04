@@ -1,7 +1,9 @@
 // path's Display: its shape, scaled from the path's bounds to fit a 100×100 box, in its own
-// stroke and fill.
+// stroke and fill. Its button exports the path as SVG at its true size, cropped to its bounds.
+import h from "solid-js/h";
 import { createEffect } from "solid-js";
 import { markBounds } from "../../core/handles.js";
+import { renderSVG } from "../../app/renderers/svg.js";
 import { paint, received } from "../preview/helpers.js";
 
 const SIZE = 100;
@@ -34,5 +36,24 @@ export function PathDisplay({ data, result }) {
 		const dy = (SIZE - height * scale) / 2 - box.top * scale;
 		path.setAttribute("transform", `translate(${dx} ${dy}) scale(${scale})`);
 	});
-	return svg;
+	// The mark moved so its bounds, padded by half the stroke, start at the origin.
+	const exportSVG = () => {
+		const mark = result()?.outputs?.marks?.[0];
+		const box = mark && markBounds({ ...mark, x: 0, y: 0 });
+		if (!box) return;
+		const pad = (mark.stroke ? (mark.strokeWeight ?? 1) : 0) / 2;
+		const width = box.right - box.left + 2 * pad;
+		const height = box.bottom - box.top + 2 * pad;
+		const moved = { ...mark, x: pad - box.left, y: pad - box.top };
+		download(new Blob([renderSVG([moved], { width, height })], { type: "image/svg+xml" }), "path.svg");
+	};
+
+	return h("div", svg, h("div.frame-exports", h("button", { onClick: exportSVG }, "SVG")));
+}
+
+function download(blob, filename) {
+	const url = URL.createObjectURL(blob);
+	const link = Object.assign(document.createElement("a"), { href: url, download: filename });
+	link.click();
+	URL.revokeObjectURL(url);
 }

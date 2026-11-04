@@ -140,6 +140,18 @@ test("scaling a group's box scales about its origin and respects a wired scale",
 	assert.deepEqual(scaledGroup(group, "e", 100, 0, ["scale"]), {});
 });
 
+test("rotating a group turns it about its box centre, or its pivot when x or y is wired, and respects a wired rotation", async () => {
+	const { rotatedGroup } = await import("../core/handles.js");
+	const group = { rotation: 10, x: 0, y: 0, originX: 0, originY: 0 };
+	const centre = { x: 50, y: 50 };
+	const start = { x: 50, y: 0 };
+	const turned = rotatedGroup(group, centre, start, 50, 50, []);
+	assert.deepEqual([turned.rotation, turned.x, turned.y].map(Math.round), [100, 100, 0]);
+	assert.equal(Math.round(rotatedGroup(group, centre, start, -50, 50, []).rotation), -80);
+	assert.deepEqual(rotatedGroup({ ...group, originX: 50, originY: 50 }, centre, start, 50, 50, ["x"]), { rotation: 100 });
+	assert.deepEqual(rotatedGroup(group, centre, start, 50, 50, ["rotation"]), {});
+});
+
 test("resizing an image's box edits only width, keeping the aspect ratio and the opposite edge still", async () => {
 	const { resizedImage } = await import("../core/handles.js");
 	const image = { x: 10, y: 20, width: 100 };

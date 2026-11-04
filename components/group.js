@@ -1,7 +1,7 @@
 // A group mark: the marks it receives, rotated (degrees) and scaled about their point
 // (originX, originY), then moved by (x, y). The transform applies to every child.
 
-import { markBounds, mountBox, movedFields, scaledGroup } from "../core/handles.js";
+import { markBounds, mountBox, mountDots, movedFields, rotatedGroup, scaledGroup } from "../core/handles.js";
 
 export const id = "group";
 export const icon = "./icons/group.svg";
@@ -48,8 +48,12 @@ export const transform = (inputs) => ({
 
 // The Handle (ADR 0008): a box over everything the group draws (its children's x, y, width and
 // height, carried through the group's own transform). The box moves the group's `x`/`y`; its
-// edges and corners scale the group about its origin. Wired fields are left alone.
+// edges and corners scale the group about its origin. A dot above the box turns `rotation` about
+// the box's centre. Wired fields are left alone.
 const boxOf = ({ x, y, rotation, scale, originX, originY, marks }) => markBounds({ type: "group", x, y, rotation, scale, originX, originY, marks: marks.flat() });
+
+// The rotate dot sits this many client pixels above the box's top edge, whatever the zoom.
+const ROTATE_GAP = 20;
 
 const handle = (inputs) => ({
 	hit: ({ x, y }) => {
@@ -58,7 +62,17 @@ const handle = (inputs) => ({
 	},
 	mount(ctx) {
 		const { inputs: current, wired } = ctx;
-		return mountBox(
+		const centreOf = (fields) => {
+			const box = boxOf(fields);
+			return box && { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+		};
+		const rotateAt = (fields) => {
+			const box = boxOf(fields);
+			return box && { x: (box.left + box.right) / 2, y: box.top - ROTATE_GAP / ctx.scale() };
+		};
+		const root = document.createElement("div");
+		root.className = "group-handle";
+		const box = mountBox(
 			{ ...ctx, current },
 			{
 				bounds: () => {
@@ -69,5 +83,16 @@ const handle = (inputs) => ({
 				resize: (grip) => (origin, dx, dy) => scaledGroup({ ...origin, box: boxOf(origin) }, grip, dx, dy, wired()),
 			},
 		);
+		const rotate = mountDots(
+			{ ...ctx, current },
+			{
+				dots: () => {
+					const at = rotateAt(current()) ?? { x: 0, y: 0 };
+					return [{ key: "rotate", ...at, fields: (origin, dx, dy) => rotatedGroup(origin, centreOf(origin), rotateAt(origin), dx, dy, wired()) }];
+				},
+			},
+		);
+		root.append(box, rotate);
+		return root;
 	},
 });

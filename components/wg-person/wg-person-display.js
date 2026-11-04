@@ -92,7 +92,7 @@ export function PersonDisplay({ data, result, editFields, view, setView }) {
 						event.preventDefault();
 						event.stopPropagation();
 						const fields = swap(inputs(), wired());
-						if (Object.keys(fields).length) editFields(fields, false);
+						if (Object.keys(fields).length) editFields(fields, false, [], "swapped");
 					},
 				},
 				[
