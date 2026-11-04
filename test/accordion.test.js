@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as accordion from "../components/accordion/accordion.js";
-import { foldForSpan, foldPanels, panelWidths, span } from "../components/accordion/accordion-geometry.js";
+import { CLOSED, easings, foldForReach, foldForSpan, foldPanels, panelFolds, panelWidths, reach, span } from "../components/accordion/accordion-geometry.js";
 
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≉ ${b}`);
 
@@ -32,6 +32,47 @@ test("foldForSpan inverts span", () => {
 	for (const fold of [0, 0.2, 0.5, 0.9]) close(foldForSpan(1200, span(1200, fold)), fold);
 	assert.equal(foldForSpan(1200, 5000), 0);
 	assert.equal(foldForSpan(1200, -10), 1);
+});
+
+test("with no stagger every panel folds alike, by the fold eased", () => {
+	for (const f of panelFolds(4, { fold: 0.3 })) close(f, 0.3 * CLOSED);
+	for (const f of panelFolds(3, { fold: 0.5, easing: "ease-in" })) close(f, 0.125 * CLOSED);
+});
+
+test("staggered, the fold travels from the last panel to the first", () => {
+	// Linear at stagger 0.5, midway: the first panel open, the middle half folded, the last closed.
+	const mid = panelFolds(5, { fold: 0.5, stagger: 0.5 });
+	for (const [got, want] of mid.map((f, i) => [f, [0, 0.25, 0.5, 0.75, 1][i]])) close(got, want * CLOSED);
+	for (const easing of Object.keys(easings))
+		for (const stagger of [0, 0.3, 0.5, 1]) {
+			assert.deepEqual(panelFolds(6, { fold: 0, stagger, easing }), [0, 0, 0, 0, 0, 0]);
+			// At 1 every panel is as closed as it goes: just short of shut, so faces never coincide.
+			assert.deepEqual(panelFolds(6, { fold: 1, stagger, easing }), Array(6).fill(CLOSED));
+			// Later panels are always at least as folded as earlier ones.
+			for (const fold of [0.2, 0.5, 0.8]) {
+				const folds = panelFolds(6, { fold, stagger, easing });
+				for (let i = 1; i < folds.length; i++) assert.ok(folds[i] >= folds[i - 1] - 1e-12);
+			}
+		}
+	// Eased, a panel's share is no longer even.
+	const eased = panelFolds(5, { fold: 0.5, stagger: 0.5, easing: "ease-in-out" });
+	assert.ok(eased[1] < 0.25 * CLOSED && eased[3] > 0.75 * CLOSED);
+	close(eased[2], 0.5 * CLOSED);
+});
+
+test("staggered panels keep their width and lean by their own fold", () => {
+	const p = { length: 1000, panelWidth: 200, fold: 0.5, stagger: 0.5, easing: "sine" };
+	const panels = foldPanels(p);
+	for (const panel of panels) close(Math.hypot(panel.to.x - panel.from.x, panel.to.z - panel.from.z), 200);
+	close(panels[0].to.z - panels[0].from.z, 0); // the first still lies flat
+	close(panels.at(-1).to.x - panels.at(-1).from.x, 200 * Math.cos((CLOSED * Math.PI) / 2)); // the last is as closed as it goes
+	close(panels.at(-1).to.x - panels[0].from.x, reach(p));
+});
+
+test("foldForReach inverts reach", () => {
+	const p = { length: 1200, panelWidth: 200, stagger: 0.4, easing: "ease-in-out" };
+	for (const fold of [0, 0.2, 0.5, 0.9]) assert.ok(Math.abs(foldForReach(p, reach({ ...p, fold })) - fold) < 1e-6);
+	close(reach({ ...p, fold: 0.3, stagger: 0, easing: "linear" }), span(1200, 0.3));
 });
 
 test("each wire's marks go on its own panel, clipped to it; 'sheet' lays them as they come", () => {

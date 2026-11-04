@@ -62,12 +62,13 @@ const draw = {
 		ctx.drawImage(image, x, y, width, height ?? (width * image.naturalHeight) / image.naturalWidth);
 	},
 
-	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, originX = 0, originY = 0, clip, marks = [] }, redraw) {
+	group(ctx, { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, originX = 0, originY = 0, matrix, clip, marks = [] }, redraw) {
 		ctx.save();
 		ctx.translate(x + originX, y + originY);
 		ctx.rotate((rotation * Math.PI) / 180);
 		ctx.scale(scale * scaleX, scale * scaleY);
 		ctx.translate(-originX, -originY);
+		if (matrix) ctx.transform(...matrix);
 		if (clip) ctx.clip(outline(clip.flat(Infinity)));
 		drawAll(ctx, marks, redraw);
 		ctx.restore();

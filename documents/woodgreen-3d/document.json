@@ -1,34 +1,37 @@
 {
-	"logPosition": 424,
+	"logPosition": 1258,
 	"document": {
 		"nodes": {
 			"wg-person-d1d40252": {
 				"component": "wg-person",
-				"x": 878.96875,
-				"y": 164.1875,
+				"x": 811.5459341490531,
+				"y": -25.63310302483852,
 				"data": {
-					"rightArmpit": 39,
-					"rightStub": 5,
-					"leftStub": 5,
+					"rightArmpit": 36,
+					"rightStub": 14,
+					"leftStub": 15,
 					"leftArmpit": 39,
-					"handRadius": 3
+					"handRadius": 3,
+					"rightCurve": -0.03,
+					"headOffset": -1,
+					"headGap": -4
 				}
 			},
 			"path-5f73fc67": {
 				"component": "path",
-				"x": 1288.3828125,
-				"y": 216.0234375,
+				"x": 1197.0222543816044,
+				"y": -93.54179230284339,
 				"data": {
 					"x": 1.93359375,
 					"y": 45.90625,
-					"fill": "#e2c74b",
+					"fill": "#0bb7da",
 					"stroke": null
 				}
 			},
 			"frame-1bf9d300": {
 				"component": "frame",
 				"x": 2089.7340753644194,
-				"y": 246.20571278514984,
+				"y": 246.04464107232124,
 				"data": {
 					"renderer": "svg",
 					"width": 176,
@@ -41,47 +44,56 @@
 				"y": 227,
 				"data": {
 					"scale": 1.277042352224738,
-					"x": -2.2936829207495038,
-					"y": 3.756894439158657
+					"x": -2.714616635978345,
+					"y": 2.9363646624683355
 				}
 			},
 			"accordion-d0822303": {
 				"component": "accordion",
-				"x": 3191.963910059694,
-				"y": 92.37110719226592,
+				"x": 3004.2967030596164,
+				"y": 736.3866669240787,
 				"data": {
-					"length": 1244,
+					"length": 1321,
 					"panelWidth": 165,
-					"fold": 0.535,
+					"fold": 0.805,
 					"height": 180,
 					"background": null,
 					"back": "#ffffff",
 					"layout": "panels",
 					"outline": "no",
 					"shadow": "no",
-					"yaw": -3,
-					"pitch": -33.6,
-					"zoom": 1.559
+					"yaw": 28.4,
+					"pitch": -17.6,
+					"zoom": 1.226,
+					"frameWidth": 558,
+					"resolution": 2,
+					"x": -12,
+					"easing": "ease-in",
+					"stagger": 0.9
 				},
-				"width": 990.9363854819779,
-				"height": 1005.8561206931896
+				"width": 984.2010931779679,
+				"height": 1012.8194784009187
 			},
 			"3004cc1f": {
 				"component": "wg-person",
-				"x": 886.0764287869468,
-				"y": 762.100956031704,
+				"x": 1022.0847886648994,
+				"y": 1604.8505457089545,
 				"data": {
 					"rightArmpit": 39,
-					"rightStub": 5,
-					"leftStub": 5,
+					"rightStub": 0,
+					"leftStub": 0,
 					"leftArmpit": 39,
-					"handRadius": 3
+					"handRadius": 3,
+					"rightReach": 66,
+					"rightAngle": 28,
+					"leftReach": 57,
+					"leftAngle": 26
 				}
 			},
 			"852fd6db": {
 				"component": "path",
-				"x": 1295.490491286947,
-				"y": 813.936893531704,
+				"x": 1431.4988511648996,
+				"y": 1656.6864832089545,
 				"data": {
 					"x": 1.93359375,
 					"y": 45.90625,
@@ -91,26 +103,494 @@
 			},
 			"c4150ba5": {
 				"component": "frame",
-				"x": 2096.8417541513663,
-				"y": 844.1191688168537,
+				"x": 2232.850114029319,
+				"y": 1686.6617482729373,
 				"data": {
 					"renderer": "svg",
-					"width": 170,
+					"width": 217,
 					"height": 181
 				}
 			},
 			"c1c320c7": {
 				"component": "group",
-				"x": 1661.9632530264198,
-				"y": 824.913456031704,
+				"x": 1797.9716129043725,
+				"y": 1667.6630457089545,
 				"data": {
 					"scale": 1.277042352224738
 				}
 			},
+			"frame-77983c9f": {
+				"component": "frame",
+				"x": 4778.7153939958525,
+				"y": 716.3561249056819,
+				"data": {
+					"width": 456
+				},
+				"width": 485.0372756933164,
+				"height": 444.61915331366174
+			},
+			"rect-c199db5d": {
+				"component": "rect",
+				"x": 4266.716384402112,
+				"y": 116.42852557271846,
+				"data": {
+					"x": 22.979243717509362,
+					"y": 92.40312391184956,
+					"width": 125.4470298191309,
+					"height": 120.97271374341469
+				},
+				"passThrough": true
+			},
+			"accordion-svg-47d76a3c": {
+				"component": "accordion-svg",
+				"x": 4087.3312493384283,
+				"y": 641.807900428608,
+				"data": {
+					"yaw": -20.9,
+					"pitch": 3.9,
+					"zoom": 1.219,
+					"fold": 0.588,
+					"panelWidth": 166
+				},
+				"width": 813.6509945393584,
+				"height": 998.9775518215154
+			},
+			"frame-9fee0f1e": {
+				"component": "frame",
+				"x": 5501.9296662478,
+				"y": 1608.5508550280645,
+				"data": {}
+			},
+			"slider-3e3ce50b": {
+				"component": "slider",
+				"x": 2421.502752456824,
+				"y": 380.10525703782423,
+				"data": {
+					"value": 0
+				}
+			},
+			"frame-968aad66": {
+				"component": "frame",
+				"x": 4135.642411260084,
+				"y": -1429.7483124759456,
+				"data": {
+					"height": 500,
+					"width": 1376
+				}
+			},
+			"repeat-d351e77c": {
+				"component": "repeat",
+				"x": 2916.4472004527097,
+				"y": -1199.9071240436879,
+				"data": {
+					"rotation": -9,
+					"count": 7,
+					"stepY": 2,
+					"stepX": 147,
+					"originX": 1,
+					"originY": 24
+				}
+			},
+			"group-ebfa99f8": {
+				"component": "group",
+				"x": 3543.382687692369,
+				"y": -1313.7208285854922,
+				"data": {
+					"x": 141.35400214231322,
+					"y": 171.10156822995933
+				}
+			},
+			"ribbon-f84fdc75": {
+				"component": "ribbon",
+				"x": 3189.2367538719013,
+				"y": -419.0623569904885,
+				"data": {
+					"shadow": "no",
+					"back": "#ffffff",
+					"yaw": 175.7,
+					"pitch": 31.4,
+					"width": 182,
+					"radius": 591,
+					"rise": 440,
+					"turns": 2.7,
+					"tilt": -45,
+					"tile": 163,
+					"zoom": 1.242,
+					"offset": 21,
+					"twist": 0,
+					"background": null,
+					"paper": null,
+					"shape": "plan",
+					"crease": "zigzag",
+					"form": "smooth",
+					"frameWidth": 790,
+					"frameHeight": 640,
+					"bank": 99,
+					"depth": 73,
+					"waves": 2,
+					"lean": -8,
+					"corners": "round"
+				}
+			},
+			"frame-fb387588": {
+				"component": "frame",
+				"x": 3743.766432326336,
+				"y": -559.9716015530734,
+				"data": {
+					"width": 950,
+					"height": 850
+				},
+				"width": 1029.435668493366,
+				"height": 983.4273710408062
+			},
+			"ribbon-plan": {
+				"component": "path",
+				"x": 2757.2137530808736,
+				"y": -191.59925203715338,
+				"data": {
+					"d": "M2.769 9.215C49.951 -29.678 125.846 -15.85 251.629 4.966C321.797 18.82 521.338 39.986 348.071 96.82C302.383 131.082 288.15 213.879 393.374 228.171L743.354 316.196",
+					"x": -46.03808029142098,
+					"y": 202.86448748770923,
+					"stroke": "#e0533d",
+					"strokeWeight": 3,
+					"fill": null
+				}
+			},
+			"draw-line-8c027912": {
+				"component": "draw-line",
+				"x": 1764.5956839984167,
+				"y": -444.103472298741,
+				"data": {
+					"width": 1480,
+					"strokes": [
+						[
+							{
+								"x": 85.8,
+								"y": 329.4
+							},
+							{
+								"x": 84.9,
+								"y": 330.3
+							},
+							{
+								"x": 83.2,
+								"y": 330.3
+							},
+							{
+								"x": 84.1,
+								"y": 331.1
+							},
+							{
+								"x": 87.4,
+								"y": 331.1
+							},
+							{
+								"x": 174.4,
+								"y": 352.9
+							},
+							{
+								"x": 212.1,
+								"y": 361.9
+							},
+							{
+								"x": 266.8,
+								"y": 376.2
+							},
+							{
+								"x": 318.8,
+								"y": 388.1
+							},
+							{
+								"x": 373.2,
+								"y": 396.4
+							},
+							{
+								"x": 379.7,
+								"y": 396.4
+							},
+							{
+								"x": 389.1,
+								"y": 396.4
+							},
+							{
+								"x": 422.3,
+								"y": 392.7
+							},
+							{
+								"x": 445.7,
+								"y": 390.8
+							},
+							{
+								"x": 498.2,
+								"y": 388.7
+							},
+							{
+								"x": 521.6,
+								"y": 384.8
+							},
+							{
+								"x": 535,
+								"y": 380.9
+							},
+							{
+								"x": 551.4,
+								"y": 370.4
+							},
+							{
+								"x": 562.7,
+								"y": 360.3
+							},
+							{
+								"x": 566.8,
+								"y": 356.4
+							},
+							{
+								"x": 570.7,
+								"y": 352.3
+							},
+							{
+								"x": 583.1,
+								"y": 341
+							},
+							{
+								"x": 600.5,
+								"y": 325.9
+							},
+							{
+								"x": 612.9,
+								"y": 317.4
+							},
+							{
+								"x": 637.8,
+								"y": 305.2
+							},
+							{
+								"x": 658.4,
+								"y": 294
+							},
+							{
+								"x": 691.5,
+								"y": 274.6
+							},
+							{
+								"x": 732.8,
+								"y": 255.6
+							},
+							{
+								"x": 753.4,
+								"y": 248
+							},
+							{
+								"x": 785.6,
+								"y": 234.7
+							},
+							{
+								"x": 815.1,
+								"y": 224.5
+							},
+							{
+								"x": 867.2,
+								"y": 207.3
+							},
+							{
+								"x": 925.4,
+								"y": 194.6
+							},
+							{
+								"x": 938.4,
+								"y": 192.9
+							},
+							{
+								"x": 942.6,
+								"y": 192
+							},
+							{
+								"x": 947.7,
+								"y": 192
+							},
+							{
+								"x": 952.7,
+								"y": 192
+							},
+							{
+								"x": 968.1,
+								"y": 196.7
+							},
+							{
+								"x": 994.7,
+								"y": 202.5
+							},
+							{
+								"x": 1008.5,
+								"y": 206.5
+							},
+							{
+								"x": 1015.5,
+								"y": 208.9
+							},
+							{
+								"x": 1020.4,
+								"y": 211.7
+							},
+							{
+								"x": 1027.1,
+								"y": 224.2
+							},
+							{
+								"x": 1029.6,
+								"y": 227.7
+							},
+							{
+								"x": 1030.5,
+								"y": 229.4
+							},
+							{
+								"x": 1037.5,
+								"y": 240
+							},
+							{
+								"x": 1043.7,
+								"y": 249.2
+							},
+							{
+								"x": 1057.8,
+								"y": 261.4
+							},
+							{
+								"x": 1060.9,
+								"y": 265.5
+							},
+							{
+								"x": 1067.1,
+								"y": 271.8
+							},
+							{
+								"x": 1078.2,
+								"y": 288.9
+							},
+							{
+								"x": 1083.8,
+								"y": 299.3
+							},
+							{
+								"x": 1086.4,
+								"y": 302.7
+							},
+							{
+								"x": 1095.1,
+								"y": 315.8
+							},
+							{
+								"x": 1100.3,
+								"y": 325.2
+							},
+							{
+								"x": 1103.5,
+								"y": 331.7
+							},
+							{
+								"x": 1114.2,
+								"y": 346
+							},
+							{
+								"x": 1156.2,
+								"y": 395.4
+							},
+							{
+								"x": 1164.4,
+								"y": 401.8
+							},
+							{
+								"x": 1167.8,
+								"y": 404.3
+							},
+							{
+								"x": 1171.9,
+								"y": 407.4
+							},
+							{
+								"x": 1174.5,
+								"y": 408.2
+							},
+							{
+								"x": 1177,
+								"y": 409.1
+							},
+							{
+								"x": 1201.5,
+								"y": 421.4
+							},
+							{
+								"x": 1210.8,
+								"y": 425.6
+							},
+							{
+								"x": 1217.3,
+								"y": 426.7
+							},
+							{
+								"x": 1222.3,
+								"y": 427.8
+							},
+							{
+								"x": 1228.2,
+								"y": 429.5
+							},
+							{
+								"x": 1230.8,
+								"y": 429.5
+							},
+							{
+								"x": 1235.9,
+								"y": 430.4
+							},
+							{
+								"x": 1245.2,
+								"y": 431.9
+							},
+							{
+								"x": 1283.6,
+								"y": 433.4
+							},
+							{
+								"x": 1293,
+								"y": 433.4
+							},
+							{
+								"x": 1299.6,
+								"y": 434.3
+							},
+							{
+								"x": 1301.3,
+								"y": 434.3
+							}
+						]
+					],
+					"smoothing": "curves",
+					"tolerance": 6,
+					"height": 700
+				},
+				"width": 709.4524484264366,
+				"height": 445
+			},
+			"divide-3bf6b609": {
+				"component": "divide",
+				"x": 1131.8002131665876,
+				"y": -956.6669759702477,
+				"data": {
+					"amount": 4
+				}
+			},
+			"time-13cddbd9": {
+				"component": "time",
+				"x": 763.3242526313821,
+				"y": -901.6845471551087,
+				"data": {}
+			},
 			"keyframes-f4a0c093": {
 				"component": "keyframes",
-				"x": 2005.7490519318217,
-				"y": -255.80843737738678,
+				"x": 1602.9708575027994,
+				"y": -1021.4445973184372,
 				"data": {
 					"tracks": [
 						{
@@ -142,8 +622,8 @@
 									"ease": "inOutCubic"
 								},
 								{
-									"t": 0.977,
-									"value": -87.2652,
+									"t": 0.996,
+									"value": -60.0997,
 									"ease": "linear"
 								}
 							]
@@ -153,12 +633,17 @@
 							"keys": [
 								{
 									"t": 0,
-									"value": 0,
+									"value": -39.4775,
 									"ease": "inOutCubic"
 								},
 								{
 									"t": 0.617,
 									"value": 13.2,
+									"ease": "ease-in-out"
+								},
+								{
+									"t": 0.991,
+									"value": 12.6565,
 									"ease": "linear"
 								}
 							]
@@ -167,38 +652,16 @@
 					"after": "pingpong",
 					"duration": 1
 				},
-				"width": 740.9985099625965,
+				"width": 741,
 				"height": 445.3760831388238
 			},
-			"time-13cddbd9": {
-				"component": "time",
-				"x": 1396.5456956030625,
-				"y": -262.4807540901983,
-				"data": {}
-			},
-			"divide-3bf6b609": {
-				"component": "divide",
-				"x": 1683.7717151019401,
-				"y": -268.4629222566513,
+			"union-d915db6a": {
+				"component": "union",
+				"x": 1411.0058535676676,
+				"y": 369.08043672855104,
 				"data": {
-					"amount": 4
-				}
-			},
-			"frame-77983c9f": {
-				"component": "frame",
-				"x": 4628.14828146021,
-				"y": 108.39108231471864,
-				"data": {}
-			},
-			"rect-c199db5d": {
-				"component": "rect",
-				"x": 4260.585595703303,
-				"y": 264.98708369448724,
-				"data": {
-					"x": 22.979243717509362,
-					"y": 92.40312391184956,
-					"width": 125.4470298191309,
-					"height": 120.97271374341469
+					"stroke": null,
+					"fill": "#5243ad"
 				}
 			}
 		},
@@ -211,16 +674,6 @@
 				"to": {
 					"node": "path-5f73fc67",
 					"input": "d"
-				}
-			},
-			"86e7e22e": {
-				"from": {
-					"node": "path-5f73fc67",
-					"output": "marks"
-				},
-				"to": {
-					"node": "group-e23d8da5",
-					"input": "marks"
 				}
 			},
 			"2a362816": {
@@ -304,59 +757,6 @@
 				},
 				"muted": true
 			},
-			"a9d1f35d": {
-				"from": {
-					"node": "keyframes-f4a0c093",
-					"output": "fold"
-				},
-				"to": {
-					"node": "accordion-d0822303",
-					"input": "fold"
-				},
-				"muted": true
-			},
-			"37d5e419": {
-				"from": {
-					"node": "keyframes-f4a0c093",
-					"output": "yaw"
-				},
-				"to": {
-					"node": "accordion-d0822303",
-					"input": "yaw"
-				},
-				"muted": true
-			},
-			"e9f8fd17": {
-				"from": {
-					"node": "keyframes-f4a0c093",
-					"output": "pitch"
-				},
-				"to": {
-					"node": "accordion-d0822303",
-					"input": "pitch"
-				},
-				"muted": true
-			},
-			"91ddb5ff": {
-				"from": {
-					"node": "time-13cddbd9",
-					"output": "seconds"
-				},
-				"to": {
-					"node": "divide-3bf6b609",
-					"input": "value"
-				}
-			},
-			"ef2153f0": {
-				"from": {
-					"node": "divide-3bf6b609",
-					"output": "value"
-				},
-				"to": {
-					"node": "keyframes-f4a0c093",
-					"input": "time"
-				}
-			},
 			"bc75bc08": {
 				"from": {
 					"node": "rect-c199db5d",
@@ -384,6 +784,199 @@
 				},
 				"to": {
 					"node": "frame-77983c9f",
+					"input": "marks"
+				}
+			},
+			"c4cc4cb8": {
+				"from": {
+					"node": "frame-1bf9d300",
+					"output": "marks"
+				},
+				"to": {
+					"node": "accordion-svg-47d76a3c",
+					"input": "marks"
+				}
+			},
+			"b18b13c5": {
+				"from": {
+					"node": "accordion-svg-47d76a3c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-9fee0f1e",
+					"input": "marks"
+				}
+			},
+			"887dd0f9": {
+				"from": {
+					"node": "slider-3e3ce50b",
+					"output": "value"
+				},
+				"to": {
+					"node": "accordion-d0822303",
+					"input": "stagger"
+				}
+			},
+			"2ffa0323": {
+				"from": {
+					"node": "frame-1bf9d300",
+					"output": "marks"
+				},
+				"to": {
+					"node": "repeat-d351e77c",
+					"input": "marks"
+				}
+			},
+			"00b77536": {
+				"from": {
+					"node": "repeat-d351e77c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-ebfa99f8",
+					"input": "marks"
+				}
+			},
+			"f0123ac7": {
+				"from": {
+					"node": "group-ebfa99f8",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-968aad66",
+					"input": "marks"
+				}
+			},
+			"b4d75780": {
+				"from": {
+					"node": "group-ebfa99f8",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-968aad66",
+					"input": "handle"
+				}
+			},
+			"75abd52c": {
+				"from": {
+					"node": "frame-1bf9d300",
+					"output": "marks"
+				},
+				"to": {
+					"node": "ribbon-f84fdc75",
+					"input": "marks"
+				}
+			},
+			"cefcc645": {
+				"from": {
+					"node": "ribbon-f84fdc75",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-fb387588",
+					"input": "marks"
+				}
+			},
+			"ribbon-plan-edge": {
+				"from": {
+					"node": "ribbon-plan",
+					"output": "marks"
+				},
+				"to": {
+					"node": "ribbon-f84fdc75",
+					"input": "path"
+				}
+			},
+			"a1976b21": {
+				"from": {
+					"node": "ribbon-plan",
+					"output": "handle"
+				},
+				"to": {
+					"node": "frame-fb387588",
+					"input": "handle"
+				}
+			},
+			"6904652f": {
+				"from": {
+					"node": "ribbon-plan",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame-fb387588",
+					"input": "marks"
+				},
+				"muted": true
+			},
+			"bc37628f": {
+				"from": {
+					"node": "draw-line-8c027912",
+					"output": "d"
+				},
+				"to": {
+					"node": "ribbon-plan",
+					"input": "d"
+				}
+			},
+			"ef2153f0": {
+				"from": {
+					"node": "divide-3bf6b609",
+					"output": "value"
+				},
+				"to": {
+					"node": "keyframes-f4a0c093",
+					"input": "time"
+				}
+			},
+			"91ddb5ff": {
+				"from": {
+					"node": "time-13cddbd9",
+					"output": "seconds"
+				},
+				"to": {
+					"node": "divide-3bf6b609",
+					"input": "value"
+				}
+			},
+			"7c9581df": {
+				"from": {
+					"node": "keyframes-f4a0c093",
+					"output": "yaw"
+				},
+				"to": {
+					"node": "ribbon-f84fdc75",
+					"input": "yaw"
+				},
+				"muted": true
+			},
+			"e4ab525d": {
+				"from": {
+					"node": "keyframes-f4a0c093",
+					"output": "pitch"
+				},
+				"to": {
+					"node": "ribbon-f84fdc75",
+					"input": "pitch"
+				},
+				"muted": true
+			},
+			"1362f387": {
+				"from": {
+					"node": "path-5f73fc67",
+					"output": "marks"
+				},
+				"to": {
+					"node": "union-d915db6a",
+					"input": "marks"
+				}
+			},
+			"2d6ac3a5": {
+				"from": {
+					"node": "union-d915db6a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "group-e23d8da5",
 					"input": "marks"
 				}
 			}

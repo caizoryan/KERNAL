@@ -60,7 +60,7 @@ export function resizedRect(origin, grip, dx, dy, wired) {
 // The box a mark covers, { left, top, right, bottom } in its own coordinates, or null when it covers
 // nothing. A circle is its centre ± radius; rects, text and images are x, y, width, height (an
 // image's height follows its aspect ratio once loaded, or its bitmap source's at once, and is square until then); a line, quad or polygon is its points; a group is its
-// children's boxes carried through its own move, rotate and scale (`scaleX`/`scaleY` stretch each axis on top of `scale`).
+// children's boxes carried through its own `matrix` (when it has one) and then its move, rotate and scale (`scaleX`/`scaleY` stretch each axis on top of `scale`).
 export function markBounds(mark) {
 	if (!mark) return null;
 	if (mark.type === "circle") return { left: mark.x - mark.radius, top: mark.y - mark.radius, right: mark.x + mark.radius, bottom: mark.y + mark.radius };
@@ -71,7 +71,10 @@ export function markBounds(mark) {
 		if (!inner) return null;
 		const { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, originX = 0, originY = 0 } = mark;
 		const [sin, cos] = [Math.sin((rotation * Math.PI) / 180), Math.cos((rotation * Math.PI) / 180)];
-		const corners = [[inner.left, inner.top], [inner.right, inner.top], [inner.right, inner.bottom], [inner.left, inner.bottom]];
+		const corners = [[inner.left, inner.top], [inner.right, inner.top], [inner.right, inner.bottom], [inner.left, inner.bottom]].map(([px, py]) => {
+			const m = mark.matrix;
+			return m ? [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]] : [px, py];
+		});
 		const stretched = corners.map(([px, py]) => [(px - originX) * scale * scaleX, (py - originY) * scale * scaleY]);
 		return pointsBounds(stretched.map(([px, py]) => ({ x: x + originX + (px * cos - py * sin), y: y + originY + (px * sin + py * cos) })));
 	}

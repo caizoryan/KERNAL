@@ -18,7 +18,8 @@ function collect(marks, apply, step, out) {
 		if (mark.type === "group") {
 			const { x = 0, y = 0, originX = 0, originY = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1 } = mark;
 			const angle = (rotation * Math.PI) / 180, cos = Math.cos(angle), sin = Math.sin(angle);
-			const local = ({ x: px, y: py }) => {
+			const local = (point) => {
+				const { x: px, y: py } = applyMatrix(mark.matrix, point);
 				const sx = (px - originX) * scale * scaleX, sy = (py - originY) * scale * scaleY;
 				return apply({ x: x + originX + sx * cos - sy * sin, y: y + originY + sx * sin + sy * cos });
 			};
@@ -124,3 +125,6 @@ function arcSegment(from, [rxIn, ryIn, rotation, large, sweep, x, y], step) {
 		return { x: cos * ex - sin * ey + cx, y: sin * ex + cos * ey + cy };
 	});
 }
+
+// A group's `matrix` [a, b, c, d, e, f] maps its children's points first, as SVG's matrix() does.
+export const applyMatrix = (m, { x, y }) => (m ? { x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] } : { x, y });

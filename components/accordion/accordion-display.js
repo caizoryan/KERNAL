@@ -9,7 +9,7 @@ import { createEffect, onCleanup, untrack } from "solid-js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { FOV, createAccordionScene, fitDistance } from "./accordion-scene.js";
-import { foldForSpan, foldPanels } from "./accordion-geometry.js";
+import { foldForReach, foldPanels, reach } from "./accordion-geometry.js";
 
 const NO_MARKS = [];
 const DEG = Math.PI / 180;
@@ -108,8 +108,8 @@ export function AccordionDisplay({ data, result, edit, editFields, view, setView
 		event.stopImmediatePropagation();
 		event.preventDefault();
 		canvas.setPointerCapture(event.pointerId);
-		const { length, fold } = untrack(inputs);
-		drag = { ...end, x0: end.point.x, half: (length * Math.cos((fold * Math.PI) / 2)) / 2, value: fold };
+		const p = untrack(inputs);
+		drag = { ...end, x0: end.point.x, half: reach(p) / 2, value: p.fold };
 	});
 	canvas.addEventListener("pointermove", (event) => {
 		if (!drag) {
@@ -119,7 +119,7 @@ export function AccordionDisplay({ data, result, edit, editFields, view, setView
 		const x = along(event, new THREE.Vector3(drag.x0, drag.point.y, drag.point.z));
 		if (x == null) return;
 		const half = drag.half + (x - drag.x0) * drag.side;
-		drag.value = Math.round(foldForSpan(untrack(inputs).length, half * 2) * 1000) / 1000;
+		drag.value = Math.round(foldForReach(untrack(inputs), half * 2) * 1000) / 1000;
 		edit("fold", drag.value, true);
 	});
 	const release = () => {

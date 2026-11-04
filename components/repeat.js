@@ -1,6 +1,7 @@
 // Repeats the marks it receives `count` times, each copy moved a further (stepX, stepY) from the
-// last. The first copy stays where it is. Each copy is a group mark, so the marks inside keep
-// their own coordinates.
+// last and turned a further `rotation` degrees about the point (originX, originY) in the marks'
+// own coordinates. The first copy stays where it is. Each copy is a group mark, so the marks
+// inside keep their own coordinates.
 
 export const id = "repeat";
 export const icon = "./icons/repeat.svg";
@@ -9,6 +10,9 @@ export const schema = {
 	count: { kind: "number", default: 3, min: 0, step: 1 },
 	stepX: { kind: "number", default: 50 },
 	stepY: { kind: "number", default: 0 },
+	rotation: { kind: "number", default: 0 },
+	originX: { kind: "number", default: 0 },
+	originY: { kind: "number", default: 0 },
 };
 
 export const inputs = {
@@ -16,6 +20,9 @@ export const inputs = {
 	count: { kind: "number" },
 	stepX: { kind: "number" },
 	stepY: { kind: "number" },
+	rotation: { kind: "number" },
+	originX: { kind: "number" },
+	originY: { kind: "number" },
 };
 
 export const outputs = {
@@ -25,7 +32,8 @@ export const outputs = {
 export const transform = (inputs) => {
 	const marks = inputs.marks.flat();
 	const count = Math.max(0, Math.floor(inputs.count));
+	const { stepX, stepY, rotation = 0, originX = 0, originY = 0 } = inputs;
 	return {
-		marks: Array.from({ length: count }, (_, i) => ({ type: "group", x: i * inputs.stepX, y: i * inputs.stepY, rotation: 0, scale: 1, marks })),
+		marks: Array.from({ length: count }, (_, i) => ({ type: "group", x: i * stepX, y: i * stepY, rotation: i * rotation, scale: 1, originX, originY, marks })),
 	};
 };

@@ -1,9 +1,13 @@
 import { loadDisplay } from "../../core/display.js";
 import { bitmapMark } from "../../core/bitmap.js";
-import { foldPanels, layoutSheet, panelWidths, span } from "./accordion-geometry.js";
+import { easings, foldPanels, layoutSheet, panelWidths, reach } from "./accordion-geometry.js";
 
 // An accordion: a sheet `length` points long and `height` tall, folded every `panelWidth` points
-// (the last panel takes what is left), shown in 3D. `fold` runs from 0 (flat) to 1 (closed).
+// (the last panel takes what is left), shown in 3D. `fold` runs from 0 (flat) to 1 (closed), but
+// each panel folds by its own amount: with `stagger` above 0 the fold travels along the sheet from
+// the last panel to the first, each panel's share shaped by `easing`, so midway the last panels
+// are closed while the first still lie open. Every panel is flat at 0 and at 1 folds to 0.99,
+// just short of shut, so the panels never lie in one plane and flicker.
 //
 // It collects marks and lays them out on the panels: with `layout` "panels", each wire's marks
 // (or each spread of a single collector) go on one panel, in order, at that panel's origin and
@@ -36,6 +40,8 @@ export const schema = {
 	panelWidth: { kind: "number", default: 200, min: 1 },
 	height: { kind: "number", default: 280, min: 1 },
 	fold: { kind: "number", default: 0.5, min: 0, max: 1, step: 0.01 },
+	stagger: { kind: "number", default: 0.5, min: 0, max: 1, step: 0.01 },
+	easing: { kind: "choice", options: Object.keys(easings), default: "ease-in-out" },
 	layout: { kind: "choice", options: ["panels", "sheet"], default: "panels" },
 	x: { kind: "number", default: 0, group: "transform" },
 	y: { kind: "number", default: 0, group: "transform" },
@@ -81,7 +87,7 @@ export const transform = (inputs, data, { packets, resource, invalidate } = {}) 
 		const canvas = gl.render({ inputs: p, panels: folded, marks: sheet, redraw: invalidate });
 		marks = [bitmapMark(canvas, { x: p.x, y: p.y, width: p.frameWidth, height: p.frameHeight })];
 	}
-	const outputs = { marks, sheet, panels: panelWidths(p.length, p.panelWidth).length, span: span(p.length, p.fold) };
+	const outputs = { marks, sheet, panels: panelWidths(p.length, p.panelWidth).length, span: reach(p) };
 	// The panels in space ride along unenumerated, for the Display: no port, never serialised.
 	return Object.defineProperty(outputs, "folded", { value: folded });
 };
