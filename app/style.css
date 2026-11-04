@@ -506,6 +506,18 @@ a {
 	pointer-events: none;
 }
 
+.accordion-svg-stage {
+	display: flex;
+	cursor: grab;
+}
+
+.accordion-svg-stage svg {
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	background: var(--faint);
+}
+
 .node.sized .accordion-stage {
 	min-width: 0;
 }
@@ -2388,4 +2400,64 @@ g.tie.focus-hidden {
 		animation: none;
 		opacity: 0.35;
 	}
+}
+
+/* draw-line: a pad filling the node, 360 × 270 until the node is resized. */
+.draw-line {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
+.draw-line-stage {
+	flex: 1 1 270px;
+	min-width: 360px;
+	min-height: 120px;
+	padding: var(--space-small) var(--space);
+	display: flex;
+}
+
+.node.sized .draw-line-stage {
+	min-width: 0;
+}
+
+.draw-line-pad {
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	cursor: crosshair;
+	touch-action: none;
+}
+
+.draw-line-paper {
+	fill: var(--paper);
+	stroke: var(--faint);
+	vector-effect: non-scaling-stroke;
+}
+
+.draw-line-drawn {
+	fill: none;
+	stroke: var(--faint);
+	stroke-width: 3;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+
+.draw-line-made {
+	fill: none;
+	stroke: var(--red);
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+
+.draw-line-bar {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-small);
+	padding: var(--space-small) var(--space);
 }
