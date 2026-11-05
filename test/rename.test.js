@@ -86,6 +86,11 @@ test("a view follows a rename: its selection, pinned nodes and per-node settings
 	assert.equal(renameInView({ pan: { x: 0, y: 0 } }, "b", "disc").selection, undefined);
 });
 
+test("a renamed Frame stays in the Spotlight", () => {
+	assert.equal(renameInView({ spotlight: "c" }, "c", "poster").spotlight, "poster");
+	assert.equal(renameInView({ spotlight: "c" }, "b", "disc").spotlight, "c");
+});
+
 test("the server moves every viewer's view of that Document, and no other", () => {
 	const views = createViewStates();
 	views.set("sketch", "tab-1", { selection: { nodes: ["b"], edges: [], ties: [] } });

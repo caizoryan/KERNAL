@@ -26,6 +26,7 @@
 //   ⌘ click a title           pass through: skip the node's transform, hand on what it receives
 //   ⌥ click a title           duplicate  ⌘⇧G  ungroup
 //   S / V                     normal mode / view mode   ⌘⌥⇧⏎  reset focus
+//   ⇧F                        spotlight the selected Frame (again, or nothing selected: stop)
 //   view mode: → ←            less / more      ↓ ↑                    narrower / wider focus (see /core/focus.js)
 //   view mode: Esc            back to normal mode, keeping the selection
 
@@ -152,6 +153,28 @@ export function Board({ document, components, results, transact, preview, view, 
 	const isPinned = (id) => id in pinned() && id in document().nodes;
 	const pinnedIds = () => Object.keys(pinned()).filter((id) => id in document().nodes);
 
+	// ---- Spotlight (view state): one Frame whose picture is drawn behind the Board, pinned to the
+	// window SPOTLIGHT_MARGIN pixels in from its top left, at one pixel per point, or shrunk to fit
+	// the window when larger. A Frame that is deleted (or stops being a Frame) leaves it, for good:
+	// undoing the delete brings the node back but not the Spotlight, which is never undoable.
+	const isFrame = (id) => document().nodes[id]?.component === "frame";
+	const spotlight = () => (isFrame(current().spotlight) ? current().spotlight : null);
+	const setSpotlight = (id) => update({ spotlight: id ?? null });
+	const toggleSpotlight = (id) => setSpotlight(spotlight() === id ? null : id);
+	createEffect(() => {
+		const id = current().spotlight;
+		if (id && !isFrame(id)) untrack(() => setSpotlight(null));
+	});
+	// ⇧F: the first selected Frame, or off when it is already spotlit or no Frame is selected.
+	const spotlightSelection = () => {
+		const frame = selectedNodes().find(isFrame);
+		setSpotlight(frame && frame !== spotlight() ? frame : null);
+	};
+	const [windowSize, setWindowSize] = createSignal({ width: innerWidth, height: innerHeight });
+	const onWindowResize = () => setWindowSize({ width: innerWidth, height: innerHeight });
+	addEventListener("resize", onWindowResize);
+	onCleanup(() => removeEventListener("resize", onWindowResize));
+
 	// ---- view level (view state): how much of the Board shows. At the lowest, Frames are laid out in
 	// a grid that exists only in this view: their saved positions are untouched and they can't be dragged.
 	const level = () => current().level ?? FULL;
@@ -210,6 +233,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		select: (nodes) => select(nodes),
 		results,
 		zoom: () => current().zoom,
+		spotlight,
+		toggleSpotlight,
 		data: (id) => withDefaults(components[document().nodes[id]?.component]?.schema ?? {}, document().nodes[id]?.data),
 		editFor(id) {
 			let types = null;
@@ -234,7 +259,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- background: pan, or ⇧ select a region; a click without movement clears the selection
 	const onBackgroundDown = (event) => {
-		if (event.target !== element && !event.target.classList.contains("board-content")) return;
+		if (event.target !== element && !event.target.classList.contains("board-content") && !event.target.closest(".spotlight")) return;
 		const start = toBoard(event.clientX, event.clientY);
 		const pan = current().pan;
 		let moved = false;
@@ -615,6 +640,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Select all", run: () => select(Object.keys(document().nodes)) },
 		{ kind: "Action", label: "Pin selection to the screen", run: () => pin(selectedNodes().filter((id) => !isPinned(id))), enabled: () => selectedNodes().some((id) => !isPinned(id)) },
 		{ kind: "Action", label: "Unpin selection", run: () => unpin(selectedNodes()), enabled: () => selectedNodes().some(isPinned) },
+		{ kind: "Action", label: "Spotlight the selected Frame", run: spotlightSelection, enabled: () => selectedNodes().some((id) => isFrame(id) && id !== spotlight()) },
+		{ kind: "Action", label: "Stop the Spotlight", run: () => setSpotlight(null), enabled: () => spotlight() !== null },
 		{ kind: "Action", label: "Duplicate selection", run: () => duplicate(selectedNodes()), enabled: hasNodes },
 		{ kind: "Action", label: "Group selection", run: group, enabled: hasNodes },
 		{ kind: "Action", label: "Swap the two selected nodes' connections", run: swap, enabled: swappable },
@@ -645,6 +672,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		else if (command && !event.altKey && event.key.toLowerCase() === "i") swap();
 		else if (command && !event.altKey && event.key.toLowerCase() === "m") merge();
 		else if (!command && !event.altKey && event.shiftKey && event.code === "KeyC") openConnectBar();
+		else if (!command && !event.altKey && event.shiftKey && event.code === "KeyF") spotlightSelection();
 		else if (command && event.altKey && !event.shiftKey && event.code === "KeyC") (event.preventDefault(), connectMatchingPorts());
 		else if (!command && !event.altKey && event.key === "s") update({ mode: "normal" });
 		else if (!command && !event.altKey && event.key === "v") update({ mode: "view" });
@@ -769,6 +797,16 @@ export function Board({ document, components, results, transact, preview, view, 
 				"frame-grid": flags().grid,
 			}),
 		},
+		h(Show, { when: spotlight, keyed: true }, (id) =>
+			SpotlightView({
+				id,
+				component: () => components.frame,
+				data: () => withDefaults(components.frame?.schema ?? {}, document().nodes[id]?.data),
+				result: () => results()[id],
+				editor: { ...editor, zoom: () => 1 },
+				windowSize,
+			})
+		),
 		h(
 			"div.board-content",
 			{ style: () => ({ transform: `translate(${current().pan.x}px, ${current().pan.y}px) scale(${current().zoom})` }) },
@@ -1059,6 +1097,28 @@ function nodeMinHeight({ inputs, outputs }, component) {
 	return titleHeight(component) + Math.max(inputs.length, outputs.length) * ROW + 40;
 }
 
+// The spotlit Frame, drawn by the Frame's own Display as a backdrop: SPOTLIGHT_MARGIN pixels in from
+// the window's top left, at its size in points or, when that is larger than the window allows,
+// scaled down to fit (never up). It neither pans nor zooms with the Board.
+const SPOTLIGHT_MARGIN = 35;
+export const spotlightScale = ({ width, height }, windowSize, margin = SPOTLIGHT_MARGIN) =>
+	Math.max(0, Math.min(1, (windowSize.width - margin) / width, (windowSize.height - margin) / height)) || 0;
+
+function SpotlightView({ id, component, data, result, editor, windowSize }) {
+	const size = () => ({ width: result()?.inputs?.width ?? data().width, height: result()?.inputs?.height ?? data().height });
+	return h(
+		"div.spotlight",
+		{
+			style: () => ({
+				left: `${SPOTLIGHT_MARGIN}px`,
+				top: `${SPOTLIGHT_MARGIN}px`,
+				transform: `scale(${spotlightScale(size(), windowSize())})`,
+			}),
+		},
+		untrack(() => component()?.display?.({ id, data, result, editor, backdrop: true, view: () => ({}), setView: () => {}, edit: () => {}, editFields: () => {}, outgoing: () => [] }))
+	);
+}
+
 function NodeView({
 	id,
 	node,
@@ -1207,7 +1267,7 @@ function NodeView({
 				ports(),
 				h(
 					"div.node-content",
-					component().display?.({ data, result, edit, editFields, view, setView, editor, outgoing })
+					component().display?.({ id, data, result, edit, editFields, view, setView, editor, outgoing })
 				),
 			])
 		),

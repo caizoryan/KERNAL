@@ -2,7 +2,11 @@
 // redraws on the Clock's next frame, and only when its marks, size or renderer change: a Frame
 // fed by nothing time-based stays still while the Clock plays. One point is one CSS pixel at
 // 100% zoom.
-// Its buttons export the marks as SVG, or as PNG/JPEG at the Frame's DPI.
+// Its buttons export the marks as SVG, or as PNG/JPEG at the Frame's DPI, and spotlight the Frame
+// (View state: its picture shown behind the Board, pinned to the window; see the Board).
+//
+// The Board draws the spotlit Frame with this same Display as a `backdrop`: no buttons, and a click
+// that hits no Handle is left to the Board (pan, deselect) instead of clearing the selection.
 
 import h from "solid-js/h";
 import { createEffect, createMemo, createRoot, onCleanup, untrack } from "solid-js";
@@ -44,7 +48,7 @@ function fontsOf(marks, found = new Set()) {
 	return found;
 }
 
-export function FrameDisplay({ data, result, editor }) {
+export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 	const surface = document.createElement("div");
 	// Evaluation keeps a node's result object while the node is clean, so this memo changes only
 	// when the marks do.
@@ -101,9 +105,10 @@ export function FrameDisplay({ data, result, editor }) {
 	// empty space clears.
 	const selectAt = (event) => {
 		if (event.button !== 0 || !handles().length) return;
-		event.stopPropagation();
 		const at = point(event.clientX, event.clientY);
 		const hit = [...handles()].reverse().find(({ handle }) => handle.hit(at));
+		if (backdrop && !hit) return;
+		event.stopPropagation();
 		const selected = editor.selection();
 		if (event.shiftKey) {
 			if (hit) editor.select(selected.includes(hit.node) ? selected.filter((id) => id !== hit.node) : [...selected, hit.node]);
@@ -153,13 +158,26 @@ export function FrameDisplay({ data, result, editor }) {
 		download(blob, `frame.${format === "jpeg" ? "jpg" : format}`);
 	};
 
+	const spotlit = () => editor?.spotlight?.() === id;
 	return h(
 		"div.frame",
 		h("div.frame-stage", { onPointerDown: editor && ((event) => selectAt(event)) }, surface, overlay),
-		h(
-			"div.frame-exports",
-			["svg", "png", "jpeg"].map((format) => h("button", { onClick: () => exportAs(format) }, format.toUpperCase())),
-		),
+		!backdrop &&
+			h(
+				"div.frame-exports",
+				["svg", "png", "jpeg"].map((format) => h("button", { onClick: () => exportAs(format) }, format.toUpperCase())),
+				editor?.toggleSpotlight &&
+					id &&
+					h(
+						"button.frame-spotlight",
+						{
+							title: () => (spotlit() ? "Stop showing this Frame behind the Board (⇧F)" : "Show this Frame behind the Board (⇧F)"),
+							classList: () => ({ active: spotlit() }),
+							onClick: () => editor.toggleSpotlight(id),
+						},
+						"SPOTLIGHT",
+					),
+			),
 	);
 }
 

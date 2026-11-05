@@ -2461,3 +2461,20 @@ g.tie.focus-hidden {
 	gap: var(--space-small);
 	padding: var(--space-small) var(--space);
 }
+
+/* The Spotlight: a Frame's picture behind the Board, pinned to the window (see SpotlightView). The
+   Board's content lets clicks through where it has no node, so the picture under it can be clicked. */
+.spotlight {
+	position: absolute;
+	transform-origin: 0 0;
+}
+.board-content {
+	pointer-events: none;
+}
+.board-content > .node {
+	pointer-events: auto;
+}
+.frame-spotlight.active {
+	color: var(--blue);
+	border-color: var(--blue);
+}

@@ -153,6 +153,10 @@ _Avoid_: UI state, ephemeral state
 Part of View state: **normal** (editing, S) or **view** (V), where the arrows move the view grid's cursor the way they point: → / ← the view level (less / more), ↓ / ↑ the Focus (narrower / wider). Esc leaves view mode and keeps the selection. Editing still works in view mode.
 _Avoid_: tool, state
 
+**Spotlight**:
+Part of View state: at most one Frame whose picture is shown behind the Board, pinned to the window rather than panning or zooming with it. It sits 35 pixels in from the window's top left, at its own size, or shrunk to fit the window when larger.
+_Avoid_: backdrop, projection, background frame
+
 **Focus**:
 Part of View state: which nodes show, judged by how they connect to the selection. From widest to narrowest: all, linked (connected directly or not), neighbours (connected directly), selected. Connections count both ways, upstream and downstream. It stays on after leaving view mode until ⌘⌥⇧⏎ resets it. With nothing selected everything shows, and pinned nodes always show.
 _Avoid_: filter, isolate
