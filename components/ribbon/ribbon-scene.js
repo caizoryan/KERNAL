@@ -61,14 +61,21 @@ export function createRibbonScene(renderer) {
 	texture.wrapS = THREE.RepeatWrapping;
 	texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
 	const maxTexture = Math.min(MAX_TEXTURE, renderer.capabilities.maxTextureSize);
-	const lit = {
-		front: new THREE.MeshLambertMaterial({ map: texture, side: THREE.FrontSide }),
-		back: new THREE.MeshLambertMaterial({ side: THREE.BackSide }),
-	};
-	const flat = {
-		front: new THREE.MeshBasicMaterial({ map: texture, side: THREE.FrontSide }),
-		back: new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
-	};
+	// Each side's materials, lit (the folds shade) or flat (`shadow` off). The front is the painted
+	// tile; where it is clear (no `paper`, and nothing printed) the front is cut away. The back is
+	// two layers on one surface: `plain`, the `back` colour (hidden when there is none), and
+	// `print`, the tile seen through the paper (hidden with `showThrough` off), drawn just in front
+	// of the plain layer and cut away where the tile is clear.
+	// Texels fainter than this are cut away: they write no depth, so what lies behind shows.
+	const CUT = 0.05;
+	const sides = (Material) => ({
+		front: new Material({ map: texture, side: THREE.FrontSide, transparent: true, alphaTest: CUT }),
+		plain: new Material({ side: THREE.BackSide }),
+		print: new Material({ map: texture, side: THREE.BackSide, transparent: true, alphaTest: CUT, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+	});
+	const lit = sides(THREE.MeshLambertMaterial);
+	const flat = sides(THREE.MeshBasicMaterial);
+	const allMaterials = [lit, flat].flatMap((set) => Object.values(set));
 
 	// ---- one tile of marks, painted when they or the tile's size change
 	let painted = null;
@@ -82,7 +89,8 @@ export function createRibbonScene(renderer) {
 			stale = true;
 			redraw?.();
 		};
-		renderMarks(texCanvas, marks, { width: tile, height: width, scale: density, background: paper ?? "white", redraw: onImage });
+		// No paper: only the marks are painted, the rest of the tile clear.
+		renderMarks(texCanvas, marks, { width: tile, height: width, scale: density, background: isNone(paper) ? null : paper, redraw: onImage });
 		texture.dispose(); // the canvas may have changed size: give it a fresh GPU texture
 		texture.needsUpdate = true;
 	};
@@ -100,8 +108,10 @@ export function createRibbonScene(renderer) {
 		geometry.setAttribute("uv", new THREE.Float32BufferAttribute(next.uv, 2));
 		geometry.setIndex(next.index);
 		geometry.computeVertexNormals();
-		mesh = { geometry, front: new THREE.Mesh(geometry), back: new THREE.Mesh(geometry) };
-		coil.add(mesh.front, mesh.back);
+		mesh = { geometry, front: new THREE.Mesh(geometry), plain: new THREE.Mesh(geometry), print: new THREE.Mesh(geometry) };
+		// The back's print is drawn after its plain colour, over it.
+		mesh.print.renderOrder = 1;
+		coil.add(mesh.front, mesh.plain, mesh.print);
 	};
 
 	return {
@@ -117,17 +127,16 @@ export function createRibbonScene(renderer) {
 			paint({ marks, tile, width, paper }, redraw);
 			build(shape);
 			const materials = shadow === "no" ? flat : lit;
-			mesh.front.material = materials.front;
-			mesh.back.material = materials.back;
-			// The back shows the marks through the paper, mirrored as seen from behind and tinted by
-			// the back's colour, unless `showThrough` is off, when it is the back's colour alone.
-			const through = showThrough !== "no";
+			for (const layer of ["front", "plain", "print"]) mesh[layer].material = materials[layer];
+			// The back: its colour, unless it has none (then it is clear), with the marks showing
+			// through, mirrored as seen from behind and tinted by that colour, unless `showThrough`
+			// is off. With no back colour the marks show through untinted.
+			const clearBack = isNone(back);
+			mesh.plain.visible = !clearBack;
+			mesh.print.visible = showThrough !== "no";
 			for (const set of [lit, flat]) {
-				set.back.color = css(back, "#d9d5cc");
-				if ((set.back.map === texture) !== through) {
-					set.back.map = through ? texture : null;
-					set.back.needsUpdate = true;
-				}
+				set.plain.color = clearBack ? new THREE.Color(0xffffff) : css(back, "#d9d5cc");
+				set.print.color = set.plain.color;
 			}
 			// The texture spans one tile; across the ribbon's length it repeats length / tile times,
 			// slid `offset` points along.
@@ -150,7 +159,7 @@ export function createRibbonScene(renderer) {
 		},
 		dispose() {
 			mesh?.geometry.dispose();
-			[lit.front, lit.back, flat.front, flat.back, texture].forEach((thing) => thing.dispose());
+			[...allMaterials, texture].forEach((thing) => thing.dispose());
 		},
 	};
 }

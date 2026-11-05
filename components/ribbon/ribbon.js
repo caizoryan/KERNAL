@@ -28,6 +28,8 @@ import { layoutRibbon, meshFromRows, planPolyline, planStrip, ribbonLength, ribb
 // `zoom` times closer than where the whole ribbon fits the frame. `shadow` shades the ribbon by
 // the light (off, it is flat colour); `paper` is its printed side and `back` its other, where the
 // marks show through as on thin paper, mirrored and tinted by it (`showThrough` "no": plain back).
+// With no `paper` colour the paper is clear, so only the marks show on the front; with no `back`
+// colour the back is clear too, the marks showing through untinted.
 //
 // Its Display (ribbon-display.js) shows the same scene with the frame marked on it: drag to orbit
 // (editing yaw and pitch) and the wheel to zoom. The maths is in ribbon-geometry.js.
