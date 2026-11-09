@@ -1,5 +1,5 @@
 import { loadDisplay } from "../../core/display.js";
-import { mountBox, movedFields, resizedCircle } from "../../core/handles.js";
+import { mountBox, moveXY, resizedCircle } from "../../core/handles.js";
 // A circle mark. Any field can be fed by an edge; otherwise node data is used.
 
 export const id = "circle";
@@ -43,12 +43,13 @@ export const transform = (inputs) => ({
 	],
 });
 
-// The Handle (ADR 0008): a closure a Frame mounts to edit this circle where it is drawn. It does
+// The Handle (ADR 0008; movable, ADR 0012): a closure a Frame mounts to edit this circle where it is drawn. It does
 // nothing until mounted. `hit` tells the Frame whether a point (in the Frame's points) is on the
 // circle; `mount` builds a bounding box that drags `x` and `y`; its edges and corners change `radius`.
 // Live while dragging, one edit on release. A wired field is left alone.
 const handle = (inputs) => ({
 	hit: ({ x, y }) => Math.hypot(x - inputs.x, y - inputs.y) <= Math.abs(inputs.radius),
+	move: moveXY,
 	mount(ctx) {
 		const { inputs: current, wired } = ctx;
 		return mountBox(
@@ -59,7 +60,7 @@ const handle = (inputs) => ({
 					const r = Math.abs(radius);
 					return { left: x - r, top: y - r, width: 2 * r, height: 2 * r };
 				},
-				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				move: (origin, dx, dy) => moveXY(origin, dx, dy, wired()),
 				resize: (grip) => (origin, dx, dy) => resizedCircle(origin, grip, dx, dy, wired()),
 			},
 		);

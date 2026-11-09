@@ -11,6 +11,63 @@ export function movedFields(origin, dx, dy, wired, keys) {
 	return Object.fromEntries(keys.filter((key) => !wired.includes(key)).map((key) => [key, origin[key] + (key.startsWith("x") ? dx : dy)]));
 }
 
+// A movable Handle's `move` (ADR 0012) for a node positioned by `x`/`y`: pure, so a group move can
+// call it without mounting; a Handle's own body drag calls the same function.
+export const moveXY = (origin, dx, dy, wired) => movedFields(origin, dx, dy, wired, ["x", "y"]);
+
+// ⇧ keeps a move horizontal or vertical: the smaller of |dx| and |dy| is zeroed.
+export const lockAxis = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? [dx, 0] : [0, dy]);
+
+// A group move (spec: group-move): `participants` are { node, handle, origin, wired }, each node's
+// resolved inputs at drag start and its wired fields. Every Handle with a `move` is asked for its
+// fields at the same offset (⇧ axis-locked first); Handles without one, and moves that come back
+// empty, drop out. Returns { [node]: fields }, `{}` when nothing can move.
+export function groupMoveFields(participants, dx, dy, { axisLock = false } = {}) {
+	if (axisLock) [dx, dy] = lockAxis(dx, dy);
+	const out = {};
+	for (const { node, handle, origin, wired } of participants) {
+		const fields = handle?.move?.(origin, dx, dy, wired ?? []);
+		if (fields && Object.keys(fields).length) out[node] = fields;
+	}
+	return out;
+}
+
+// A nudge (spec: group-move): the movable Handles of the selected nodes wired into ANY Frame, as
+// group-move participants. Frames' outputs carry `handles` ([{ node, handle }]); a node wired into
+// several Frames counts once, and one without a `move` (or not selected) is skipped. Origins are the
+// node's resolved inputs and `wired` its wired fields, both as they stand now.
+export function nudgeParticipants(results, selection) {
+	const chosen = new Set(selection);
+	const seen = new Set();
+	const out = [];
+	for (const result of Object.values(results ?? {})) {
+		for (const { node, handle } of result?.outputs?.handles ?? []) {
+			if (!chosen.has(node) || seen.has(node) || !handle?.move) continue;
+			seen.add(node);
+			out.push({ node, handle, origin: results[node]?.inputs ?? {}, wired: results[node]?.wired ?? [] });
+		}
+	}
+	return out;
+}
+
+// An arrow key's nudge in points: 1, or 10 with ⇧. Null for any other key.
+export function nudgeStep(key, shift = false) {
+	const n = shift ? 10 : 1;
+	return { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[key] ?? null;
+}
+
+// The operations that write `fieldsByNode` ({ [node]: fields }) into a Document: a field the node's
+// data already holds is `set`, another is `insert`. `types` remembers the choice per node and field,
+// so a gesture decides once, at its first call, and later calls agree.
+export function operationsFor(document, fieldsByNode, types = {}) {
+	return Object.entries(fieldsByNode).flatMap(([node, fields]) =>
+		Object.entries(fields).map(([field, value]) => {
+			types[`${node}\n${field}`] ??= field in (document.nodes[node]?.data ?? {}) ? "set" : "insert";
+			return { type: types[`${node}\n${field}`], path: ["nodes", node, "data", field], value };
+		}),
+	);
+}
+
 // A grip names the box side(s) it holds: n, s, e, w or a corner.
 const sides = (grip) => ({ h: grip.includes("e") ? 1 : grip.includes("w") ? -1 : 0, v: grip.includes("s") ? 1 : grip.includes("n") ? -1 : 0 });
 
@@ -169,7 +226,7 @@ export function drag(event, { current, point, edit, dragging }, fields) {
 	let last = null;
 	const move = (e) => {
 		const at = point(e.clientX, e.clientY);
-		last = fields(origin, at.x - start.x, at.y - start.y);
+		last = fields(origin, at.x - start.x, at.y - start.y, e);
 		if (Object.keys(last).length) edit(last, true);
 	};
 	const stop = () => {
@@ -200,11 +257,20 @@ const GRIPS = {
 
 // A bounding box over `bounds()` (left, top, width, height in points). Dragging its body runs
 // `move` (or nothing); dragging a grip runs `resize(grip)`. Both are `(origin, dx, dy) => fields`.
-export function mountBox(base, { bounds, move, resize }) {
+// With `ctx.moveSelection` (a Frame with an editor) the body drag becomes a group move of the whole
+// selection; `active()` (default always) lets a Handle switch the body drag off. Without it the
+// drag runs `move` for this node alone. Either way ⇧ locks the move to an axis.
+export function mountBox(base, { bounds, move, resize, active = () => true }) {
 	const ctx = trackDrags(base);
 	const box = document.createElement("div");
 	box.className = move ? "handle-box handle-box-movable" : "handle-box";
-	if (move) box.addEventListener("pointerdown", (event) => drag(event, ctx, move));
+	const locked = (origin, dx, dy, e) => move(origin, ...(e?.shiftKey ? lockAxis(dx, dy) : [dx, dy]));
+	if (move)
+		box.addEventListener("pointerdown", (event) => {
+			if (!active()) return;
+			if (ctx.moveSelection) ctx.moveSelection(event, ctx.dragging);
+			else drag(event, ctx, locked);
+		});
 	for (const [grip, [fx, fy, cursor]] of Object.entries(GRIPS)) {
 		const el = document.createElement("div");
 		el.className = `handle-grip handle-grip-${grip}`;
@@ -221,9 +287,10 @@ export function mountBox(base, { bounds, move, resize }) {
 
 // The Handle of anything that is a box at x, y, width × height in the Frame's points (a rect, a
 // text frame, a dimension): the box moves `x`/`y` and, from its edges and corners, resizes
-// `width`/`height`. Wired fields are left alone.
+// `width`/`height`. Wired fields are left alone. `move` is the pure verb of ADR 0012.
 export const boxHandle = (inputs) => ({
 	hit: ({ x, y }) => x >= inputs.x && x <= inputs.x + inputs.width && y >= inputs.y && y <= inputs.y + inputs.height,
+	move: moveXY,
 	mount(ctx) {
 		const { inputs: current, wired } = ctx;
 		return mountBox(
@@ -233,7 +300,7 @@ export const boxHandle = (inputs) => ({
 					const { x, y, width, height } = current();
 					return { left: x, top: y, width, height };
 				},
-				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				move: (origin, dx, dy) => moveXY(origin, dx, dy, wired()),
 				resize: (grip) => (origin, dx, dy) => resizedRect(origin, grip, dx, dy, wired()),
 			},
 		);

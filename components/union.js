@@ -1,5 +1,5 @@
 import polygonClipping from "../vendor/polygon-clipping/polygon-clipping.js";
-import { markBounds, mountBox, movedFields } from "../core/handles.js";
+import { markBounds, mountBox, moveXY } from "../core/handles.js";
 import { markShapes } from "../core/mark-rings.js";
 
 // Merges the shapes wired into it into one outline, drawn as a path mark moved by (x, y): where
@@ -61,10 +61,11 @@ const n = (value) => Math.round(value * 100) / 100;
 const boundsOf = ({ marks, precision, x, y }) => markBounds({ type: "path", d: outline(marks, precision), x, y });
 const inside = (box, { x, y }) => !!box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 
-// The Handle (ADR 0008): a box over the outline that moves `x`/`y`. The outline has no size of
+// The Handle (ADR 0008; movable, ADR 0012): a box over the outline that moves `x`/`y`. The outline has no size of
 // its own to resize, so its grips do nothing. Wired fields are left alone.
 const handle = (mark) => ({
 	hit: (at) => inside(markBounds(mark), at),
+	move: moveXY,
 	mount(ctx) {
 		const { inputs: current, wired } = ctx;
 		return mountBox(
@@ -74,7 +75,7 @@ const handle = (mark) => ({
 					const box = boundsOf(current());
 					return box ? { left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top } : { left: 0, top: 0, width: 0, height: 0 };
 				},
-				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				move: (origin, dx, dy) => moveXY(origin, dx, dy, wired()),
 				resize: () => () => ({}),
 			},
 		);

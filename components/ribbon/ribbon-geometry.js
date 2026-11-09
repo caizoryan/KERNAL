@@ -1,4 +1,5 @@
 import { markShapes } from "../../core/mark-rings.js";
+import { swell } from "../../core/swell.js";
 
 // The ribbon's maths, pure: a strip `width` points wide, either wound into a coil or stood up
 // along a line drawn in plan (from above), and how marks are laid along it.
@@ -10,6 +11,10 @@ import { markShapes } from "../../core/mark-rings.js";
 // outside it runs left to right and its marks read the right way round. Across its width it lies
 // along the axis (tipped by the climb, so it stays square to its own length) and then turns
 // `twist` degrees about its length over the whole ribbon, a share at each point along it.
+//
+// Either way the width swells and shrinks along the ribbon by `vary`, `waves` and `phase` (see
+// core/swell.js): with `vary` above 0 it is narrower at the ends and full `width` in the middle,
+// both edges drawing in about its middle, and the marks printed on it narrow with it.
 
 const DEG = Math.PI / 180;
 const TAU = 2 * Math.PI;
@@ -28,6 +33,11 @@ export function ribbonLength({ radius, rise, turns }) {
 export function ribbonSegments({ turns, twist = 0 }) {
 	const t = Math.max(0, turns || 0);
 	return Math.max(16, Math.min(4096, Math.ceil(t * 128 + (Math.abs(twist) / 360) * 64)));
+}
+
+// Enough slices that the swell of the width looks smooth: 48 for each of its humps.
+function swellSegments({ vary, waves = 1 }) {
+	return vary ? Math.ceil(48 * Math.max(1, Number(waves) || 0)) : 0;
 }
 
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -62,11 +72,12 @@ export function ribbonFrame(t, { radius, rise, turns, twist = 0 }) {
 // The ribbon as a strip of `segments` + 1 rows, each its two edges in space and how far along the
 // ribbon it is (`u`, 0..1). Vertex row i is [first edge, second edge].
 export function ribbonStrip(p) {
-	const segments = ribbonSegments(p);
-	const half = positive(p.width, 1) / 2;
+	const segments = Math.min(4096, Math.max(ribbonSegments(p), swellSegments(p)));
+	const width = positive(p.width, 1);
 	return Array.from({ length: segments + 1 }, (_, i) => {
 		const u = i / segments;
 		const { centre, across } = ribbonFrame(u, p);
+		const half = (width * swell(u, p)) / 2;
 		return { u, edges: [sub(centre, scale(across, half)), add(centre, scale(across, half))] };
 	});
 }
@@ -116,8 +127,10 @@ export function planPolyline(marks) {
 // seen from in front, a line drawn left to right shows the printed side and a line coming back
 // shows the back, as a real ribbon curling round does. `twist` leans it about its own length,
 // degrees over the whole ribbon. A corner in the plan is a crease straight up the strip.
-export function planStrip(plan, { width, twist = 0 }) {
+export function planStrip(plan, p) {
+	const { width, twist = 0 } = p;
 	if (plan.length < 2) return { rows: [], length: 0 };
+	plan = subdivide(plan, swellSegments(p));
 	const xs = plan.map((p) => p.x);
 	const ys = plan.map((p) => p.y);
 	const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
@@ -126,9 +139,10 @@ export function planStrip(plan, { width, twist = 0 }) {
 	const along = [0];
 	for (let i = 1; i < at.length; i++) along.push(along[i - 1] + Math.hypot(at[i].x - at[i - 1].x, at[i].z - at[i - 1].z));
 	const length = along.at(-1);
-	const half = positive(width, 1) / 2;
+	const full = positive(width, 1);
 	const rows = at.map((centre, i) => {
 		const u = length > 0 ? along[i] / length : 0;
+		const half = (full * swell(u, p)) / 2;
 		// The way along, from the neighbours either side (a corner's crease takes their average).
 		const [a, b] = [at[Math.max(0, i - 1)], at[Math.min(at.length - 1, i + 1)]];
 		const d = Math.hypot(b.x - a.x, b.z - a.z) || 1;
@@ -139,6 +153,23 @@ export function planStrip(plan, { width, twist = 0 }) {
 		return { u, edges: [sub(centre, scale(across, half)), add(centre, scale(across, half))] };
 	});
 	return { rows, length };
+}
+
+// The plan with points added along its sides so no piece is longer than 1/`pieces` of the whole
+// (its own points, and so its corners, kept); unchanged when `pieces` is 0.
+function subdivide(plan, pieces) {
+	if (!pieces) return plan;
+	let length = 0;
+	for (let i = 1; i < plan.length; i++) length += Math.hypot(plan[i].x - plan[i - 1].x, plan[i].y - plan[i - 1].y);
+	const step = length / pieces;
+	if (!(step > 0)) return plan;
+	const out = [plan[0]];
+	for (let i = 1; i < plan.length; i++) {
+		const [a, b] = [plan[i - 1], plan[i]];
+		const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step);
+		for (let k = 1; k <= n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+	}
+	return out;
 }
 
 // ---- the mesh

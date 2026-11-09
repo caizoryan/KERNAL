@@ -9,8 +9,9 @@ import * as glass from "../components/glass/glass.js";
 import * as blend from "../components/blend/blend.js";
 import * as motionBlur from "../components/motion-blur/motion-blur.js";
 import * as chromatic from "../components/chromatic/chromatic.js";
+import * as roughEdge from "../components/rough-edge/rough-edge.js";
 
-const effects = { glow, refraction, depth, glass, blend, "motion-blur": motionBlur, chromatic };
+const effects = { glow, refraction, depth, glass, blend, "motion-blur": motionBlur, chromatic, "rough-edge": roughEdge };
 const defaults = (component) => Object.fromEntries(Object.entries(component.schema).map(([key, field]) => [key, field.default]));
 
 for (const [id, component] of Object.entries(effects)) {
@@ -83,4 +84,10 @@ test("a chromatic aberration slips from the middle of the area until its origin 
 	assert.deepEqual([middle.uOriginX, middle.uOriginY, middle.uAmount], [400, 200, 6]);
 	const set = chromatic.uniforms({ ...values, originX: 0, originY: 0 }, { resolution: 1 });
 	assert.deepEqual([set.uOriginX, set.uOriginY], [0, 0], "zero is a place, not unset");
+});
+
+test("a rough edge measures in pixels at its resolution", () => {
+	const values = { ...defaults(roughEdge), round: 10, roughness: 2, grain: 3 };
+	const pixels = roughEdge.uniforms(values, { ...values, resolution: 2 });
+	assert.deepEqual([pixels.uRound, pixels.uRoughness, pixels.uGrain], [20, 4, 6]);
 });

@@ -1,4 +1,5 @@
 import { markShapes } from "../core/mark-rings.js";
+import { swell, swellSchema } from "../core/swell.js";
 import { draw } from "./wg-person/person-geometry.js";
 import { schema as personSchema } from "./wg-person/wg-person.js";
 
@@ -15,6 +16,13 @@ import { schema as personSchema } from "./wg-person/wg-person.js";
 // `offset` points along the line (wire a time into it to walk them) and stops when the next person
 // would run past its end, or after `max` people (0: as many as fit).
 //
+// `vary` lets each person's size swell and shrink along the line: a person's `size` is multiplied
+// by 1 - vary · (1 - bump), where bump is a cosine hump that is 0 at the line's ends and 1 at its
+// middle, read at the person's middle. So with `vary` 0.6 the ends are 40% of `size` and the middle
+// person is full `size`; a negative `vary` inverts it (middle smallest). `waves` is how many humps
+// fit along the line and `phase` slides them (a fraction of a hump; 0.25 moves the biggest a
+// quarter-hump towards the start). Each person's span uses their own size, so hands stay linked.
+//
 // `marks` is a group per person (moved and rotated) holding a path mark, so shape components
 // (union, intersections) read it with the turns applied. `count` outputs how many were placed.
 
@@ -30,6 +38,7 @@ export const schema = {
 	baseline: { kind: "number", default: 0 },
 	offset: { kind: "number", default: 0, min: 0 },
 	max: { kind: "number", default: 0, min: 0 },
+	...swellSchema(),
 	flip: { kind: "choice", options: ["no", "yes"], default: "no" },
 	fill: { kind: "colour", default: "black", group: "style" },
 	stroke: { kind: "colour", default: null, group: "style" },
@@ -49,13 +58,24 @@ export function transform(inputs, data = {}) {
 	const line = polyline([p.line ?? []].flat(Infinity));
 	const extent = xExtent(d);
 	const size = Math.max(0, Number(p.size) || 0);
-	const span = extent ? (extent.max - extent.min) * size + (Number(p.gap) || 0) : 0;
+	const width = extent ? extent.max - extent.min : 0;
+	const gap = Number(p.gap) || 0;
+	const total = lineLength(line);
+	// The size of a person whose middle is `distance` along the line.
+	const sizeAt = (distance) => (total > 0 ? size * swell(distance / total, p) : size);
+	const spanOf = (s) => width * s + gap;
 	const flip = p.flip === "yes" ? -1 : 1;
 	const limit = Math.max(0, Math.floor(Number(p.max) || 0)) || Infinity;
 	const marks = [];
-	if (line.length >= 2 && span > 1e-6) {
+	if (line.length >= 2 && spanOf(size) > 1e-6) {
+		const lengths = cumulative(line);
 		let at = pointAlong(line, Math.max(0, Number(p.offset) || 0));
 		while (at && marks.length < limit) {
+			// Size by where this person's middle falls: guess it from the size at their hand, then refine.
+			const from = distanceOf(lengths, at);
+			const scale = sizeAt(from + spanOf(sizeAt(from)) / 2);
+			const span = spanOf(scale);
+			if (!(span > 1e-6)) break;
 			const next = chordEnd(line, at, span);
 			if (!next) break;
 			marks.push({
@@ -63,7 +83,7 @@ export function transform(inputs, data = {}) {
 				x: at.x,
 				y: at.y,
 				rotation: (Math.atan2(next.y - at.y, next.x - at.x) * 180) / Math.PI,
-				scale: size,
+				scale,
 				scaleY: flip,
 				marks: [{ type: "path", d, x: -extent.min, y: -(Number(p.baseline) || 0), fill: p.fill, stroke: p.stroke, strokeWeight: p.strokeWeight }],
 			});
@@ -107,6 +127,24 @@ function dedupe(points) {
 function xExtent(d) {
 	const xs = markShapes([{ type: "path", d }], 1).flatMap(({ rings }) => rings.flatMap((ring) => ring.map(([x]) => x)));
 	return xs.length ? { min: Math.min(...xs), max: Math.max(...xs) } : null;
+}
+
+function lineLength(line) {
+	let length = 0;
+	for (let i = 0; i < line.length - 1; i++) length += Math.hypot(line[i + 1].x - line[i].x, line[i + 1].y - line[i].y);
+	return length;
+}
+
+// How far along the line each of its points is.
+function cumulative(line) {
+	const out = [0];
+	for (let i = 0; i < line.length - 1; i++) out.push(out[i] + Math.hypot(line[i + 1].x - line[i].x, line[i + 1].y - line[i].y));
+	return out;
+}
+
+// How far along the line a point from pointAlong or chordEnd is.
+function distanceOf(lengths, { segment, t }) {
+	return lengths[segment] + (lengths[segment + 1] - lengths[segment]) * t;
 }
 
 // The point `distance` along the line, as { x, y, segment, t }; null past its end.

@@ -2468,6 +2468,15 @@ g.tie.focus-hidden {
 	position: absolute;
 	transform-origin: 0 0;
 }
+/* Locked (the default), the Spotlight takes no clicks: the Board pans and selects through it. */
+.spotlight.locked,
+.spotlight.locked * {
+	pointer-events: none !important;
+}
+.spotlight-lock.active {
+	color: var(--blue);
+	border-color: var(--blue);
+}
 .board-content {
 	pointer-events: none;
 }
@@ -2477,4 +2486,169 @@ g.tie.focus-hidden {
 .frame-spotlight.active {
 	color: var(--blue);
 	border-color: var(--blue);
+}
+
+/* Tune mode: the Outline (outline.js), on the left where the Palette is in the other modes. The
+   panel itself is clear: its settings and each group are containers of their own, set apart. */
+.outline {
+	position: fixed;
+	top: var(--space);
+	left: var(--space);
+	bottom: calc(3 * var(--space) + 32px);
+	z-index: 1;
+	width: 300px;
+	min-width: 180px;
+	max-width: calc(100vw - 2 * var(--space));
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+}
+/* The right edge, dragged, sets the panel's width. */
+.outline-resize {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	right: -4px;
+	width: 8px;
+	cursor: ew-resize;
+	touch-action: none;
+}
+.outline-resize:hover,
+.outline-resize.dragging {
+	background: var(--blue);
+	opacity: 0.4;
+}
+.outline-head,
+.outline-group,
+.outline-hint {
+	background: var(--panel);
+	border: var(--border) solid var(--line);
+	box-shadow: var(--shadow);
+}
+.outline-head {
+	flex-shrink: 0;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	gap: var(--space-small) var(--space);
+	align-items: center;
+	padding: var(--space);
+}
+.outline-title {
+	grid-column: 1 / -1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.outline-choice {
+	display: contents;
+}
+.outline-choice select {
+	min-width: 0;
+	width: 100%;
+}
+.outline-body {
+	flex: 1;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+	/* Room for the groups' shadows, which the scrolling would otherwise clip. */
+	padding: 0 6px 6px 0;
+	margin: 0 -6px -6px 0;
+	/* It scrolls without showing a scrollbar. */
+	scrollbar-width: none;
+}
+.outline-body::-webkit-scrollbar {
+	display: none;
+}
+.outline-hint {
+	margin: 0;
+	padding: var(--space);
+}
+.outline-group {
+	flex-shrink: 0;
+}
+.outline-group-header {
+	display: flex;
+	align-items: stretch;
+}
+.outline-group ul {
+	margin: 0;
+	padding: 0 0 var(--space-small);
+	list-style: none;
+}
+.outline button {
+	border: none;
+	background: none;
+	box-shadow: none;
+	text-align: left;
+}
+.outline button:active {
+	transform: none;
+}
+.outline button:hover {
+	background: var(--pressed);
+}
+.outline-fold {
+	width: 28px;
+	text-align: center;
+}
+.outline-group-name {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space);
+	padding: var(--space-small) var(--space) var(--space-small) 0;
+	font-weight: bold;
+}
+.outline-count {
+	font-weight: normal;
+	opacity: 0.5;
+}
+.outline-row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+	width: 100%;
+	padding: 3px var(--space) 3px 28px;
+}
+.outline-row-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.outline-row-component {
+	opacity: 0.5;
+	white-space: nowrap;
+}
+.outline .outline-row.selected,
+.outline .outline-row.selected:hover {
+	background: var(--blue);
+	color: var(--panel);
+}
+.outline-group.untunable .outline-group-name,
+.outline-row.untunable:not(.selected) {
+	opacity: 0.5;
+}
+/* A node's Display under its row: as wide as the panel allows and as tall as it needs. */
+.outline-display {
+	margin: 0 var(--space) var(--space-small) 28px;
+	overflow-x: auto;
+	border-left: var(--border) solid var(--faint);
+}
+.outline-display.selected {
+	border-left-color: var(--blue);
+}
+/* The Frame the Outline lists. */
+.tune .node.is-frame.spotlit {
+	outline: 2px solid var(--blue);
+	outline-offset: 2px;
+}
+.capturing .outline {
+	display: none;
 }

@@ -51,15 +51,20 @@ export function createAccordionScene(renderer) {
 	const texture = new THREE.CanvasTexture(texCanvas);
 	texture.colorSpace = THREE.SRGBColorSpace;
 	texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-	// Lit, the folds shade; with `shadow` off every panel shows its colours flat.
-	const lit = {
-		front: new THREE.MeshLambertMaterial({ map: texture, side: THREE.FrontSide }),
-		back: new THREE.MeshLambertMaterial({ side: THREE.BackSide }),
-	};
-	const flat = {
-		front: new THREE.MeshBasicMaterial({ map: texture, side: THREE.FrontSide }),
-		back: new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
-	};
+	// Each side's materials, lit (the folds shade) or flat (`shadow` off), as the ribbon's. The front
+	// is the painted sheet; where it is clear (no `paper`, and nothing printed) it is cut away. The
+	// back is its `back` colour; with none it is clear, and the marks show through it, mirrored as
+	// seen from behind and cut away where the sheet is clear.
+	// Texels fainter than this are cut away: they write no depth, so what lies behind shows.
+	const CUT = 0.05;
+	const sides = (Material) => ({
+		front: new Material({ map: texture, side: THREE.FrontSide, transparent: true, alphaTest: CUT }),
+		back: new Material({ side: THREE.BackSide }),
+		print: new Material({ map: texture, side: THREE.BackSide, transparent: true, alphaTest: CUT }),
+	});
+	const lit = sides(THREE.MeshLambertMaterial);
+	const flat = sides(THREE.MeshBasicMaterial);
+	const allMaterials = [lit, flat].flatMap((set) => Object.values(set));
 	const edges = new THREE.LineBasicMaterial({ color: 0x9a948a });
 
 	let painted = null; // what the texture was last painted from
@@ -73,19 +78,21 @@ export function createAccordionScene(renderer) {
 			stale = true;
 			redraw?.();
 		};
-		renderMarks(texCanvas, marks, { width: length, height, scale, background: paper ?? "white", redraw: onImage });
+		// No paper: only the marks are painted, the rest of the sheet clear.
+		renderMarks(texCanvas, marks, { width: length, height, scale, background: isNone(paper) ? null : paper, redraw: onImage });
 		texture.dispose(); // the canvas may have changed size: give it a fresh GPU texture
 		texture.needsUpdate = true;
 	};
 
 	// ---- the panels, rebuilt on every update
 	let ends = []; // the meshes a drag on which folds the sheet, each with its side (-1 or 1)
-	const build = ({ length, height, shadow, outline }, panels) => {
+	const build = ({ length, height, shadow, outline, back }, panels) => {
 		for (const child of [...sheet.children]) {
 			sheet.remove(child);
 			child.geometry?.dispose();
 		}
 		const materials = shadow === "no" ? flat : lit;
+		const clearBack = isNone(back);
 		const top = height / 2;
 		ends = [];
 		panels.forEach((panel, i) => {
@@ -101,7 +108,8 @@ export function createAccordionScene(renderer) {
 			geometry.setIndex([0, 1, 2, 0, 2, 3]);
 			geometry.computeVertexNormals();
 			const face = new THREE.Mesh(geometry, materials.front);
-			const rear = new THREE.Mesh(geometry, materials.back);
+			// The back: its colour, or with none, clear with the marks showing through.
+			const rear = new THREE.Mesh(geometry, clearBack ? materials.print : materials.back);
 			sheet.add(face, rear);
 			if (outline !== "no") {
 				// The outline has its own corners: the face's index would also draw its diagonal.
@@ -123,7 +131,7 @@ export function createAccordionScene(renderer) {
 		update({ inputs, panels, marks, redraw }) {
 			const { length, height, paper, back, background } = inputs;
 			paint({ marks, length, height, paper }, redraw);
-			for (const materials of [lit, flat]) materials.back.color = css(back, "#e8e4dc");
+			if (!isNone(back)) for (const materials of [lit, flat]) materials.back.color = css(back, "#e8e4dc");
 			scene.background = isNone(background) ? null : css(background, "#f4f2ee");
 			build(inputs, panels);
 		},
@@ -137,7 +145,7 @@ export function createAccordionScene(renderer) {
 		},
 		dispose() {
 			for (const child of sheet.children) child.geometry?.dispose();
-			[lit.front, lit.back, flat.front, flat.back, edges, texture].forEach((thing) => thing.dispose());
+			[...allMaterials, edges, texture].forEach((thing) => thing.dispose());
 		},
 	};
 }

@@ -243,8 +243,9 @@ function passThrough(id, component, inputs, edges) {
 }
 
 // Wireless relations take part in ordering, cycle detection and incremental dirtiness. A Reference
-// from a Variable becomes an edge from its writer's `value`, as a reader's is.
-function evaluationEdges(document, components) {
+// from a Variable becomes an edge from its writer's `value`, as a reader's is. Exported for the
+// Outline (/core/outline.js), which lists what feeds a Frame by walking these same edges.
+export function evaluationEdges(document, components) {
 	const writers = variableWriters(document, components);
 	const edges = liveEdges(document, components).flatMap((edge) => {
 		if (!isVariableSource(edge.from)) return [edge];

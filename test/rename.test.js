@@ -89,6 +89,9 @@ test("a view follows a rename: its selection, pinned nodes and per-node settings
 test("a renamed Frame stays in the Spotlight", () => {
 	assert.equal(renameInView({ spotlight: "c" }, "c", "poster").spotlight, "poster");
 	assert.equal(renameInView({ spotlight: "c" }, "b", "disc").spotlight, "c");
+	// The Outline's settings name groups, never nodes, so a rename leaves them alone.
+	const outline = { groupBy: "component", sortBy: "fields", folded: ["component:c"] };
+	assert.deepEqual(renameInView({ spotlight: "c", outline }, "c", "poster").outline, outline);
 });
 
 test("the server moves every viewer's view of that Document, and no other", () => {

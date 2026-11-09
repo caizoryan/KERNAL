@@ -48,15 +48,20 @@ const distanceToSegment = ({ x, y }, a, b) => {
 	return Math.hypot(x - (a.x + t * (b.x - a.x)), y - (a.y + t * (b.y - a.y)));
 };
 
-// The Handle (ADR 0008): hit by the segments drawn (from the resolved inputs). A dot on each
+// The Handle (ADR 0008; movable, ADR 0012): hit by the segments drawn (from the resolved inputs). A dot on each
 // endpoint of the single segment drags its own `x`/`y` pair; a line drawing through fed `points`
 // has no endpoints of its own to edit, so it offers no dots but can still be selected.
 // Wired fields are left alone.
+// Movable (ADR 0012): both endpoints translate together; a line drawing through fed `points` has none to move.
+const moveLine = (origin, dx, dy, wired) =>
+	wired.includes("points") || origin.points ? {} : movedFields(origin, dx, dy, wired, ["x1", "y1", "x2", "y2"]);
+
 const handle = (inputs, data) => ({
 	hit: (at) => {
 		const points = drawn(inputs.points, data);
 		return points.slice(1).some((point, i) => distanceToSegment(at, points[i], point) <= 6);
 	},
+	move: moveLine,
 	mount(ctx) {
 		const { data: current, wired, inputs: resolved } = ctx;
 		return mountDots(

@@ -14,6 +14,7 @@ import { clock } from "../../app/clock.js";
 import { renderMarks, exportRaster, measureWith } from "../../app/renderers/canvas.js";
 import { renderSVG } from "../../app/renderers/svg.js";
 import { font } from "../../app/renderers/text-layout.js";
+import { drag, groupMoveFields } from "../../core/handles.js";
 
 const measure = measureWith(document.createElement("canvas").getContext("2d"));
 
@@ -114,6 +115,18 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 			if (hit) editor.select(selected.includes(hit.node) ? selected.filter((id) => id !== hit.node) : [...selected, hit.node]);
 		} else editor.select(hit ? [hit.node] : []);
 	};
+	// A box's body drag moves the whole selection: every selected node whose Handle is wired into
+	// this Frame and can `move`, by the same offset, previewed live and committed once.
+	const moveSelection = (event, dragging) => {
+		if (!editor?.editMany) return;
+		const selected = editor.selection();
+		const participants = untrack(() =>
+			handles()
+				.filter(({ node, handle }) => selected.includes(node) && handle.move)
+				.map(({ node, handle }) => ({ node, handle, origin: { ...editor.results()[node]?.inputs }, wired: editor.results()[node]?.wired ?? [] })),
+		);
+		drag(event, { current: () => participants, point, edit: editor.editMany(), dragging }, (all, dx, dy, e) => groupMoveFields(all, dx, dy, { axisLock: e?.shiftKey }));
+	};
 	// Only selected nodes' Handles are mounted, each once while it stays selected.
 	const mounted = createMemo(() => handles().map(({ node }) => node).filter((node) => editor?.selection().includes(node)).join("\n"));
 	createEffect(() => {
@@ -129,6 +142,7 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 							inputs: () => editor.results()[node]?.inputs ?? {},
 							wired: () => editor.results()[node]?.wired ?? [],
 							edit: editor.editFor(node),
+							moveSelection: editor.editMany && moveSelection,
 							point,
 							client,
 							scale,

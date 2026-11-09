@@ -25,10 +25,11 @@
 //   ⌘= / ⌘-                   zoom in / out about the middle of the view
 //   ⌘ click a title           pass through: skip the node's transform, hand on what it receives
 //   ⌥ click a title           duplicate  ⌘⇧G  ungroup
-//   S / V                     normal mode / view mode   ⌘⌥⇧⏎  reset focus
+//   S / V / T                 normal mode / view mode / tune mode   ⌘⌥⇧⏎  reset focus
 //   ⇧F                        spotlight the selected Frame (again, or nothing selected: stop)
 //   view mode: → ←            less / more      ↓ ↑                    narrower / wider focus (see /core/focus.js)
-//   view mode: Esc            back to normal mode, keeping the selection
+//   view, tune mode: Esc      back to normal mode, keeping the selection
+//   tune mode: click a Frame  spotlight it: the Outline (left) lists what feeds it (see /core/outline.js)
 
 import h from "solid-js/h";
 import { For, Show, batch, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
@@ -42,7 +43,9 @@ import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-lev
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
 import { boardToScreen, pinnedPort, screenToBoard } from "/core/pinned.js";
 import { sourceLabel } from "/core/inspector.js";
+import { groupMoveFields, nudgeParticipants, nudgeStep, operationsFor } from "/core/handles.js";
 import { Inspector } from "./inspector.js";
+import { Outline } from "./outline.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
 import { ConnectBar } from "./connect-bar.js";
@@ -165,6 +168,9 @@ export function Board({ document, components, results, transact, preview, view, 
 		const id = current().spotlight;
 		if (id && !isFrame(id)) untrack(() => setSpotlight(null));
 	});
+	// The Spotlight is locked unless unlocked: locked, its picture takes no clicks, so the Board pans
+	// and selects through it; unlocked, its Handles work as they do in the Frame.
+	const spotlightLocked = () => current().spotlightLocked ?? true;
 	// ⇧F: the first selected Frame, or off when it is already spotlit or no Frame is selected.
 	const spotlightSelection = () => {
 		const frame = selectedNodes().find(isFrame);
@@ -178,7 +184,10 @@ export function Board({ document, components, results, transact, preview, view, 
 	// ---- view level (view state): how much of the Board shows. At the lowest, Frames are laid out in
 	// a grid that exists only in this view: their saved positions are untouched and they can't be dragged.
 	const level = () => current().level ?? FULL;
-	const flags = createMemo(() => levelFlags(level()));
+	// Tune mode looks like the "frames only" level whatever the level is; the level itself is kept.
+	const TUNE_LEVEL = LEVELS.indexOf("frames only");
+	const tune = () => (current().mode ?? "normal") === "tune";
+	const flags = createMemo(() => levelFlags(tune() ? TUNE_LEVEL : level()));
 	const grid = createMemo(() => {
 		if (!flags().grid) return null;
 		const frames = Object.keys(document().nodes).filter((id) => document().nodes[id].component === "frame" && !isPinned(id));
@@ -190,8 +199,33 @@ export function Board({ document, components, results, transact, preview, view, 
 	const mode = () => current().mode ?? "normal";
 	const focus = () => Math.min(FOCUS.length - 1, current().focus ?? NO_FOCUS); // a view saved with more focus steps
 	const visible = createMemo(() => focusSet(document(), selectedNodes(), focus()));
-	// Pinned nodes always show: pinning is asking to keep a node on screen.
-	const shown = (id) => !visible() || visible().has(id) || isPinned(id);
+	// Pinned nodes always show: pinning is asking to keep a node on screen. Tune mode sets Focus aside
+	// and shows Frames alone; every other node is reached through the Outline.
+	const shown = (id) => isPinned(id) || (tune() ? isFrame(id) : !visible() || visible().has(id));
+	// Entering tune mode opens the Inspector (what the Outline's rows are edited in) and closes the
+	// Palette, whose corner the Outline takes.
+	const setMode = (next) => update({ mode: next, ...(next === "tune" && !tune() && { panels: { ...current().panels, inspector: true, palette: false } }) });
+	// A node's Display, mounted a second time for its row in the Outline, with what its Display on
+	// the Board is given. Null without one, and for a Frame, which tune mode shows on the Board.
+	const outlineDisplay = (id) => {
+		const node = () => document().nodes[id];
+		const component = components[node()?.component];
+		if (!component?.display || component.id === "frame") return null;
+		return component.display({
+			id,
+			data: () => withDefaults(component.schema ?? {}, node()?.data),
+			result: () => results()[id],
+			...fieldEdits({ id, node, transact, preview }),
+			view: () => current().nodes?.[id] ?? {},
+			setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
+			editor,
+			outgoing: () => Object.entries(document().edges).filter(([, edge]) => edge.from.node === id),
+		});
+	};
+	// Tune mode: a press anywhere on a Frame spotlights it (captured, since the Frame's own press stops
+	// there), and a click that left nothing selected selects the Frame itself.
+	const onTuneDown = (id) => tune() && isFrame(id) && spotlight() !== id && setSpotlight(id);
+	const onTuneClick = (event, id) => tune() && isFrame(id) && !event.shiftKey && selectedNodes().length === 0 && select([id]);
 
 	// Where a node is in Board units: its grid slot, the Board point under its pin, or its saved place.
 	const position = (id) => {
@@ -244,6 +278,18 @@ export function Board({ document, components, results, transact, preview, view, 
 				if (live) return preview(operations);
 				types = null;
 				transact(`set ${Object.keys(fields).join(" and ")}`, operations);
+			};
+		},
+		// One gesture over several nodes: `(fieldsByNode, live)` previews the operations for all of
+		// them, and on release commits them as a single Transaction (one Log entry).
+		editMany(name) {
+			let types = {};
+			return (fieldsByNode, live) => {
+				const operations = operationsFor(document(), fieldsByNode, types);
+				if (live) return preview(operations);
+				types = {};
+				const nodes = Object.keys(fieldsByNode);
+				transact(name ?? (nodes.length === 1 ? `move ${nodes[0]}` : `move ${nodes.length} nodes`), operations);
 			};
 		},
 	};
@@ -655,6 +701,43 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Clear selection", run: () => select([]), enabled: hasSelection },
 	];
 
+	// ---- nudging: arrows move the selected nodes with a movable Handle by 1 point (10 with ⇧). A run
+	// of presses accumulates one offset from where it began, previews live, and commits as a single
+	// "nudge" Transaction once the keys go quiet (or the selection or mode changes).
+	const NUDGE_QUIET = 450;
+	let nudging = null;
+	const commitNudge = () => {
+		if (!nudging) return;
+		const run = nudging;
+		nudging = null;
+		clearTimeout(run.timer);
+		run.edit(groupMoveFields(run.participants, run.dx, run.dy), false);
+	};
+	const nudge = (event) => {
+		const step = nudgeStep(event.key, event.shiftKey);
+		if (!step || mode() !== "normal") return false;
+		// A focused Display that handles arrows itself, or a handler that already used the key, keeps it.
+		if (event.defaultPrevented || event.target.closest?.(".node-content")) return false;
+		if (!nudging) {
+			const participants = nudgeParticipants(results(), selectedNodes());
+			if (!participants.length) return false;
+			nudging = { participants, dx: 0, dy: 0, edit: editor.editMany("nudge") };
+		}
+		nudging.dx += step[0];
+		nudging.dy += step[1];
+		nudging.edit(groupMoveFields(nudging.participants, nudging.dx, nudging.dy), true);
+		clearTimeout(nudging.timer);
+		nudging.timer = setTimeout(commitNudge, NUDGE_QUIET);
+		return true;
+	};
+	// A string, so previews (which rebuild the selection's array) don't count as a change.
+	const nudgeScope = createMemo(() => `${mode()}\n${selectedNodes().join("\n")}`);
+	createEffect(() => {
+		nudgeScope();
+		untrack(commitNudge);
+	});
+	onCleanup(() => untrack(commitNudge));
+
 	const onKeyDown = (event) => {
 		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
 			event.preventDefault();
@@ -667,6 +750,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			return zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, current().zoom * (event.key === "-" ? 1 / KEY_STEP : KEY_STEP));
 		}
 		if (typing(event)) return;
+		if (!command && !event.altKey && nudge(event)) return event.preventDefault();
 		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (command && !event.altKey && event.key.toLowerCase() === "i") swap();
@@ -674,10 +758,11 @@ export function Board({ document, components, results, transact, preview, view, 
 		else if (!command && !event.altKey && event.shiftKey && event.code === "KeyC") openConnectBar();
 		else if (!command && !event.altKey && event.shiftKey && event.code === "KeyF") spotlightSelection();
 		else if (command && event.altKey && !event.shiftKey && event.code === "KeyC") (event.preventDefault(), connectMatchingPorts());
-		else if (!command && !event.altKey && event.key === "s") update({ mode: "normal" });
-		else if (!command && !event.altKey && event.key === "v") update({ mode: "view" });
+		else if (!command && !event.altKey && event.key === "s") setMode("normal");
+		else if (!command && !event.altKey && event.key === "v") setMode("view");
+		else if (!command && !event.altKey && event.key === "t") setMode("tune");
 		else if (command && event.altKey && event.shiftKey && event.key === "Enter") update({ focus: NO_FOCUS });
-		else if (mode() === "view" && event.key === "Escape") update({ mode: "normal" });
+		else if (mode() !== "normal" && event.key === "Escape") setMode("normal");
 		else if (mode() === "view" && !command && (event.key === "ArrowLeft" || event.key === "ArrowRight"))
 			update({ level: Math.max(0, Math.min(FULL, level() + (event.key === "ArrowRight" ? -1 : 1))) });
 		else if (mode() === "view" && !command && (event.key === "ArrowUp" || event.key === "ArrowDown"))
@@ -750,6 +835,9 @@ export function Board({ document, components, results, transact, preview, view, 
 			onRaise: () => raise(id),
 			selected: () => selectedNodes().includes(id),
 			hidden: () => !shown(id),
+			spotlit: () => tune() && spotlight() === id,
+			onTuneDown: () => onTuneDown(id),
+			onTuneClick: (event) => onTuneClick(event, id),
 			components,
 			connected: (input) => Object.entries(document().edges).some(([edgeId, edge]) => !edge.muted && edge.to.node === id && edge.to.input === input && !reasonOf(id, edgeId)),
 			// The References into an input, each with why it isn't live, if it isn't.
@@ -795,9 +883,11 @@ export function Board({ document, components, results, transact, preview, view, 
 				"frames-only": flags().framesOnly,
 				"bare-frames": flags().bareFrames,
 				"frame-grid": flags().grid,
+				tune: tune(),
 			}),
 		},
-		h(Show, { when: spotlight, keyed: true }, (id) =>
+		// The Spotlight's picture is not drawn in tune mode, where the Spotlight says which Frame the Outline lists.
+		h(Show, { when: () => (tune() ? null : spotlight()), keyed: true }, (id) =>
 			SpotlightView({
 				id,
 				component: () => components.frame,
@@ -805,6 +895,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				result: () => results()[id],
 				editor: { ...editor, zoom: () => 1 },
 				windowSize,
+				locked: spotlightLocked,
 			})
 		),
 		h(
@@ -875,13 +966,32 @@ export function Board({ document, components, results, transact, preview, view, 
 		h("div.pinned-layer", h(For, { each: pinnedIds }, (id) => nodeView(id))),
 		CommandBar({ open: commandBarOpen, setOpen: setCommandBarOpen, commands }),
 		ConnectBar({ nodes: connectBarNodes, close: () => setConnecting(null), connect: connectPorts }),
-		Palette({
-			open: () => current().panels.palette,
-			setOpen: (palette) => update({ panels: { ...current().panels, palette } }),
-			components,
-			add,
-		}),
-		ModeSwitch({ mode, setMode: (next) => update({ mode: next }) }),
+		// The Outline takes the Palette's corner in tune mode.
+		h(Show, {
+			when: tune,
+			fallback: () =>
+				Palette({
+					open: () => current().panels.palette,
+					setOpen: (palette) => update({ panels: { ...current().panels, palette } }),
+					components,
+					add,
+					spotlight,
+					spotlightLocked,
+					setSpotlightLocked: (spotlightLocked) => update({ spotlightLocked }),
+				}),
+		}, () =>
+			Outline({
+				document,
+				components,
+				frame: spotlight,
+				settings: () => current().outline,
+				setSettings: (outline) => update({ outline }),
+				selection: selectedNodes,
+				select: (nodes) => select(nodes),
+				display: outlineDisplay,
+			})
+		),
+		ModeSwitch({ mode, setMode }),
 		ViewLevel({ level, setLevel: (next) => update({ level: next }), focus, setFocus: (next) => update({ focus: next }), mode }),
 		Inspector({
 			open: () => Boolean(current().panels.inspector),
@@ -899,7 +1009,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	return element;
 }
 
-// Normal or view mode, bottom centre (also S and V).
+// Normal, view or tune mode, bottom centre (also S, V and T).
 function ModeSwitch({ mode, setMode }) {
 	const button = (name, glyph, title) =>
 		h("button", { classList: () => ({ active: mode() === name }), title, onClick: () => setMode(name) }, glyph);
@@ -907,7 +1017,8 @@ function ModeSwitch({ mode, setMode }) {
 		"div.mode-switch",
 		{ onPointerDown: (event) => event.stopPropagation() },
 		button("normal", "✎", "Normal mode: edit (S)"),
-		button("view", "◉", "View mode: ←/→ view level, ↑/↓ focus (V)")
+		button("view", "◉", "View mode: ←/→ view level, ↑/↓ focus (V)"),
+		button("tune", "≡", "Tune mode: Frames only; click one to list what feeds it (T)")
 	);
 }
 
@@ -982,11 +1093,25 @@ function PreviewButton() {
 	return h("button", { onClick: save, disabled: () => state() === "saving" }, () => labels[state()]);
 }
 
-function Palette({ open, setOpen, components, add }) {
+function Palette({ open, setOpen, components, add, spotlight = () => null, spotlightLocked = () => true, setSpotlightLocked = () => {} }) {
 	return h(
 		"div.palette",
 		{ onPointerDown: (event) => event.stopPropagation() },
-		h("div.palette-buttons", h("button", { onClick: () => setOpen(!open()) }, () => (open() ? "×" : "+")), PreviewButton()),
+		h("div.palette-buttons", h("button", { onClick: () => setOpen(!open()) }, () => (open() ? "×" : "+")),
+			PreviewButton(),
+			// The Spotlight's lock, shown while a Frame is spotlit.
+			h(Show, { when: spotlight }, () =>
+				h(
+					"button.spotlight-lock",
+					{
+						classList: () => ({ active: !spotlightLocked() }),
+						title: () => (spotlightLocked() ? "The Spotlight is locked: clicks pass through it to the Board. Click to unlock and edit in it." : "The Spotlight is unlocked: its Handles can be used. Click to lock."),
+						onClick: () => setSpotlightLocked(!spotlightLocked()),
+					},
+					() => (spotlightLocked() ? "spotlight locked" : "spotlight unlocked")
+				)
+			)
+		),
 		h(Show, { when: open }, () =>
 			h(
 				"ul",
@@ -1104,11 +1229,12 @@ const SPOTLIGHT_MARGIN = 35;
 export const spotlightScale = ({ width, height }, windowSize, margin = SPOTLIGHT_MARGIN) =>
 	Math.max(0, Math.min(1, (windowSize.width - margin) / width, (windowSize.height - margin) / height)) || 0;
 
-function SpotlightView({ id, component, data, result, editor, windowSize }) {
+function SpotlightView({ id, component, data, result, editor, windowSize, locked = () => false }) {
 	const size = () => ({ width: result()?.inputs?.width ?? data().width, height: result()?.inputs?.height ?? data().height });
 	return h(
 		"div.spotlight",
 		{
+			classList: () => ({ locked: locked() }),
 			style: () => ({
 				left: `${SPOTLIGHT_MARGIN}px`,
 				top: `${SPOTLIGHT_MARGIN}px`,
@@ -1119,38 +1245,9 @@ function SpotlightView({ id, component, data, result, editor, windowSize }) {
 	);
 }
 
-function NodeView({
-	id,
-	node,
-	position,
-	selected,
-	hidden = () => false,
-	components,
-	connected,
-	references = () => [],
-	onReference = () => {},
-	result,
-	ports: nodePorts,
-	pinned = () => false,
-	onPin = () => {},
-	onRename = () => null,
-	layer = () => 0,
-	onRaise = () => {},
-	transact,
-	preview,
-	observer,
-	view,
-	setView,
-	outgoing,
-	onTitleDown,
-	onResizeDown,
-	onOutputDown,
-	editor,
-}) {
-	const [renaming, setRenaming] = createSignal(false);
-	const component = () => components[node()?.component];
-	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
-
+// The two ways a Display edits its node's data (see NodeView, and the Outline's Displays): `edit`
+// one field, `editFields` several in one gesture and one undo step.
+function fieldEdits({ id, node, transact, preview }) {
 	// A gesture's live edits show on top of the Document, so whether the field is already stored
 	// is decided once, when the gesture starts, and kept for its final edit.
 	let type = null;
@@ -1181,6 +1278,45 @@ function NodeView({
 		fieldTypes = null;
 		transact(name, operations);
 	};
+	return { edit, editFields };
+}
+
+function NodeView({
+	id,
+	node,
+	position,
+	selected,
+	hidden = () => false,
+	spotlit = () => false,
+	onTuneDown = () => {},
+	onTuneClick = () => {},
+	components,
+	connected,
+	references = () => [],
+	onReference = () => {},
+	result,
+	ports: nodePorts,
+	pinned = () => false,
+	onPin = () => {},
+	onRename = () => null,
+	layer = () => 0,
+	onRaise = () => {},
+	transact,
+	preview,
+	observer,
+	view,
+	setView,
+	outgoing,
+	onTitleDown,
+	onResizeDown,
+	onOutputDown,
+	editor,
+}) {
+	const [renaming, setRenaming] = createSignal(false);
+	const component = () => components[node()?.component];
+	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
+
+	const { edit, editFields } = fieldEdits({ id, node, transact, preview });
 
 	const ports = () =>
 		h(
@@ -1225,6 +1361,7 @@ function NodeView({
 				selected: selected(),
 				"passing-through": Boolean(node()?.passThrough),
 				"focus-hidden": hidden(),
+				spotlit: spotlit(),
 				"has-display": Boolean(component()?.display),
 				"is-frame": node()?.component === "frame",
 				// Resized to a width of its own: a Display may then shrink below its default width.
@@ -1282,6 +1419,8 @@ function NodeView({
 	)();
 	// Captured, so a click anywhere on the node raises it, even where a Display stops the event.
 	element.addEventListener("pointerdown", onRaise, true);
+	element.addEventListener("pointerdown", onTuneDown, true);
+	element.addEventListener("click", onTuneClick);
 	observer.observe(element);
 	onCleanup(() => observer.unobserve(element));
 	return element;

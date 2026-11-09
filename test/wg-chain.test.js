@@ -5,7 +5,7 @@ import { markShapes } from "../core/mark-rings.js";
 
 // A 100-wide bar: its hands are 100 apart.
 const bar = "M0 0L100 0L100 20L0 20Z";
-const base = { path: bar, size: 1, gap: 0, baseline: 0, offset: 0, max: 0, flip: "no", fill: "black", stroke: null, strokeWeight: 0 };
+const base = { path: bar, size: 1, gap: 0, baseline: 0, offset: 0, max: 0, vary: 0, waves: 1, phase: 0, flip: "no", fill: "black", stroke: null, strokeWeight: 0 };
 const lineMark = (points) => [{ type: "line", points }];
 const run = (fields, points) => chain.transform({ ...base, ...fields, line: lineMark(points) });
 
@@ -53,4 +53,19 @@ test("a path line is followed too, and nothing is drawn without a line or a pers
 
 test("with no path wired it chains the default wg-person", () => {
 	assert.ok(chain.transform({ ...Object.fromEntries(Object.entries(chain.schema).map(([k, f]) => [k, f.default])), line: lineMark([{ x: 0, y: 0 }, { x: 600, y: 0 }]) }).count > 3);
+});
+
+test("vary makes the ends smaller than the middle, and hands still meet", () => {
+	const { marks } = run({ vary: 0.8 }, [{ x: 0, y: 0 }, { x: 1000, y: 0 }]);
+	const scales = marks.map((m) => m.scale);
+	const biggest = scales.indexOf(Math.max(...scales));
+	assert.ok(scales[0] < scales[biggest] && scales.at(-1) < scales[biggest]);
+	assert.ok(biggest > 0 && biggest < scales.length - 1);
+	// Each person's right hand (100 · scale along a straight line) lands on the next one's left.
+	for (let i = 0; i < marks.length - 1; i++) assert.ok(Math.abs(marks[i].x + 100 * marks[i].scale - marks[i + 1].x) < 1e-6);
+	// Negative vary inverts it; phase moves the peak.
+	const inverted = run({ vary: -0.5 }, [{ x: 0, y: 0 }, { x: 1000, y: 0 }]).marks.map((m) => m.scale);
+	assert.ok(inverted[0] > Math.min(...inverted));
+	const shifted = run({ vary: 0.8, phase: 0.25 }, [{ x: 0, y: 0 }, { x: 1000, y: 0 }]).marks.map((m) => m.scale);
+	assert.ok(shifted.indexOf(Math.max(...shifted)) < biggest);
 });

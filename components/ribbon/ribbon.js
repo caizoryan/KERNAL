@@ -1,5 +1,6 @@
 import { loadDisplay } from "../../core/display.js";
 import { bitmapMark } from "../../core/bitmap.js";
+import { swellSchema } from "../../core/swell.js";
 import { layoutRibbon, meshFromRows, planPolyline, planStrip, ribbonLength, ribbonStrip, tileLength } from "./ribbon-geometry.js";
 
 // A ribbon: a strip `width` points wide, shown in 3D, with marks printed along it. Its `shape`:
@@ -14,6 +15,11 @@ import { layoutRibbon, meshFromRows, planPolyline, planStrip, ribbonLength, ribb
 // ribbon shows its back. A corner in the plan is a crease up the strip.
 //
 // Both take `twist`: degrees the strip turns about its length over the whole ribbon.
+//
+// Both take `vary`, `waves` and `phase` too: the width swells and shrinks along the ribbon, with
+// `vary` above 0 narrower at the ends and full `width` in the middle (negative: the other way),
+// `waves` humps along it, slid by `phase` (a fraction of a hump). The print narrows with it. The
+// flat `sheet` stays `width` across.
 //
 // It collects marks and prints them along the ribbon, a copy every `tile` points (0: once, along
 // the whole of it), each at the copy's origin with y running across the width, slid `offset`
@@ -43,6 +49,7 @@ export const schema = {
 	shape: { kind: "choice", options: ["coil", "plan"], default: "coil" },
 	width: { kind: "number", default: 90, min: 1 },
 	twist: { kind: "number", default: 0, step: 5 },
+	...swellSchema(),
 	radius: { kind: "number", default: 220, min: 0, group: "coil" },
 	rise: { kind: "number", default: 240, group: "coil" },
 	turns: { kind: "number", default: 2.5, min: 0, step: 0.1, group: "coil" },
@@ -78,8 +85,8 @@ export const outputs = {
 
 // The fields each shape's mesh depends on: while they (and the plan) are unchanged, so is the mesh.
 const SHAPE_FIELDS = {
-	coil: ["width", "twist", "radius", "rise", "turns"],
-	plan: ["width", "twist"],
+	coil: ["width", "twist", "vary", "waves", "phase", "radius", "rise", "turns"],
+	plan: ["width", "twist", "vary", "waves", "phase"],
 };
 
 // The ribbon's mesh, in space: a coil about the y axis, or the strip stood up along the plan.

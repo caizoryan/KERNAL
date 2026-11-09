@@ -1,0 +1,95 @@
+{
+	"logPosition": 4,
+	"document": {
+		"nodes": {
+			"paper": {
+				"component": "rect",
+				"x": 0,
+				"y": 0,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 780,
+					"height": 324,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#eeeee0"
+				}
+			},
+			"wedge": {
+				"component": "path",
+				"x": 0,
+				"y": 400,
+				"data": {
+					"d": "M0 260 L585 100 L597 100 L597 268 L780 260 L780 324 L0 324 Z",
+					"x": 0,
+					"y": 0,
+					"strokeWeight": 0,
+					"stroke": null,
+					"fill": "#ff2d20"
+				}
+			},
+			"rough": {
+				"component": "rough-edge",
+				"x": 350,
+				"y": 400,
+				"data": {
+					"width": 780,
+					"height": 324,
+					"round": 12,
+					"roughness": 2.5,
+					"grain": 1.5,
+					"detail": 0.6,
+					"seed": 0,
+					"resolution": 2
+				}
+			},
+			"frame": {
+				"component": "frame",
+				"x": 700,
+				"y": 0,
+				"width": 820,
+				"height": 380,
+				"data": {
+					"width": 780,
+					"height": 324,
+					"renderer": "canvas"
+				}
+			}
+		},
+		"edges": {
+			"e1": {
+				"from": {
+					"node": "paper",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame",
+					"input": "marks"
+				}
+			},
+			"e2": {
+				"from": {
+					"node": "wedge",
+					"output": "marks"
+				},
+				"to": {
+					"node": "rough",
+					"input": "marks"
+				}
+			},
+			"e3": {
+				"from": {
+					"node": "rough",
+					"output": "marks"
+				},
+				"to": {
+					"node": "frame",
+					"input": "marks"
+				}
+			}
+		},
+		"variables": {},
+		"functions": {}
+	}
+}

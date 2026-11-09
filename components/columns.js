@@ -3,7 +3,7 @@
 // what it draws, or `columnWidth` when that is above 0. Each column is a group mark, so the marks
 // inside keep their own coordinates.
 
-import { drag, markBounds, mountBox, movedFields, unionBounds } from "../core/handles.js";
+import { drag, markBounds, mountBox, moveXY, unionBounds } from "../core/handles.js";
 
 export const id = "columns";
 export const icon = "./icons/columns.svg";
@@ -51,7 +51,7 @@ const around = (columns) => {
 	return { left, top, width: right - left, height: bottom - top };
 };
 
-// The Handle (ADR 0008): a box around the columns that moves `x`/`y`, and, like Figma's spacing
+// The Handle (ADR 0008; movable, ADR 0012): a box around the columns that moves `x`/`y`, and, like Figma's spacing
 // handles, a striped strip in each gap with a bar in its middle. Dragging a strip sideways changes
 // `gap` by the drag, in whole points, and shows the value while held or hovered. Wired fields are
 // left alone.
@@ -60,6 +60,7 @@ const handle = (inputs) => ({
 		const box = around(layout(inputs));
 		return x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height;
 	},
+	move: moveXY,
 	mount(ctx) {
 		const { inputs: current, wired } = ctx;
 		const root = document.createElement("div");
@@ -68,7 +69,7 @@ const handle = (inputs) => ({
 			{ ...ctx, current },
 			{
 				bounds: () => around(layout(current())),
-				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				move: (origin, dx, dy) => moveXY(origin, dx, dy, wired()),
 				resize: () => () => ({}),
 			},
 		);

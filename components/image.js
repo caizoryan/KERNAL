@@ -2,7 +2,7 @@
 // follows the image's aspect ratio.
 
 import { markAspect } from "../core/image-size.js";
-import { mountBox, movedFields, resizedImage } from "../core/handles.js";
+import { mountBox, moveXY, resizedImage } from "../core/handles.js";
 
 export const id = "image";
 export const icon = "./icons/image.svg";
@@ -33,13 +33,14 @@ export const transform = (inputs, data) => ({
 	],
 });
 
-// The Handle (ADR 0008): a box over the image that moves `x`/`y` and, from its edges and corners,
+// The Handle (ADR 0008; movable, ADR 0012): a box over the image that moves `x`/`y` and, from its edges and corners,
 // resizes `width` (the height follows the image's aspect ratio, a square until the image loads).
 // Wired fields are left alone.
 const heightOf = ({ src, width }) => width * (markAspect({ src }) ?? 1);
 
 const handle = (inputs) => ({
 	hit: ({ x, y }) => x >= inputs.x && x <= inputs.x + inputs.width && y >= inputs.y && y <= inputs.y + heightOf(inputs),
+	move: moveXY,
 	mount(ctx) {
 		const { inputs: current, wired } = ctx;
 		let layout;
@@ -53,7 +54,7 @@ const handle = (inputs) => ({
 					const height = width * (markAspect({ src }, () => layout?.()) ?? 1);
 					return { left: x, top: y, width, height };
 				},
-				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				move: (origin, dx, dy) => moveXY(origin, dx, dy, wired()),
 				resize: (grip) => (origin, dx, dy) => resizedImage(origin, markAspect(origin) ?? 1, grip, dx, dy, wired()),
 			},
 		);

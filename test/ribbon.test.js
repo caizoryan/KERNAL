@@ -139,3 +139,18 @@ test("a plan ribbon's length is its own, and with no plan it is empty", () => {
 	close(outputs.length, 400);
 	assert.equal(ribbon.transform({ ...data, shape: "plan", path: [], marks: [] }, data).length, 0);
 });
+
+test("vary narrows the ribbon at its ends, in a coil and in plan", () => {
+	const across = ({ edges: [a, b] }) => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+	const rows = ribbonStrip({ ...coil, vary: 0.5 });
+	close(across(rows[0]), 10, 1e-6);
+	close(across(rows[Math.floor(rows.length / 2)]), 20, 1e-6);
+	close(across(rows.at(-1)), 10, 1e-6);
+	// A straight two-point plan is cut into pieces so the swell shows along it.
+	const plan = planStrip([{ x: 0, y: 0 }, { x: 300, y: 0 }], { width: 20, vary: 0.5 }).rows;
+	assert.ok(plan.length > 3);
+	close(across(plan[0]), 10, 1e-6);
+	close(across(plan[Math.floor(plan.length / 2)]), 20, 1e-6);
+	// No vary: the plan's own points only.
+	assert.equal(planStrip([{ x: 0, y: 0 }, { x: 300, y: 0 }], { width: 20 }).rows.length, 2);
+});

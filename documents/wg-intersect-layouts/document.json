@@ -1,0 +1,3841 @@
+{
+	"logPosition": 9,
+	"document": {
+		"nodes": {
+			"l-third": {
+				"component": "frame",
+				"x": 0,
+				"y": 0,
+				"width": 760,
+				"height": 1000,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-third-bg": {
+				"component": "rect",
+				"x": 0,
+				"y": 1032,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#0f4a31",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-third-a": {
+				"component": "path",
+				"x": 190,
+				"y": 1032,
+				"data": {
+					"d": "M-19.5 487L600.5 487L445.5 603.25L445.5 952L135.5 952L135.5 603.25ZM174.25 370.75A116.25 116.25 0 1 0 406.75 370.75A116.25 116.25 0 1 0 174.25 370.75Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-third-b": {
+				"component": "path",
+				"x": 380,
+				"y": 1032,
+				"data": {
+					"d": "M135.5 487L755.5 487L600.5 603.25L600.5 952L290.5 952L290.5 603.25ZM329.25 370.75A116.25 116.25 0 1 0 561.75 370.75A116.25 116.25 0 1 0 329.25 370.75Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#87bc40",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-third-o0": {
+				"component": "intersections",
+				"x": 570,
+				"y": 1032,
+				"data": {
+					"fill": "#edf4c8",
+					"precision": 0.5
+				}
+			},
+			"l-third-t1": {
+				"component": "text",
+				"x": 0,
+				"y": 1182,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 44,
+					"y": 44,
+					"width": 640,
+					"height": 145.6,
+					"fontSize": 56,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#edf4c8",
+					"leading": 60.480000000000004
+				}
+			},
+			"l-nest": {
+				"component": "frame",
+				"x": 1050,
+				"y": 0,
+				"width": 760,
+				"height": 1000,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-nest-bg": {
+				"component": "rect",
+				"x": 1050,
+				"y": 1032,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#f6f5ee",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-nest-a": {
+				"component": "path",
+				"x": 1240,
+				"y": 1032,
+				"data": {
+					"d": "M0 526L736 526L552 664L552 1078L184 1078L184 664ZM230 388A138 138 0 1 0 506 388A138 138 0 1 0 230 388Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#0f4a31",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-nest-b": {
+				"component": "path",
+				"x": 1430,
+				"y": 1032,
+				"data": {
+					"d": "M184 733L552 733L460 802L460 1009L276 1009L276 802ZM299 664A69 69 0 1 0 437 664A69 69 0 1 0 299 664Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-nest-c": {
+				"component": "path",
+				"x": 1620,
+				"y": 1032,
+				"data": {
+					"d": "M276 836.5L460 836.5L414 871L414 974.5L322 974.5L322 871ZM333.5 802A34.5 34.5 0 1 0 402.5 802A34.5 34.5 0 1 0 333.5 802Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#edf4c8",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-nest-t0": {
+				"component": "text",
+				"x": 1050,
+				"y": 1182,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 44,
+					"y": 44,
+					"width": 640,
+					"height": 124.80000000000001,
+					"fontSize": 48,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#0f4a31",
+					"leading": 51.84
+				}
+			},
+			"l-family": {
+				"component": "frame",
+				"x": 2100,
+				"y": 0,
+				"width": 760,
+				"height": 1000,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-family-bg": {
+				"component": "rect",
+				"x": 2100,
+				"y": 1032,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#edf4c8",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-family-a": {
+				"component": "path",
+				"x": 2290,
+				"y": 1032,
+				"data": {
+					"d": "M-322 615L598 615L368 787.5L368 1305L-92 1305L-92 787.5ZM-34.5 442.5A172.5 172.5 0 1 0 310.5 442.5A172.5 172.5 0 1 0 -34.5 442.5Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#87bc40",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-family-b": {
+				"component": "path",
+				"x": 2480,
+				"y": 1032,
+				"data": {
+					"d": "M-92 615L828 615L598 787.5L598 1305L138 1305L138 787.5ZM195.5 442.5A172.5 172.5 0 1 0 540.5 442.5A172.5 172.5 0 1 0 195.5 442.5Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-family-c": {
+				"component": "path",
+				"x": 2670,
+				"y": 1032,
+				"data": {
+					"d": "M138 615L1058 615L828 787.5L828 1305L368 1305L368 787.5ZM425.5 442.5A172.5 172.5 0 1 0 770.5 442.5A172.5 172.5 0 1 0 425.5 442.5Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-family-pairs": {
+				"component": "intersections",
+				"x": 2100,
+				"y": 1182,
+				"data": {
+					"fill": "#0f4a31",
+					"precision": 0.5
+				}
+			},
+			"l-family-ab": {
+				"component": "intersections",
+				"x": 2290,
+				"y": 1182,
+				"data": {
+					"fill": "#0f4a31",
+					"precision": 0.5
+				}
+			},
+			"l-family-tri": {
+				"component": "intersections",
+				"x": 2480,
+				"y": 1182,
+				"data": {
+					"fill": "#edf4c8",
+					"precision": 0.5
+				}
+			},
+			"l-family-t0": {
+				"component": "text",
+				"x": 2670,
+				"y": 1182,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 44,
+					"y": 44,
+					"width": 640,
+					"height": 135.20000000000002,
+					"fontSize": 52,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#0f4a31",
+					"leading": 56.160000000000004
+				}
+			},
+			"l-doorway": {
+				"component": "frame",
+				"x": 3150,
+				"y": 0,
+				"width": 760,
+				"height": 1000,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-doorway-bg": {
+				"component": "rect",
+				"x": 3150,
+				"y": 1032,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#f6f5ee",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-doorway-a": {
+				"component": "path",
+				"x": 3340,
+				"y": 1032,
+				"data": {
+					"d": "M-157 472L443 472L293 584.5L293 922L-7 922L-7 584.5ZM30.5 359.5A112.5 112.5 0 1 0 255.5 359.5A112.5 112.5 0 1 0 30.5 359.5Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#0f4a31",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-doorway-b": {
+				"component": "path",
+				"x": 3530,
+				"y": 1032,
+				"data": {
+					"d": "M293 472L893 472L743 584.5L743 922L443 922L443 584.5ZM480.5 359.5A112.5 112.5 0 1 0 705.5 359.5A112.5 112.5 0 1 0 480.5 359.5Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-doorway-o0": {
+				"component": "intersections",
+				"x": 3720,
+				"y": 1032,
+				"data": {
+					"fill": "#87bc40",
+					"precision": 0.5
+				}
+			},
+			"l-doorway-door": {
+				"component": "path",
+				"x": 3150,
+				"y": 1182,
+				"data": {
+					"d": "M293 584.5L368 528.25L443 584.5L443 922L293 922Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#87bc40",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-doorway-t1": {
+				"component": "text",
+				"x": 3340,
+				"y": 1182,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 44,
+					"y": 44,
+					"width": 640,
+					"height": 145.6,
+					"fontSize": 56,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#0f4a31",
+					"leading": 60.480000000000004
+				}
+			},
+			"l-lattice": {
+				"component": "frame",
+				"x": 5655.3732506008655,
+				"y": 412.10969663059046,
+				"width": 798.5402403098949,
+				"height": 1152.8620300001999,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-lattice-bg": {
+				"component": "rect",
+				"x": 4200,
+				"y": 1032,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#f6f5ee",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-ground": {
+				"component": "path",
+				"x": 4390,
+				"y": 1032,
+				"data": {
+					"d": "M0 0L736 0L736 922L0 922Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#87bc40",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p0": {
+				"component": "path",
+				"x": 4580,
+				"y": 1032,
+				"data": {
+					"d": "M-200 70L40 70L-20 115L-20 250L-140 250L-140 115ZM-125 25A45 45 0 1 0 -35 25A45 45 0 1 0 -125 25Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p1": {
+				"component": "path",
+				"x": 4770,
+				"y": 1032,
+				"data": {
+					"d": "M-80 70L160 70L100 115L100 250L-20 250L-20 115ZM-5 25A45 45 0 1 0 85 25A45 45 0 1 0 -5 25Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p2": {
+				"component": "path",
+				"x": 4200,
+				"y": 1182,
+				"data": {
+					"d": "M40 70L280 70L220 115L220 250L100 250L100 115ZM115 25A45 45 0 1 0 205 25A45 45 0 1 0 115 25Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p3": {
+				"component": "path",
+				"x": 4390,
+				"y": 1182,
+				"data": {
+					"d": "M160 70L400 70L340 115L340 250L220 250L220 115ZM235 25A45 45 0 1 0 325 25A45 45 0 1 0 235 25Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p4": {
+				"component": "path",
+				"x": 4580,
+				"y": 1182,
+				"data": {
+					"d": "M280 70L520 70L460 115L460 250L340 250L340 115ZM355 25A45 45 0 1 0 445 25A45 45 0 1 0 355 25Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p5": {
+				"component": "path",
+				"x": 4770,
+				"y": 1182,
+				"data": {
+					"d": "M400 70L640 70L580 115L580 250L460 250L460 115ZM475 25A45 45 0 1 0 565 25A45 45 0 1 0 475 25Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p6": {
+				"component": "path",
+				"x": 4200,
+				"y": 1332,
+				"data": {
+					"d": "M520 70L760 70L700 115L700 250L580 250L580 115ZM595 25A45 45 0 1 0 685 25A45 45 0 1 0 595 25Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p7": {
+				"component": "path",
+				"x": 4390,
+				"y": 1332,
+				"data": {
+					"d": "M640 70L880 70L820 115L820 250L700 250L700 115ZM715 25A45 45 0 1 0 805 25A45 45 0 1 0 715 25Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p8": {
+				"component": "path",
+				"x": 4580,
+				"y": 1332,
+				"data": {
+					"d": "M760 70L1000 70L940 115L940 250L820 250L820 115ZM835 25A45 45 0 1 0 925 25A45 45 0 1 0 835 25Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p9": {
+				"component": "path",
+				"x": 4770,
+				"y": 1332,
+				"data": {
+					"d": "M-140 250L100 250L40 295L40 430L-80 430L-80 295ZM-65 205A45 45 0 1 0 25 205A45 45 0 1 0 -65 205Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p10": {
+				"component": "path",
+				"x": 4200,
+				"y": 1482,
+				"data": {
+					"d": "M-20 250L220 250L160 295L160 430L40 430L40 295ZM55 205A45 45 0 1 0 145 205A45 45 0 1 0 55 205Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p11": {
+				"component": "path",
+				"x": 4390,
+				"y": 1482,
+				"data": {
+					"d": "M100 250L340 250L280 295L280 430L160 430L160 295ZM175 205A45 45 0 1 0 265 205A45 45 0 1 0 175 205Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p12": {
+				"component": "path",
+				"x": 4580,
+				"y": 1482,
+				"data": {
+					"d": "M220 250L460 250L400 295L400 430L280 430L280 295ZM295 205A45 45 0 1 0 385 205A45 45 0 1 0 295 205Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p13": {
+				"component": "path",
+				"x": 4770,
+				"y": 1482,
+				"data": {
+					"d": "M340 250L580 250L520 295L520 430L400 430L400 295ZM415 205A45 45 0 1 0 505 205A45 45 0 1 0 415 205Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p14": {
+				"component": "path",
+				"x": 4200,
+				"y": 1632,
+				"data": {
+					"d": "M460 250L700 250L640 295L640 430L520 430L520 295ZM535 205A45 45 0 1 0 625 205A45 45 0 1 0 535 205Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p15": {
+				"component": "path",
+				"x": 4390,
+				"y": 1632,
+				"data": {
+					"d": "M580 250L820 250L760 295L760 430L640 430L640 295ZM655 205A45 45 0 1 0 745 205A45 45 0 1 0 655 205Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p16": {
+				"component": "path",
+				"x": 4580,
+				"y": 1632,
+				"data": {
+					"d": "M700 250L940 250L880 295L880 430L760 430L760 295ZM775 205A45 45 0 1 0 865 205A45 45 0 1 0 775 205Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p17": {
+				"component": "path",
+				"x": 4770,
+				"y": 1632,
+				"data": {
+					"d": "M820 250L1060 250L1000 295L1000 430L880 430L880 295ZM895 205A45 45 0 1 0 985 205A45 45 0 1 0 895 205Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p18": {
+				"component": "path",
+				"x": 4200,
+				"y": 1782,
+				"data": {
+					"d": "M-200 430L40 430L-20 475L-20 610L-140 610L-140 475ZM-125 385A45 45 0 1 0 -35 385A45 45 0 1 0 -125 385Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p19": {
+				"component": "path",
+				"x": 4390,
+				"y": 1782,
+				"data": {
+					"d": "M-80 430L160 430L100 475L100 610L-20 610L-20 475ZM-5 385A45 45 0 1 0 85 385A45 45 0 1 0 -5 385Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p20": {
+				"component": "path",
+				"x": 4580,
+				"y": 1782,
+				"data": {
+					"d": "M40 430L280 430L220 475L220 610L100 610L100 475ZM115 385A45 45 0 1 0 205 385A45 45 0 1 0 115 385Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p21": {
+				"component": "path",
+				"x": 4770,
+				"y": 1782,
+				"data": {
+					"d": "M160 430L400 430L340 475L340 610L220 610L220 475ZM235 385A45 45 0 1 0 325 385A45 45 0 1 0 235 385Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p22": {
+				"component": "path",
+				"x": 4200,
+				"y": 1932,
+				"data": {
+					"d": "M280 430L520 430L460 475L460 610L340 610L340 475ZM355 385A45 45 0 1 0 445 385A45 45 0 1 0 355 385Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p23": {
+				"component": "path",
+				"x": 4390,
+				"y": 1932,
+				"data": {
+					"d": "M400 430L640 430L580 475L580 610L460 610L460 475ZM475 385A45 45 0 1 0 565 385A45 45 0 1 0 475 385Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p24": {
+				"component": "path",
+				"x": 4580,
+				"y": 1932,
+				"data": {
+					"d": "M520 430L760 430L700 475L700 610L580 610L580 475ZM595 385A45 45 0 1 0 685 385A45 45 0 1 0 595 385Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p25": {
+				"component": "path",
+				"x": 4770,
+				"y": 1932,
+				"data": {
+					"d": "M640 430L880 430L820 475L820 610L700 610L700 475ZM715 385A45 45 0 1 0 805 385A45 45 0 1 0 715 385Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p26": {
+				"component": "path",
+				"x": 4200,
+				"y": 2082,
+				"data": {
+					"d": "M760 430L1000 430L940 475L940 610L820 610L820 475ZM835 385A45 45 0 1 0 925 385A45 45 0 1 0 835 385Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p27": {
+				"component": "path",
+				"x": 4390,
+				"y": 2082,
+				"data": {
+					"d": "M-140 610L100 610L40 655L40 790L-80 790L-80 655ZM-65 565A45 45 0 1 0 25 565A45 45 0 1 0 -65 565Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p28": {
+				"component": "path",
+				"x": 4580,
+				"y": 2082,
+				"data": {
+					"d": "M-20 610L220 610L160 655L160 790L40 790L40 655ZM55 565A45 45 0 1 0 145 565A45 45 0 1 0 55 565Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p29": {
+				"component": "path",
+				"x": 4770,
+				"y": 2082,
+				"data": {
+					"d": "M100 610L340 610L280 655L280 790L160 790L160 655ZM175 565A45 45 0 1 0 265 565A45 45 0 1 0 175 565Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p30": {
+				"component": "path",
+				"x": 4200,
+				"y": 2232,
+				"data": {
+					"d": "M220 610L460 610L400 655L400 790L280 790L280 655ZM295 565A45 45 0 1 0 385 565A45 45 0 1 0 295 565Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p31": {
+				"component": "path",
+				"x": 4390,
+				"y": 2232,
+				"data": {
+					"d": "M340 610L580 610L520 655L520 790L400 790L400 655ZM415 565A45 45 0 1 0 505 565A45 45 0 1 0 415 565Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p32": {
+				"component": "path",
+				"x": 4580,
+				"y": 2232,
+				"data": {
+					"d": "M460 610L700 610L640 655L640 790L520 790L520 655ZM535 565A45 45 0 1 0 625 565A45 45 0 1 0 535 565Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p33": {
+				"component": "path",
+				"x": 4770,
+				"y": 2232,
+				"data": {
+					"d": "M580 610L820 610L760 655L760 790L640 790L640 655ZM655 565A45 45 0 1 0 745 565A45 45 0 1 0 655 565Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p34": {
+				"component": "path",
+				"x": 4200,
+				"y": 2382,
+				"data": {
+					"d": "M700 610L940 610L880 655L880 790L760 790L760 655ZM775 565A45 45 0 1 0 865 565A45 45 0 1 0 775 565Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-p35": {
+				"component": "path",
+				"x": 4390,
+				"y": 2382,
+				"data": {
+					"d": "M820 610L1060 610L1000 655L1000 790L880 790L880 655ZM895 565A45 45 0 1 0 985 565A45 45 0 1 0 895 565Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-o0": {
+				"component": "intersections",
+				"x": 4580,
+				"y": 2382,
+				"data": {
+					"fill": "#0f4a31",
+					"precision": 0.5
+				}
+			},
+			"l-lattice-panel": {
+				"component": "path",
+				"x": 4770,
+				"y": 2382,
+				"data": {
+					"d": "M0 690L736 690L736 922L0 922Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#edf4c8",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-logo": {
+				"component": "path",
+				"x": 4200,
+				"y": 2532,
+				"data": {
+					"d": "M44 802.188L119 802.188L100.25 816.25L100.25 858.438L62.75 858.438L62.75 816.25ZM67.438 788.125A14.063 14.063 0 1 0 95.563 788.125A14.063 14.063 0 1 0 67.438 788.125ZM119 802.188L194 802.188L175.25 816.25L175.25 858.438L137.75 858.438L137.75 816.25ZM142.438 788.125A14.063 14.063 0 1 0 170.563 788.125A14.063 14.063 0 1 0 142.438 788.125ZM111.969 839.688L126.031 839.688L126.031 858.438L111.969 858.438Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#0f4a31",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-lattice-lock": {
+				"component": "text",
+				"x": 4390,
+				"y": 2532,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 210,
+					"y": 800.5,
+					"width": 420,
+					"height": 90,
+					"fontSize": 30,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#0f4a31",
+					"leading": 33.75
+				}
+			},
+			"l-heads": {
+				"component": "frame",
+				"x": 0,
+				"y": 1700,
+				"width": 760,
+				"height": 1000,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-heads-bg": {
+				"component": "rect",
+				"x": 0,
+				"y": 2732,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#0f4a31",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-heads-a": {
+				"component": "path",
+				"x": 190,
+				"y": 2732,
+				"data": {
+					"d": "M120.5 397.5A137.5 137.5 0 1 0 395.5 397.5A137.5 137.5 0 1 0 120.5 397.5Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-heads-b": {
+				"component": "path",
+				"x": 380,
+				"y": 2732,
+				"data": {
+					"d": "M340.5 397.5A137.5 137.5 0 1 0 615.5 397.5A137.5 137.5 0 1 0 340.5 397.5Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-heads-c": {
+				"component": "path",
+				"x": 570,
+				"y": 2732,
+				"data": {
+					"d": "M230.5 287.5A137.5 137.5 0 1 0 505.5 287.5A137.5 137.5 0 1 0 230.5 287.5Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#87bc40",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-heads-pairs": {
+				"component": "intersections",
+				"x": 0,
+				"y": 2882,
+				"data": {
+					"fill": "#3a633b",
+					"precision": 0.5
+				}
+			},
+			"l-heads-ab": {
+				"component": "intersections",
+				"x": 190,
+				"y": 2882,
+				"data": {
+					"fill": "#0f4a31",
+					"precision": 0.5
+				}
+			},
+			"l-heads-tri": {
+				"component": "intersections",
+				"x": 380,
+				"y": 2882,
+				"data": {
+					"fill": "#edf4c8",
+					"precision": 0.5
+				}
+			},
+			"l-heads-bar": {
+				"component": "path",
+				"x": 570,
+				"y": 2882,
+				"data": {
+					"d": "M-72 535L808 535L588 700L588 1030L148 1030L148 700Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#edf4c8",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-heads-t0": {
+				"component": "text",
+				"x": 0,
+				"y": 3032,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 368,
+					"y": 744,
+					"width": 400,
+					"height": 104,
+					"fontSize": 40,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#0f4a31",
+					"leading": 43.2,
+					"align": "center"
+				}
+			},
+			"l-arches": {
+				"component": "frame",
+				"x": 1050,
+				"y": 1700,
+				"width": 760,
+				"height": 1000,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-arches-bg": {
+				"component": "rect",
+				"x": 1050,
+				"y": 2732,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#87bc40",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-arches-a": {
+				"component": "path",
+				"x": 1240,
+				"y": 2732,
+				"data": {
+					"d": "M68 852V492A180 180 0 0 1 428 492V852Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-arches-b": {
+				"component": "path",
+				"x": 1430,
+				"y": 2732,
+				"data": {
+					"d": "M218 762V402A180 180 0 0 1 578 402V762Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#f6f5ee",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-arches-c": {
+				"component": "path",
+				"x": 1620,
+				"y": 2732,
+				"data": {
+					"d": "M308 942V582A180 180 0 0 1 668 582V942Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-arches-pairs": {
+				"component": "intersections",
+				"x": 1050,
+				"y": 2882,
+				"data": {
+					"fill": "#0f4a31",
+					"precision": 0.5
+				}
+			},
+			"l-arches-ab": {
+				"component": "intersections",
+				"x": 1240,
+				"y": 2882,
+				"data": {
+					"fill": "#0f4a31",
+					"precision": 0.5
+				}
+			},
+			"l-arches-tri": {
+				"component": "intersections",
+				"x": 1430,
+				"y": 2882,
+				"data": {
+					"fill": "#edf4c8",
+					"precision": 0.5
+				}
+			},
+			"l-arches-t0": {
+				"component": "text",
+				"x": 1620,
+				"y": 2882,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 44,
+					"y": 44,
+					"width": 640,
+					"height": 135.20000000000002,
+					"fontSize": 52,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#0f4a31",
+					"leading": 56.160000000000004
+				}
+			},
+			"l-embrace": {
+				"component": "frame",
+				"x": 2100,
+				"y": 1700,
+				"width": 760,
+				"height": 1000,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-embrace-bg": {
+				"component": "rect",
+				"x": 2100,
+				"y": 2732,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#edf4c8",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-embrace-a": {
+				"component": "path",
+				"x": 2290,
+				"y": 2732,
+				"data": {
+					"d": "M0 489L368 489L276 558L276 765L92 765L92 558ZM115 420A69 69 0 1 0 253 420A69 69 0 1 0 115 420Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#0f4a31",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-embrace-b": {
+				"component": "path",
+				"x": 2480,
+				"y": 2732,
+				"data": {
+					"d": "M368 489L736 489L644 558L644 765L460 765L460 558ZM483 420A69 69 0 1 0 621 420A69 69 0 1 0 483 420Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#0f4a31",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-embrace-h": {
+				"component": "path",
+				"x": 2670,
+				"y": 2732,
+				"data": {
+					"d": "M276 765L276 558L368 489L460 558L460 765Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-embrace-t": {
+				"component": "path",
+				"x": 2100,
+				"y": 2882,
+				"data": {
+					"d": "M184 627L276 558L368 627L460 558L552 627L368 765Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#edf4c8",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-embrace-oa": {
+				"component": "intersections",
+				"x": 2290,
+				"y": 2882,
+				"data": {
+					"fill": "#5db024",
+					"precision": 0.5
+				}
+			},
+			"l-embrace-ob": {
+				"component": "intersections",
+				"x": 2480,
+				"y": 2882,
+				"data": {
+					"fill": "#5db024",
+					"precision": 0.5
+				}
+			},
+			"l-embrace-oh": {
+				"component": "intersections",
+				"x": 2670,
+				"y": 2882,
+				"data": {
+					"fill": "#87bc40",
+					"precision": 0.5
+				}
+			},
+			"l-embrace-t0": {
+				"component": "text",
+				"x": 2100,
+				"y": 3032,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 44,
+					"y": 800,
+					"width": 640,
+					"height": 119.60000000000001,
+					"fontSize": 46,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#0f4a31",
+					"leading": 49.68000000000001
+				}
+			},
+			"l-signoff": {
+				"component": "frame",
+				"x": 3150,
+				"y": 1700,
+				"width": 760,
+				"height": 1000,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-signoff-bg": {
+				"component": "rect",
+				"x": 3150,
+				"y": 2732,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-signoff-logo": {
+				"component": "path",
+				"x": 3340,
+				"y": 2732,
+				"data": {
+					"d": "M110 453.438L205 453.438L181.25 471.25L181.25 524.688L133.75 524.688L133.75 471.25ZM139.688 435.625A17.813 17.813 0 1 0 175.313 435.625A17.813 17.813 0 1 0 139.688 435.625ZM205 453.438L300 453.438L276.25 471.25L276.25 524.688L228.75 524.688L228.75 471.25ZM234.688 435.625A17.813 17.813 0 1 0 270.313 435.625A17.813 17.813 0 1 0 234.688 435.625ZM196.094 500.938L213.906 500.938L213.906 524.688L196.094 524.688Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#edf4c8",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-signoff-lock": {
+				"component": "text",
+				"x": 3530,
+				"y": 2732,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 316,
+					"y": 451.3,
+					"width": 420,
+					"height": 114,
+					"fontSize": 38,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#edf4c8",
+					"leading": 42.75
+				}
+			},
+			"l-sprout": {
+				"component": "frame",
+				"x": 5755.390956033121,
+				"y": 4183.984226565941,
+				"width": 760,
+				"height": 1000,
+				"data": {
+					"width": 736,
+					"height": 922,
+					"renderer": "svg"
+				}
+			},
+			"l-sprout-bg": {
+				"component": "rect",
+				"x": 4384.955135987807,
+				"y": 3822.24684733614,
+				"data": {
+					"x": 0,
+					"y": 0,
+					"width": 736,
+					"height": 922,
+					"fill": "#0f4a31",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-sprout-a": {
+				"component": "path",
+				"x": 4574.955135987807,
+				"y": 3822.24684733614,
+				"data": {
+					"d": "M188 562L188 202A360 360 0 0 1 548 562Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#5db024",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-sprout-b": {
+				"component": "path",
+				"x": 4764.955135987807,
+				"y": 3822.24684733614,
+				"data": {
+					"d": "M548 562L188 562A360 360 0 0 1 548 202Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#87bc40",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-sprout-o0": {
+				"component": "intersections",
+				"x": 4954.955135987807,
+				"y": 3822.24684733614,
+				"data": {
+					"fill": "#edf4c8",
+					"precision": 0.5
+				}
+			},
+			"l-sprout-bar": {
+				"component": "path",
+				"x": 4384.955135987807,
+				"y": 3972.24684733614,
+				"data": {
+					"d": "M8 562L728 562L608 652L608 922L128 922L128 652Z",
+					"x": 0,
+					"y": 0,
+					"fill": "#00802b",
+					"strokeWeight": 0,
+					"stroke": null
+				}
+			},
+			"l-sprout-t1": {
+				"component": "text",
+				"x": 4574.955135987807,
+				"y": 3972.24684733614,
+				"data": {
+					"text": "You have a need\nWe have a door",
+					"x": 44,
+					"y": 44,
+					"width": 640,
+					"height": 135.20000000000002,
+					"fontSize": 52,
+					"fontFamily": "OT Tonal Unlicensed Trial",
+					"fill": "#edf4c8",
+					"leading": 56.160000000000004
+				}
+			}
+		},
+		"edges": {
+			"l-third-e0": {
+				"from": {
+					"node": "l-third-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-third-o0",
+					"input": "marks"
+				}
+			},
+			"l-third-e1": {
+				"from": {
+					"node": "l-third-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-third-o0",
+					"input": "marks"
+				}
+			},
+			"l-third-e2": {
+				"from": {
+					"node": "l-third-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-third",
+					"input": "marks"
+				}
+			},
+			"l-third-e3": {
+				"from": {
+					"node": "l-third-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-third",
+					"input": "marks"
+				}
+			},
+			"l-third-e4": {
+				"from": {
+					"node": "l-third-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-third",
+					"input": "marks"
+				}
+			},
+			"l-third-e5": {
+				"from": {
+					"node": "l-third-o0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-third",
+					"input": "marks"
+				}
+			},
+			"l-third-e6": {
+				"from": {
+					"node": "l-third-t1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-third",
+					"input": "marks"
+				}
+			},
+			"l-third-e7": {
+				"from": {
+					"node": "l-third-a",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-third",
+					"input": "handle"
+				}
+			},
+			"l-third-e8": {
+				"from": {
+					"node": "l-third-b",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-third",
+					"input": "handle"
+				}
+			},
+			"l-third-e9": {
+				"from": {
+					"node": "l-third-t1",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-third",
+					"input": "handle"
+				}
+			},
+			"l-nest-e0": {
+				"from": {
+					"node": "l-nest-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-nest",
+					"input": "marks"
+				}
+			},
+			"l-nest-e1": {
+				"from": {
+					"node": "l-nest-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-nest",
+					"input": "marks"
+				}
+			},
+			"l-nest-e2": {
+				"from": {
+					"node": "l-nest-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-nest",
+					"input": "marks"
+				}
+			},
+			"l-nest-e3": {
+				"from": {
+					"node": "l-nest-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-nest",
+					"input": "marks"
+				}
+			},
+			"l-nest-e4": {
+				"from": {
+					"node": "l-nest-t0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-nest",
+					"input": "marks"
+				}
+			},
+			"l-nest-e5": {
+				"from": {
+					"node": "l-nest-a",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-nest",
+					"input": "handle"
+				}
+			},
+			"l-nest-e6": {
+				"from": {
+					"node": "l-nest-b",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-nest",
+					"input": "handle"
+				}
+			},
+			"l-nest-e7": {
+				"from": {
+					"node": "l-nest-c",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-nest",
+					"input": "handle"
+				}
+			},
+			"l-nest-e8": {
+				"from": {
+					"node": "l-nest-t0",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-nest",
+					"input": "handle"
+				}
+			},
+			"l-family-e0": {
+				"from": {
+					"node": "l-family-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family-pairs",
+					"input": "marks"
+				}
+			},
+			"l-family-e1": {
+				"from": {
+					"node": "l-family-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family-pairs",
+					"input": "marks"
+				}
+			},
+			"l-family-e2": {
+				"from": {
+					"node": "l-family-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family-pairs",
+					"input": "marks"
+				}
+			},
+			"l-family-e3": {
+				"from": {
+					"node": "l-family-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family-ab",
+					"input": "marks"
+				}
+			},
+			"l-family-e4": {
+				"from": {
+					"node": "l-family-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family-ab",
+					"input": "marks"
+				}
+			},
+			"l-family-e5": {
+				"from": {
+					"node": "l-family-ab",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family-tri",
+					"input": "marks"
+				}
+			},
+			"l-family-e6": {
+				"from": {
+					"node": "l-family-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family-tri",
+					"input": "marks"
+				}
+			},
+			"l-family-e7": {
+				"from": {
+					"node": "l-family-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "marks"
+				}
+			},
+			"l-family-e8": {
+				"from": {
+					"node": "l-family-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "marks"
+				}
+			},
+			"l-family-e9": {
+				"from": {
+					"node": "l-family-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "marks"
+				}
+			},
+			"l-family-e10": {
+				"from": {
+					"node": "l-family-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "marks"
+				}
+			},
+			"l-family-e11": {
+				"from": {
+					"node": "l-family-pairs",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "marks"
+				}
+			},
+			"l-family-e12": {
+				"from": {
+					"node": "l-family-tri",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "marks"
+				}
+			},
+			"l-family-e13": {
+				"from": {
+					"node": "l-family-t0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "marks"
+				}
+			},
+			"l-family-e14": {
+				"from": {
+					"node": "l-family-a",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "handle"
+				}
+			},
+			"l-family-e15": {
+				"from": {
+					"node": "l-family-b",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "handle"
+				}
+			},
+			"l-family-e16": {
+				"from": {
+					"node": "l-family-c",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "handle"
+				}
+			},
+			"l-family-e17": {
+				"from": {
+					"node": "l-family-t0",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-family",
+					"input": "handle"
+				}
+			},
+			"l-doorway-e0": {
+				"from": {
+					"node": "l-doorway-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-doorway-o0",
+					"input": "marks"
+				}
+			},
+			"l-doorway-e1": {
+				"from": {
+					"node": "l-doorway-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-doorway-o0",
+					"input": "marks"
+				}
+			},
+			"l-doorway-e2": {
+				"from": {
+					"node": "l-doorway-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "marks"
+				}
+			},
+			"l-doorway-e3": {
+				"from": {
+					"node": "l-doorway-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "marks"
+				}
+			},
+			"l-doorway-e4": {
+				"from": {
+					"node": "l-doorway-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "marks"
+				}
+			},
+			"l-doorway-e5": {
+				"from": {
+					"node": "l-doorway-o0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "marks"
+				}
+			},
+			"l-doorway-e6": {
+				"from": {
+					"node": "l-doorway-door",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "marks"
+				}
+			},
+			"l-doorway-e7": {
+				"from": {
+					"node": "l-doorway-t1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "marks"
+				}
+			},
+			"l-doorway-e8": {
+				"from": {
+					"node": "l-doorway-a",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "handle"
+				}
+			},
+			"l-doorway-e9": {
+				"from": {
+					"node": "l-doorway-b",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "handle"
+				}
+			},
+			"l-doorway-e10": {
+				"from": {
+					"node": "l-doorway-door",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "handle"
+				}
+			},
+			"l-doorway-e11": {
+				"from": {
+					"node": "l-doorway-t1",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-doorway",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e0": {
+				"from": {
+					"node": "l-lattice-p0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e1": {
+				"from": {
+					"node": "l-lattice-p1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e2": {
+				"from": {
+					"node": "l-lattice-p2",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e3": {
+				"from": {
+					"node": "l-lattice-p3",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e4": {
+				"from": {
+					"node": "l-lattice-p4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e5": {
+				"from": {
+					"node": "l-lattice-p5",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e6": {
+				"from": {
+					"node": "l-lattice-p6",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e7": {
+				"from": {
+					"node": "l-lattice-p7",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e8": {
+				"from": {
+					"node": "l-lattice-p8",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e9": {
+				"from": {
+					"node": "l-lattice-p9",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e10": {
+				"from": {
+					"node": "l-lattice-p10",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e11": {
+				"from": {
+					"node": "l-lattice-p11",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e12": {
+				"from": {
+					"node": "l-lattice-p12",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e13": {
+				"from": {
+					"node": "l-lattice-p13",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e14": {
+				"from": {
+					"node": "l-lattice-p14",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e15": {
+				"from": {
+					"node": "l-lattice-p15",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e16": {
+				"from": {
+					"node": "l-lattice-p16",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e17": {
+				"from": {
+					"node": "l-lattice-p17",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e18": {
+				"from": {
+					"node": "l-lattice-p18",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e19": {
+				"from": {
+					"node": "l-lattice-p19",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e20": {
+				"from": {
+					"node": "l-lattice-p20",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e21": {
+				"from": {
+					"node": "l-lattice-p21",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e22": {
+				"from": {
+					"node": "l-lattice-p22",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e23": {
+				"from": {
+					"node": "l-lattice-p23",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e24": {
+				"from": {
+					"node": "l-lattice-p24",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e25": {
+				"from": {
+					"node": "l-lattice-p25",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e26": {
+				"from": {
+					"node": "l-lattice-p26",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e27": {
+				"from": {
+					"node": "l-lattice-p27",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e28": {
+				"from": {
+					"node": "l-lattice-p28",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e29": {
+				"from": {
+					"node": "l-lattice-p29",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e30": {
+				"from": {
+					"node": "l-lattice-p30",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e31": {
+				"from": {
+					"node": "l-lattice-p31",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e32": {
+				"from": {
+					"node": "l-lattice-p32",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e33": {
+				"from": {
+					"node": "l-lattice-p33",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e34": {
+				"from": {
+					"node": "l-lattice-p34",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e35": {
+				"from": {
+					"node": "l-lattice-p35",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice-o0",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e36": {
+				"from": {
+					"node": "l-lattice-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e37": {
+				"from": {
+					"node": "l-lattice-ground",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e38": {
+				"from": {
+					"node": "l-lattice-p0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e39": {
+				"from": {
+					"node": "l-lattice-p1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e40": {
+				"from": {
+					"node": "l-lattice-p2",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e41": {
+				"from": {
+					"node": "l-lattice-p3",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e42": {
+				"from": {
+					"node": "l-lattice-p4",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e43": {
+				"from": {
+					"node": "l-lattice-p5",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e44": {
+				"from": {
+					"node": "l-lattice-p6",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e45": {
+				"from": {
+					"node": "l-lattice-p7",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e46": {
+				"from": {
+					"node": "l-lattice-p8",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e47": {
+				"from": {
+					"node": "l-lattice-p9",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e48": {
+				"from": {
+					"node": "l-lattice-p10",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e49": {
+				"from": {
+					"node": "l-lattice-p11",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e50": {
+				"from": {
+					"node": "l-lattice-p12",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e51": {
+				"from": {
+					"node": "l-lattice-p13",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e52": {
+				"from": {
+					"node": "l-lattice-p14",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e53": {
+				"from": {
+					"node": "l-lattice-p15",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e54": {
+				"from": {
+					"node": "l-lattice-p16",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e55": {
+				"from": {
+					"node": "l-lattice-p17",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e56": {
+				"from": {
+					"node": "l-lattice-p18",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e57": {
+				"from": {
+					"node": "l-lattice-p19",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e58": {
+				"from": {
+					"node": "l-lattice-p20",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e59": {
+				"from": {
+					"node": "l-lattice-p21",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e60": {
+				"from": {
+					"node": "l-lattice-p22",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e61": {
+				"from": {
+					"node": "l-lattice-p23",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e62": {
+				"from": {
+					"node": "l-lattice-p24",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e63": {
+				"from": {
+					"node": "l-lattice-p25",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e64": {
+				"from": {
+					"node": "l-lattice-p26",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e65": {
+				"from": {
+					"node": "l-lattice-p27",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e66": {
+				"from": {
+					"node": "l-lattice-p28",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e67": {
+				"from": {
+					"node": "l-lattice-p29",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e68": {
+				"from": {
+					"node": "l-lattice-p30",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e69": {
+				"from": {
+					"node": "l-lattice-p31",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e70": {
+				"from": {
+					"node": "l-lattice-p32",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e71": {
+				"from": {
+					"node": "l-lattice-p33",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e72": {
+				"from": {
+					"node": "l-lattice-p34",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e73": {
+				"from": {
+					"node": "l-lattice-p35",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e74": {
+				"from": {
+					"node": "l-lattice-o0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e75": {
+				"from": {
+					"node": "l-lattice-panel",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e76": {
+				"from": {
+					"node": "l-lattice-logo",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e77": {
+				"from": {
+					"node": "l-lattice-lock",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "marks"
+				}
+			},
+			"l-lattice-e78": {
+				"from": {
+					"node": "l-lattice-ground",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e79": {
+				"from": {
+					"node": "l-lattice-p0",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e80": {
+				"from": {
+					"node": "l-lattice-p1",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e81": {
+				"from": {
+					"node": "l-lattice-p2",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e82": {
+				"from": {
+					"node": "l-lattice-p3",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e83": {
+				"from": {
+					"node": "l-lattice-p4",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e84": {
+				"from": {
+					"node": "l-lattice-p5",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e85": {
+				"from": {
+					"node": "l-lattice-p6",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e86": {
+				"from": {
+					"node": "l-lattice-p7",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e87": {
+				"from": {
+					"node": "l-lattice-p8",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e88": {
+				"from": {
+					"node": "l-lattice-p9",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e89": {
+				"from": {
+					"node": "l-lattice-p10",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e90": {
+				"from": {
+					"node": "l-lattice-p11",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e91": {
+				"from": {
+					"node": "l-lattice-p12",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e92": {
+				"from": {
+					"node": "l-lattice-p13",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e93": {
+				"from": {
+					"node": "l-lattice-p14",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e94": {
+				"from": {
+					"node": "l-lattice-p15",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e95": {
+				"from": {
+					"node": "l-lattice-p16",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e96": {
+				"from": {
+					"node": "l-lattice-p17",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e97": {
+				"from": {
+					"node": "l-lattice-p18",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e98": {
+				"from": {
+					"node": "l-lattice-p19",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e99": {
+				"from": {
+					"node": "l-lattice-p20",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e100": {
+				"from": {
+					"node": "l-lattice-p21",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e101": {
+				"from": {
+					"node": "l-lattice-p22",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e102": {
+				"from": {
+					"node": "l-lattice-p23",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e103": {
+				"from": {
+					"node": "l-lattice-p24",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e104": {
+				"from": {
+					"node": "l-lattice-p25",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e105": {
+				"from": {
+					"node": "l-lattice-p26",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e106": {
+				"from": {
+					"node": "l-lattice-p27",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e107": {
+				"from": {
+					"node": "l-lattice-p28",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e108": {
+				"from": {
+					"node": "l-lattice-p29",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e109": {
+				"from": {
+					"node": "l-lattice-p30",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e110": {
+				"from": {
+					"node": "l-lattice-p31",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e111": {
+				"from": {
+					"node": "l-lattice-p32",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e112": {
+				"from": {
+					"node": "l-lattice-p33",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e113": {
+				"from": {
+					"node": "l-lattice-p34",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e114": {
+				"from": {
+					"node": "l-lattice-p35",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e115": {
+				"from": {
+					"node": "l-lattice-panel",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e116": {
+				"from": {
+					"node": "l-lattice-logo",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-lattice-e117": {
+				"from": {
+					"node": "l-lattice-lock",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-lattice",
+					"input": "handle"
+				}
+			},
+			"l-heads-e0": {
+				"from": {
+					"node": "l-heads-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads-pairs",
+					"input": "marks"
+				}
+			},
+			"l-heads-e1": {
+				"from": {
+					"node": "l-heads-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads-pairs",
+					"input": "marks"
+				}
+			},
+			"l-heads-e2": {
+				"from": {
+					"node": "l-heads-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads-pairs",
+					"input": "marks"
+				}
+			},
+			"l-heads-e3": {
+				"from": {
+					"node": "l-heads-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads-ab",
+					"input": "marks"
+				}
+			},
+			"l-heads-e4": {
+				"from": {
+					"node": "l-heads-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads-ab",
+					"input": "marks"
+				}
+			},
+			"l-heads-e5": {
+				"from": {
+					"node": "l-heads-ab",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads-tri",
+					"input": "marks"
+				}
+			},
+			"l-heads-e6": {
+				"from": {
+					"node": "l-heads-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads-tri",
+					"input": "marks"
+				}
+			},
+			"l-heads-e7": {
+				"from": {
+					"node": "l-heads-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "marks"
+				}
+			},
+			"l-heads-e8": {
+				"from": {
+					"node": "l-heads-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "marks"
+				}
+			},
+			"l-heads-e9": {
+				"from": {
+					"node": "l-heads-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "marks"
+				}
+			},
+			"l-heads-e10": {
+				"from": {
+					"node": "l-heads-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "marks"
+				}
+			},
+			"l-heads-e11": {
+				"from": {
+					"node": "l-heads-pairs",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "marks"
+				}
+			},
+			"l-heads-e12": {
+				"from": {
+					"node": "l-heads-tri",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "marks"
+				}
+			},
+			"l-heads-e13": {
+				"from": {
+					"node": "l-heads-bar",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "marks"
+				}
+			},
+			"l-heads-e14": {
+				"from": {
+					"node": "l-heads-t0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "marks"
+				}
+			},
+			"l-heads-e15": {
+				"from": {
+					"node": "l-heads-a",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "handle"
+				}
+			},
+			"l-heads-e16": {
+				"from": {
+					"node": "l-heads-b",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "handle"
+				}
+			},
+			"l-heads-e17": {
+				"from": {
+					"node": "l-heads-c",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "handle"
+				}
+			},
+			"l-heads-e18": {
+				"from": {
+					"node": "l-heads-bar",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "handle"
+				}
+			},
+			"l-heads-e19": {
+				"from": {
+					"node": "l-heads-t0",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-heads",
+					"input": "handle"
+				}
+			},
+			"l-arches-e0": {
+				"from": {
+					"node": "l-arches-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches-pairs",
+					"input": "marks"
+				}
+			},
+			"l-arches-e1": {
+				"from": {
+					"node": "l-arches-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches-pairs",
+					"input": "marks"
+				}
+			},
+			"l-arches-e2": {
+				"from": {
+					"node": "l-arches-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches-pairs",
+					"input": "marks"
+				}
+			},
+			"l-arches-e3": {
+				"from": {
+					"node": "l-arches-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches-ab",
+					"input": "marks"
+				}
+			},
+			"l-arches-e4": {
+				"from": {
+					"node": "l-arches-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches-ab",
+					"input": "marks"
+				}
+			},
+			"l-arches-e5": {
+				"from": {
+					"node": "l-arches-ab",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches-tri",
+					"input": "marks"
+				}
+			},
+			"l-arches-e6": {
+				"from": {
+					"node": "l-arches-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches-tri",
+					"input": "marks"
+				}
+			},
+			"l-arches-e7": {
+				"from": {
+					"node": "l-arches-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "marks"
+				}
+			},
+			"l-arches-e8": {
+				"from": {
+					"node": "l-arches-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "marks"
+				}
+			},
+			"l-arches-e9": {
+				"from": {
+					"node": "l-arches-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "marks"
+				}
+			},
+			"l-arches-e10": {
+				"from": {
+					"node": "l-arches-c",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "marks"
+				}
+			},
+			"l-arches-e11": {
+				"from": {
+					"node": "l-arches-pairs",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "marks"
+				}
+			},
+			"l-arches-e12": {
+				"from": {
+					"node": "l-arches-tri",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "marks"
+				}
+			},
+			"l-arches-e13": {
+				"from": {
+					"node": "l-arches-t0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "marks"
+				}
+			},
+			"l-arches-e14": {
+				"from": {
+					"node": "l-arches-a",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "handle"
+				}
+			},
+			"l-arches-e15": {
+				"from": {
+					"node": "l-arches-b",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "handle"
+				}
+			},
+			"l-arches-e16": {
+				"from": {
+					"node": "l-arches-c",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "handle"
+				}
+			},
+			"l-arches-e17": {
+				"from": {
+					"node": "l-arches-t0",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-arches",
+					"input": "handle"
+				}
+			},
+			"l-embrace-e0": {
+				"from": {
+					"node": "l-embrace-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace-oa",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e1": {
+				"from": {
+					"node": "l-embrace-t",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace-oa",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e2": {
+				"from": {
+					"node": "l-embrace-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace-ob",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e3": {
+				"from": {
+					"node": "l-embrace-t",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace-ob",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e4": {
+				"from": {
+					"node": "l-embrace-h",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace-oh",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e5": {
+				"from": {
+					"node": "l-embrace-t",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace-oh",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e6": {
+				"from": {
+					"node": "l-embrace-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e7": {
+				"from": {
+					"node": "l-embrace-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e8": {
+				"from": {
+					"node": "l-embrace-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e9": {
+				"from": {
+					"node": "l-embrace-h",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e10": {
+				"from": {
+					"node": "l-embrace-t",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e11": {
+				"from": {
+					"node": "l-embrace-oa",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e12": {
+				"from": {
+					"node": "l-embrace-ob",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e13": {
+				"from": {
+					"node": "l-embrace-oh",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e14": {
+				"from": {
+					"node": "l-embrace-t0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "marks"
+				}
+			},
+			"l-embrace-e15": {
+				"from": {
+					"node": "l-embrace-a",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "handle"
+				}
+			},
+			"l-embrace-e16": {
+				"from": {
+					"node": "l-embrace-b",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "handle"
+				}
+			},
+			"l-embrace-e17": {
+				"from": {
+					"node": "l-embrace-h",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "handle"
+				}
+			},
+			"l-embrace-e18": {
+				"from": {
+					"node": "l-embrace-t",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "handle"
+				}
+			},
+			"l-embrace-e19": {
+				"from": {
+					"node": "l-embrace-t0",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-embrace",
+					"input": "handle"
+				}
+			},
+			"l-signoff-e0": {
+				"from": {
+					"node": "l-signoff-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-signoff",
+					"input": "marks"
+				}
+			},
+			"l-signoff-e1": {
+				"from": {
+					"node": "l-signoff-logo",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-signoff",
+					"input": "marks"
+				}
+			},
+			"l-signoff-e2": {
+				"from": {
+					"node": "l-signoff-lock",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-signoff",
+					"input": "marks"
+				}
+			},
+			"l-signoff-e3": {
+				"from": {
+					"node": "l-signoff-logo",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-signoff",
+					"input": "handle"
+				}
+			},
+			"l-signoff-e4": {
+				"from": {
+					"node": "l-signoff-lock",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-signoff",
+					"input": "handle"
+				}
+			},
+			"l-sprout-e0": {
+				"from": {
+					"node": "l-sprout-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-sprout-o0",
+					"input": "marks"
+				}
+			},
+			"l-sprout-e1": {
+				"from": {
+					"node": "l-sprout-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-sprout-o0",
+					"input": "marks"
+				}
+			},
+			"l-sprout-e2": {
+				"from": {
+					"node": "l-sprout-bg",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "marks"
+				}
+			},
+			"l-sprout-e3": {
+				"from": {
+					"node": "l-sprout-a",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "marks"
+				}
+			},
+			"l-sprout-e4": {
+				"from": {
+					"node": "l-sprout-b",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "marks"
+				}
+			},
+			"l-sprout-e5": {
+				"from": {
+					"node": "l-sprout-o0",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "marks"
+				}
+			},
+			"l-sprout-e6": {
+				"from": {
+					"node": "l-sprout-bar",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "marks"
+				}
+			},
+			"l-sprout-e7": {
+				"from": {
+					"node": "l-sprout-t1",
+					"output": "marks"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "marks"
+				}
+			},
+			"l-sprout-e8": {
+				"from": {
+					"node": "l-sprout-a",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "handle"
+				}
+			},
+			"l-sprout-e9": {
+				"from": {
+					"node": "l-sprout-b",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "handle"
+				}
+			},
+			"l-sprout-e10": {
+				"from": {
+					"node": "l-sprout-bar",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "handle"
+				}
+			},
+			"l-sprout-e11": {
+				"from": {
+					"node": "l-sprout-t1",
+					"output": "handle"
+				},
+				"to": {
+					"node": "l-sprout",
+					"input": "handle"
+				}
+			}
+		},
+		"variables": {},
+		"functions": {}
+	}
+}

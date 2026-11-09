@@ -22,7 +22,9 @@ import { easings, foldPanels, layoutSheet, panelWidths, reach } from "./accordio
 // The camera looks at the sheet's centre from `yaw` degrees round it (0 faces its front) and
 // `pitch` degrees above it, `zoom` times closer than where the flat sheet fits the frame; all
 // three can be wired. `shadow` shades the panels by the light (off, they are flat colour) and
-// `outline` draws their edges.
+// `outline` draws their edges. As the ribbon's, with no `paper` colour the paper is clear, so only
+// the marks show on the front; with no `back` colour the back is clear too, the marks showing
+// through it untinted.
 //
 // Its Display (accordion-display.js) shows the same scene with the frame marked on it: drag empty
 // space to orbit (editing yaw and pitch), the wheel to zoom (editing zoom), and drag either end of

@@ -1,7 +1,7 @@
 // A group mark: the marks it receives, rotated (degrees) and scaled about their point
 // (originX, originY), then moved by (x, y). The transform applies to every child.
 
-import { markBounds, mountBox, mountDots, movedFields, rotatedGroup, scaledGroup } from "../core/handles.js";
+import { markBounds, mountBox, mountDots, moveXY, rotatedGroup, scaledGroup } from "../core/handles.js";
 
 export const id = "group";
 export const icon = "./icons/group.svg";
@@ -46,7 +46,7 @@ export const transform = (inputs) => ({
 	],
 });
 
-// The Handle (ADR 0008): a box over everything the group draws (its children's x, y, width and
+// The Handle (ADR 0008; movable, ADR 0012): a box over everything the group draws (its children's x, y, width and
 // height, carried through the group's own transform). The box moves the group's `x`/`y`; its
 // edges and corners scale the group about its origin. A dot above the box turns `rotation` about
 // the box's centre. Wired fields are left alone.
@@ -60,6 +60,7 @@ const handle = (inputs) => ({
 		const box = boxOf(inputs);
 		return !!box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 	},
+	move: moveXY,
 	mount(ctx) {
 		const { inputs: current, wired } = ctx;
 		const centreOf = (fields) => {
@@ -79,7 +80,7 @@ const handle = (inputs) => ({
 					const box = boxOf(current());
 					return box ? { left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top } : { left: 0, top: 0, width: 0, height: 0 };
 				},
-				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				move: (origin, dx, dy) => moveXY(origin, dx, dy, wired()),
 				resize: (grip) => (origin, dx, dy) => scaledGroup({ ...origin, box: boxOf(origin) }, grip, dx, dy, wired()),
 			},
 		);

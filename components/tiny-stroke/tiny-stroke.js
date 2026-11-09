@@ -1,5 +1,5 @@
 import { loadDisplay } from "../../core/display.js";
-import { mountBox, movedFields } from "../../core/handles.js";
+import { mountBox, moveXY } from "../../core/handles.js";
 // A port of ../tiny-stroke: freehand strokes drawn on a square `size` points across, its top-left
 // at (x, y). Each stroke is `{ points: [[x, y], ...], stroke, strokeWeight }` in the square's own
 // points and becomes one round-capped line mark, in list order (the first is painted first). New
@@ -52,7 +52,7 @@ export const strokeMark = ({ points = [], stroke, strokeWeight }, x, y) => {
 	};
 };
 
-// The Handle (ADR 0008): a box over the square that moves `x`/`y`. Strokes keep their place in
+// The Handle (ADR 0008; movable, ADR 0012): a box over the square that moves `x`/`y`. Strokes keep their place in
 // the square, so the grips do nothing. Wired fields are left alone.
 const handle = (inputs, data) => ({
 	hit: ({ x, y }) => {
@@ -60,13 +60,14 @@ const handle = (inputs, data) => ({
 		const top = inputs.y ?? 0;
 		return x >= left && x <= left + data.size && y >= top && y <= top + data.size;
 	},
+	move: moveXY,
 	mount(ctx) {
 		const { inputs: current, data: own, wired } = ctx;
 		return mountBox(
 			{ ...ctx, current },
 			{
 				bounds: () => ({ left: current().x ?? 0, top: current().y ?? 0, width: own().size, height: own().size }),
-				move: (origin, dx, dy) => movedFields(origin, dx, dy, wired(), ["x", "y"]),
+				move: (origin, dx, dy) => moveXY(origin, dx, dy, wired()),
 				resize: () => () => ({}),
 			},
 		);
