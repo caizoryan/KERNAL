@@ -43,8 +43,16 @@ UI a component exports to show on its node's body, for interactions that belong 
 _Avoid_: renderer (which turns marks into an output), view, face
 
 **Handle**:
-A UI piece a component offers for editing its node's data directly on the Board (e.g. a circle's bounding box), wired by an edge into a Frame, which shows it over the node's marks while the node is selected. Like a Control it emits edits and never writes state any other way; it leaves alone any field fed by an edge.
+A UI piece a component offers for editing its node's data directly on the Board (e.g. a circle's bounding box), wired by an edge into a Frame, which shows it over the node's marks while the node is selected. Like a Control it emits edits and never writes state any other way; it leaves alone any field fed by an edge. A Handle may be **movable**: able to say how its node moves by a given offset, which is what lets it join a group move.
 _Avoid_: controller, gizmo, bounding box (which is only one kind of Handle)
+
+**Group move**:
+Dragging one selected node's Handle in a Frame moves every selected node whose movable Handle is wired into that Frame, as one edit. Each moves as far as its unwired fields allow; the rest stay put. Resizing is never grouped. ⇧ keeps it horizontal or vertical.
+_Avoid_: multi-drag, group drag (a group is a mark)
+
+**Nudge**:
+In normal mode, an arrow key moves every selected node with a movable Handle wired into any Frame by one point (ten with ⇧), as a group move does; a run of presses is one edit. Arrows do nothing of the kind in view mode.
+_Avoid_: step, arrow-move
 
 **Node data**:
 Every setting a node holds (values, fold lines, keyframes), set only by edits. The only place a node keeps state.
@@ -121,7 +129,7 @@ Something that turns marks into a specific output: canvas, SVG, PDF, PNG, MP4 an
 _Avoid_: exporter, backend
 
 **Frame**:
-A node that displays the marks it receives, rendered live through a chosen renderer. A Frame with Handles wired in is editable: clicking a node's marks in it selects that node and activates its Handles. Handles are never part of what a Frame outputs or exports.
+A node that displays the marks it receives, rendered live through a chosen renderer. A Frame with Handles wired in is editable: clicking a node's marks in it selects that node and activates its Handles; ⇧-clicking adds to the selection, and dragging any selected node makes a group move. Handles are never part of what a Frame outputs or exports.
 _Avoid_: canvas (node), preview, pdfCanvas. Say "video frame" for one image of an animation.
 
 ### Viewing
@@ -150,12 +158,16 @@ How a viewer is looking at a Document (pan, zoom, selection, open panels), as op
 _Avoid_: UI state, ephemeral state
 
 **Mode**:
-Part of View state: **normal** (editing, S) or **view** (V), where the arrows move the view grid's cursor the way they point: → / ← the view level (less / more), ↓ / ↑ the Focus (narrower / wider). Esc leaves view mode and keeps the selection. Editing still works in view mode.
+Part of View state: **normal** (editing, S), **view** (V) or **tune** (T). In view mode the arrows move the view grid's cursor the way they point: → / ← the view level (less / more), ↓ / ↑ the Focus (narrower / wider). In tune mode only Frames and pinned nodes show, at their saved places, and the Outline lists what feeds the Spotlight Frame; the view level and Focus are set aside until the mode is left. Esc leaves view or tune mode and keeps the selection. Editing still works in every mode.
 _Avoid_: tool, state
 
+**Outline**:
+The panel on the left in tune mode with a row for every node that feeds the Spotlight Frame: whatever evaluation reads to make its picture, through edges, References, Variables and called Functions, but not through muted edges. Rows sit in foldable groups (by Component, or by steps from the Frame) in a chosen order (name, tunable fields, or nearness to the Frame); clicking a row selects its node, ⇧-clicking adds to the selection, and clicking a group's name selects every node in it. A node with a Display shows it under its row.
+_Avoid_: sidebar, layers, tree, node list
+
 **Spotlight**:
-Part of View state: at most one Frame whose picture is shown behind the Board, pinned to the window rather than panning or zooming with it. It sits 35 pixels in from the window's top left, at its own size, or shrunk to fit the window when larger.
-_Avoid_: backdrop, projection, background frame
+Part of View state: at most one Frame, the one a viewer is working on. Outside tune mode its picture is shown behind the Board, pinned to the window rather than panning or zooming with it: 35 pixels in from the window's top left, at its own size, or shrunk to fit the window when larger. It is locked unless unlocked: locked, clicks pass through it to the Board; unlocked, its Handles work as in the Frame. In tune mode the picture is not drawn; clicking a Frame makes it the Spotlight, and the Outline lists what feeds it.
+_Avoid_: backdrop, projection, background frame, active frame
 
 **Focus**:
 Part of View state: which nodes show, judged by how they connect to the selection. From widest to narrowest: all, linked (connected directly or not), neighbours (connected directly), selected. Connections count both ways, upstream and downstream. It stays on after leaving view mode until ⌘⌥⇧⏎ resets it. With nothing selected everything shows, and pinned nodes always show.
