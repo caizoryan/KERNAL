@@ -1,0 +1,21 @@
+# 02: Applying Operations shares structure
+
+**What to build:** `applyWithInverse` (`core/operations.js:10`) deep-copies the whole Document with `structuredClone` for every Transaction and every preview, so every node and Edge gets a new identity each time. Change it to copy only the containers on each Operation's path and reuse everything else by reference. The two exported functions keep their names and arguments; their interface gains a guarantee: anything not on an Operation's path keeps its identity, and a Document passed in is never mutated. Record the decision as ADR 0013, "Documents are immutable values that share structure" (structural sharing chosen over a Solid store; reasons in `.scratch/overhaul/spec.md`, Phase 1). Spec: `.scratch/overhaul/spec.md` (Phase 1).
+
+**Blocked by:** None (can start immediately)
+
+**Status:** ready-for-agent
+
+- [ ] After a Transaction that touches one node, every other node, and `edges`, `ties` and `clusters` when untouched, are `===` to the originals
+- [ ] The touched node, `nodes` and the root are new objects; untouched fields of the touched node's data keep their identity
+- [ ] A container is copied at most once per Transaction, however many Operations pass through it
+- [ ] A Transaction with a failing Operation throws and leaves the input Document exactly as it was (all-or-nothing, as today)
+- [ ] Inverses still restore the exact prior Document, including array inserts and removes (`test/transactions.test.js` passes unchanged)
+- [ ] Values given to `set` and `insert` are still copied on the way in, so a caller mutating its own value later cannot change the Document
+- [ ] New tests cover the identity guarantees; test helpers deep-freeze the Documents they pass in, and the whole suite passes with that on
+- [ ] Any code found mutating a Document in place (in `core/`, `app/`, `server/`, `components/`) is fixed or listed under Comments
+- [ ] ADR 0013 is written in `docs/adr/`
+
+**Notes:** `server/document-service.js:37` and `:25`, `app/channel.js:43` and `:100`, and `core/edits.js:456` are the callers. Inverse values may now be references into the old Document; that is safe only because Documents are never mutated.
+
+## Comments
