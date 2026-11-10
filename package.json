@@ -6,7 +6,7 @@
     "start": "node server/main.js",
     "test": "node --test \"test/**/*.test.js\"",
     "test:browser": "node scripts/check-browser-tools.mjs",
-    "test:board": "node scripts/check-board-model.mjs",
+    "test:board": "node scripts/check-board-model.mjs && node scripts/check-outline.mjs",
     "profile": "node scripts/profiling/run.mjs"
   },
   "dependencies": {

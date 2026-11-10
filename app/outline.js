@@ -7,7 +7,7 @@
 // edge sets its width. How it is grouped, sorted and folded, and how wide it is, is view state (`view.outline`).
 
 import h from "solid-js/h";
-import { For, Show, createEffect, createMemo, untrack } from "solid-js";
+import { For, Show, createEffect, createMemo, on, onCleanup, untrack } from "solid-js";
 import { GROUP_BY, OUTLINE, SORT_BY, outline } from "/core/outline.js";
 import { Icon } from "./icon.js";
 
@@ -63,12 +63,80 @@ export function Outline({ document, components, frame, settings, setSettings, se
 	};
 
 	let body;
-	// A node selected elsewhere (a click on its marks in a Frame) is brought into sight.
-	createEffect(() => {
-		const id = selection().at(-1);
-		groups();
-		if (id) queueMicrotask(() => body?.querySelector(`[data-row="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" }));
-	});
+	// A node selected elsewhere (a click on its marks in a Frame) is brought into sight, but only when the
+	// last selected id itself changes: a regrouping, sort, fold, pan or edit leaves the scroll alone. With no
+	// row for that id there is nothing to reveal (no unfolding, no Spotlight change), and a later regroup
+	// that happens to list it does not reveal it either. `last` is a primitive, so it fires on change only.
+	const last = createMemo(() => selection().at(-1));
+	let reveal = 0, disposed = false;
+	onCleanup(() => (disposed = true));
+	createEffect(
+		on(last, (id) => {
+			const ticket = ++reveal; // a newer selection supersedes a queued reveal
+			if (!id) return;
+			queueMicrotask(() => {
+				if (disposed || ticket !== reveal) return;
+				body?.querySelector(`[data-row="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" });
+			});
+		})
+	);
+
+	// Built once, here, under the Outline's own owner. A Show child that constructs a list inside its
+	// callback leaves cached DOM whose reactive owner is disposed when the Show re-runs (hyperscript
+	// thunks are one-shot), so rows stop following the model. The Show only mounts what is built here.
+	// For the same reason each For callback calls its thunk (`h(...)()`) so a row's effects belong to the
+	// row's own root, not to the insert effect that happens to resolve it first.
+	const groupList = h(For, { each: keys }, (key) => {
+		const nodes = () => group(key)?.nodes ?? [];
+		const ids = createMemo(() => nodes().map((row) => row.id), [], same);
+		const row = (id) => nodes().find((other) => other.id === id);
+		// Built once per group, under the group's owner, for the same reason.
+		const rowList = h(
+			"ul",
+			h(For, { each: ids }, (id) =>
+				h(
+					"li",
+					h(
+						"button.outline-row",
+						{
+							type: "button",
+							"data-row": id,
+							classList: () => ({ selected: selection().includes(id), untunable: row(id)?.fields === 0 }),
+							title: () => `${id} (${row(id)?.component})`,
+							onClick: (event) => pick(event, [id]),
+						},
+						() => Icon(components[row(id)?.component], 16),
+						h("span.outline-row-name", id),
+						h("span.outline-row-component", () => (current().groupBy === "component" ? "" : row(id)?.component))
+					),
+					// Untracked, and built once per row: rebuilding a Display mid-gesture would drop it.
+					untrack(() => {
+						const shown = display(id);
+						return shown ? h("div.outline-display", { classList: () => ({ selected: selection().includes(id) }) }, shown) : null;
+					})
+				)()
+			)
+		)();
+		return h(
+			"section.outline-group",
+			{ classList: () => ({ folded: folded(key), untunable: nodes().every((other) => other.fields === 0) }) },
+			h(
+				"div.outline-group-header",
+				h(
+					"button.outline-fold",
+					{ type: "button", onClick: () => fold(key), "aria-expanded": () => String(!folded(key)), title: () => (folded(key) ? "Show this group" : "Fold this group") },
+					() => (folded(key) ? "▸" : "▾")
+				),
+				h(
+					"button.outline-group-name",
+					{ type: "button", title: "Select every node in this group (⇧ adds them)", onClick: (event) => pick(event, ids()) },
+					h("span", () => group(key)?.label),
+					h("span.outline-count", () => nodes().length)
+				)
+			),
+			h(Show, { when: () => !folded(key) }, () => rowList)
+		)();
+	})();
 
 	return h(
 		"div.outline",
@@ -88,59 +156,7 @@ export function Outline({ document, components, frame, settings, setSettings, se
 		h(
 			"div.outline-body",
 			{ ref: (element) => (body = element) },
-			h(Show, { when: () => groups().length > 0, fallback: h("p.outline-hint", "Click a Frame to see what feeds it.") }, () =>
-				h(For, { each: keys }, (key) => {
-					const nodes = () => group(key)?.nodes ?? [];
-					const ids = createMemo(() => nodes().map((row) => row.id), [], same);
-					const row = (id) => nodes().find((other) => other.id === id);
-					return h(
-						"section.outline-group",
-						{ classList: () => ({ folded: folded(key), untunable: nodes().every((other) => other.fields === 0) }) },
-						h(
-							"div.outline-group-header",
-							h(
-								"button.outline-fold",
-								{ type: "button", onClick: () => fold(key), "aria-expanded": () => String(!folded(key)), title: () => (folded(key) ? "Show this group" : "Fold this group") },
-								() => (folded(key) ? "▸" : "▾")
-							),
-							h(
-								"button.outline-group-name",
-								{ type: "button", title: "Select every node in this group (⇧ adds them)", onClick: (event) => pick(event, ids()) },
-								h("span", () => group(key)?.label),
-								h("span.outline-count", () => nodes().length)
-							)
-						),
-						h(Show, { when: () => !folded(key) }, () =>
-							h(
-								"ul",
-								h(For, { each: ids }, (id) =>
-									h(
-										"li",
-										h(
-											"button.outline-row",
-											{
-												type: "button",
-												"data-row": id,
-												classList: () => ({ selected: selection().includes(id), untunable: row(id)?.fields === 0 }),
-												title: () => `${id} (${row(id)?.component})`,
-												onClick: (event) => pick(event, [id]),
-											},
-											() => Icon(components[row(id)?.component], 16),
-											h("span.outline-row-name", id),
-											h("span.outline-row-component", () => (current().groupBy === "component" ? "" : row(id)?.component))
-										),
-										// Untracked, and built once per row: rebuilding a Display mid-gesture would drop it.
-										untrack(() => {
-											const shown = display(id);
-											return shown ? h("div.outline-display", { classList: () => ({ selected: selection().includes(id) }) }, shown) : null;
-										})
-									)
-								)
-							)
-						)
-					);
-				})
-			)
+			h(Show, { when: () => groups().length > 0, fallback: h("p.outline-hint", "Click a Frame to see what feeds it.") }, () => groupList)
 		)
 	);
 }

@@ -1,6 +1,6 @@
 # 15: Scroll the Outline only when the selected node changes
 
-Status: ready-for-agent
+Status: ready-for-human
 
 **Blocked by:** 14 for final browser acceptance. **Effort:** S.
 
@@ -21,3 +21,7 @@ Derive the last selected ID as a primitive equality-checked memo. Auto-reveal on
 ## Comments
 
 Planning only. Audit evidence: `../../perf-audit/appendix/selection-findings.md`, finding 2. Test current behaviour because Phase 2 removed some, but not all, invalidation sources.
+
+2026-11-09: Built (after 14). The scroll effect in `app/outline.js` now keys on a primitive `last` memo (last selected ID) via `on(last, ...)`, no longer reads `groups()`. Reveal is queued per change with a ticket, so rapid changes reveal only the last and a disposed Outline (`onCleanup`) never scrolls; no matching row means nothing happens and no later regroup reveals it. No auto-unfold or Spotlight change. Click behaviour unchanged.
+Tests: section added to `scripts/check-outline.mjs` spying `Element.prototype.scrollIntoView`: changed selection scrolls exactly its row once; regroup/sort/fold/pan/zoom/viewport resize/unrelated document edit give zero calls; selection outside the Outline and a later regroup that lists it give zero; rapid synchronous selection changes give one reveal of the last; delete/undo of the selected node and mode toggle raise no page errors. With the old dependency on `groups()` restored the regroup assertion fails.
+Remains for a human: manual check that scroll position stays put in a genuinely long Outline during pan/zoom/fold/regroup (the automated check counts calls, not pixels), and results-update (animation) stability in a real Document.
