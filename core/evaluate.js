@@ -78,6 +78,14 @@ export function createEvaluator(components, { failures = {}, schedule = queueMic
 			const changed = changedNodes(evaluated, latest, components);
 			if (timeChanged) for (const id of timedNodes(latest, components)) changed.add(id);
 			for (const id of stale) changed.add(id);
+			// Nothing to evaluate (a node moved, an equal Document): the results stand as they are
+			// and nobody downstream is told.
+			if (changed.size === 0) {
+				stale.clear();
+				evaluated = latest;
+				timeChanged = false;
+				return;
+			}
 			dirty = downstream(changed, [...evaluationEdges(evaluated, components), ...evaluationEdges(latest, components)]);
 		}
 		stale.clear();
@@ -120,7 +128,7 @@ function timedNodes(document, components) {
 
 function changedNodes(before, after, components) {
 	const changed = new Set(Object.keys(before.nodes).filter((id) => !(id in after.nodes)));
-	if (JSON.stringify(before.functions) !== JSON.stringify(after.functions)) {
+	if (before.functions !== after.functions && JSON.stringify(before.functions) !== JSON.stringify(after.functions)) {
 		for (const [id, node] of Object.entries(after.nodes)) if (node.component === "apply-function") changed.add(id);
 	}
 	for (const [id, node] of Object.entries(after.nodes)) {
@@ -128,12 +136,27 @@ function changedNodes(before, after, components) {
 		if (old === node) continue;
 		if (!old || old.component !== node.component || old.passThrough !== node.passThrough || JSON.stringify(old.data) !== JSON.stringify(node.data)) changed.add(id);
 	}
+	// The same edges object means the same edges: only whether each is live can differ, and with
+	// nothing else changed it can't, so there is nothing to compare.
+	if (before.edges === after.edges) {
+		if (changed.size === 0) return changed;
+		// Liveness and the reason a Reference is broken depend on the nodes at its ends.
+		for (const [, edge] of Object.entries(after.edges)) {
+			if (edge.to.node in after.nodes && standing(edge, before, components) !== standing(edge, after, components)) changed.add(edge.to.node);
+		}
+		return changed;
+	}
 	const edgesBefore = Object.fromEntries(Object.entries(before.edges).filter(([, e]) => isLive(e, before, components)));
 	const edgesAfter = Object.fromEntries(Object.entries(after.edges).filter(([, e]) => isLive(e, after, components)));
 	for (const id of new Set([...Object.keys(edgesBefore), ...Object.keys(edgesAfter)])) {
 		const [old, now] = [edgesBefore[id], edgesAfter[id]];
 		if (JSON.stringify(old) === JSON.stringify(now)) continue;
 		for (const edge of [old, now]) if (edge && edge.to.node in after.nodes) changed.add(edge.to.node);
+	}
+	// A Reference that stays dead can change its reason (missing to kind), which its node reports.
+	for (const [id, edge] of Object.entries(after.edges)) {
+		const old = before.edges[id];
+		if (edge.reference && old?.reference && edge.to.node in after.nodes && standing(old, before, components) !== standing(edge, after, components)) changed.add(edge.to.node);
 	}
 	// Edge order is part of what a node receives: the same edges in a new order change it too.
 	const incoming = (edges) => {
@@ -144,6 +167,13 @@ function changedNodes(before, after, components) {
 	const [orderBefore, orderAfter] = [incoming(edgesBefore), incoming(edgesAfter)];
 	for (const id of Object.keys(orderAfter)) if (id in after.nodes && orderBefore[id]?.join() !== orderAfter[id].join()) changed.add(id);
 	return changed;
+}
+
+// Whether an edge counts, and for a Reference that doesn't, why.
+function standing(edge, document, components) {
+	if (edge.muted || !(edge.to.node in document.nodes)) return "off";
+	if (!isVariableSource(edge.from) && !(edge.from.node in document.nodes)) return "off";
+	return (edge.reference && brokenReason(edge, document, components)) || "live";
 }
 
 function downstream(ids, edges) {

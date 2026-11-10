@@ -1,0 +1,1629 @@
+[
+ {
+  "doc": "wg-third-doorway",
+  "nodeViewCounters": false,
+  "interactions": {
+   "idle-2s": {
+    "error": null,
+    "wallMs": 2001,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 157,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 33.3,
+     "over16": 1,
+     "over50": 0,
+     "mean": 16.77
+    },
+    "eventToNextTaskMs": {},
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.0628,
+     "ScriptDuration": 0.0007,
+     "LayoutDuration": 0,
+     "RecalcStyleDuration": 0,
+     "LayoutCount": 0,
+     "RecalcStyleCount": 0
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 0,
+     "sentBytes": 0,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 0,
+     "maxRecv": 0,
+     "kindsSent": {},
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19372,
+    "solid": {
+     "runs": 0,
+     "cleans": 0,
+     "creates": 0
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--idle-2s.cpuprofile"
+   },
+   "inspector-scrub-40": {
+    "field": "X",
+    "stepLatencyMs": {
+     "n": 40,
+     "median": 50,
+     "p95": 73,
+     "max": 74,
+     "over16": 40,
+     "over50": 19,
+     "mean": 52.7
+    },
+    "error": null,
+    "wallMs": 2163,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 165,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 33.4,
+     "over16": 3,
+     "over50": 0,
+     "mean": 16.97
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 41,
+      "median": 25,
+      "p95": 28.3,
+      "max": 32.8,
+      "over16": 40,
+      "over50": 0,
+      "mean": 25.2
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 41.4,
+      "p95": 41.4,
+      "max": 41.4,
+      "over16": 1,
+      "over50": 0,
+      "mean": 41.4
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 14.4,
+      "p95": 14.4,
+      "max": 14.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 14.4
+     },
+     "click": {
+      "n": 1,
+      "median": 7.1,
+      "p95": 7.1,
+      "max": 7.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 7.1
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.6,
+      "p95": 0.6,
+      "max": 0.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.6
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 1.1428,
+     "ScriptDuration": 0.9116,
+     "LayoutDuration": 0.0316,
+     "RecalcStyleDuration": 0.0063,
+     "LayoutCount": 123,
+     "RecalcStyleCount": 125
+    },
+    "eval": {
+     "ticks": 40,
+     "nodesEvaluated": 120,
+     "runMs": {
+      "n": 40,
+      "median": 2.2,
+      "p95": 2.5,
+      "max": 4.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 2.28
+     },
+     "onResultsMs": {
+      "n": 40,
+      "median": 13,
+      "p95": 14.1,
+      "max": 14.9,
+      "over16": 0,
+      "over50": 0,
+      "mean": 13.12
+     },
+     "dirtyPerTick": {
+      "n": 40,
+      "median": 3,
+      "p95": 3,
+      "max": 3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3
+     },
+     "totalNodes": 339,
+     "byComp": {
+      "image": {
+       "n": 40,
+       "ms": 0.2
+      },
+      "clip": {
+       "n": 40,
+       "ms": 0.1
+      },
+      "frame": {
+       "n": 40,
+       "ms": 0.4
+      }
+     }
+    },
+    "ws": {
+     "sent": 1,
+     "sentBytes": 232,
+     "recv": 1,
+     "recvBytes": 325,
+     "maxSent": 232,
+     "maxRecv": 325,
+     "kindsSent": {
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      7.32
+     ]
+    },
+    "domNodes": 19372,
+    "solid": {
+     "runs": 201232,
+     "cleans": 201275,
+     "creates": 42
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--inspector-scrub-40.cpuprofile"
+   },
+   "node-drag-50": {
+    "stepLatencyMs": {
+     "n": 50,
+     "median": 34,
+     "p95": 57,
+     "max": 57,
+     "over16": 50,
+     "over50": 19,
+     "mean": 40.28
+    },
+    "error": null,
+    "wallMs": 2055,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 157,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 50,
+     "over16": 5,
+     "over50": 0,
+     "mean": 17.3
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 51,
+      "median": 11.1,
+      "p95": 12.2,
+      "max": 13.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 10.82
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 7.4,
+      "p95": 7.4,
+      "max": 7.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 7.4
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 20.5,
+      "p95": 20.5,
+      "max": 20.5,
+      "over16": 1,
+      "over50": 0,
+      "mean": 20.5
+     },
+     "click": {
+      "n": 1,
+      "median": 13.3,
+      "p95": 13.3,
+      "max": 13.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 13.3
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.2,
+      "p95": 0.2,
+      "max": 0.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.2
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.6814,
+     "ScriptDuration": 0.4041,
+     "LayoutDuration": 0.025,
+     "RecalcStyleDuration": 0.0099,
+     "LayoutCount": 52,
+     "RecalcStyleCount": 53
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 1,
+     "sentBytes": 308,
+     "recv": 1,
+     "recvBytes": 459,
+     "maxSent": 308,
+     "maxRecv": 459,
+     "kindsSent": {
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      13.49
+     ]
+    },
+    "domNodes": 19372,
+    "solid": {
+     "runs": 124120,
+     "cleans": 124173,
+     "creates": 52
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--node-drag-50.cpuprofile"
+   },
+   "frame-drag-50": {
+    "frame": "td-card-room",
+    "stepLatencyMs": {
+     "n": 50,
+     "median": 50,
+     "p95": 54,
+     "max": 58,
+     "over16": 50,
+     "over50": 18,
+     "mean": 46.3
+    },
+    "error": null,
+    "wallMs": 2362,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 175,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 83.3,
+     "over16": 6,
+     "over50": 1,
+     "mean": 17.52
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 51,
+      "median": 13.3,
+      "p95": 15,
+      "max": 15.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 12.87
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 25.3,
+      "p95": 25.3,
+      "max": 25.3,
+      "over16": 1,
+      "over50": 0,
+      "mean": 25.3
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 15.5,
+      "p95": 15.5,
+      "max": 15.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 15.5
+     },
+     "click": {
+      "n": 1,
+      "median": 4.9,
+      "p95": 4.9,
+      "max": 4.9,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4.9
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.3,
+      "p95": 0.3,
+      "max": 0.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.3
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.8494,
+     "ScriptDuration": 0.4746,
+     "LayoutDuration": 0.0459,
+     "RecalcStyleDuration": 0.0256,
+     "LayoutCount": 53,
+     "RecalcStyleCount": 53
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 511,
+     "recv": 1,
+     "recvBytes": 449,
+     "maxSent": 304,
+     "maxRecv": 449,
+     "kindsSent": {
+      "view": 1,
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      5.07
+     ]
+    },
+    "domNodes": 19519,
+    "solid": {
+     "runs": 137149,
+     "cleans": 145786,
+     "creates": 8716
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--frame-drag-50.cpuprofile"
+   },
+   "select-click-10": {
+    "clicked": 10,
+    "clickLatencyMs": {
+     "n": 10,
+     "median": 20,
+     "p95": 40,
+     "max": 48,
+     "over16": 7,
+     "over50": 0,
+     "mean": 25.8
+    },
+    "error": null,
+    "wallMs": 775,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 82,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 83.2,
+     "over16": 3,
+     "over50": 1,
+     "mean": 17.89
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 10,
+      "median": 15.8,
+      "p95": 20.8,
+      "max": 24.1,
+      "over16": 4,
+      "over50": 0,
+      "mean": 14.9
+     },
+     "pointerdown": {
+      "n": 10,
+      "median": 15.6,
+      "p95": 20.3,
+      "max": 23.9,
+      "over16": 3,
+      "over50": 0,
+      "mean": 14.63
+     },
+     "pointerup": {
+      "n": 10,
+      "median": 2.6,
+      "p95": 4.5,
+      "max": 23.2,
+      "over16": 1,
+      "over50": 0,
+      "mean": 4.76
+     },
+     "click": {
+      "n": 10,
+      "median": 2.6,
+      "p95": 4.5,
+      "max": 23.2,
+      "over16": 1,
+      "over50": 0,
+      "mean": 4.71
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.2758,
+     "ScriptDuration": 0.1101,
+     "LayoutDuration": 0.0047,
+     "RecalcStyleDuration": 0.0044,
+     "LayoutCount": 10,
+     "RecalcStyleCount": 16
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 3,
+     "sentBytes": 764,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 255,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 3
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19386,
+    "solid": {
+     "runs": 36426,
+     "cleans": 37946,
+     "creates": 1346
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--select-click-10.cpuprofile"
+   },
+   "connect-edge": {
+    "from": "td-p-window-ab",
+    "to": "td-p-window-b",
+    "input": "d",
+    "error": null,
+    "wallMs": 793,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 83,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 83.3,
+     "over16": 2,
+     "over50": 1,
+     "mean": 17.87
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 21,
+      "median": 1.6,
+      "p95": 2.5,
+      "max": 2.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1.75
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 4.5,
+      "p95": 4.5,
+      "max": 4.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4.5
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 74.8,
+      "p95": 74.8,
+      "max": 74.8,
+      "over16": 1,
+      "over50": 1,
+      "mean": 74.8
+     },
+     "click": {
+      "n": 1,
+      "median": 9.7,
+      "p95": 9.7,
+      "max": 9.7,
+      "over16": 0,
+      "over50": 0,
+      "mean": 9.7
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.3,
+      "p95": 0.3,
+      "max": 0.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.3
+     }
+    },
+    "longTasks": {
+     "count": 1,
+     "totalMs": 66,
+     "maxMs": 66
+    },
+    "cdp": {
+     "TaskDuration": 0.249,
+     "ScriptDuration": 0.0755,
+     "LayoutDuration": 0.003,
+     "RecalcStyleDuration": 0.0015,
+     "LayoutCount": 24,
+     "RecalcStyleCount": 31
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 1,
+     "runMs": {
+      "n": 1,
+      "median": 7.5,
+      "p95": 7.5,
+      "max": 7.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 7.5
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 6.9,
+      "p95": 6.9,
+      "max": 6.9,
+      "over16": 0,
+      "over50": 0,
+      "mean": 6.9
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 3,
+      "p95": 3,
+      "max": 3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3
+     },
+     "totalNodes": 339,
+     "byComp": {
+      "frame": {
+       "n": 1,
+       "ms": 0
+      }
+     }
+    },
+    "ws": {
+     "sent": 1,
+     "sentBytes": 309,
+     "recv": 1,
+     "recvBytes": 375,
+     "maxSent": 309,
+     "maxRecv": 375,
+     "kindsSent": {
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      23.99
+     ]
+    },
+    "domNodes": 19391,
+    "solid": {
+     "runs": 11650,
+     "cleans": 11656,
+     "creates": 21
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--connect-edge.cpuprofile"
+   },
+   "undo": {
+    "error": null,
+    "wallMs": 44,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 22,
+     "median": 16.7,
+     "p95": 33.4,
+     "max": 300,
+     "over16": 3,
+     "over50": 2,
+     "mean": 33.34
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 1,
+      "median": 18.9,
+      "p95": 18.9,
+      "max": 18.9,
+      "over16": 1,
+      "over50": 0,
+      "mean": 18.9
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 16.9,
+      "p95": 16.9,
+      "max": 16.9,
+      "over16": 0,
+      "over50": 0,
+      "mean": 16.9
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 16.8,
+      "p95": 16.8,
+      "max": 16.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 16.8
+     },
+     "click": {
+      "n": 1,
+      "median": 5.7,
+      "p95": 5.7,
+      "max": 5.7,
+      "over16": 0,
+      "over50": 0,
+      "mean": 5.7
+     },
+     "keydown": {
+      "n": 2,
+      "median": 0.4,
+      "p95": 0.4,
+      "max": 23,
+      "over16": 1,
+      "over50": 0,
+      "mean": 11.7
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 325,
+      "p95": 325,
+      "max": 325,
+      "over16": 1,
+      "over50": 1,
+      "mean": 325
+     }
+    },
+    "longTasks": {
+     "count": 1,
+     "totalMs": 313,
+     "maxMs": 313
+    },
+    "cdp": {
+     "TaskDuration": 0.457,
+     "ScriptDuration": 0.3286,
+     "LayoutDuration": 0.0008,
+     "RecalcStyleDuration": 0.0007,
+     "LayoutCount": 3,
+     "RecalcStyleCount": 6
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 3,
+     "runMs": {
+      "n": 1,
+      "median": 18.1,
+      "p95": 18.1,
+      "max": 18.1,
+      "over16": 1,
+      "over50": 0,
+      "mean": 18.1
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 13.8,
+      "p95": 13.8,
+      "max": 13.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 13.8
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 3,
+      "p95": 3,
+      "max": 3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3
+     },
+     "totalNodes": 339,
+     "byComp": {
+      "path": {
+       "n": 1,
+       "ms": 0
+      },
+      "intersections": {
+       "n": 1,
+       "ms": 13.8
+      },
+      "frame": {
+       "n": 1,
+       "ms": 0
+      }
+     }
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 301,
+     "recv": 1,
+     "recvBytes": 348,
+     "maxSent": 239,
+     "maxRecv": 348,
+     "kindsSent": {
+      "undo": 1,
+      "view": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": []
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 14936,
+     "cleans": 15240,
+     "creates": 1
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--undo.cpuprofile"
+   },
+   "add-node-cmdk": {
+    "error": null,
+    "wallMs": 318,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 54,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 83.3,
+     "over16": 3,
+     "over50": 1,
+     "mean": 18.52
+    },
+    "eventToNextTaskMs": {
+     "keydown": {
+      "n": 9,
+      "median": 18.4,
+      "p95": 58.5,
+      "max": 58.9,
+      "over16": 5,
+      "over50": 2,
+      "mean": 26.43
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 4.1,
+      "p95": 4.1,
+      "max": 4.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4.1
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.2389,
+     "ScriptDuration": 0.0432,
+     "LayoutDuration": 0.0027,
+     "RecalcStyleDuration": 0.0052,
+     "LayoutCount": 17,
+     "RecalcStyleCount": 21
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 1,
+     "runMs": {
+      "n": 1,
+      "median": 2.5,
+      "p95": 2.5,
+      "max": 2.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 2.5
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 13.8,
+      "p95": 13.8,
+      "max": 13.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 13.8
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 1,
+      "p95": 1,
+      "max": 1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1
+     },
+     "totalNodes": 340,
+     "byComp": {
+      "number": {
+       "n": 1,
+       "ms": 0
+      }
+     }
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 531,
+     "recv": 1,
+     "recvBytes": 348,
+     "maxSent": 275,
+     "maxRecv": 348,
+     "kindsSent": {
+      "transaction": 1,
+      "view": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      41.74
+     ]
+    },
+    "domNodes": 19366,
+    "solid": {
+     "runs": 9436,
+     "cleans": 9872,
+     "creates": 332
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--add-node-cmdk.cpuprofile"
+   },
+   "delete-node": {
+    "error": null,
+    "wallMs": 61,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 41,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 66.8,
+     "over16": 2,
+     "over50": 1,
+     "mean": 18.29
+    },
+    "eventToNextTaskMs": {
+     "keydown": {
+      "n": 1,
+      "median": 37.4,
+      "p95": 37.4,
+      "max": 37.4,
+      "over16": 1,
+      "over50": 0,
+      "mean": 37.4
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 4.8,
+      "p95": 4.8,
+      "max": 4.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4.8
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.1368,
+     "ScriptDuration": 0.03,
+     "LayoutDuration": 0.001,
+     "RecalcStyleDuration": 0.0001,
+     "LayoutCount": 2,
+     "RecalcStyleCount": 2
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 1,
+      "median": 2.6,
+      "p95": 2.6,
+      "max": 2.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 2.6
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 13.1,
+      "p95": 13.1,
+      "max": 13.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 13.1
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 1,
+      "p95": 1,
+      "max": 1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1
+     },
+     "totalNodes": 339,
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 458,
+     "recv": 1,
+     "recvBytes": 350,
+     "maxSent": 239,
+     "maxRecv": 350,
+     "kindsSent": {
+      "transaction": 1,
+      "view": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      34.81
+     ]
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 6679,
+     "cleans": 6776,
+     "creates": 1
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--delete-node.cpuprofile"
+   },
+   "pan-drag-50": {
+    "stepLatencyMs": {
+     "n": 50,
+     "median": 49,
+     "p95": 57,
+     "max": 57,
+     "over16": 50,
+     "over50": 18,
+     "mean": 48.22
+    },
+    "error": null,
+    "wallMs": 2438,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 183,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 100,
+     "over16": 1,
+     "over50": 1,
+     "mean": 17.12
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 51,
+      "median": 13.5,
+      "p95": 14.7,
+      "max": 21.2,
+      "over16": 2,
+      "over50": 0,
+      "mean": 13.59
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 29.2,
+      "p95": 29.2,
+      "max": 29.2,
+      "over16": 1,
+      "over50": 0,
+      "mean": 29.2
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 15.5,
+      "p95": 15.5,
+      "max": 15.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 15.5
+     },
+     "click": {
+      "n": 1,
+      "median": 15.4,
+      "p95": 15.4,
+      "max": 15.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 15.4
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.9288,
+     "ScriptDuration": 0.4194,
+     "LayoutDuration": 0.004,
+     "RecalcStyleDuration": 0.0062,
+     "LayoutCount": 50,
+     "RecalcStyleCount": 50
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 10,
+     "sentBytes": 2390,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 239,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 10
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 189450,
+     "cleans": 189450,
+     "creates": 0
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--pan-drag-50.cpuprofile"
+   },
+   "wheel-pan-30": {
+    "error": null,
+    "wallMs": 1836,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 147,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 83.3,
+     "over16": 1,
+     "over50": 1,
+     "mean": 17.12
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 1,
+      "median": 0.4,
+      "p95": 0.4,
+      "max": 0.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.4
+     },
+     "wheel": {
+      "n": 30,
+      "median": 17.5,
+      "p95": 19.1,
+      "max": 19.6,
+      "over16": 18,
+      "over50": 0,
+      "mean": 17.32
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.6467,
+     "ScriptDuration": 0.301,
+     "LayoutDuration": 0.0043,
+     "RecalcStyleDuration": 0.0067,
+     "LayoutCount": 30,
+     "RecalcStyleCount": 30
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 8,
+     "sentBytes": 1912,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 239,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 8
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 113670,
+     "cleans": 113670,
+     "creates": 0
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--wheel-pan-30.cpuprofile"
+   },
+   "zoom-ctrl-wheel-30": {
+    "error": null,
+    "wallMs": 1696,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 139,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 83.3,
+     "over16": 1,
+     "over50": 1,
+     "mean": 17.15
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 1,
+      "median": 0.3,
+      "p95": 0.3,
+      "max": 0.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.3
+     },
+     "wheel": {
+      "n": 30,
+      "median": 15.4,
+      "p95": 17,
+      "max": 18.9,
+      "over16": 2,
+      "over50": 0,
+      "mean": 15.24
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.586,
+     "ScriptDuration": 0.2906,
+     "LayoutDuration": 0.0037,
+     "RecalcStyleDuration": 0.006,
+     "LayoutCount": 30,
+     "RecalcStyleCount": 30
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 7,
+     "sentBytes": 1927,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 280,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 7
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 113670,
+     "cleans": 113670,
+     "creates": 0
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--zoom-ctrl-wheel-30.cpuprofile"
+   },
+   "outline-tune": {
+    "frame": "td-card-room",
+    "rowsClicked": 7,
+    "clickLatencyMs": {
+     "n": 7,
+     "median": 30,
+     "p95": 34,
+     "max": 39,
+     "over16": 7,
+     "over50": 0,
+     "mean": 31.14
+    },
+    "outlineDisplays": 5,
+    "error": null,
+    "wallMs": 1471,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 125,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 83.2,
+     "over16": 2,
+     "over50": 1,
+     "mean": 17.33
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 9,
+      "median": 20.4,
+      "p95": 34.2,
+      "max": 59.7,
+      "over16": 8,
+      "over50": 1,
+      "mean": 25.24
+     },
+     "pointerdown": {
+      "n": 9,
+      "median": 18.9,
+      "p95": 34.1,
+      "max": 58.5,
+      "over16": 8,
+      "over50": 1,
+      "mean": 23.83
+     },
+     "pointerup": {
+      "n": 9,
+      "median": 15.6,
+      "p95": 18.9,
+      "max": 58.4,
+      "over16": 3,
+      "over50": 1,
+      "mean": 18.46
+     },
+     "click": {
+      "n": 10,
+      "median": 15.5,
+      "p95": 18.8,
+      "max": 48.9,
+      "over16": 3,
+      "over50": 0,
+      "mean": 16.1
+     },
+     "keydown": {
+      "n": 1,
+      "median": 48.2,
+      "p95": 48.2,
+      "max": 48.2,
+      "over16": 1,
+      "over50": 0,
+      "mean": 48.2
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.3609,
+     "ScriptDuration": 0.1354,
+     "LayoutDuration": 0.0079,
+     "RecalcStyleDuration": 0.0204,
+     "LayoutCount": 9,
+     "RecalcStyleCount": 32
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 4,
+     "sentBytes": 1194,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 311,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 4
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19502,
+    "solid": {
+     "runs": 43055,
+     "cleans": 44530,
+     "creates": 1731
+    },
+    "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--outline-tune.cpuprofile"
+   }
+  },
+  "nodes": 339,
+  "edges": 677,
+  "target": {
+   "id": "td-p-window-i0",
+   "component": "image",
+   "downstream": 2,
+   "numberFields": [
+    "x",
+    "y",
+    "width"
+   ]
+  },
+  "profiler": true,
+  "load": {
+   "readyMs": 1689,
+   "firstRenderMs": 1830,
+   "settledMs": 1832,
+   "docMessageAtMs": 770.8,
+   "domContentLoaded": 637.4,
+   "firstTick": {
+    "at": 775.8999999910593,
+    "run": 486.20000000298023,
+    "onResults": 0,
+    "nodes": 339,
+    "dirty": -1,
+    "total": 339
+   },
+   "ticks": 1,
+   "tickRunMs": {
+    "n": 1,
+    "median": 486.2,
+    "p95": 486.2,
+    "max": 486.2,
+    "over16": 1,
+    "over50": 1,
+    "mean": 486.2
+   },
+   "tickOnResultsMs": {
+    "n": 1,
+    "median": 0,
+    "p95": 0,
+    "max": 0,
+    "over16": 0,
+    "over50": 0,
+    "mean": 0
+   },
+   "longTasks": {
+    "count": 3,
+    "totalMs": 1613,
+    "maxMs": 892
+   },
+   "byComp": {
+    "intersections": {
+     "n": 37,
+     "ms": 472.1
+    },
+    "frame": {
+     "n": 33,
+     "ms": 0.6
+    },
+    "path": {
+     "n": 202,
+     "ms": 0.4
+    },
+    "clip": {
+     "n": 8,
+     "ms": 0.2
+    },
+    "rect": {
+     "n": 33,
+     "ms": 0.1
+    },
+    "text": {
+     "n": 18,
+     "ms": 0.1
+    },
+    "image": {
+     "n": 8,
+     "ms": 0.1
+    }
+   },
+   "frames": {
+    "n": 106,
+    "median": 16.7,
+    "p95": 16.7,
+    "max": 1016.6,
+    "over16": 3,
+    "over50": 2,
+    "mean": 31.6
+   },
+   "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+   "domNodes": 19372,
+   "profile": "/tmp/lp-overhaul-cpu-final/wg-third-doorway--load.cpuprofile"
+  },
+  "isolation": {
+   "docJsonBytes": 147694,
+   "structuredClone": {
+    "median": 1,
+    "min": 1,
+    "max": 1.2,
+    "n": 30
+   },
+   "applyTransactionMove": {
+    "median": 0,
+    "min": 0,
+    "max": 0.1,
+    "n": 30
+   },
+   "fullEvaluate": {
+    "median": 409.9,
+    "min": 409.7,
+    "max": 412.4,
+    "n": 3
+   },
+   "fullEvaluateByComp": {
+    "intersections": {
+     "n": 111,
+     "ms": 405
+    },
+    "frame": {
+     "n": 99,
+     "ms": 0.3
+    },
+    "rect": {
+     "n": 99,
+     "ms": 0.03
+    },
+    "path": {
+     "n": 606,
+     "ms": 0
+    },
+    "text": {
+     "n": 54,
+     "ms": 0
+    },
+    "image": {
+     "n": 24,
+     "ms": 0
+    },
+    "clip": {
+     "n": 24,
+     "ms": 0
+    }
+   },
+   "incrementalFirst": 405.9,
+   "incrementalNoChangeClone": 1.7,
+   "singleParamChange": {
+    "field": "x",
+    "median": 2.1,
+    "max": 3.9,
+    "nodesEvaluatedPerTick": 3
+   },
+   "positionOnlyChange": {
+    "median": 0,
+    "max": 0.1,
+    "nodesEvaluatedPerTick": 0
+   }
+  }
+ }
+]

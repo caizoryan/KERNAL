@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate, createEvaluator } from "../core/evaluate.js";
 import { connect } from "../core/edits.js";
-import { applyTransaction } from "../core/operations.js";
+import { applyTransaction } from "./support/frozen-operations.js";
 import { focusSet } from "../core/focus.js";
 import * as number from "../components/number/number.js";
 import * as circle from "../components/circle/circle.js";

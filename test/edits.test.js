@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyTransaction, applyWithInverse } from "../core/operations.js";
+import { applyTransaction, applyWithInverse } from "./support/frozen-operations.js";
 import { removeNodes, copyNodes, pasteNodes, duplicateNodes, moveNodes, groupNodes } from "../core/edits.js";
 
 // number a → circle b → frame c, plus a lone number d.
@@ -68,7 +68,7 @@ test("grouping nodes makes a labelled cluster of them, and deleting a node drops
 
 test("a node added on connections splices those it can take, one node for all or one each", async () => {
 	const { addNodeOnEdges } = await import("../core/edits.js");
-	const { applyTransaction } = await import("../core/operations.js");
+	const { applyTransaction } = await import("./support/frozen-operations.js");
 	const rect = await import("../components/rect/rect.js");
 	const circle = await import("../components/circle/circle.js");
 	const frame = await import("../components/frame/frame.js");
@@ -104,7 +104,7 @@ test("a node added on connections splices those it can take, one node for all or
 
 test("replacing a node keeps its place, cluster, shared data and compatible connections", async () => {
 	const { replaceNodes } = await import("../core/edits.js");
-	const { applyTransaction } = await import("../core/operations.js");
+	const { applyTransaction } = await import("./support/frozen-operations.js");
 	const rect = await import("../components/rect/rect.js");
 	const circle = await import("../components/circle/circle.js");
 	const frame = await import("../components/frame/frame.js");

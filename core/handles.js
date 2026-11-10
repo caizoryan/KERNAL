@@ -56,18 +56,6 @@ export function nudgeStep(key, shift = false) {
 	return { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[key] ?? null;
 }
 
-// The operations that write `fieldsByNode` ({ [node]: fields }) into a Document: a field the node's
-// data already holds is `set`, another is `insert`. `types` remembers the choice per node and field,
-// so a gesture decides once, at its first call, and later calls agree.
-export function operationsFor(document, fieldsByNode, types = {}) {
-	return Object.entries(fieldsByNode).flatMap(([node, fields]) =>
-		Object.entries(fields).map(([field, value]) => {
-			types[`${node}\n${field}`] ??= field in (document.nodes[node]?.data ?? {}) ? "set" : "insert";
-			return { type: types[`${node}\n${field}`], path: ["nodes", node, "data", field], value };
-		}),
-	);
-}
-
 // A grip names the box side(s) it holds: n, s, e, w or a corner.
 const sides = (grip) => ({ h: grip.includes("e") ? 1 : grip.includes("w") ? -1 : 0, v: grip.includes("s") ? 1 : grip.includes("n") ? -1 : 0 });
 

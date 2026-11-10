@@ -101,19 +101,6 @@ export function connections(document, components, selection, results = {}) {
 	return lists;
 }
 
-// One transaction setting `field` to `value` on every listed node: a stored field is set, one
-// not yet stored (still at its default) is inserted.
-export function setField(document, nodes, field, value) {
-	const operations = nodes
-		.filter((id) => document.nodes[id])
-		.map((id) => ({
-			type: field in document.nodes[id].data ? "set" : "insert",
-			path: ["nodes", id, "data", field],
-			value,
-		}));
-	return { name: `set ${field}`, operations };
-}
-
 function equal(a, b) {
 	if (Object.is(a, b)) return true;
 	if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;

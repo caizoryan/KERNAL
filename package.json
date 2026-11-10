@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node server/main.js",
     "test": "node --test \"test/**/*.test.js\"",
-    "test:browser": "node scripts/check-browser-tools.mjs"
+    "test:browser": "node scripts/check-browser-tools.mjs",
+    "profile": "node scripts/profiling/run.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.31.0",

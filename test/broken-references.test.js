@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate, createEvaluator, brokenReferences } from "../core/evaluate.js";
 import { removeNodes, renameNode } from "../core/edits.js";
-import { applyTransaction, applyWithInverse } from "../core/operations.js";
+import { applyTransaction, applyWithInverse } from "./support/frozen-operations.js";
 import { focusSet } from "../core/focus.js";
 import { inspect } from "../core/inspector.js";
 import * as number from "../components/number/number.js";
@@ -22,7 +22,7 @@ const sketch = () => ({
 	functions: {},
 });
 const radius = (results) => results.c.outputs.marks[0].radius;
-const withoutR = () => applyTransaction(sketch(), removeNodes(sketch(), ["r"]));
+const withoutR = () => structuredClone(applyTransaction(sketch(), removeNodes(sketch(), ["r"]))); // a copy: tests edit it
 
 test("a Reference to a node that doesn't exist falls back to node data and is reported as missing", () => {
 	const results = run(withoutR());

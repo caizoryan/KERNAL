@@ -44,6 +44,14 @@ Structural sharing alone is not enough: `document()` is still one signal, so the
 
 **Tickets:** `issues/01`–`07`. 01, 02, 03 and 05 can start at once; 04 and 06 need 02; 07 needs all.
 
+### Phase 1 measurement checkpoint
+
+Implementation through ticket 06 is in the uncommitted `woodgreen` working tree; manual acceptance remains open. See [after-phase-1.md](after-phase-1.md) for the retained measurements and [manual-testing.md](manual-testing.md) for the handoff.
+
+`wg-third-doorway` drag is now **10.3 ms / 2,482 Solid computations per move**, against the saved baseline's 26.3 ms / 13,211. A fresh old-commit run with the current harness is 47.3 ms / 13,211; absolute timings drifted, so both comparisons are recorded. The small Document is 5.5 ms / 191 computations: **the Phase 1 exit target is not met**. Node class/style counters show only the dragged node updating. The big Document's echo-processing sample drops from 37 ms to 0.4 ms, but local release still costs 18.4 ms.
+
+Phase 2 should take **08 and 10 first, then 11 immediately**, before selection cleanup (09/12/13). Pan is effectively unchanged at 13.3 ms / 3,789 computations in the refreshed comparison. The Edge layout memo accounts for 12.9% of sampled non-idle drag time (plus additional Edge DOM work); Solid propagation and the Inspector's repeated Edge scans are also material. Bring incremental layout forward after the view/index prerequisites; do not treat it as the only remaining cost.
+
 ## Phase 2: Board view model (L)
 
 Phase 1 makes the Document stable. This does the same for View state and puts the Board's decisions somewhere testable (`Board()` is one closure, `app/board.js:80`–`1013`, with no tests).

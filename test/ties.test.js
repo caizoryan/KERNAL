@@ -153,7 +153,7 @@ test("an edge crossed twice counts once, at the first crossing along the line", 
 // ---- chains
 import { crossedEdges as crossedOn } from "../core/ties.js";
 import { tieEdges } from "../core/edits.js";
-import { applyTransaction } from "../core/operations.js";
+import { applyTransaction } from "./support/frozen-operations.js";
 
 const chainDoc = () => ({
 	nodes: {},

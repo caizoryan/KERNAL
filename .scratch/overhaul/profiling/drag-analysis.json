@@ -1,0 +1,463 @@
+{
+ "path": ".scratch/overhaul/profiling/drag.cpuprofile",
+ "totalMs": 2720.5,
+ "busyMs": 673.2,
+ "programMs": 263.1,
+ "gcMs": 5.5,
+ "topSelf": [
+  {
+   "fn": "(program) (native):0",
+   "ms": 263.1,
+   "pctBusy": 39.1
+  },
+  {
+   "fn": "markDownstream /vendor/solid/solid.js:909",
+   "ms": 78.8,
+   "pctBusy": 11.7
+  },
+  {
+   "fn": "get /vendor/solid/web.js:317",
+   "ms": 31.7,
+   "pctBusy": 4.7
+  },
+  {
+   "fn": "inputEdges /core/inspector.js:49",
+   "ms": 28.9,
+   "pctBusy": 4.3
+  },
+  {
+   "fn": "runTop /vendor/solid/solid.js:764",
+   "ms": 26.9,
+   "pctBusy": 4
+  },
+  {
+   "fn": "readSignal /vendor/solid/solid.js:610",
+   "ms": 21.2,
+   "pctBusy": 3.1
+  },
+  {
+   "fn": "assign /vendor/solid/web.js:332",
+   "ms": 17.7,
+   "pctBusy": 2.6
+  },
+  {
+   "fn": "lookUpstream /vendor/solid/solid.js:896",
+   "ms": 17.6,
+   "pctBusy": 2.6
+  },
+  {
+   "fn": "cleanNode /vendor/solid/solid.js:920",
+   "ms": 13.2,
+   "pctBusy": 2
+  },
+  {
+   "fn": "tieLayout /core/ties.js:61",
+   "ms": 13.2,
+   "pctBusy": 2
+  },
+  {
+   "fn": "port /app/board.js:245",
+   "ms": 12.1,
+   "pctBusy": 1.8
+  },
+  {
+   "fn": "runComputation /vendor/solid/solid.js:689",
+   "ms": 11.7,
+   "pctBusy": 1.7
+  },
+  {
+   "fn": "portsOf /app/board.js:1209",
+   "ms": 10.4,
+   "pctBusy": 1.5
+  },
+  {
+   "fn": "(anon) /app/board.js:259",
+   "ms": 10.2,
+   "pctBusy": 1.5
+  },
+  {
+   "fn": "current /app/board.js:86",
+   "ms": 9.4,
+   "pctBusy": 1.4
+  },
+  {
+   "fn": "assignProp /vendor/solid/web.js:435",
+   "ms": 8.8,
+   "pctBusy": 1.3
+  },
+  {
+   "fn": "(anon) /app/board.js:261",
+   "ms": 8.1,
+   "pctBusy": 1.2
+  },
+  {
+   "fn": "(garbage collector) (native):0",
+   "ms": 5.5,
+   "pctBusy": 0.8
+  },
+  {
+   "fn": "Board.createMemo.equals /app/board.js:867",
+   "ms": 4.8,
+   "pctBusy": 0.7
+  },
+  {
+   "fn": "tiesMovingWith /core/edits.js:192",
+   "ms": 4.8,
+   "pctBusy": 0.7
+  },
+  {
+   "fn": "(anon) /app/readers.js:25",
+   "ms": 4.7,
+   "pctBusy": 0.7
+  },
+  {
+   "fn": "routePath /core/ties.js:24",
+   "ms": 4.2,
+   "pctBusy": 0.6
+  },
+  {
+   "fn": "updateComputation /vendor/solid/solid.js:673",
+   "ms": 4.1,
+   "pctBusy": 0.6
+  },
+  {
+   "fn": "stretch /core/ties.js:8",
+   "ms": 4,
+   "pctBusy": 0.6
+  },
+  {
+   "fn": "changedNodes /core/evaluate.js:129",
+   "ms": 3.7,
+   "pctBusy": 0.5
+  },
+  {
+   "fn": "copy /core/operations.js:20",
+   "ms": 3,
+   "pctBusy": 0.4
+  },
+  {
+   "fn": "runUserEffects /vendor/solid/solid.js:874",
+   "ms": 2.8,
+   "pctBusy": 0.4
+  },
+  {
+   "fn": "routeAt /core/ties.js:34",
+   "ms": 2.6,
+   "pctBusy": 0.4
+  },
+  {
+   "fn": "(anon) /vendor/solid/solid.js:652",
+   "ms": 2.3,
+   "pctBusy": 0.3
+  },
+  {
+   "fn": "d /app/board.js:1162",
+   "ms": 2.2,
+   "pctBusy": 0.3
+  }
+ ],
+ "topTotal": [
+  {
+   "fn": "runUpdates /vendor/solid/solid.js:793",
+   "ms": 373.5,
+   "pctBusy": 55.5
+  },
+  {
+   "fn": "writeSignal /vendor/solid/solid.js:640",
+   "ms": 373.5,
+   "pctBusy": 55.5
+  },
+  {
+   "fn": "setter /vendor/solid/solid.js:203",
+   "ms": 373.5,
+   "pctBusy": 55.5
+  },
+  {
+   "fn": "onMove /app/board.js:1407",
+   "ms": 372.8,
+   "pctBusy": 55.4
+  },
+  {
+   "fn": "move /app/board.js:438",
+   "ms": 372.5,
+   "pctBusy": 55.3
+  },
+  {
+   "fn": "show /app/channel.js:37",
+   "ms": 369.4,
+   "pctBusy": 54.9
+  },
+  {
+   "fn": "preview /app/channel.js:130",
+   "ms": 366.6,
+   "pctBusy": 54.5
+  },
+  {
+   "fn": "completeUpdates /vendor/solid/solid.js:809",
+   "ms": 296.1,
+   "pctBusy": 44
+  },
+  {
+   "fn": "runTop /vendor/solid/solid.js:764",
+   "ms": 292.5,
+   "pctBusy": 43.5
+  },
+  {
+   "fn": "updateComputation /vendor/solid/solid.js:673",
+   "ms": 248.2,
+   "pctBusy": 36.9
+  },
+  {
+   "fn": "runComputation /vendor/solid/solid.js:689",
+   "ms": 231.6,
+   "pctBusy": 34.4
+  },
+  {
+   "fn": "runQueue /vendor/solid/solid.js:854",
+   "ms": 159.1,
+   "pctBusy": 23.6
+  },
+  {
+   "fn": "runUserEffects /vendor/solid/solid.js:874",
+   "ms": 137,
+   "pctBusy": 20.4
+  },
+  {
+   "fn": "(anon) /vendor/solid/solid.js:851",
+   "ms": 137,
+   "pctBusy": 20.4
+  },
+  {
+   "fn": "(anon) /app/board.js:259",
+   "ms": 86.6,
+   "pctBusy": 12.9
+  },
+  {
+   "fn": "assign /vendor/solid/web.js:332",
+   "ms": 84,
+   "pctBusy": 12.5
+  },
+  {
+   "fn": "(anon) /vendor/solid/web.js:311",
+   "ms": 84,
+   "pctBusy": 12.5
+  },
+  {
+   "fn": "markDownstream /vendor/solid/solid.js:909",
+   "ms": 78.8,
+   "pctBusy": 11.7
+  },
+  {
+   "fn": "(anon) /vendor/solid/solid.js:652",
+   "ms": 78.5,
+   "pctBusy": 11.7
+  },
+  {
+   "fn": "(anon) /app/board.js:261",
+   "ms": 61,
+   "pctBusy": 9.1
+  },
+  {
+   "fn": "get /vendor/solid/web.js:317",
+   "ms": 53.4,
+   "pctBusy": 7.9
+  },
+  {
+   "fn": "port /app/board.js:245",
+   "ms": 51,
+   "pctBusy": 7.6
+  },
+  {
+   "fn": "inputEdges /core/inspector.js:49",
+   "ms": 29.7,
+   "pctBusy": 4.4
+  },
+  {
+   "fn": "readSignal /vendor/solid/solid.js:610",
+   "ms": 26.4,
+   "pctBusy": 3.9
+  },
+  {
+   "fn": "lookUpstream /vendor/solid/solid.js:896",
+   "ms": 21,
+   "pctBusy": 3.1
+  },
+  {
+   "fn": "(anon) /app/inspector.js:30",
+   "ms": 16.8,
+   "pctBusy": 2.5
+  },
+  {
+   "fn": "(anon) /app/inspector.js:50",
+   "ms": 16.6,
+   "pctBusy": 2.5
+  },
+  {
+   "fn": "inspect /core/inspector.js:15",
+   "ms": 16,
+   "pctBusy": 2.4
+  },
+  {
+   "fn": "connections /core/inspector.js:80",
+   "ms": 15.4,
+   "pctBusy": 2.3
+  },
+  {
+   "fn": "tieLayout /core/ties.js:61",
+   "ms": 14.2,
+   "pctBusy": 2.1
+  }
+ ],
+ "byFile": [
+  {
+   "fn": "(program)",
+   "ms": 263.1,
+   "pctBusy": 39.1
+  },
+  {
+   "fn": "/vendor/solid/solid.js",
+   "ms": 182.4,
+   "pctBusy": 27.1
+  },
+  {
+   "fn": "/app/board.js",
+   "ms": 66.4,
+   "pctBusy": 9.9
+  },
+  {
+   "fn": "/vendor/solid/web.js",
+   "ms": 62.5,
+   "pctBusy": 9.3
+  },
+  {
+   "fn": "/core/inspector.js",
+   "ms": 31.8,
+   "pctBusy": 4.7
+  },
+  {
+   "fn": "/core/ties.js",
+   "ms": 25,
+   "pctBusy": 3.7
+  },
+  {
+   "fn": "/core/evaluate.js",
+   "ms": 7.2,
+   "pctBusy": 1.1
+  },
+  {
+   "fn": "/core/edits.js",
+   "ms": 5.9,
+   "pctBusy": 0.9
+  },
+  {
+   "fn": "(garbage collector)",
+   "ms": 5.5,
+   "pctBusy": 0.8
+  },
+  {
+   "fn": "/app/readers.js",
+   "ms": 5,
+   "pctBusy": 0.7
+  },
+  {
+   "fn": "/core/operations.js",
+   "ms": 3.3,
+   "pctBusy": 0.5
+  },
+  {
+   "fn": "",
+   "ms": 2.9,
+   "pctBusy": 0.4
+  },
+  {
+   "fn": "setAttribute",
+   "ms": 1.4,
+   "pctBusy": 0.2
+  },
+  {
+   "fn": "/app/inspector.js",
+   "ms": 1.4,
+   "pctBusy": 0.2
+  },
+  {
+   "fn": "setProperty",
+   "ms": 1.1,
+   "pctBusy": 0.2
+  },
+  {
+   "fn": "elementFromPoint",
+   "ms": 0.8,
+   "pctBusy": 0.1
+  },
+  {
+   "fn": "requestAnimationFrame",
+   "ms": 0.6,
+   "pctBusy": 0.1
+  },
+  {
+   "fn": "addEventListener.capture",
+   "ms": 0.6,
+   "pctBusy": 0.1
+  },
+  {
+   "fn": "/app/channel.js",
+   "ms": 0.6,
+   "pctBusy": 0.1
+  },
+  {
+   "fn": "getPropertyValue",
+   "ms": 0.6,
+   "pctBusy": 0.1
+  },
+  {
+   "fn": "/core/stable-list.js",
+   "ms": 0.6,
+   "pctBusy": 0.1
+  },
+  {
+   "fn": "evaluate",
+   "ms": 0.5,
+   "pctBusy": 0.1
+  },
+  {
+   "fn": "setupDragListeners",
+   "ms": 0.5,
+   "pctBusy": 0.1
+  },
+  {
+   "fn": "structuredClone",
+   "ms": 0.5,
+   "pctBusy": 0.1
+  },
+  {
+   "fn": "ch.port1.onmessage",
+   "ms": 0.3,
+   "pctBusy": 0
+  },
+  {
+   "fn": "close",
+   "ms": 0.3,
+   "pctBusy": 0
+  },
+  {
+   "fn": "window.__cleanupDrag",
+   "ms": 0.3,
+   "pctBusy": 0
+  },
+  {
+   "fn": "addEventListener",
+   "ms": 0.3,
+   "pctBusy": 0
+  },
+  {
+   "fn": "removeEventListener",
+   "ms": 0.3,
+   "pctBusy": 0
+  },
+  {
+   "fn": "MessageChannel",
+   "ms": 0.2,
+   "pctBusy": 0
+  }
+ ]
+}

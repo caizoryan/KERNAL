@@ -43,9 +43,12 @@ import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-lev
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
 import { boardToScreen, pinnedPort, screenToBoard } from "/core/pinned.js";
 import { sourceLabel } from "/core/inspector.js";
-import { groupMoveFields, nudgeParticipants, nudgeStep, operationsFor } from "/core/handles.js";
+import { groupMoveFields, nudgeParticipants, nudgeStep } from "/core/handles.js";
+import { editGesture } from "/core/edit-gesture.js";
 import { Inspector } from "./inspector.js";
 import { Outline } from "./outline.js";
+import { sameList } from "/core/stable-list.js";
+import { documentReaders } from "./readers.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
 import { ConnectBar } from "./connect-bar.js";
@@ -78,16 +81,17 @@ const selectionOf = (nodes = []) => ({ nodes, edges: [], ties: [] });
 const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: selectionOf(), panels: { palette: false, inspector: false } };
 
 export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {} }) {
+	const read = documentReaders(document);
 	// ---- view state
 	const current = () => ({ ...BLANK_VIEW, ...view() });
 	const update = (changes) => setView({ ...current(), ...changes });
-	const selectedNodes = () => current().selection.nodes.filter((id) => id in document().nodes);
-	const selectedEdges = () => current().selection.edges.filter((id) => id in document().edges);
-	const selectedTies = () => (current().selection.ties ?? []).filter((id) => id in (document().ties ?? {}));
+	const selectedNodes = createMemo(() => current().selection.nodes.filter((id) => read.node(id)), [], { equals: sameList });
+	const selectedEdges = createMemo(() => current().selection.edges.filter((id) => read.edge(id)), [], { equals: sameList });
+	const selectedTies = createMemo(() => (current().selection.ties ?? []).filter((id) => read.tie(id)), [], { equals: sameList });
 	const select = (nodes, edges = [], ties = []) => update({ selection: { nodes, edges, ties } });
 	// Selects a node, panning to centre it when none of it is on screen (the Inspector's @ chips).
 	const reveal = (id) => {
-		const node = document().nodes[id];
+		const node = read.node(id);
 		if (!node) return;
 		const viewport = { width: innerWidth, height: innerHeight };
 		const pan = inView(node, current(), viewport) ? current().pan : centredPan(node, current(), viewport);
@@ -138,7 +142,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	// A node added since the Board opened (from here, another tab or an agent) comes up on top.
 	let known = null;
 	createEffect(() => {
-		const ids = Object.keys(document().nodes);
+		const ids = read.nodeIds();
 		if (known) untrack(() => ids.filter((id) => !known.has(id)).forEach(raise));
 		known = new Set(ids);
 	});
@@ -153,14 +157,14 @@ export function Board({ document, components, results, transact, preview, view, 
 	// ---- pinned nodes (view state): drawn in their own layer at a fixed screen position and size.
 	// `pinned` maps a node id to its screen position, pixels from the Board's top-left corner.
 	const pinned = () => current().pinned ?? {};
-	const isPinned = (id) => id in pinned() && id in document().nodes;
-	const pinnedIds = () => Object.keys(pinned()).filter((id) => id in document().nodes);
+	const isPinned = (id) => id in pinned() && !!read.node(id);
+	const pinnedIds = createMemo(() => Object.keys(pinned()).filter((id) => read.node(id)), [], { equals: sameList });
 
 	// ---- Spotlight (view state): one Frame whose picture is drawn behind the Board, pinned to the
 	// window SPOTLIGHT_MARGIN pixels in from its top left, at one pixel per point, or shrunk to fit
 	// the window when larger. A Frame that is deleted (or stops being a Frame) leaves it, for good:
 	// undoing the delete brings the node back but not the Spotlight, which is never undoable.
-	const isFrame = (id) => document().nodes[id]?.component === "frame";
+	const isFrame = (id) => read.node(id)?.component === "frame";
 	const spotlight = () => (isFrame(current().spotlight) ? current().spotlight : null);
 	const setSpotlight = (id) => update({ spotlight: id ?? null });
 	const toggleSpotlight = (id) => setSpotlight(spotlight() === id ? null : id);
@@ -190,15 +194,15 @@ export function Board({ document, components, results, transact, preview, view, 
 	const flags = createMemo(() => levelFlags(tune() ? TUNE_LEVEL : level()));
 	const grid = createMemo(() => {
 		if (!flags().grid) return null;
-		const frames = Object.keys(document().nodes).filter((id) => document().nodes[id].component === "frame" && !isPinned(id));
-		return gridLayout(frames, sizes(), gridOrigin(frames.map((id) => document().nodes[id])));
+		const frames = read.nodeIds().filter((id) => read.node(id).component === "frame" && !isPinned(id));
+		return gridLayout(frames, sizes(), gridOrigin(frames.map((id) => read.node(id))));
 	});
 
 	// ---- mode and focus (view state). Normal mode edits; view mode turns the arrows into the two view
 	// axes, moving the view grid's cursor the way they point: → and ↓ show less. Focus outlives view mode until ⌘⌥⇧⏎ resets it.
 	const mode = () => current().mode ?? "normal";
 	const focus = () => Math.min(FOCUS.length - 1, current().focus ?? NO_FOCUS); // a view saved with more focus steps
-	const visible = createMemo(() => focusSet(document(), selectedNodes(), focus()));
+	const visible = createMemo(() => focusSet({ nodes: Object.fromEntries(read.nodeIds().map((id) => [id, true])), edges: read.edges() }, selectedNodes(), focus()));
 	// Pinned nodes always show: pinning is asking to keep a node on screen. Tune mode sets Focus aside
 	// and shows Frames alone; every other node is reached through the Outline.
 	const shown = (id) => isPinned(id) || (tune() ? isFrame(id) : !visible() || visible().has(id));
@@ -208,18 +212,18 @@ export function Board({ document, components, results, transact, preview, view, 
 	// A node's Display, mounted a second time for its row in the Outline, with what its Display on
 	// the Board is given. Null without one, and for a Frame, which tune mode shows on the Board.
 	const outlineDisplay = (id) => {
-		const node = () => document().nodes[id];
+		const node = () => read.node(id);
 		const component = components[node()?.component];
 		if (!component?.display || component.id === "frame") return null;
 		return component.display({
 			id,
 			data: () => withDefaults(component.schema ?? {}, node()?.data),
 			result: () => results()[id],
-			...fieldEdits({ id, node, transact, preview }),
+			...fieldEdits({ id, gestures }),
 			view: () => current().nodes?.[id] ?? {},
 			setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
 			editor,
-			outgoing: () => Object.entries(document().edges).filter(([, edge]) => edge.from.node === id),
+			outgoing: () => Object.entries(read.edges()).filter(([, edge]) => edge.from.node === id),
 		});
 	};
 	// Tune mode: a press anywhere on a Frame spotlights it (captured, since the Frame's own press stops
@@ -231,7 +235,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const position = (id) => {
 		if (isPinned(id)) return screenToBoard(pinned()[id], current());
 		if (grid()?.[id]) return grid()[id];
-		const node = document().nodes[id];
+		const node = read.node(id);
 		return { x: node?.x ?? 0, y: node?.y ?? 0 };
 	};
 	// Why evaluation ignores a Reference into `node`: `missing` or `kind`, else undefined.
@@ -242,23 +246,25 @@ export function Board({ document, components, results, transact, preview, view, 
 		const names = portsOf(document(), components, id, results()[id])[side === "output" ? "outputs" : "inputs"];
 		const row = Math.max(0, names.indexOf(name));
 		// With port names hidden the port rows collapse, so every wire meets the node at its title.
-		const offset = { x: side === "output" ? size(id).width : 0, y: flags().noPortNames ? TITLE / 2 : titleHeight(document().nodes[id]?.component) + row * ROW + ROW / 2 };
+		const offset = { x: side === "output" ? size(id).width : 0, y: flags().noPortNames ? TITLE / 2 : titleHeight(read.node(id)?.component) + row * ROW + ROW / 2 };
 		if (isPinned(id)) return pinnedPort(pinned()[id], offset, current());
 		const { x, y } = position(id);
 		return { x: x + offset.x, y: y + offset.y };
 	};
 
 	// A Reference may outlive its source (ADR 0011), so only an edge with both ends on the Board is drawn.
-	const drawn = (edge) => edge.from.node in document().nodes && edge.to.node in document().nodes;
+	const drawn = (edge) => edge.from.node in read.nodes() && edge.to.node in read.nodes();
 
 	// The ties' slots and every edge's route through them (see /core/ties.js), derived each render.
 	const layout = createMemo(() => {
 		const ends = Object.fromEntries(
-			Object.entries(document().edges).filter(([, edge]) => drawn(edge)).map(([id, edge]) => [id, { from: port(edge.from.node, "output", edge.from.output), to: port(edge.to.node, "input", edge.to.input) }])
+			Object.entries(read.edges()).filter(([, edge]) => drawn(edge)).map(([id, edge]) => [id, { from: port(edge.from.node, "output", edge.from.output), to: port(edge.to.node, "input", edge.to.input) }])
 		);
-		return tieLayout({ ties: document().ties ?? {}, edges: document().edges, ends }, tieTokens().pitch);
+		return tieLayout({ ties: read.ties(), edges: read.edges(), ends }, tieTokens().pitch);
 	});
 	const routeOf = (id) => layout().routes[id] ?? [];
+
+	const gestures = editGesture({ document, preview, transact });
 
 	// What an editable Frame needs: the shared selection, results, and an `edit` for any node its
 	// Handles are from (the same live/final convention as a node's own editFields).
@@ -269,29 +275,11 @@ export function Board({ document, components, results, transact, preview, view, 
 		zoom: () => current().zoom,
 		spotlight,
 		toggleSpotlight,
-		data: (id) => withDefaults(components[document().nodes[id]?.component]?.schema ?? {}, document().nodes[id]?.data),
-		editFor(id) {
-			let types = null;
-			return (fields, live) => {
-				types ??= Object.fromEntries(Object.keys(fields).map((field) => [field, field in document().nodes[id].data ? "set" : "insert"]));
-				const operations = Object.entries(fields).map(([field, value]) => ({ type: types[field], path: ["nodes", id, "data", field], value }));
-				if (live) return preview(operations);
-				types = null;
-				transact(`set ${Object.keys(fields).join(" and ")}`, operations);
-			};
-		},
+		data: (id) => withDefaults(components[read.node(id)?.component]?.schema ?? {}, read.node(id)?.data),
+		editFor: (id) => gestures.node(id),
 		// One gesture over several nodes: `(fieldsByNode, live)` previews the operations for all of
 		// them, and on release commits them as a single Transaction (one Log entry).
-		editMany(name) {
-			let types = {};
-			return (fieldsByNode, live) => {
-				const operations = operationsFor(document(), fieldsByNode, types);
-				if (live) return preview(operations);
-				types = {};
-				const nodes = Object.keys(fieldsByNode);
-				transact(name ?? (nodes.length === 1 ? `move ${nodes[0]}` : `move ${nodes.length} nodes`), operations);
-			};
-		},
+		editMany: (name) => gestures.nodes(name),
 	};
 
 	let element;
@@ -301,7 +289,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		return { x: (clientX - rect.left - pan.x) / zoom, y: (clientY - rect.top - pan.y) / zoom };
 	};
 
-	const tieShown = (id) => layout().ties[id]?.edges.some((edge) => shown(document().edges[edge]?.from.node) && shown(document().edges[edge]?.to.node));
+	const tieShown = (id) => layout().ties[id]?.edges.some((edge) => shown(read.edge(edge)?.from.node) && shown(read.edge(edge)?.to.node));
 
 	// ---- background: pan, or ⇧ select a region; a click without movement clears the selection
 	const onBackgroundDown = (event) => {
@@ -327,15 +315,15 @@ export function Board({ document, components, results, transact, preview, view, 
 				setBand(null);
 				const [left, right] = [Math.min(region.x0, region.x1), Math.max(region.x0, region.x1)];
 				const [top, bottom] = [Math.min(region.y0, region.y1), Math.max(region.y0, region.y1)];
-				const nodes = Object.keys(document().nodes).filter((id) => {
+				const nodes = read.nodeIds().filter((id) => {
 					if (isPinned(id) || !shown(id)) return false;
 					const { x, y } = position(id);
 					const { width, height } = size(id);
 					return x < right && x + width > left && y < bottom && y + height > top;
 				});
 				// A connection is caught when any part of its curve passes through the region.
-				const edges = Object.entries(document().edges)
-					.filter(([, edge]) => edge.from.node in document().nodes && edge.to.node in document().nodes)
+				const edges = Object.entries(read.edges())
+					.filter(([, edge]) => edge.from.node in read.nodes() && edge.to.node in read.nodes())
 					.filter(([, edge]) => shown(edge.from.node) && shown(edge.to.node))
 					.filter(([id]) => {
 						const points = routePoints(routeOf(id));
@@ -353,7 +341,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	// ---- ⌥ drag background: a line that ties the edges it crosses, at the mean of the crossings
 	const crossedBy = (from, to) => {
 		const routes = Object.fromEntries(
-			Object.entries(document().edges)
+			Object.entries(read.edges())
 				.filter(([, edge]) => drawn(edge) && shown(edge.from.node) && shown(edge.to.node))
 				.map(([id]) => [id, routeOf(id)])
 		);
@@ -373,7 +361,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 	// The tie an edge passes through at `point`: the one whose slot on the edge is near it.
 	const tieOnEdge = (id, point) => {
-		const list = (document().edges[id]?.ties ?? []).filter((tie) => tie in (document().ties ?? {}));
+		const list = (read.edge(id)?.ties ?? []).filter((tie) => tie in read.ties());
 		const route = routeOf(id);
 		const reach = tieTokens().padding + tieTokens().pitch;
 		const near = list.map((tie, i) => ({ tie, distance: Math.hypot(route[i + 1].x - point.x, route[i + 1].y - point.y) })).filter((c) => c.distance <= reach);
@@ -384,7 +372,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		if (!crossed) return "";
 		const target = tieAt(to);
 		if (target) {
-			const adding = crossed.edges.filter((edge) => !document().edges[edge].ties?.includes(target)).length;
+			const adding = crossed.edges.filter((edge) => !read.edge(edge).ties?.includes(target)).length;
 			return adding ? `add ${adding} edge${adding === 1 ? "" : "s"} to tie` : "";
 		}
 		const count = crossed.edges.length;
@@ -647,15 +635,15 @@ export function Board({ document, components, results, transact, preview, view, 
 	const openConnectBar = () => twoSelected() && setConnecting(selectedNodes());
 	const connectBarNodes = () => {
 		const [a, b] = connecting() ?? [];
-		if (!document().nodes[a] || !document().nodes[b]) return null;
+		if (!read.node(a) || !read.node(b)) return null;
 		const kind = (id, side, port) => {
-			const declared = components[document().nodes[id].component]?.[side];
+			const declared = components[read.node(id).component]?.[side];
 			return typeof declared === "object" ? declared[port]?.kind : undefined;
 		};
-		const taken = (input) => Object.values(document().edges).some((edge) => edge.to.node === b && edge.to.input === input);
+		const taken = (input) => Object.values(read.edges()).some((edge) => edge.to.node === b && edge.to.input === input);
 		return {
-			from: { label: `${document().nodes[a].component} · ${a}`, outputs: portsOf(document(), components, a, results()[a]).outputs.map((name) => ({ name, kind: kind(a, "outputs", name) })) },
-			to: { label: `${document().nodes[b].component} · ${b}`, inputs: portsOf(document(), components, b, results()[b]).inputs.map((name) => ({ name, kind: kind(b, "inputs", name), connected: taken(name) })) },
+			from: { label: `${read.node(a).component} · ${a}`, outputs: portsOf(document(), components, a, results()[a]).outputs.map((name) => ({ name, kind: kind(a, "outputs", name) })) },
+			to: { label: `${read.node(b).component} · ${b}`, inputs: portsOf(document(), components, b, results()[b]).inputs.map((name) => ({ name, kind: kind(b, "inputs", name), connected: taken(name) })) },
 		};
 	};
 	// Every connection picked in the connect bar, as one transaction.
@@ -669,7 +657,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const [commandBarOpen, setCommandBarOpen] = createSignal(false);
 	const hasNodes = () => selectedNodes().length > 0;
 	const hasSelection = () => hasNodes() || selectedEdges().length > 0 || selectedTies().length > 0;
-	const inCluster = () => Object.values(document().clusters ?? {}).some((cluster) => cluster.nodes.some((node) => selectedNodes().includes(node)));
+	const inCluster = () => Object.values(read.clusters()).some((cluster) => cluster.nodes.some((node) => selectedNodes().includes(node)));
 	// A function, not a memo: reloading swaps components in place, and the bar reads this when it opens.
 	const commands = () => [
 		...Object.keys(components)
@@ -683,7 +671,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			})),
 		{ kind: "Action", label: "Undo", run: undo },
 		{ kind: "Action", label: "Redo", run: redo },
-		{ kind: "Action", label: "Select all", run: () => select(Object.keys(document().nodes)) },
+		{ kind: "Action", label: "Select all", run: () => select([...read.nodeIds()]) },
 		{ kind: "Action", label: "Pin selection to the screen", run: () => pin(selectedNodes().filter((id) => !isPinned(id))), enabled: () => selectedNodes().some((id) => !isPinned(id)) },
 		{ kind: "Action", label: "Unpin selection", run: () => unpin(selectedNodes()), enabled: () => selectedNodes().some(isPinned) },
 		{ kind: "Action", label: "Spotlight the selected Frame", run: spotlightSelection, enabled: () => selectedNodes().some((id) => isFrame(id) && id !== spotlight()) },
@@ -768,7 +756,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		else if (mode() === "view" && !command && (event.key === "ArrowUp" || event.key === "ArrowDown"))
 			update({ focus: Math.max(0, Math.min(FOCUS.length - 1, focus() + (event.key === "ArrowDown" ? 1 : -1))) });
 		else if (event.key === "Escape") update({ selection: selectionOf(), panels: { ...current().panels, palette: false } });
-		else if (command && event.key === "a") select(Object.keys(document().nodes).filter(shown));
+		else if (command && event.key === "a") select(read.nodeIds().filter(shown));
 		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && selectedNodes().length > 0) ungroup();
 		else if (command && event.key === "g" && selectedNodes().length > 0) group();
 		else return;
@@ -823,10 +811,18 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- rendering
 	// One node, on the Board or in the pinned layer (where its position is in screen pixels).
-	const nodeView = (id) =>
-		NodeView({
+	const nodeView = (id) => {
+		const result = createMemo(() => results()[id]);
+		const ports = createMemo(() => {
+			const node = read.node(id);
+			// Only function calls look up another node's declaration. Ordinary ports need no
+			// dependency on the entire Document (including every other node's position).
+			const nodes = components[node?.component]?.relation === "function-call" ? read.nodes() : { [id]: node };
+			return portsOf({ nodes }, components, id, result());
+		}, undefined, { equals: (a, b) => !!a && sameList(a.inputs, b.inputs) && sameList(a.outputs, b.outputs) });
+		return NodeView({
 			id,
-			node: () => document().nodes[id],
+			node: () => read.node(id),
 			position: () => (isPinned(id) ? pinned()[id] : position(id)),
 			pinned: () => isPinned(id),
 			onPin: () => togglePin(id),
@@ -839,36 +835,38 @@ export function Board({ document, components, results, transact, preview, view, 
 			onTuneDown: () => onTuneDown(id),
 			onTuneClick: (event) => onTuneClick(event, id),
 			components,
-			connected: (input) => Object.entries(document().edges).some(([edgeId, edge]) => !edge.muted && edge.to.node === id && edge.to.input === input && !reasonOf(id, edgeId)),
+			connected: (input) => Object.entries(read.edges()).some(([edgeId, edge]) => !edge.muted && edge.to.node === id && edge.to.input === input && !reasonOf(id, edgeId)),
 			// The References into an input, each with why it isn't live, if it isn't.
 			references: (input) =>
-				Object.entries(document().edges)
+				Object.entries(read.edges())
 					.filter(([, edge]) => edge.reference && !edge.muted && edge.to.node === id && edge.to.input === input)
 					.map(([edgeId, edge]) => ({ source: sourceLabel(edge.from), node: edge.from.node, variable: edge.from.variable, reason: reasonOf(id, edgeId) })),
 			// A Variable is selected through its writer.
 			onReference: (source, variable) => {
-				if (variable === undefined) return source in document().nodes && select([source]);
-				const writers = Object.entries(document().nodes).filter(([, node]) => components[node.component]?.relation === "variable-writer" && node.data?.name === variable);
+				if (variable === undefined) return source in read.nodes() && select([source]);
+				const writers = Object.entries(read.nodes()).filter(([, node]) => components[node.component]?.relation === "variable-writer" && node.data?.name === variable);
 				if (writers.length) select([writers.at(-1)[0]]);
 			},
-			result: () => results()[id],
-			ports: () => portsOf(document(), components, id, results()[id]),
+			result,
+			ports,
 			transact,
 			preview,
+			gestures,
 			observer,
 			view: () => current().nodes?.[id] ?? {},
 			setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
-			outgoing: () => Object.entries(document().edges).filter(([, edge]) => edge.from.node === id),
+			outgoing: () => Object.entries(read.edges()).filter(([, edge]) => edge.from.node === id),
 			onTitleDown: (event) => onTitleDown(event, id),
 			onResizeDown: (event, direction) => onResizeDown(event, id, direction),
 			editor,
 			onOutputDown: (event, output) => onOutputDown(event, { node: id, ...(output !== undefined && { output }) }),
 		});
+	};
 
-	const nodeIds = () => Object.keys(document().nodes);
-	const edgeIds = () => Object.keys(document().edges).filter((id) => drawn(document().edges[id]));
+	const nodeIds = read.nodeIds;
+	const edgeIds = createMemo(() => read.edgeIds().filter((id) => drawn(read.edge(id))), [], { equals: sameList });
 	const tieIds = () => Object.keys(layout().ties);
-	const clusterIds = () => Object.keys(document().clusters ?? {});
+	const clusterIds = read.clusterIds;
 
 	element = h(
 		"div.board",
@@ -891,7 +889,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			SpotlightView({
 				id,
 				component: () => components.frame,
-				data: () => withDefaults(components.frame?.schema ?? {}, document().nodes[id]?.data),
+				data: () => withDefaults(components.frame?.schema ?? {}, read.node(id)?.data),
 				result: () => results()[id],
 				editor: { ...editor, zoom: () => 1 },
 				windowSize,
@@ -904,7 +902,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			h(For, { each: clusterIds }, (id) =>
 				ClusterView({
 					id,
-					cluster: () => document().clusters?.[id],
+					cluster: () => read.cluster(id),
 					position,
 					size,
 					transact,
@@ -920,11 +918,11 @@ export function Board({ document, components, results, transact, preview, view, 
 				EdgeMarkers(),
 				h(For, { each: edgeIds }, (id) =>
 					EdgeView({
-						edge: () => document().edges[id],
+						edge: () => read.edge(id),
 						route: () => routeOf(id),
 						selected: () => selectedEdges().includes(id),
-						hidden: () => !shown(document().edges[id]?.from.node) || !shown(document().edges[id]?.to.node),
-						related: () => [document().edges[id]?.from.node, document().edges[id]?.to.node].some((node) => selectedNodes().includes(node)),
+						hidden: () => !shown(read.edge(id)?.from.node) || !shown(read.edge(id)?.to.node),
+						related: () => [read.edge(id)?.from.node, read.edge(id)?.to.node].some((node) => selectedNodes().includes(node)),
 						onPointerDown: (event) => onEdgeDown(event, id),
 						onPointerMove: (event) => {
 							const rect = element.getBoundingClientRect();
@@ -997,6 +995,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			open: () => Boolean(current().panels.inspector),
 			setOpen: (inspector) => update({ panels: { ...current().panels, inspector } }),
 			document,
+			readers: read,
 			components,
 			results,
 			selection: selectedNodes,
@@ -1246,39 +1245,13 @@ function SpotlightView({ id, component, data, result, editor, windowSize, locked
 }
 
 // The two ways a Display edits its node's data (see NodeView, and the Outline's Displays): `edit`
-// one field, `editFields` several in one gesture and one undo step.
-function fieldEdits({ id, node, transact, preview }) {
-	// A gesture's live edits show on top of the Document, so whether the field is already stored
-	// is decided once, when the gesture starts, and kept for its final edit.
-	let type = null;
-	const edit = (field, value, live) => {
-		type ??= field in node().data ? "set" : "insert";
-		const operations = [{ type, path: ["nodes", id, "data", field], value }];
-		if (live) return preview(operations);
-		type = null;
-		transact(`set ${field}`, operations);
-	};
-
-	// Rich controls can change several data fields in one gesture and one undo step.
-	let fieldTypes = null;
-	// `extra` operations (a rename moving the edges that leave the renamed output) join the same
-	// transaction, so undo puts everything back at once. `name` names the transaction in the Log in
-	// place of the fields it sets.
-	const editFields = (fields, live, extra = [], name = `set ${Object.keys(fields).join(" and ")}`) => {
-		fieldTypes ??= Object.fromEntries(Object.keys(fields).map((field) => [field, field in node().data ? "set" : "insert"]));
-		const operations = [
-			...Object.entries(fields).map(([field, value]) => ({
-				type: fieldTypes[field],
-				path: ["nodes", id, "data", field],
-				value,
-			})),
-			...extra,
-		];
-		if (live) return preview(operations);
-		fieldTypes = null;
-		transact(name, operations);
-	};
-	return { edit, editFields };
+// one field, `editFields` several in one gesture and one undo step. `extra` operations (a rename
+// moving the edges that leave the renamed output) join the same transaction; `name` names it in
+// the Log in place of the fields it sets.
+function fieldEdits({ id, gestures }) {
+	const one = gestures.node(id);
+	const many = gestures.node(id);
+	return { edit: (field, value, live) => one.field(field, value, live), editFields: many };
 }
 
 function NodeView({
@@ -1311,12 +1284,14 @@ function NodeView({
 	onResizeDown,
 	onOutputDown,
 	editor,
+	gestures,
 }) {
 	const [renaming, setRenaming] = createSignal(false);
-	const component = () => components[node()?.component];
-	const data = () => withDefaults(component()?.schema ?? {}, node()?.data);
+	const component = createMemo(() => components[node()?.component]);
+	const rawData = createMemo(() => node()?.data);
+	const data = createMemo(() => withDefaults(component()?.schema ?? {}, rawData()));
 
-	const { edit, editFields } = fieldEdits({ id, node, transact, preview });
+	const { edit, editFields } = fieldEdits({ id, gestures });
 
 	const ports = () =>
 		h(

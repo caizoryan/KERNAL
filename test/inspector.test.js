@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
-import { applyTransaction } from "../core/operations.js";
-import { inspect, setField } from "../core/inspector.js";
+import { applyTransaction } from "./support/frozen-operations.js";
+import { editGesture } from "../core/edit-gesture.js";
+import { inspect } from "../core/inspector.js";
 import { removeEdges, setReference } from "../core/edits.js";
 import * as number from "../components/number/number.js";
 import * as circle from "../components/circle/circle.js";
@@ -21,6 +22,12 @@ const sketch = () => ({
 	variables: {},
 	functions: {},
 });
+// What one Inspector row edit commits, run through the edit gesture on a Document.
+const setField = (document, nodes, field, value) => {
+	let committed = { name: undefined, operations: [] };
+	editGesture({ document: () => document, preview() {}, transact: (name, operations) => (committed = { name, operations }) }).row(field)(nodes, value);
+	return committed;
+};
 const inspectNodes = (document, selection) => inspect(document, components, selection, evaluate(document, components, { time: 0 }));
 
 test("one selected node gives one entry per non-hidden field, in schema order, each with a single row", () => {

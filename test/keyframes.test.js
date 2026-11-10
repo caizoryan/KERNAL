@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
-import { applyTransaction } from "../core/operations.js";
+import { applyTransaction } from "./support/frozen-operations.js";
 import { EASINGS, fitRange, sortedKeys, tracksFrom, valueAt, wrapTime } from "../components/keyframes/curve.js";
 import * as keyframes from "../components/keyframes/keyframes.js";
 import { addKey, addTrack, changeKey, removeKey, removeTrack, renameTrack, uniqueName } from "../components/keyframes/tracks.js";

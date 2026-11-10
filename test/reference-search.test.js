@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyTransaction } from "../core/operations.js";
+import { applyTransaction } from "./support/frozen-operations.js";
 import { inputKind, searchSources, searchVariables, pickReference, escapeText } from "../core/reference-search.js";
 import * as number from "../components/number/number.js";
 import * as circle from "../components/circle/circle.js";

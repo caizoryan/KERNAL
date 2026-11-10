@@ -50,7 +50,7 @@ test("line Handle moves both endpoints, but not a line drawn through fed points"
 });
 
 // ---- group move combine helper and the operations it becomes
-import { groupMoveFields, lockAxis, operationsFor } from "../core/handles.js";
+import { groupMoveFields, lockAxis } from "../core/handles.js";
 
 const part = (node, handle, origin, wired = []) => ({ node, handle, origin, wired });
 const at = (x, y) => ({ x, y, width: 10, height: 10 });
@@ -73,18 +73,6 @@ test("groupMoveFields leaves wired fields, skips Handles without move, drops emp
 	assert.deepEqual(out, { a: { y: 4 } });
 	assert.deepEqual(groupMoveFields([part("c", boxes.rect, at(0, 0), ["x", "y"]), part("b", noMove, at(0, 0))], 4, 4), {});
 	assert.deepEqual(groupMoveFields([], 4, 4), {});
-});
-
-test("operationsFor sets existing data fields, inserts others, and decides once", () => {
-	const doc = { nodes: { a: { data: { x: 1 } }, b: { data: {} } } };
-	const types = {};
-	assert.deepEqual(operationsFor(doc, { a: { x: 2, y: 3 }, b: { x: 4 } }, types), [
-		{ type: "set", path: ["nodes", "a", "data", "x"], value: 2 },
-		{ type: "insert", path: ["nodes", "a", "data", "y"], value: 3 },
-		{ type: "insert", path: ["nodes", "b", "data", "x"], value: 4 },
-	]);
-	const after = { nodes: { a: { data: { x: 2, y: 3 } }, b: { data: { x: 4 } } } };
-	assert.equal(operationsFor(after, { a: { y: 9 } }, types)[0].type, "insert");
 });
 
 // ---- nudge (spec: group-move, ticket 03)
