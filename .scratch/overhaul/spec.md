@@ -96,6 +96,8 @@ The big-Document pan checkpoint is **6.7 ms median / 21 Solid computations per m
 
 Each fix is made once instead of per Component. Order by what is used most.
 
+Detailed implementation plan: [phase-3-plan.md](phase-3-plan.md), tickets **22–28**. Box-Handle consolidation is mostly done already (group-move work); what remains is splitting `core/handles.js` and `union`/`intersections` geometry caching.
+
 - **Paper scene (arch 4)**, behind ribbon and accordion. The texture cache that never hits (perf 5), the context-loss handler (perf 10) and a lower resolution while orbiting go in one place instead of two.
 - **GL effect stack.** Seven effects hand-copy `effectTransform` (perf 11). Fold them back in, then add the pixel budget (perf 4), context-loss handling and, later (L), a shared context (perf 10).
 - **Box Handle and mark geometry (arch 3).** The Handle takes its bounds from what the Transform already computed, which removes `union`'s second union per drag (perf 6). Cached flattened rings per mark live in the geometry module, which is what `intersections` needs (perf 3).
@@ -103,6 +105,8 @@ Each fix is made once instead of per Component. Order by what is used most.
 ## Phase 4: Evaluation cut-off and server (M)
 
 Structural, but with little lag payoff on today's documents.
+
+Detailed implementation plan: [phase-4-plan.md](phase-4-plan.md), tickets **29–35** (33 adds the Clock/Component profiling workloads both phases need).
 
 - **Evaluator early cut-off (perf 8).** A node that re-evaluates to the same output stops dirtying its downstream. Matters most for Clock-driven chains, which the audit did not profile.
 - **Document channel on the server (arch 5).** Closing headless pages and bounding the Log and undo stack in memory (perf 11) belong inside it.
