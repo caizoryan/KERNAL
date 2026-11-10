@@ -14,23 +14,18 @@ import { clock } from "../../app/clock.js";
 import { renderMarks, exportRaster, measureWith } from "../../app/renderers/canvas.js";
 import { renderSVG } from "../../app/renderers/svg.js";
 import { font } from "../../app/renderers/text-layout.js";
+import { canvasSurface } from "./canvas-surface.js";
 import { drag, groupMoveFields } from "../../core/handles.js";
 
 const measure = measureWith(document.createElement("canvas").getContext("2d"));
 
 const renderers = {
-	canvas(surface, marks, { width, height }) {
-		const canvas = document.createElement("canvas");
-		// An image the marks need redraws them when it arrives, on the Clock's next frame.
-		const draw = () => renderMarks(canvas, marks, { width, height, scale: devicePixelRatio, redraw });
-		const redraw = () => clock.next(draw);
-		draw();
-		canvas.style.width = `${width}px`;
-		canvas.style.height = `${height}px`;
-		surface.replaceChildren(canvas);
+	canvas(surface, marks, size, { canvas }) {
+		canvas.draw(surface, marks, size);
 	},
 
-	svg(surface, marks, { width, height }) {
+	svg(surface, marks, { width, height }, { canvas }) {
+		canvas.release();
 		surface.innerHTML = renderSVG(marks, { width, height, measure });
 		const svg = surface.firstChild;
 		svg.style.width = `${width}px`;
@@ -69,9 +64,23 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 		undefined,
 		{ equals: (a, b) => a.renderer === b.renderer && a.width === b.width && a.height === b.height },
 	);
+	// This Display's own canvas, kept while it lives (an image arriving redraws on the Clock's next frame).
+	const canvas = canvasSurface({
+		create: () => document.createElement("canvas"),
+		render: renderMarks,
+		schedule: (fn) => clock.next(fn),
+		scale: () => devicePixelRatio,
+	});
+	// Draws what is current, so a queued or late call never paints older marks; none after disposal.
+	let disposed = false;
+	onCleanup(() => {
+		disposed = true;
+		canvas.dispose();
+	});
 	const draw = () => {
+		if (disposed) return;
 		const { renderer, width, height } = look();
-		(renderers[renderer] ?? renderers.canvas)(surface, marks(), { width, height });
+		(renderers[renderer] ?? renderers.canvas)(surface, marks(), { width, height }, { canvas });
 	};
 
 	createEffect(() => {
