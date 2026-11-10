@@ -35,7 +35,9 @@ export const outputs = {
 export const transform = (inputs, data) => {
 	const strokes = Array.isArray(inputs.strokes) ? inputs.strokes : [];
 	const marks = strokes.map((stroke) => strokeMark(stroke, inputs.x ?? 0, inputs.y ?? 0));
-	return { marks, strokes: structuredClone(strokes), handle: handle(inputs, data) };
+	// `strokes` goes out by identity: outputs and Document data are immutable values (ADR 0013), and
+	// nothing downstream mutates them (see test/tiny-stroke.test.js), so a clone buys nothing.
+	return { marks, strokes, handle: handle(inputs, data) };
 };
 
 // One stroke as a line mark moved by (x, y). A single tap is a zero-length segment, which round
