@@ -106,17 +106,33 @@ export const transform = (inputs, data, { resource, invalidate }) => {
 
 // A colour as [r, g, b] in 0 to 1. Hex and rgb()/hsl() are read directly; a name ("white") is
 // resolved by the browser, through a canvas. An unset or unreadable colour is `fallback` (0 black, 1 white).
-function rgbOf(colour, fallback) {
+export function rgbOf(colour, fallback) {
 	const parsed = parseColour(colour);
 	if (parsed) return [parsed.r / 255, parsed.g / 255, parsed.b / 255];
-	if (typeof colour === "string" && typeof document !== "undefined") {
-		const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+	const context = typeof colour === "string" ? parserContext() : null;
+	if (context) {
+		// Reset to the sentinel every time so a previous colour never survives an invalid name.
 		context.fillStyle = "#808080";
 		context.fillStyle = colour;
 		const resolved = parseColour(context.fillStyle);
 		if (resolved && !(context.fillStyle === "#808080" && colour.trim().toLowerCase() !== "gray")) return [resolved.r / 255, resolved.g / 255, resolved.b / 255];
 	}
 	return [fallback, fallback, fallback];
+}
+
+// One lazily created 2D context per document, reused for every named colour. Headless (no document)
+// is null, and so is a canvas that cannot give a 2D context (remembered, so it is not retried every call).
+let parser = { document: null, context: null };
+function parserContext() {
+	if (typeof document === "undefined") return null;
+	if (parser.document !== document) {
+		let context = null;
+		try {
+			context = document.createElement("canvas").getContext("2d", { willReadFrequently: true }) || null;
+		} catch {}
+		parser = { document, context };
+	}
+	return parser.context;
 }
 
 function fragment() {
