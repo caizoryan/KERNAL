@@ -7,9 +7,9 @@
 // this file only carries messages between it and the socket.
 // Undo and redo are asked of the server, which appends them to the Log like any transaction.
 
-import { createSignal } from "solid-js";
+import { batch, createSignal } from "solid-js";
 import { createOptimisticDocument } from "/core/optimistic-document.js";
-import { renameInView } from "/core/view-state.js";
+import { renameInView, receiveView } from "/core/view-state.js";
 
 const RECENT = 20;
 
@@ -85,15 +85,28 @@ export function connect(name, viewer) {
 			settle();
 			return;
 		} else if (message.type === "transaction") {
-			const { own } = model.receive(message.entry);
+			const { own, before, after } = model.receive(message.entry);
 			position = message.entry.position;
 			// This tab's own rename already moved its view when it was sent; any other (or an undo) moves it now.
-			if (message.entry.rename && !own) followRename(message.entry.rename.from, message.entry.rename.to);
-			setRecent([...recent().slice(-(RECENT - 1)), message.entry]);
+			batch(() => {
+				if (!own && view()) {
+					const next = receiveView(view(), after, message.entry, viewer, before);
+					if (next !== view()) updateView(next);
+				}
+				setRecent([...recent().slice(-(RECENT - 1)), message.entry]);
+				show();
+			});
+			settle();
+			return;
 		} else if (message.type === "rejected") {
 			console.warn("transaction rejected:", message.message);
 			const refused = model.reject(message.id);
-			if (refused?.rename) followRename(refused.rename.to, refused.rename.from);
+			batch(() => {
+				if (refused?.rename) followRename(refused.rename.to, refused.rename.from);
+				show();
+			});
+			settle();
+			return;
 		}
 		show();
 		settle();
@@ -137,8 +150,10 @@ export function connect(name, viewer) {
 		transact(transactionName, operations, { rename } = {}) {
 			const transaction = { id: crypto.randomUUID(), name: transactionName, author, operations, ...(rename && { rename }) };
 			model.add(transaction);
-			if (rename) followRename(rename.from, rename.to);
-			show();
+			batch(() => {
+				if (rename) followRename(rename.from, rename.to);
+				show();
+			});
 			send({ type: "transaction", transaction });
 		},
 

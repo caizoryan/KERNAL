@@ -152,3 +152,28 @@ function intersection(p, q, a, b) {
 	if (along < 0 || along > 1 || across < 0 || across > 1) return null;
 	return { x: p.x + along * rx, y: p.y + along * ry, along };
 }
+
+// Pointer hit decisions share the same geometry as rendering, independent of event/DOM details.
+export function tieAtPoint(point, ties, shown, { padding, width }) {
+ const reach = Math.max(4, width);
+ return Object.entries(ties).find(([id, tie]) => {
+  if (!shown(id)) return false;
+  const [a, b] = paddedBar(tie, padding);
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy)) <= reach;
+ })?.[0];
+}
+export function tieOnRoute(point, list, route, { padding, pitch }) {
+ const reach = padding + pitch;
+ return list.map((tie, i) => ({ tie, distance: Math.hypot(route[i + 1].x - point.x, route[i + 1].y - point.y) })).filter((candidate) => candidate.distance <= reach).sort((a, b) => a.distance - b.distance)[0]?.tie;
+}
+export function tieGestureHint(crossed, target, edges) {
+ if (!crossed) return "";
+ if (target) {
+  const adding = crossed.edges.filter((edge) => !edges[edge].ties?.includes(target)).length;
+  return adding ? `add ${adding} edge${adding === 1 ? "" : "s"} to tie` : "";
+ }
+ const count = crossed.edges.length;
+ return count === 1 ? "add a bend" : `tie ${count} edges`;
+}

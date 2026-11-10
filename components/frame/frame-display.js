@@ -110,10 +110,7 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 		const hit = [...handles()].reverse().find(({ handle }) => handle.hit(at));
 		if (backdrop && !hit) return;
 		event.stopPropagation();
-		const selected = editor.selection();
-		if (event.shiftKey) {
-			if (hit) editor.select(selected.includes(hit.node) ? selected.filter((id) => id !== hit.node) : [...selected, hit.node]);
-		} else editor.select(hit ? [hit.node] : []);
+		editor.select(hit ? [hit.node] : [], { surface: "frame", shiftKey: event.shiftKey });
 	};
 	// A box's body drag moves the whole selection: every selected node whose Handle is wired into
 	// this Frame and can `move`, by the same offset, previewed live and committed once.

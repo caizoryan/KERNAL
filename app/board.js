@@ -33,20 +33,26 @@
 
 import h from "solid-js/h";
 import { For, Show, batch, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
-import { functionPorts, withDefaults } from "/core/evaluate.js";
+import { withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
-import { crossedEdges, paddedBar, routeAt, routePath, routePoints, tieLayout } from "/core/ties.js";
+import { crossedEdges, paddedBar, tieAtPoint, tieOnRoute, tieGestureHint, routeAt, routePath } from "/core/ties.js";
 import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeSelection, renameNode, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
 import { centredPan, inView, openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
-import { boardToScreen, pinnedPort, screenToBoard } from "/core/pinned.js";
+import { boardToScreen, screenToBoard } from "/core/pinned.js";
+import { nodeShown, nodePosition, regionSelection, pastePlacement, spotlightScale, portsOf, actionableNodes, shiftedPoint, movedPastClick, boardDelta, regionBounds, resizedNode, wheelZoom, stepLevel, stepFocus, gridCursor, viewGridPoint, viewGridSelection, listedOutline, relativePoint, centrePoint, roundedPoint, titleParticipants, limitedFocus, horizontalOrder, keyZoom } from "/core/board-layout.js";
 import { sourceLabel } from "/core/inspector.js";
-import { groupMoveFields, nudgeParticipants, nudgeStep } from "/core/handles.js";
+import { nudgeController } from "./nudge-controller.js";
 import { editGesture } from "/core/edit-gesture.js";
 import { Inspector } from "./inspector.js";
 import { Outline } from "./outline.js";
+import { viewWithDefaults, panView, selectView, pickIntent, deferredPickSelection, modeView, levelView, focusView, spotlightView, toggleSpotlightView, spotlightSelectionView, lockSpotlightView, panelsView, outlineView, nodeView as setNodeView, pinView, unpinView, zoomView, resetView } from "/core/view-state.js";
+import { boardModel } from "./board-model.js";
+import { boardRoutes } from "./board-routes.js";
+import { tieTokens } from "./tie-tokens.js";
+import { outline } from "/core/outline.js";
 import { sameList } from "/core/stable-list.js";
 import { documentReaders } from "./readers.js";
 import { NameInput } from "./name-input.js";
@@ -73,31 +79,23 @@ const ROW = 18;
 const CLUSTER_PADDING = 16;
 const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
-const ZOOM = { min: 0.1, max: 4 };
-const WHEEL_STEP = 10; // the most one wheel event zooms by: e^0.1, about 10%
-const KEY_STEP = 1.2; // one ⌘= or ⌘- press
-
-const selectionOf = (nodes = []) => ({ nodes, edges: [], ties: [] });
-const BLANK_VIEW = { pan: { x: 0, y: 0 }, zoom: 1, selection: selectionOf(), panels: { palette: false, inspector: false } };
-
 export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {} }) {
 	const read = documentReaders(document);
-	// ---- view state
-	const current = () => ({ ...BLANK_VIEW, ...view() });
-	const update = (changes) => setView({ ...current(), ...changes });
-	const selectedNodes = createMemo(() => current().selection.nodes.filter((id) => read.node(id)), [], { equals: sameList });
-	const selectedEdges = createMemo(() => current().selection.edges.filter((id) => read.edge(id)), [], { equals: sameList });
-	const selectedTies = createMemo(() => (current().selection.ties ?? []).filter((id) => read.tie(id)), [], { equals: sameList });
-	const select = (nodes, edges = [], ties = []) => update({ selection: { nodes, edges, ties } });
+	const { selection, pan, zoom, panels, pins, nodeViews, rawSpotlight, lock, viewLevel, viewMode, viewFocus, outlineSettings, selectedNodes, selectedEdges, selectedTies, indexedEdges } = boardModel({ view, read, results });
+	const current = () => viewWithDefaults(view());
+	const changeView = (step, ...args) => setView(step(current(), ...args));
+	const geometry = () => ({ pan: pan(), zoom: zoom() });
+	const select = (nodes, edges = [], ties = []) => changeView(selectView, { nodes, edges, ties });
+	const intent = (picked, options) => pickIntent(selection(), picked, options);
+	const pick = (picked, options) => changeView(selectView, intent(picked, options).press);
 	// Selects a node, panning to centre it when none of it is on screen (the Inspector's @ chips).
 	const reveal = (id) => {
 		const node = read.node(id);
 		if (!node) return;
 		const viewport = { width: innerWidth, height: innerHeight };
 		const pan = inView(node, current(), viewport) ? current().pan : centredPan(node, current(), viewport);
-		update({ pan, selection: selectionOf([id]) });
+		setView(selectView(panView(current(), pan), { nodes: [id] }));
 	};
-	const toggle = (list, id) => (list.includes(id) ? list.filter((other) => other !== id) : [...list, id]);
 
 	// Opening onto empty space (every node off screen) goes to the node added last instead. Only once,
 	// as the Board opens: panning away to empty space later stays where it is. A window opened in the
@@ -107,7 +105,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		const open = () =>
 			untrack(() => {
 				const pan = openingPan(document(), current(), { width: innerWidth, height: innerHeight });
-				if (pan) update({ pan });
+				if (pan) changeView(panView, pan);
 			});
 		if (innerWidth > 0 && innerHeight > 0) open();
 		else {
@@ -156,7 +154,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- pinned nodes (view state): drawn in their own layer at a fixed screen position and size.
 	// `pinned` maps a node id to its screen position, pixels from the Board's top-left corner.
-	const pinned = () => current().pinned ?? {};
+	const pinned = () => pins();
 	const isPinned = (id) => id in pinned() && !!read.node(id);
 	const pinnedIds = createMemo(() => Object.keys(pinned()).filter((id) => read.node(id)), [], { equals: sameList });
 
@@ -165,21 +163,18 @@ export function Board({ document, components, results, transact, preview, view, 
 	// the window when larger. A Frame that is deleted (or stops being a Frame) leaves it, for good:
 	// undoing the delete brings the node back but not the Spotlight, which is never undoable.
 	const isFrame = (id) => read.node(id)?.component === "frame";
-	const spotlight = () => (isFrame(current().spotlight) ? current().spotlight : null);
-	const setSpotlight = (id) => update({ spotlight: id ?? null });
-	const toggleSpotlight = (id) => setSpotlight(spotlight() === id ? null : id);
+	const spotlight = () => (isFrame(rawSpotlight()) ? rawSpotlight() : null);
+	const setSpotlight = (id) => changeView(spotlightView, id ?? null);
+	const toggleSpotlight = (id) => changeView(toggleSpotlightView, id);
 	createEffect(() => {
-		const id = current().spotlight;
+		const id = rawSpotlight();
 		if (id && !isFrame(id)) untrack(() => setSpotlight(null));
 	});
 	// The Spotlight is locked unless unlocked: locked, its picture takes no clicks, so the Board pans
 	// and selects through it; unlocked, its Handles work as they do in the Frame.
-	const spotlightLocked = () => current().spotlightLocked ?? true;
+	const spotlightLocked = () => lock();
 	// ⇧F: the first selected Frame, or off when it is already spotlit or no Frame is selected.
-	const spotlightSelection = () => {
-		const frame = selectedNodes().find(isFrame);
-		setSpotlight(frame && frame !== spotlight() ? frame : null);
-	};
+	const spotlightSelection = () => changeView(spotlightSelectionView, actionNodes(), isFrame);
 	const [windowSize, setWindowSize] = createSignal({ width: innerWidth, height: innerHeight });
 	const onWindowResize = () => setWindowSize({ width: innerWidth, height: innerHeight });
 	addEventListener("resize", onWindowResize);
@@ -187,10 +182,10 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- view level (view state): how much of the Board shows. At the lowest, Frames are laid out in
 	// a grid that exists only in this view: their saved positions are untouched and they can't be dragged.
-	const level = () => current().level ?? FULL;
+	const level = () => viewLevel();
 	// Tune mode looks like the "frames only" level whatever the level is; the level itself is kept.
 	const TUNE_LEVEL = LEVELS.indexOf("frames only");
-	const tune = () => (current().mode ?? "normal") === "tune";
+	const tune = () => (viewMode()) === "tune";
 	const flags = createMemo(() => levelFlags(tune() ? TUNE_LEVEL : level()));
 	const grid = createMemo(() => {
 		if (!flags().grid) return null;
@@ -200,15 +195,21 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- mode and focus (view state). Normal mode edits; view mode turns the arrows into the two view
 	// axes, moving the view grid's cursor the way they point: → and ↓ show less. Focus outlives view mode until ⌘⌥⇧⏎ resets it.
-	const mode = () => current().mode ?? "normal";
-	const focus = () => Math.min(FOCUS.length - 1, current().focus ?? NO_FOCUS); // a view saved with more focus steps
-	const visible = createMemo(() => focusSet({ nodes: Object.fromEntries(read.nodeIds().map((id) => [id, true])), edges: read.edges() }, selectedNodes(), focus()));
+	const mode = () => viewMode();
+	const focus = () => limitedFocus(viewFocus(), FOCUS.length); // a view saved with more focus steps
+	const visible = createMemo(() => focusSet({ nodes: Object.fromEntries(read.nodeIds().map((id) => [id, true])), edges: read.edges() }, selectedNodes(), focus(), indexedEdges()));
 	// Pinned nodes always show: pinning is asking to keep a node on screen. Tune mode sets Focus aside
 	// and shows Frames alone; every other node is reached through the Outline.
-	const shown = (id) => isPinned(id) || (tune() ? isFrame(id) : !visible() || visible().has(id));
+	const shown = (id) => {
+		const pinned = isPinned(id);
+		const inTune = !pinned && tune();
+		return nodeShown({ id, pinned, tune: inTune, frame: !pinned && isFrame(id), flags: flags(), display: !!components[read.node(id)?.component]?.display, visible: !pinned && !inTune ? visible() : null });
+	};
+	const listed = createMemo(() => listedOutline(tune() ? outline(document(), components, spotlight(), outlineSettings()) : [], tune()));
+	const actionNodes = createMemo(() => actionableNodes(selectedNodes(), { shown, listed: listed() }), [], { equals: sameList });
 	// Entering tune mode opens the Inspector (what the Outline's rows are edited in) and closes the
 	// Palette, whose corner the Outline takes.
-	const setMode = (next) => update({ mode: next, ...(next === "tune" && !tune() && { panels: { ...current().panels, inspector: true, palette: false } }) });
+	const setMode = (next) => changeView(modeView, next);
 	// A node's Display, mounted a second time for its row in the Outline, with what its Display on
 	// the Board is given. Null without one, and for a Frame, which tune mode shows on the Board.
 	const outlineDisplay = (id) => {
@@ -220,10 +221,10 @@ export function Board({ document, components, results, transact, preview, view, 
 			data: () => withDefaults(component.schema ?? {}, node()?.data),
 			result: () => results()[id],
 			...fieldEdits({ id, gestures }),
-			view: () => current().nodes?.[id] ?? {},
-			setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
+			view: () => nodeViews()?.[id] ?? {},
+			setView: (state) => changeView(setNodeView, id, state),
 			editor,
-			outgoing: () => Object.entries(read.edges()).filter(([, edge]) => edge.from.node === id),
+			outgoing: () => indexedEdges().outgoing(id),
 		});
 	};
 	// Tune mode: a press anywhere on a Frame spotlights it (captured, since the Frame's own press stops
@@ -233,36 +234,19 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// Where a node is in Board units: its grid slot, the Board point under its pin, or its saved place.
 	const position = (id) => {
-		if (isPinned(id)) return screenToBoard(pinned()[id], current());
-		if (grid()?.[id]) return grid()[id];
-		const node = read.node(id);
-		return { x: node?.x ?? 0, y: node?.y ?? 0 };
+		const pin = isPinned(id) ? pinned()[id] : null;
+		return nodePosition({ node: read.node(id), pin, grid: pin ? null : grid()?.[id], view: pin ? geometry() : null });
 	};
 	// Why evaluation ignores a Reference into `node`: `missing` or `kind`, else undefined.
-	const reasonOf = (node, edgeId) => results()[node]?.broken?.find((other) => other.edge === edgeId)?.reason;
+	const reasonOf = (node, edgeId) => indexedEdges().reason(edgeId);
 	const size = (id) => sizes()[id] ?? { width: 0, height: 0 };
 
-	const port = (id, side, name) => {
-		const names = portsOf(document(), components, id, results()[id])[side === "output" ? "outputs" : "inputs"];
-		const row = Math.max(0, names.indexOf(name));
-		// With port names hidden the port rows collapse, so every wire meets the node at its title.
-		const offset = { x: side === "output" ? size(id).width : 0, y: flags().noPortNames ? TITLE / 2 : titleHeight(read.node(id)?.component) + row * ROW + ROW / 2 };
-		if (isPinned(id)) return pinnedPort(pinned()[id], offset, current());
-		const { x, y } = position(id);
-		return { x: x + offset.x, y: y + offset.y };
-	};
-
-	// A Reference may outlive its source (ADR 0011), so only an edge with both ends on the Board is drawn.
+	const tokens = tieTokens();
+	const routes = boardRoutes({ read, results, components, size, pin: (id) => isPinned(id) ? pinned()[id] : null, grid, geometry, noPortNames: () => flags().noPortNames, pitch: () => tokens().pitch });
+	const port = routes.port;
 	const drawn = (edge) => edge.from.node in read.nodes() && edge.to.node in read.nodes();
-
-	// The ties' slots and every edge's route through them (see /core/ties.js), derived each render.
-	const layout = createMemo(() => {
-		const ends = Object.fromEntries(
-			Object.entries(read.edges()).filter(([, edge]) => drawn(edge)).map(([id, edge]) => [id, { from: port(edge.from.node, "output", edge.from.output), to: port(edge.to.node, "input", edge.to.input) }])
-		);
-		return tieLayout({ ties: read.ties(), edges: read.edges(), ends }, tieTokens().pitch);
-	});
-	const routeOf = (id) => layout().routes[id] ?? [];
+	const layout = routes.all;
+	const routeOf = routes.route;
 
 	const gestures = editGesture({ document, preview, transact });
 
@@ -270,9 +254,9 @@ export function Board({ document, components, results, transact, preview, view, 
 	// Handles are from (the same live/final convention as a node's own editFields).
 	const editor = {
 		selection: selectedNodes,
-		select: (nodes) => select(nodes),
+		select: (nodes, options) => pick({ nodes }, options),
 		results,
-		zoom: () => current().zoom,
+		zoom: zoom,
 		spotlight,
 		toggleSpotlight,
 		data: (id) => withDefaults(components[read.node(id)?.component]?.schema ?? {}, read.node(id)?.data),
@@ -283,13 +267,9 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 
 	let element;
-	const toBoard = (clientX, clientY) => {
-		const rect = element.getBoundingClientRect();
-		const { pan, zoom } = current();
-		return { x: (clientX - rect.left - pan.x) / zoom, y: (clientY - rect.top - pan.y) / zoom };
-	};
+	const toBoard = (clientX, clientY) => screenToBoard(relativePoint({ x: clientX, y: clientY }, element.getBoundingClientRect()), geometry());
 
-	const tieShown = (id) => layout().ties[id]?.edges.some((edge) => shown(read.edge(edge)?.from.node) && shown(read.edge(edge)?.to.node));
+	const tieShown = (id) => routes.tie(id)?.edges.some((edge) => shown(read.edge(edge)?.from.node) && shown(read.edge(edge)?.to.node));
 
 	// ---- background: pan, or ⇧ select a region; a click without movement clears the selection
 	const onBackgroundDown = (event) => {
@@ -298,43 +278,28 @@ export function Board({ document, components, results, transact, preview, view, 
 		const pan = current().pan;
 		let moved = false;
 		if (event.altKey && !event.shiftKey) return tieGesture(event, start);
-		drag(event, {
+		dragBoardPointer(event, {
 			move(dx, dy, e) {
-				moved ||= Math.hypot(dx, dy) > 3;
+				moved ||= movedPastClick(dx, dy);
 				if (event.shiftKey) {
 					const at = toBoard(e.clientX, e.clientY);
 					setBand({ x0: start.x, y0: start.y, x1: at.x, y1: at.y });
 				} else {
-					update({ pan: { x: pan.x + dx, y: pan.y + dy } });
+					changeView(panView, shiftedPoint(pan, dx, dy));
 				}
 			},
 			end() {
-				if (!moved) return select([]);
 				const region = band();
-				if (!region) return;
 				setBand(null);
-				const [left, right] = [Math.min(region.x0, region.x1), Math.max(region.x0, region.x1)];
-				const [top, bottom] = [Math.min(region.y0, region.y1), Math.max(region.y0, region.y1)];
-				const nodes = read.nodeIds().filter((id) => {
-					if (isPinned(id) || !shown(id)) return false;
-					const { x, y } = position(id);
-					const { width, height } = size(id);
-					return x < right && x + width > left && y < bottom && y + height > top;
+				if (!moved) return pick({}, { shiftKey: event.shiftKey, region: true });
+				if (!region) return;
+				const { nodes, edges, ties } = regionSelection(region, {
+					nodeIds: read.nodeIds(), edges: read.edges(), ties: layout().ties,
+					pinned: isPinned, shown, position, size, route: routeOf, tieShown,
 				});
-				// A connection is caught when any part of its curve passes through the region.
-				const edges = Object.entries(read.edges())
-					.filter(([, edge]) => edge.from.node in read.nodes() && edge.to.node in read.nodes())
-					.filter(([, edge]) => shown(edge.from.node) && shown(edge.to.node))
-					.filter(([id]) => {
-						const points = routePoints(routeOf(id));
-						return points.some((p) => p.x >= left && p.x <= right && p.y >= top && p.y <= bottom);
-					})
-					.map(([id]) => id);
-				const ties = Object.entries(layout().ties)
-					.filter(([id, tie]) => tieShown(id) && tie.x >= left && tie.x <= right && tie.y >= top && tie.y <= bottom)
-					.map(([id]) => id);
-				select(nodes, edges, ties);
+				pick({ nodes, edges, ties }, { shiftKey: event.shiftKey, region: true });
 			},
+			cancel: () => setBand(null),
 		});
 	};
 
@@ -348,43 +313,17 @@ export function Board({ document, components, results, transact, preview, view, 
 		return crossedEdges({ from, to }, routes);
 	};
 	// The tie whose bar (with its padding) the point is on, if any.
-	const tieAt = (point) => {
-		const { padding, width } = tieTokens();
-		const reach = Math.max(4, width);
-		return Object.entries(layout().ties).find(([id, tie]) => {
-			if (!tieShown(id)) return false;
-			const [a, b] = paddedBar(tie, padding);
-			const [dx, dy] = [b.x - a.x, b.y - a.y];
-			const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
-			return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy)) <= reach;
-		})?.[0];
-	};
-	// The tie an edge passes through at `point`: the one whose slot on the edge is near it.
-	const tieOnEdge = (id, point) => {
-		const list = (read.edge(id)?.ties ?? []).filter((tie) => tie in read.ties());
-		const route = routeOf(id);
-		const reach = tieTokens().padding + tieTokens().pitch;
-		const near = list.map((tie, i) => ({ tie, distance: Math.hypot(route[i + 1].x - point.x, route[i + 1].y - point.y) })).filter((c) => c.distance <= reach);
-		return near.sort((a, b) => a.distance - b.distance)[0]?.tie;
-	};
-	const tieHint = (start, to) => {
-		const crossed = crossedBy(start, to);
-		if (!crossed) return "";
-		const target = tieAt(to);
-		if (target) {
-			const adding = crossed.edges.filter((edge) => !read.edge(edge).ties?.includes(target)).length;
-			return adding ? `add ${adding} edge${adding === 1 ? "" : "s"} to tie` : "";
-		}
-		const count = crossed.edges.length;
-		return count === 1 ? "add a bend" : `tie ${count} edges`;
-	};
+	const tieAt = (point) => tieAtPoint(point, layout().ties, tieShown, tokens());
+	const tieOnEdge = (id, point) => tieOnRoute(point, (read.edge(id)?.ties ?? []).filter((tie) => tie in read.ties()), routeOf(id), tokens());
+	const tieHint = (start, to) => tieGestureHint(crossedBy(start, to), tieAt(to), read.edges());
+
 	const tieGesture = (event, start) => {
 		const rect = element.getBoundingClientRect();
-		drag(event, {
+		dragBoardPointer(event, {
 			move(_dx, _dy, e) {
 				const to = toBoard(e.clientX, e.clientY);
 				const hint = tieHint(start, to);
-				setTieLine({ from: start, to, hint, screen: { x: e.clientX - rect.left, y: e.clientY - rect.top } });
+				setTieLine({ from: start, to, hint, screen: relativePoint({ x: e.clientX, y: e.clientY }, rect) });
 			},
 			end(_dx, _dy, e) {
 				setTieLine(null);
@@ -393,7 +332,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				if (!crossed) return;
 				const target = tieAt(end);
 				if (target) return run(tieEdges(document(), crossed.edges, { id: target, crossings: crossed.crossings }));
-				run(tieEdges(document(), crossed.edges, { id: newId(), x: Math.round(crossed.at.x), y: Math.round(crossed.at.y), crossings: crossed.crossings }));
+				run(tieEdges(document(), crossed.edges, { id: newId(), ...roundedPoint(crossed.at), crossings: crossed.crossings }));
 			},
 			cancel: () => setTieLine(null),
 		});
@@ -401,10 +340,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// Zooms to `target` (held within ZOOM), keeping the point under (clientX, clientY) in place.
 	const zoomAt = (clientX, clientY, target) => {
-		const { pan, zoom } = current();
-		const next = Math.min(ZOOM.max, Math.max(ZOOM.min, target));
-		const at = toBoard(clientX, clientY);
-		update({ zoom: next, pan: { x: pan.x + at.x * (zoom - next), y: pan.y + at.y * (zoom - next) } });
+		changeView(zoomView, toBoard(clientX, clientY), target);
 	};
 
 	const onWheel = (event) => {
@@ -420,26 +356,28 @@ export function Board({ document, components, results, transact, preview, view, 
 		const { pan, zoom } = current();
 		if (event.ctrlKey || event.metaKey) {
 			// A mouse wheel notch reports ±100, a pinch a few: capping the delta keeps a notch to a small step.
-			const delta = Math.max(-WHEEL_STEP, Math.min(WHEEL_STEP, event.deltaY));
-			zoomAt(event.clientX, event.clientY, zoom * Math.exp(-delta * 0.01));
+			zoomAt(event.clientX, event.clientY, wheelZoom(zoom, event.deltaY));
 		} else {
-			update({ pan: { x: pan.x - event.deltaX, y: pan.y - event.deltaY } });
+			changeView(panView, shiftedPoint(pan, -event.deltaX, -event.deltaY));
 		}
 	};
 
 	// ---- moving nodes: the whole drag is previewed in this tab and sent as one "move nodes" transaction
-	const moveSelection = (event, ids, ties = selectedTies()) => {
+	const moveSelection = (event, ids, ties = selectedTies(), onClick = () => {}) => {
 		if (event.button !== 0 || flags().grid) return;
 		event.preventDefault();
 		const { zoom } = current();
 		const before = document();
 		let moved = null;
-		drag(event, {
+		dragBoardPointer(event, {
 			move(dx, dy) {
-				moved = moveNodes(before, ids, dx / zoom, dy / zoom, { ties });
+				if (!moved && !movedPastClick(dx, dy)) return;
+				const delta = boardDelta(dx, dy, zoom);
+				moved = moveNodes(before, ids, delta.dx, delta.dy, { ties });
 				preview(moved.operations);
 			},
-			end: () => (moved ? run(moved) : preview(null)),
+			end: () => { if (moved) run(moved); else { preview(null); onClick(); } },
+			cancel: () => preview(null),
 		});
 	};
 
@@ -456,20 +394,9 @@ export function Board({ document, components, results, transact, preview, view, 
 		const zoom = current().zoom;
 		const minHeight = nodeMinHeight(portsOf(before, components, id, results()[id]), node.component);
 		let resized = null;
-		drag(event, {
+		dragBoardPointer(event, {
 			move(dx, dy) {
-				dx /= zoom;
-				dy /= zoom;
-				const bounds = {};
-				if (direction.includes("e") || direction.includes("w")) {
-					bounds.width = Math.max(MIN_NODE_WIDTH, initial.width + (direction.includes("w") ? -dx : dx));
-					if (direction.includes("w")) bounds.x = node.x + initial.width - bounds.width;
-				}
-				if (direction.includes("n") || direction.includes("s")) {
-					bounds.height = Math.max(minHeight, initial.height + (direction.includes("n") ? -dy : dy));
-					if (direction.includes("n")) bounds.y = node.y + initial.height - bounds.height;
-				}
-				resized = resizeNode(before, id, bounds);
+				resized = resizeNode(before, id, resizedNode(node, initial, direction, dx, dy, zoom, MIN_NODE_WIDTH, minHeight));
 				preview(resized.operations);
 			},
 			end() {
@@ -493,38 +420,41 @@ export function Board({ document, components, results, transact, preview, view, 
 	const pin = (ids) => {
 		const next = { ...pinned() };
 		for (const id of ids) next[id] = boardToScreen(position(id), current());
-		update({ pinned: next });
+		changeView(pinView, next);
 	};
-	const unpin = (ids) => {
-		const next = { ...pinned() };
-		for (const id of ids) delete next[id];
-		update({ pinned: next });
-	};
+	const unpin = (ids) => changeView(unpinView, ids);
 	const togglePin = (id) => (isPinned(id) ? unpin([id]) : pin([id]));
 
 	// Dragging a pinned node moves its screen position: view state, never a transaction.
-	const movePinned = (event, id) => {
+	const movePinned = (event, id, onClick = () => {}) => {
 		if (event.button !== 0) return;
 		event.preventDefault();
 		const start = pinned()[id];
-		drag(event, { move: (dx, dy) => update({ pinned: { ...pinned(), [id]: { x: start.x + dx, y: start.y + dy } } }) });
+		let moved = false;
+		dragBoardPointer(event, { move: (dx, dy) => { if (!moved && !movedPastClick(dx, dy)) return; moved = true; changeView(pinView, { [id]: shiftedPoint(start, dx, dy) }); }, end: () => { if (!moved) onClick(); } });
 	};
 
 	const onTitleDown = (event, id) => {
 		event.stopPropagation();
-		if (isPinned(id) && !event.shiftKey) return select([id]), movePinned(event, id);
-		if (event.shiftKey) return select(toggle(selectedNodes(), id), selectedEdges(), selectedTies());
-		const ids = selectedNodes().includes(id) ? selectedNodes() : [id];
-		if (event.metaKey || event.ctrlKey) return run(passThroughNodes(document(), ids));
-		if (event.altKey) return duplicate(ids);
-		if (!selectedNodes().includes(id)) select(ids);
-		moveSelection(event, ids);
+		const picked = intent({ nodes: [id] }, { surface: "title", shiftKey: event.shiftKey, metaKey: event.metaKey, ctrlKey: event.ctrlKey, altKey: event.altKey, defer: true });
+		const ids = titleParticipants(actionNodes(), id);
+		if (picked.action === "pass-through") return run(passThroughNodes(document(), ids));
+		if (picked.action === "duplicate") return duplicate(ids);
+		changeView(selectView, picked.press);
+		if (!picked.move) return;
+		const pressedSelection = selection();
+		const release = () => {
+			const next = deferredPickSelection(picked, pressedSelection, selection());
+			if (next) changeView(selectView, next);
+		};
+		if (isPinned(id)) return movePinned(event, id, release);
+		moveSelection(event, ids, selectedTies(), release);
 	};
 
 	// ---- drawing an edge from an output to an input
 	const onOutputDown = (event, from) => {
 		event.stopPropagation();
-		drag(event, {
+		dragBoardPointer(event, {
 			move: (_dx, _dy, e) => setDrawing({ from, ...toBoard(e.clientX, e.clientY) }),
 			end(_dx, _dy, e) {
 				setDrawing(null);
@@ -545,17 +475,17 @@ export function Board({ document, components, results, transact, preview, view, 
 		event.stopPropagation();
 		const tie = event.altKey && event.button === 0 ? tieOnEdge(id, toBoard(event.clientX, event.clientY)) : undefined;
 		if (tie) return run(untieEdge(document(), id, tie));
-		select(selectedNodes(), event.shiftKey ? toggle(selectedEdges(), id) : [id], event.shiftKey ? selectedTies() : []);
+		pick({ edges: [id] }, { surface: "edge", shiftKey: event.shiftKey });
 	};
 
 	// A tie's bar: click selects it (⇧ adds, or takes it out again), a drag moves the selection.
 	const onTieDown = (event, id) => {
 		event.stopPropagation();
 		if (event.button !== 0) return;
-		if (event.shiftKey) return select(selectedNodes(), selectedEdges(), toggle(selectedTies(), id));
-		const keep = selectedTies().includes(id);
-		if (!keep) select([], [], [id]);
-		moveSelection(event, keep ? selectedNodes() : [], keep ? selectedTies() : [id]);
+		const picked = intent({ ties: [id] }, { surface: "tie", shiftKey: event.shiftKey, defer: true });
+		changeView(selectView, picked.press);
+		if (!picked.move) return;
+		moveSelection(event, actionNodes(), selectedTies(), () => picked.release && changeView(selectView, picked.release));
 	};
 
 	// ---- adding a node from the palette, in the middle of the visible Board
@@ -567,7 +497,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			if (replaced)
 				return batch(() => {
 					run(replaced.transaction);
-					update({ selection: selectionOf(replaced.ids), panels: { ...current().panels, palette: false } });
+					setView(panelsView(selectView(current(), { nodes: replaced.ids }), { palette: false }));
 				});
 		}
 		if (selectedEdges().length) {
@@ -575,15 +505,15 @@ export function Board({ document, components, results, transact, preview, view, 
 			if (spliced)
 				return batch(() => {
 					run(spliced.transaction);
-					update({ selection: selectionOf(spliced.ids), panels: { ...current().panels, palette: false } });
+					setView(panelsView(selectView(current(), { nodes: spliced.ids }), { palette: false }));
 				});
 		}
 		const rect = element.getBoundingClientRect();
-		const { x, y } = toBoard(rect.left + rect.width / 2, rect.top + rect.height / 2);
+		const { x, y } = screenToBoard(relativePoint(centrePoint(rect), rect), geometry());
 		const id = `${component}-${newId()}`;
 		batch(() => {
-			run(addNode(document(), { id, component, x: Math.round(x), y: Math.round(y) }));
-			update({ selection: selectionOf([id]), panels: { ...current().panels, palette: false } });
+			run(addNode(document(), { id, component, ...roundedPoint({ x, y }) }));
+			setView(panelsView(selectView(current(), { nodes: [id] }), { palette: false }));
 		});
 	};
 
@@ -591,23 +521,23 @@ export function Board({ document, components, results, transact, preview, view, 
 	const typing = (event) => event.target.closest?.("input, textarea, select, [contenteditable]");
 	const deleteSelection = () => {
 		batch(() => {
-			run(removeSelection(document(), { nodes: selectedNodes(), edges: selectedEdges(), ties: selectedTies() }));
+			run(removeSelection(document(), { nodes: actionNodes(), edges: selectedEdges(), ties: selectedTies() }));
 			select([]);
 		});
 	};
-	const toggleInspector = () => update({ panels: { ...current().panels, inspector: !current().panels.inspector } });
-	const group = () => run(groupNodes(document(), selectedNodes(), { id: newId() }));
+	const toggleInspector = () => changeView(panelsView, { inspector: !panels().inspector });
+	const group = () => run(groupNodes(document(), actionNodes(), { id: newId() }));
 	// Two selected nodes trade connections when all of them fit the other (see swapConnections).
-	const swappable = () => selectedNodes().length === 2 && swapConnections(document(), components, selectedNodes(), results()) !== null;
+	const swappable = () => actionNodes().length === 2 && swapConnections(document(), components, actionNodes(), results()) !== null;
 	const swap = () => {
-		const swapped = selectedNodes().length === 2 && swapConnections(document(), components, selectedNodes(), results());
+		const swapped = actionNodes().length === 2 && swapConnections(document(), components, actionNodes(), results());
 		if (swapped) run(swapped);
 	};
 	// The first selected node merges into the second, its connections moving over (see mergeNodes).
-	const mergeable = () => selectedNodes().length === 2 && mergeNodes(document(), components, selectedNodes(), results()) !== null;
+	const mergeable = () => actionNodes().length === 2 && mergeNodes(document(), components, actionNodes(), results()) !== null;
 	const merge = () => {
-		const [, into] = selectedNodes();
-		const merged = into && mergeNodes(document(), components, selectedNodes(), results());
+		const [, into] = actionNodes();
+		const merged = into && mergeNodes(document(), components, actionNodes(), results());
 		if (merged)
 			batch(() => {
 				run(merged);
@@ -615,16 +545,16 @@ export function Board({ document, components, results, transact, preview, view, 
 			});
 	};
 	const ungroup = () => {
-		const edit = ungroupNodes(document(), selectedNodes());
+		const edit = ungroupNodes(document(), actionNodes());
 		if (edit.operations.length) run(edit);
 	};
 
 	// ---- connecting the first selected node to the second: by hand in the connect bar (⇧C), or
 	// every port of the same name at once, from the left node into the right one (⌥⌘C, see connectMatching)
 	const [connecting, setConnecting] = createSignal(null); // [from, to] while the connect bar is open
-	const twoSelected = () => selectedNodes().length === 2;
+	const twoSelected = () => actionNodes().length === 2;
 	const matching = () => {
-		const [a, b] = [...selectedNodes()].sort((one, other) => position(one).x - position(other).x);
+		const [a, b] = horizontalOrder(actionNodes(), position);
 		const ports = { outputs: portsOf(document(), components, a, results()[a]).outputs, inputs: portsOf(document(), components, b, results()[b]).inputs };
 		return twoSelected() ? connectMatching(document(), components, [a, b], ports, { newId }) : null;
 	};
@@ -632,7 +562,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		const edit = matching();
 		if (edit) run(edit);
 	};
-	const openConnectBar = () => twoSelected() && setConnecting(selectedNodes());
+	const openConnectBar = () => twoSelected() && setConnecting(actionNodes());
 	const connectBarNodes = () => {
 		const [a, b] = connecting() ?? [];
 		if (!read.node(a) || !read.node(b)) return null;
@@ -655,9 +585,9 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- the command bar (⌘K): every component to add, and the actions the keyboard also reaches
 	const [commandBarOpen, setCommandBarOpen] = createSignal(false);
-	const hasNodes = () => selectedNodes().length > 0;
+	const hasNodes = () => actionNodes().length > 0;
 	const hasSelection = () => hasNodes() || selectedEdges().length > 0 || selectedTies().length > 0;
-	const inCluster = () => Object.values(read.clusters()).some((cluster) => cluster.nodes.some((node) => selectedNodes().includes(node)));
+	const inCluster = () => Object.values(read.clusters()).some((cluster) => cluster.nodes.some((node) => actionNodes().includes(node)));
 	// A function, not a memo: reloading swaps components in place, and the bar reads this when it opens.
 	const commands = () => [
 		...Object.keys(components)
@@ -667,16 +597,16 @@ export function Board({ document, components, results, transact, preview, view, 
 				label: component,
 				icon: () => Icon(components[component], 32),
 				run: ({ shift } = {}) => add(component, { each: shift, replace: shift }),
-				hint: () => (selectedEdges().length > 1 ? "⏎ one for all selected connections · ⇧⏎ one per connection" : selectedEdges().length ? "⏎ goes in the middle of the selected connection" : selectedNodes().length ? "⏎ add in the middle of the view · ⇧⏎ replace the selected node, keeping compatible connections" : null),
+				hint: () => (selectedEdges().length > 1 ? "⏎ one for all selected connections · ⇧⏎ one per connection" : selectedEdges().length ? "⏎ goes in the middle of the selected connection" : actionNodes().length ? "⏎ add in the middle of the view · ⇧⏎ replace the selected node, keeping compatible connections" : null),
 			})),
 		{ kind: "Action", label: "Undo", run: undo },
 		{ kind: "Action", label: "Redo", run: redo },
 		{ kind: "Action", label: "Select all", run: () => select([...read.nodeIds()]) },
-		{ kind: "Action", label: "Pin selection to the screen", run: () => pin(selectedNodes().filter((id) => !isPinned(id))), enabled: () => selectedNodes().some((id) => !isPinned(id)) },
-		{ kind: "Action", label: "Unpin selection", run: () => unpin(selectedNodes()), enabled: () => selectedNodes().some(isPinned) },
-		{ kind: "Action", label: "Spotlight the selected Frame", run: spotlightSelection, enabled: () => selectedNodes().some((id) => isFrame(id) && id !== spotlight()) },
+		{ kind: "Action", label: "Pin selection to the screen", run: () => pin(actionNodes().filter((id) => !isPinned(id))), enabled: () => actionNodes().some((id) => !isPinned(id)) },
+		{ kind: "Action", label: "Unpin selection", run: () => unpin(actionNodes()), enabled: () => actionNodes().some(isPinned) },
+		{ kind: "Action", label: "Spotlight the selected Frame", run: spotlightSelection, enabled: () => actionNodes().some((id) => isFrame(id) && id !== spotlight()) },
 		{ kind: "Action", label: "Stop the Spotlight", run: () => setSpotlight(null), enabled: () => spotlight() !== null },
-		{ kind: "Action", label: "Duplicate selection", run: () => duplicate(selectedNodes()), enabled: hasNodes },
+		{ kind: "Action", label: "Duplicate selection", run: () => duplicate(actionNodes()), enabled: hasNodes },
 		{ kind: "Action", label: "Group selection", run: group, enabled: hasNodes },
 		{ kind: "Action", label: "Swap the two selected nodes' connections", run: swap, enabled: swappable },
 		{ kind: "Action", label: "Merge the first selected node into the second", run: merge, enabled: mergeable },
@@ -685,46 +615,15 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Ungroup selection", run: ungroup, enabled: inCluster },
 		{ kind: "Action", label: "Delete selection", run: deleteSelection, enabled: hasSelection },
 		{ kind: "Action", label: "Show or hide the Inspector", run: toggleInspector },
-		{ kind: "Action", label: "Reset view", run: () => update({ pan: { x: 0, y: 0 }, zoom: 1 }) },
+		{ kind: "Action", label: "Reset view", run: () => changeView(resetView) },
 		{ kind: "Action", label: "Clear selection", run: () => select([]), enabled: hasSelection },
 	];
 
 	// ---- nudging: arrows move the selected nodes with a movable Handle by 1 point (10 with ⇧). A run
 	// of presses accumulates one offset from where it began, previews live, and commits as a single
 	// "nudge" Transaction once the keys go quiet (or the selection or mode changes).
-	const NUDGE_QUIET = 450;
-	let nudging = null;
-	const commitNudge = () => {
-		if (!nudging) return;
-		const run = nudging;
-		nudging = null;
-		clearTimeout(run.timer);
-		run.edit(groupMoveFields(run.participants, run.dx, run.dy), false);
-	};
-	const nudge = (event) => {
-		const step = nudgeStep(event.key, event.shiftKey);
-		if (!step || mode() !== "normal") return false;
-		// A focused Display that handles arrows itself, or a handler that already used the key, keeps it.
-		if (event.defaultPrevented || event.target.closest?.(".node-content")) return false;
-		if (!nudging) {
-			const participants = nudgeParticipants(results(), selectedNodes());
-			if (!participants.length) return false;
-			nudging = { participants, dx: 0, dy: 0, edit: editor.editMany("nudge") };
-		}
-		nudging.dx += step[0];
-		nudging.dy += step[1];
-		nudging.edit(groupMoveFields(nudging.participants, nudging.dx, nudging.dy), true);
-		clearTimeout(nudging.timer);
-		nudging.timer = setTimeout(commitNudge, NUDGE_QUIET);
-		return true;
-	};
-	// A string, so previews (which rebuild the selection's array) don't count as a change.
-	const nudgeScope = createMemo(() => `${mode()}\n${selectedNodes().join("\n")}`);
-	createEffect(() => {
-		nudgeScope();
-		untrack(commitNudge);
-	});
-	onCleanup(() => untrack(commitNudge));
+	const nudging = nudgeController({ mode, selection: actionNodes, results, editMany: editor.editMany });
+	const nudge = (event) => !event.defaultPrevented && !event.target.closest?.(".node-content") && nudging.press(event.key, event.shiftKey);
 
 	const onKeyDown = (event) => {
 		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -735,7 +634,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		if (command && (event.key === "=" || event.key === "+" || event.key === "-")) {
 			event.preventDefault();
 			const rect = element.getBoundingClientRect();
-			return zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, current().zoom * (event.key === "-" ? 1 / KEY_STEP : KEY_STEP));
+			return zoomAt(centrePoint(rect).x, centrePoint(rect).y, keyZoom(zoom(), event.key));
 		}
 		if (typing(event)) return;
 		if (!command && !event.altKey && nudge(event)) return event.preventDefault();
@@ -749,16 +648,16 @@ export function Board({ document, components, results, transact, preview, view, 
 		else if (!command && !event.altKey && event.key === "s") setMode("normal");
 		else if (!command && !event.altKey && event.key === "v") setMode("view");
 		else if (!command && !event.altKey && event.key === "t") setMode("tune");
-		else if (command && event.altKey && event.shiftKey && event.key === "Enter") update({ focus: NO_FOCUS });
+		else if (command && event.altKey && event.shiftKey && event.key === "Enter") changeView(focusView, NO_FOCUS);
 		else if (mode() !== "normal" && event.key === "Escape") setMode("normal");
 		else if (mode() === "view" && !command && (event.key === "ArrowLeft" || event.key === "ArrowRight"))
-			update({ level: Math.max(0, Math.min(FULL, level() + (event.key === "ArrowRight" ? -1 : 1))) });
+			changeView(levelView, stepLevel(level(), event.key, FULL));
 		else if (mode() === "view" && !command && (event.key === "ArrowUp" || event.key === "ArrowDown"))
-			update({ focus: Math.max(0, Math.min(FOCUS.length - 1, focus() + (event.key === "ArrowDown" ? 1 : -1))) });
-		else if (event.key === "Escape") update({ selection: selectionOf(), panels: { ...current().panels, palette: false } });
+			changeView(focusView, stepFocus(focus(), event.key, FOCUS.length));
+		else if (event.key === "Escape") setView(panelsView(selectView(current(), { nodes: [] }), { palette: false }));
 		else if (command && event.key === "a") select(read.nodeIds().filter(shown));
-		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && selectedNodes().length > 0) ungroup();
-		else if (command && event.key === "g" && selectedNodes().length > 0) group();
+		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && actionNodes().length > 0) ungroup();
+		else if (command && event.key === "g" && actionNodes().length > 0) group();
 		else return;
 		event.preventDefault();
 	};
@@ -770,11 +669,11 @@ export function Board({ document, components, results, transact, preview, view, 
 	const VIEW = "local-publisher/view";
 	const viewMiddle = () => {
 		const rect = element.getBoundingClientRect();
-		return toBoard(rect.left + rect.width / 2, rect.top + rect.height / 2);
+		return screenToBoard(relativePoint(centrePoint(rect), rect), geometry());
 	};
 	let lastPaste = { key: null, count: 0 };
 	const onCopy = (event) => {
-		const ids = selectedNodes().filter(shown);
+		const ids = actionNodes();
 		if (typing(event) || ids.length === 0) return;
 		event.preventDefault();
 		event.clipboardData.setData("text/plain", JSON.stringify({ [CLIPBOARD]: copyNodes(document(), ids), [VIEW]: viewMiddle() }));
@@ -788,12 +687,9 @@ export function Board({ document, components, results, transact, preview, view, 
 		} catch {}
 		if (!clipboard) return;
 		event.preventDefault();
-		const middle = viewMiddle();
-		const moved = copiedView ? { x: Math.round(middle.x - copiedView.x), y: Math.round(middle.y - copiedView.y) } : { x: 0, y: 0 };
-		const key = `${moved.x},${moved.y} ${text}`;
-		lastPaste = { key, count: lastPaste.key === key ? lastPaste.count + 1 : moved.x || moved.y ? 0 : 1 };
-		const offset = 30 * lastPaste.count;
-		const { transaction, ids } = pasteNodes(document(), clipboard, { dx: moved.x + offset, dy: moved.y + offset, newId });
+		const placement = pastePlacement(lastPaste, text, copiedView, viewMiddle());
+		lastPaste = placement.state;
+		const { transaction, ids } = pasteNodes(document(), clipboard, { ...placement.offset, newId });
 		batch(() => {
 			run(transaction);
 			select(ids);
@@ -835,11 +731,11 @@ export function Board({ document, components, results, transact, preview, view, 
 			onTuneDown: () => onTuneDown(id),
 			onTuneClick: (event) => onTuneClick(event, id),
 			components,
-			connected: (input) => Object.entries(read.edges()).some(([edgeId, edge]) => !edge.muted && edge.to.node === id && edge.to.input === input && !reasonOf(id, edgeId)),
+			connected: (input) => !!indexedEdges().feeding(id, input).honoured,
 			// The References into an input, each with why it isn't live, if it isn't.
 			references: (input) =>
-				Object.entries(read.edges())
-					.filter(([, edge]) => edge.reference && !edge.muted && edge.to.node === id && edge.to.input === input)
+				indexedEdges().input(id, input)
+					.filter(([, edge]) => edge.reference && !edge.muted)
 					.map(([edgeId, edge]) => ({ source: sourceLabel(edge.from), node: edge.from.node, variable: edge.from.variable, reason: reasonOf(id, edgeId) })),
 			// A Variable is selected through its writer.
 			onReference: (source, variable) => {
@@ -853,9 +749,9 @@ export function Board({ document, components, results, transact, preview, view, 
 			preview,
 			gestures,
 			observer,
-			view: () => current().nodes?.[id] ?? {},
-			setView: (state) => update({ nodes: { ...current().nodes, [id]: state } }),
-			outgoing: () => Object.entries(read.edges()).filter(([, edge]) => edge.from.node === id),
+			view: () => nodeViews()?.[id] ?? {},
+			setView: (state) => changeView(setNodeView, id, state),
+			outgoing: () => indexedEdges().outgoing(id),
 			onTitleDown: (event) => onTitleDown(event, id),
 			onResizeDown: (event, direction) => onResizeDown(event, id, direction),
 			editor,
@@ -865,7 +761,7 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	const nodeIds = read.nodeIds;
 	const edgeIds = createMemo(() => read.edgeIds().filter((id) => drawn(read.edge(id))), [], { equals: sameList });
-	const tieIds = () => Object.keys(layout().ties);
+	const tieIds = routes.tieIds;
 	const clusterIds = read.clusterIds;
 
 	element = h(
@@ -898,7 +794,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		),
 		h(
 			"div.board-content",
-			{ style: () => ({ transform: `translate(${current().pan.x}px, ${current().pan.y}px) scale(${current().zoom})` }) },
+			{ style: () => ({ transform: `translate(${pan().x}px, ${pan().y}px) scale(${zoom()})` }) },
 			h(For, { each: clusterIds }, (id) =>
 				ClusterView({
 					id,
@@ -926,7 +822,7 @@ export function Board({ document, components, results, transact, preview, view, 
 						onPointerDown: (event) => onEdgeDown(event, id),
 						onPointerMove: (event) => {
 							const rect = element.getBoundingClientRect();
-							setUntieHint(event.altKey && tieOnEdge(id, toBoard(event.clientX, event.clientY)) ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : null);
+							setUntieHint(event.altKey && tieOnEdge(id, toBoard(event.clientX, event.clientY)) ? relativePoint({ x: event.clientX, y: event.clientY }, rect) : null);
 						},
 						onPointerLeave: () => setUntieHint(null),
 						onMute: () => run(muteEdges(document(), [id])),
@@ -934,11 +830,11 @@ export function Board({ document, components, results, transact, preview, view, 
 				),
 				h(For, { each: tieIds }, (id) =>
 					TieView({
-						tie: () => layout().ties[id],
+						tie: () => routes.tie(id),
 						hidden: () => !tieShown(id),
 						selected: () => selectedTies().includes(id),
 						onPointerDown: (event) => onTieDown(event, id),
-						padding: tieTokens().padding,
+						padding: tokens().padding,
 					})
 				),
 				h(Show, { when: tieLine }, () => h("path.drawing", { d: () => `M ${tieLine().from.x} ${tieLine().from.y} L ${tieLine().to.x} ${tieLine().to.y}` })),
@@ -950,17 +846,12 @@ export function Board({ document, components, results, transact, preview, view, 
 			h(For, { each: () => nodeIds().filter((id) => !isPinned(id)) }, (id) => nodeView(id)),
 			h(Show, { when: band }, () =>
 				h("div.band", {
-					style: () => ({
-						left: `${Math.min(band().x0, band().x1)}px`,
-						top: `${Math.min(band().y0, band().y1)}px`,
-						width: `${Math.abs(band().x1 - band().x0)}px`,
-						height: `${Math.abs(band().y1 - band().y0)}px`,
-					}),
+					style: () => Object.fromEntries(Object.entries(regionBounds(band())).map(([key, value]) => [key, `${value}px`])),
 				})
 			)
 		),
-		h(Show, { when: () => tieLine()?.hint }, () => h("div.tie-hint", { style: () => ({ left: `${tieLine().screen.x + 14}px`, top: `${tieLine().screen.y + 14}px` }) }, () => tieLine().hint)),
-		h(Show, { when: untieHint }, () => h("div.tie-hint", { style: () => ({ left: `${untieHint().x + 14}px`, top: `${untieHint().y + 14}px` }) }, "untie")),
+		h(Show, { when: () => tieLine()?.hint }, () => h("div.tie-hint", { style: () => ({ left: `${shiftedPoint(tieLine().screen, 14, 14).x}px`, top: `${shiftedPoint(tieLine().screen, 14, 14).y}px` }) }, () => tieLine().hint)),
+		h(Show, { when: untieHint }, () => h("div.tie-hint", { style: () => ({ left: `${shiftedPoint(untieHint(), 14, 14).x}px`, top: `${shiftedPoint(untieHint(), 14, 14).y}px` }) }, "untie")),
 		h("div.pinned-layer", h(For, { each: pinnedIds }, (id) => nodeView(id))),
 		CommandBar({ open: commandBarOpen, setOpen: setCommandBarOpen, commands }),
 		ConnectBar({ nodes: connectBarNodes, close: () => setConnecting(null), connect: connectPorts }),
@@ -969,33 +860,34 @@ export function Board({ document, components, results, transact, preview, view, 
 			when: tune,
 			fallback: () =>
 				Palette({
-					open: () => current().panels.palette,
-					setOpen: (palette) => update({ panels: { ...current().panels, palette } }),
+					open: () => panels().palette,
+					setOpen: (palette) => changeView(panelsView, { palette }),
 					components,
 					add,
 					spotlight,
 					spotlightLocked,
-					setSpotlightLocked: (spotlightLocked) => update({ spotlightLocked }),
+					setSpotlightLocked: (spotlightLocked) => changeView(lockSpotlightView, spotlightLocked),
 				}),
 		}, () =>
 			Outline({
 				document,
 				components,
 				frame: spotlight,
-				settings: () => current().outline,
-				setSettings: (outline) => update({ outline }),
+				settings: () => outlineSettings(),
+				setSettings: (outline) => changeView(outlineView, outline),
 				selection: selectedNodes,
-				select: (nodes) => select(nodes),
+				select: (nodes, options) => pick({ nodes }, options),
 				display: outlineDisplay,
 			})
 		),
 		ModeSwitch({ mode, setMode }),
-		ViewLevel({ level, setLevel: (next) => update({ level: next }), focus, setFocus: (next) => update({ focus: next }), mode }),
+		ViewLevel({ level, setLevel: (next) => changeView(levelView, next), focus, setFocus: (next) => changeView(focusView, next), mode }),
 		Inspector({
-			open: () => Boolean(current().panels.inspector),
-			setOpen: (inspector) => update({ panels: { ...current().panels, inspector } }),
+			open: () => Boolean(panels().inspector),
+			setOpen: (inspector) => changeView(panelsView, { inspector }),
 			document,
 			readers: read,
+			edges: indexedEdges,
 			components,
 			results,
 			selection: selectedNodes,
@@ -1027,25 +919,23 @@ function ModeSwitch({ mode, setMode }) {
 const CELL = 14;
 function ViewLevel({ level, setLevel, focus, setFocus, mode }) {
 	const rows = FOCUS.length;
-	const clamp = (value, max) => Math.max(0, Math.min(max, value));
 	const at = (grid, event) => {
 		const rect = grid.getBoundingClientRect();
-		return { x: clamp(event.clientX - rect.left - CELL / 2, FULL * CELL), y: clamp(event.clientY - rect.top - CELL / 2, (rows - 1) * CELL) };
+		return viewGridPoint({ x: event.clientX - rect.left, y: event.clientY - rect.top }, FULL, rows, CELL);
 	};
-	const settle = ({ x, y }) => {
-		const nextLevel = FULL - Math.round(x / CELL);
-		const nextFocus = Math.round(y / CELL);
-		if (nextLevel !== level()) setLevel(nextLevel);
-		if (nextFocus !== focus()) setFocus(nextFocus);
+	const settle = (point) => {
+		const next = viewGridSelection(point, FULL, CELL);
+		setLevel(next.level);
+		setFocus(next.focus);
 	};
 	const onGridDown = (event) => {
 		if (event.button !== 0) return;
 		event.preventDefault();
 		const grid = event.currentTarget;
 		settle(at(grid, event));
-		drag(event, { move: (dx, dy, e) => settle(at(grid, e)) });
+		dragBoardPointer(event, { move: (dx, dy, e) => settle(at(grid, e)) });
 	};
-	const cursor = () => ({ x: (FULL - level()) * CELL, y: focus() * CELL });
+	const cursor = () => gridCursor(level(), focus(), FULL, CELL);
 	return h(
 		"div.view-level",
 		{
@@ -1191,29 +1081,6 @@ function TieView({ tie, hidden = () => false, selected = () => false, onPointerD
 	)();
 }
 
-// A number from a design token (a unitless custom property, as --edge-width is), or `fallback`.
-function tokenNumber(name, fallback) {
-	const value = parseFloat(getComputedStyle(globalThis.document.documentElement).getPropertyValue(name));
-	return Number.isFinite(value) ? value : fallback;
-}
-
-// The tie tokens (see tokens.css), read once per use; the fallbacks are the token values.
-function tieTokens() {
-	return { pitch: tokenNumber("--tie-pitch", 6), width: tokenNumber("--tie-width", 4), padding: tokenNumber("--tie-padding", 6) };
-}
-
-// A node's ports, named. A function's ports come from its create-function's `args`; any other "ANY"
-// node (a variable) has one open input that takes the name of whatever output is dropped on it.
-// Outputs include the keys a node produces beyond its declared ones. The same lists position
-// edges and render ports.
-function portsOf(document, components, id, result) {
-	const component = components[document.nodes[id]?.component];
-	const declared = functionPorts(document, components, id);
-	const inputs = declared?.inputs ?? (typeof component?.inputs === "string" ? [undefined] : Object.keys(component?.inputs ?? {}));
-	const outputs = [...new Set([...(declared?.outputs ?? []), ...Object.keys(component?.outputs ?? {}), ...Object.keys(result?.outputs ?? {})])];
-	return { inputs, outputs };
-}
-
 // The old connector arrow (old/public/svg.js svgArrow, pointing east): a shaft and an open head.
 const Arrow = () => h("svg.arrow", { viewBox: "0 0 12 12" }, h("path", { d: "M 1 6 L 11 6 M 6 1 L 11 6 L 6 11" }));
 
@@ -1225,8 +1092,6 @@ function nodeMinHeight({ inputs, outputs }, component) {
 // the window's top left, at its size in points or, when that is larger than the window allows,
 // scaled down to fit (never up). It neither pans nor zooms with the Board.
 const SPOTLIGHT_MARGIN = 35;
-export const spotlightScale = ({ width, height }, windowSize, margin = SPOTLIGHT_MARGIN) =>
-	Math.max(0, Math.min(1, (windowSize.width - margin) / width, (windowSize.height - margin) / height)) || 0;
 
 function SpotlightView({ id, component, data, result, editor, windowSize, locked = () => false }) {
 	const size = () => ({ width: result()?.inputs?.width ?? data().width, height: result()?.inputs?.height ?? data().height });
@@ -1402,7 +1267,7 @@ function NodeView({
 }
 
 // Follows one pointer from pointerdown to pointerup, reporting movement in screen pixels.
-function drag(event, { move, end, cancel }) {
+function dragBoardPointer(event, { move, end, cancel }) {
 	const start = { x: event.clientX, y: event.clientY };
 	const onMove = (e) => move(e.clientX - start.x, e.clientY - start.y, e);
 	const cleanup = () => {

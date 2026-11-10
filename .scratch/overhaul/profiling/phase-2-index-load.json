@@ -1,0 +1,16 @@
+{
+  "document": "wg-third-doorway",
+  "readyMs": 1370,
+  "costs": {
+    "connected": {
+      "calls": 1911,
+      "ms": 0.8999999761581421
+    },
+    "references": {
+      "calls": 1911,
+      "ms": 1
+    }
+  },
+  "errors": [],
+  "method": "instrumented connected/references callbacks, one load, sums include performance.now overhead; not CPU profile; disposable document copy"
+}

@@ -1,3 +1,5 @@
+import { edgeIndex } from "./edge-index.js";
+
 // Focus: which nodes show, judged by how they connect to the selection. The view-mode axis that
 // ↑/↓ moves, beside the view level. Part of view state, never the Document. DOM-free.
 
@@ -11,12 +13,11 @@ export const NO_FOCUS = 0;
 
 // The ids that stay visible at `focus`, or null when nothing is hidden (focus 0, or no selection).
 // Connections count both ways, upstream and downstream.
-export function focusSet(document, selection, focus = NO_FOCUS) {
+export function focusSet(document, selection, focus = NO_FOCUS, index = edgeIndex(document.edges, Object.keys(document.nodes))) {
 	const selected = selection.filter((id) => id in document.nodes);
 	if (focus === NO_FOCUS || selected.length === 0) return null;
-	const edges = Object.values(document.edges ?? {}).filter((edge) => edge.from.node in document.nodes && edge.to.node in document.nodes);
-	const upstream = (id) => edges.filter((edge) => edge.to.node === id).map((edge) => edge.from.node);
-	const downstream = (id) => edges.filter((edge) => edge.from.node === id).map((edge) => edge.to.node);
+	const upstream = (id) => index.neighbours(id, "in");
+	const downstream = (id) => index.neighbours(id, "out");
 	const visible = new Set(selected);
 	if (focus >= 3) return visible;
 	if (focus === 2) {

@@ -129,7 +129,7 @@ Something that turns marks into a specific output: canvas, SVG, PDF, PNG, MP4 an
 _Avoid_: exporter, backend
 
 **Frame**:
-A node that displays the marks it receives, rendered live through a chosen renderer. A Frame with Handles wired in is editable: clicking a node's marks in it selects that node and activates its Handles; ⇧-clicking adds to the selection, and dragging any selected node makes a group move. Handles are never part of what a Frame outputs or exports.
+A node that displays the marks it receives, rendered live through a chosen renderer. A Frame with Handles wired in is editable: clicking a node's marks in it selects that node and activates its Handles; ⇧-clicking toggles it while retaining selected Edges and Ties, and dragging any selected node makes a group move. Handles are never part of what a Frame outputs or exports.
 _Avoid_: canvas (node), preview, pdfCanvas. Say "video frame" for one image of an animation.
 
 ### Viewing
@@ -162,7 +162,7 @@ Part of View state: **normal** (editing, S), **view** (V) or **tune** (T). In vi
 _Avoid_: tool, state
 
 **Outline**:
-The panel on the left in tune mode with a row for every node that feeds the Spotlight Frame: whatever evaluation reads to make its picture, through edges, References, Variables and called Functions, but not through muted edges. Rows sit in foldable groups (by Component, or by steps from the Frame) in a chosen order (name, tunable fields, or nearness to the Frame); clicking a row selects its node, ⇧-clicking adds to the selection, and clicking a group's name selects every node in it. A node with a Display shows it under its row.
+The panel on the left in tune mode with a row for every node that feeds the Spotlight Frame: whatever evaluation reads to make its picture, through edges, References, Variables and called Functions, but not through muted edges. Rows sit in foldable groups (by Component, or by steps from the Frame) in a chosen order (name, tunable fields, or nearness to the Frame); clicking a row selects its node, ⇧- or ⌘-clicking toggles it while retaining selected Edges and Ties, and clicking a group's name selects every node in it. A node with a Display shows it under its row.
 _Avoid_: sidebar, layers, tree, node list
 
 **Spotlight**:

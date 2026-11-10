@@ -25,9 +25,9 @@ import { documentReaders } from "./readers.js";
 
 const LAYOUTS = { typography, transform };
 
-export function Inspector({ open, setOpen, document, components, results, selection, transact, preview, rename = () => null, reveal = () => {}, readers }) {
+export function Inspector({ open, setOpen, document, components, results, selection, transact, preview, rename = () => null, reveal = () => {}, readers, edges }) {
 	const read = readers ?? documentReaders(document);
-	const entries = createMemo(() => inspect(document(), components, selection(), results()));
+	const entries = createMemo(() => inspect(document(), components, selection(), results(), edges?.()));
 	// Controls are kept across edits (rebuilding one mid-gesture would drop it), so the list is
 	// keyed by selection, name and kind, and rows by position; each reads its current entry
 	// reactively. A new selection rebuilds them, so no control keeps a value from the last one.
@@ -47,7 +47,7 @@ export function Inspector({ open, setOpen, document, components, results, select
 			const found = entries().find((entry) => entry.group === group && entry.name === name);
 			return found ? key(found) : null;
 		});
-	const lists = createMemo(() => connections(document(), components, selection(), results()));
+	const lists = createMemo(() => connections(document(), components, selection(), results(), edges?.()));
 	const entry = (key) => entries().find((other) => key.endsWith(`\0${other.name}\0${other.kind}`));
 
 	return h(

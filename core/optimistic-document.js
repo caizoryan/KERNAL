@@ -69,9 +69,11 @@ export function createOptimisticDocument({ apply = applyTransaction } = {}) {
 			return reshow();
 		},
 
-		// The server applied `entry` (any author, undo and redo included). Returns { own }: whether it
-		// was one of this tab's pending Transactions.
+		// The server applied `entry` (any author, undo and redo included). `own` identifies pending
+		// Transactions; confirmed `before`/`after` let selection follow remote removals without
+		// mistaking an optimistic local delete or preview for a remote removal.
 		receive(entry) {
+			const before = confirmed;
 			const own = pending.some(({ transaction }) => transaction.id === entry.id);
 			const oldest = pending[0];
 			if (oldest && oldest.transaction.id === entry.id && oldest.applied) {
@@ -84,7 +86,7 @@ export function createOptimisticDocument({ apply = applyTransaction } = {}) {
 				rebuild();
 			}
 			reshow();
-			return { own };
+			return { own, before, after: confirmed };
 		},
 
 		// The server refused the Transaction with this id. Returns it, or undefined if it was not pending.

@@ -1,6 +1,6 @@
 # Overhaul Phase 1: manual acceptance checks
 
-These checks are **not yet signed off**. Automated tests and profiling do not establish visual/gesture correctness. Test the uncommitted working tree on `woodgreen`; no merge or commit is needed to run it.
+These checks are **not yet signed off**. Automated tests and profiling do not establish visual/gesture correctness. Phase 1 was committed on `woodgreen` as `02ccdbd`. Test the current working tree; no additional commit is needed to run it.
 
 ## Safe setup
 
@@ -55,3 +55,16 @@ Do this on both `wg-chain` and `wg-third-doorway`:
 ## Report back
 
 For a failure: Document, node ids, exact steps, expected/actual result, console error, and whether a reload fixes it. Record pass/fail next to the boxes above. Only then tick the manual acceptance boxes in tickets 04, 05 and 06.
+
+## Phase 2: human acceptance still open
+
+The implementation and automated evidence are summarized in [after-phase-2.md](after-phase-2.md). `npm test` passes 608 tests; `npm run test:board` passes real Chrome/two-tab integration checks on disposable Documents. These are automated checks, **not human visual sign-off**. Keep the following boxes open until someone performs them using the safe setup above:
+
+- [ ] Click versus drag an already-selected title in a multi-selection, including pinned titles; inspect selection highlights and movement. Check plain/Shift picks on nodes, Edges and Ties.
+- [ ] Shift-click empty space and Shift-drag a region; verify retained/additive selection visually. In tune mode, check Outline row/group Shift/Command toggling and embedded Displays. In a Frame with wired Handles, check Shift picks retain Edges/Ties and Handle gestures still feel correct.
+- [ ] In tune mode, copy/delete/group/duplicate an Outline-selected non-Frame; outside tune, verify Focus/view-level-hidden nodes are not affected. Check pin, pass-through and nudge use the same actionable participants.
+- [ ] With two independently identified viewers, select a node, Edge and Tie in A; delete in B and undo in B. Confirm A never reselects removed ids. Check rename and local delete/undo separately.
+- [ ] Inspect Tie slots, order and chains while moving an endpoint and a Tie. Exercise Alt-draw/add-to-Tie/untie and undo/redo. Inspect pinned wire endpoints during pan/zoom and refresh a stylesheet/theme to check token changes.
+- [ ] Copy/paste after panning and three repeated pastes; inspect placement. Check nudge quiet timeout and selection/mode-change completion, including Shift steps. Inspect Spotlight scaling, lock/Handles, rename and permanent exit when its Frame changes Component.
+
+Record the Document/ids, steps and pass/fail before checking the manual boxes in tickets 09, 11, 12 and 13. Independent code review is also still required. Remaining measured limitations include the large-Document pan tail and local-release sample; see the Phase 2 summary rather than assuming all editing cost is constant.

@@ -28,11 +28,7 @@ export function Outline({ document, components, frame, settings, setSettings, se
 		const name = `${current().groupBy}:${key}`;
 		change({ folded: folded(key) ? current().folded.filter((other) => other !== name) : [...current().folded, name] });
 	};
-	const toggle = (ids) => {
-		const all = ids.every((id) => selection().includes(id));
-		return all ? selection().filter((id) => !ids.includes(id)) : [...new Set([...selection(), ...ids])];
-	};
-	const pick = (event, ids) => select(event.shiftKey ? toggle(ids) : ids);
+	const pick = (event, ids) => select(ids, { surface: "outline", shiftKey: event.shiftKey, metaKey: event.metaKey, ctrlKey: event.ctrlKey });
 
 	const dropdown = (label, name, options, labels) =>
 		h(

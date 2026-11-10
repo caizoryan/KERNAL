@@ -1,6 +1,6 @@
 # Overhaul: Phase 1 measurements and remaining work
 
-Branch: `woodgreen`; measured uncommitted working tree based on `4df47fd`. These changes are present locally, **not committed or merged history**.
+Branch: `woodgreen`; measured uncommitted working tree based on `4df47fd`. Phase 1 was subsequently committed as `02ccdbd`; the measurements below retain their original provenance.
 
 ## Verdict
 

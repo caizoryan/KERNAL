@@ -46,7 +46,7 @@ Structural sharing alone is not enough: `document()` is still one signal, so the
 
 ### Phase 1 measurement checkpoint
 
-Implementation through ticket 06 is in the uncommitted `woodgreen` working tree; manual acceptance remains open. See [after-phase-1.md](after-phase-1.md) for the retained measurements and [manual-testing.md](manual-testing.md) for the handoff.
+Implementation through ticket 06 was committed on `woodgreen` as `02ccdbd`; manual acceptance remains open. See [after-phase-1.md](after-phase-1.md) for the retained measurements and [manual-testing.md](manual-testing.md) for the handoff.
 
 `wg-third-doorway` drag is now **10.3 ms / 2,482 Solid computations per move**, against the saved baseline's 26.3 ms / 13,211. A fresh old-commit run with the current harness is 47.3 ms / 13,211; absolute timings drifted, so both comparisons are recorded. The small Document is 5.5 ms / 191 computations: **the Phase 1 exit target is not met**. Node class/style counters show only the dragged node updating. The big Document's echo-processing sample drops from 37 ms to 0.4 ms, but local release still costs 18.4 ms.
 
@@ -86,6 +86,12 @@ Tickets: `issues/08`–`13`. Order: 08 and 10 first (the deepest, and the pan an
 
 Selection behaviours were decided on 2026-11-09 and are recorded in `issues/09` and `issues/12`.
 
+### Phase 2 implementation checkpoint
+
+Tickets 08–13 now have their implementation and automated evidence in the uncommitted `woodgreen` working tree based on `02ccdbd`; independent review and manual acceptance remain open. See [after-phase-2.md](after-phase-2.md) for the current module map, **608 passing Node tests**, real Chrome/two-tab integration checks, retained profiling artifacts and remaining limitations. Earlier partial-extraction comments are historical, not the current status.
+
+The big-Document pan checkpoint is **6.7 ms median / 21 Solid computations per move**, versus **13.1 ms / 3,789** in a fresh same-session `02ccdbd` archive run. Median pan is below the Phase 2 reference target, but the 20.8 ms maximum and 18.4 ms local-release sample remain. The stronger Phase 1 equal-small/large drag aspiration is not fully met (6.6 versus 5.3 ms, 425 versus 153 computations). No human visual/gesture acceptance is claimed.
+
 ## Phase 3: shared modules under Components (three independent parts, M each)
 
 Each fix is made once instead of per Component. Order by what is used most.
@@ -103,6 +109,8 @@ Structural, but with little lag payoff on today's documents.
 - **Finish a Transaction (arch 6).** The Tie clean-up invariant. No perf link; do it when `core/edits.js` is next open.
 
 ## Phase 5: standalone easy wins (S each)
+
+Detailed implementation plan: [phase-5-plan.md](phase-5-plan.md), tickets **14–21**. Start with the Outline rendering-lifetime fix and repeated-transition browser regressions, then scroll intent and safe allocation reductions. Raster budgets, copy caps and blur quality require explicit policy decisions before implementation; these are not all behaviour-preserving S-sized changes. Tie-token caching has already been absorbed by Phase 2.
 
 None depend on the phases, so they can be slotted in at any time.
 

@@ -1,3 +1,4 @@
+import { edgeEligible } from "./edge-rule.js";
 // Evaluation (seam 1): computes every node's outputs from a Document. DOM-free and pure:
 // it never writes into the Document. Results are { [nodeId]: { outputs, inputs, wired } | { error } }:
 // `inputs` is what the Transform received and `wired` lists the input slots fed by an edge or variable.
@@ -171,8 +172,7 @@ function changedNodes(before, after, components) {
 
 // Whether an edge counts, and for a Reference that doesn't, why.
 function standing(edge, document, components) {
-	if (edge.muted || !(edge.to.node in document.nodes)) return "off";
-	if (!isVariableSource(edge.from) && !(edge.from.node in document.nodes)) return "off";
+	if (!edgeEligible(edge, document.nodes, null)) return "off";
 	return (edge.reference && brokenReason(edge, document, components)) || "live";
 }
 
@@ -371,15 +371,14 @@ export function functionPorts(document, components, id) {
 }
 
 function liveEdges(document, components) {
-	return Object.values(document.edges).filter((edge) => isLive(edge, document, components));
+	const nodes = new Set(Object.keys(document.nodes));
+	return Object.values(document.edges).filter((edge) => edgeEligible(edge, nodes, edge.reference && brokenReason(edge, document, components)));
 }
 
 // A muted edge stays in the Document but evaluates as no connection, and so does a Reference that
 // isn't live (see `brokenReferences`).
 function isLive(edge, document, components) {
-	if (edge.muted || !(edge.to.node in document.nodes)) return false;
-	if (!isVariableSource(edge.from) && !(edge.from.node in document.nodes)) return false;
-	return !edge.reference || !brokenReason(edge, document, components);
+	return edgeEligible(edge, document.nodes, edge.reference && brokenReason(edge, document, components));
 }
 
 // An edge's `from` is { node, output } or, for a Reference from a Variable, { variable }.

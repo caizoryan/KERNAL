@@ -1,0 +1,3141 @@
+[
+ {
+  "doc": "wg-chain",
+  "nodeViewCounters": false,
+  "interactions": {
+   "idle-2s": {
+    "error": null,
+    "wallMs": 2001,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 155,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {},
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.0243,
+     "ScriptDuration": 0.0027,
+     "LayoutDuration": 0,
+     "RecalcStyleDuration": 0,
+     "LayoutCount": 0,
+     "RecalcStyleCount": 0
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 0,
+     "sentBytes": 0,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 0,
+     "maxRecv": 0,
+     "kindsSent": {},
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 1143,
+    "solid": {
+     "runs": 0,
+     "cleans": 0,
+     "creates": 0
+    },
+    "profile": null
+   },
+   "inspector-scrub-40": {
+    "stepLatencyMs": {
+     "n": 40,
+     "median": 33,
+     "p95": 34,
+     "max": 47,
+     "over16": 40,
+     "over50": 0,
+     "mean": 33.75
+    },
+    "error": null,
+    "wallMs": 1388,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 118,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 41,
+      "median": 6.6,
+      "p95": 7.7,
+      "max": 8.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 6.09
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 23,
+      "p95": 23,
+      "max": 23,
+      "over16": 1,
+      "over50": 0,
+      "mean": 23
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 16.3,
+      "p95": 16.3,
+      "max": 16.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 16.3
+     },
+     "click": {
+      "n": 1,
+      "median": 12.8,
+      "p95": 12.8,
+      "max": 12.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 12.8
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 1,
+      "p95": 1,
+      "max": 1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.3312,
+     "ScriptDuration": 0.1574,
+     "LayoutDuration": 0.0259,
+     "RecalcStyleDuration": 0.0124,
+     "LayoutCount": 124,
+     "RecalcStyleCount": 126
+    },
+    "eval": {
+     "ticks": 40,
+     "nodesEvaluated": 160,
+     "runMs": {
+      "n": 40,
+      "median": 0.6,
+      "p95": 0.8,
+      "max": 1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.57
+     },
+     "onResultsMs": {
+      "n": 40,
+      "median": 0.8,
+      "p95": 1.1,
+      "max": 1.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.83
+     },
+     "dirtyPerTick": {
+      "n": 40,
+      "median": 4,
+      "p95": 4,
+      "max": 4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4
+     },
+     "totalNodes": 16,
+     "byComp": {
+      "union": {
+       "n": 40,
+       "ms": 12.6
+      },
+      "group": {
+       "n": 80,
+       "ms": 0.3
+      },
+      "frame": {
+       "n": 40,
+       "ms": 0.3
+      }
+     }
+    },
+    "ws": {
+     "sent": 1,
+     "sentBytes": 235,
+     "recv": 1,
+     "recvBytes": 321,
+     "maxSent": 235,
+     "maxRecv": 321,
+     "kindsSent": {
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      13.68
+     ]
+    },
+    "domNodes": 1143,
+    "solid": {
+     "runs": 11300,
+     "cleans": 13206,
+     "creates": 1824
+    },
+    "profile": null
+   },
+   "node-drag-50": {
+    "stepLatencyMs": {
+     "n": 50,
+     "median": 33,
+     "p95": 34,
+     "max": 34,
+     "over16": 50,
+     "over50": 0,
+     "mean": 33.34
+    },
+    "error": null,
+    "wallMs": 1696,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 137,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 51,
+      "median": 5.3,
+      "p95": 5.9,
+      "max": 6.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 5.13
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 3.6,
+      "p95": 3.6,
+      "max": 3.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3.6
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 18.2,
+      "p95": 18.2,
+      "max": 18.2,
+      "over16": 1,
+      "over50": 0,
+      "mean": 18.2
+     },
+     "click": {
+      "n": 1,
+      "median": 16.6,
+      "p95": 16.6,
+      "max": 16.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 16.6
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.5,
+      "p95": 0.5,
+      "max": 0.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.5
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.3366,
+     "ScriptDuration": 0.1363,
+     "LayoutDuration": 0.0217,
+     "RecalcStyleDuration": 0.0165,
+     "LayoutCount": 52,
+     "RecalcStyleCount": 53
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 530,
+     "recv": 1,
+     "recvBytes": 470,
+     "maxSent": 303,
+     "maxRecv": 470,
+     "kindsSent": {
+      "view": 1,
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      16.78
+     ]
+    },
+    "domNodes": 1143,
+    "solid": {
+     "runs": 7669,
+     "cleans": 8895,
+     "creates": 1174
+    },
+    "profile": null
+   },
+   "select-click-10": {
+    "clicked": 7,
+    "clickLatencyMs": {
+     "n": 7,
+     "median": 15,
+     "p95": 16,
+     "max": 16,
+     "over16": 0,
+     "over50": 0,
+     "mean": 14.57
+    },
+    "error": null,
+    "wallMs": 465,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 63,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 7,
+      "median": 15.2,
+      "p95": 15.5,
+      "max": 16,
+      "over16": 0,
+      "over50": 0,
+      "mean": 14.57
+     },
+     "pointerdown": {
+      "n": 7,
+      "median": 15,
+      "p95": 15.1,
+      "max": 15.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 14.29
+     },
+     "pointerup": {
+      "n": 7,
+      "median": 9.3,
+      "p95": 10.4,
+      "max": 10.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 8.69
+     },
+     "click": {
+      "n": 7,
+      "median": 9.2,
+      "p95": 10.3,
+      "max": 10.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 8.56
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.0774,
+     "ScriptDuration": 0.0297,
+     "LayoutDuration": 0.0041,
+     "RecalcStyleDuration": 0.0058,
+     "LayoutCount": 8,
+     "RecalcStyleCount": 8
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 469,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 236,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 2
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 1098,
+    "solid": {
+     "runs": 2319,
+     "cleans": 4224,
+     "creates": 1627
+    },
+    "profile": null
+   },
+   "connect-edge": {
+    "from": "9a567322",
+    "to": "eb7e0aa3",
+    "input": "precision",
+    "error": null,
+    "wallMs": 732,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 79,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 21,
+      "median": 1.9,
+      "p95": 2.4,
+      "max": 2.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1.73
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 4.8,
+      "p95": 4.8,
+      "max": 4.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4.8
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 16.2,
+      "p95": 16.2,
+      "max": 16.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 16.2
+     },
+     "click": {
+      "n": 1,
+      "median": 9.8,
+      "p95": 9.8,
+      "max": 9.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 9.8
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.2,
+      "p95": 0.2,
+      "max": 0.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.2
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.0924,
+     "ScriptDuration": 0.0167,
+     "LayoutDuration": 0.0015,
+     "RecalcStyleDuration": 0.0027,
+     "LayoutCount": 24,
+     "RecalcStyleCount": 32
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 4,
+     "runMs": {
+      "n": 1,
+      "median": 1.7,
+      "p95": 1.7,
+      "max": 1.7,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1.7
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 0.6,
+      "p95": 0.6,
+      "max": 0.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.6
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 4,
+      "p95": 4,
+      "max": 4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4
+     },
+     "totalNodes": 16,
+     "byComp": {
+      "union": {
+       "n": 1,
+       "ms": 0.8
+      },
+      "group": {
+       "n": 2,
+       "ms": 0
+      },
+      "frame": {
+       "n": 1,
+       "ms": 0
+      }
+     }
+    },
+    "ws": {
+     "sent": 1,
+     "sentBytes": 298,
+     "recv": 1,
+     "recvBytes": 365,
+     "maxSent": 298,
+     "maxRecv": 365,
+     "kindsSent": {
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      11.99
+     ]
+    },
+    "domNodes": 1103,
+    "solid": {
+     "runs": 615,
+     "cleans": 640,
+     "creates": 38
+    },
+    "profile": null
+   },
+   "undo": {
+    "error": null,
+    "wallMs": 18,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 36,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 1,
+      "median": 16.9,
+      "p95": 16.9,
+      "max": 16.9,
+      "over16": 0,
+      "over50": 0,
+      "mean": 16.9
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 16.3,
+      "p95": 16.3,
+      "max": 16.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 16.3
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 15.9,
+      "p95": 15.9,
+      "max": 15.9,
+      "over16": 0,
+      "over50": 0,
+      "mean": 15.9
+     },
+     "click": {
+      "n": 1,
+      "median": 14.1,
+      "p95": 14.1,
+      "max": 14.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 14.1
+     },
+     "keydown": {
+      "n": 2,
+      "median": 10.2,
+      "p95": 10.2,
+      "max": 11.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 10.75
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 2.9,
+      "p95": 2.9,
+      "max": 2.9,
+      "over16": 0,
+      "over50": 0,
+      "mean": 2.9
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.0199,
+     "ScriptDuration": 0.0063,
+     "LayoutDuration": 0.0005,
+     "RecalcStyleDuration": 0.0006,
+     "LayoutCount": 3,
+     "RecalcStyleCount": 4
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 4,
+     "runMs": {
+      "n": 1,
+      "median": 0.5,
+      "p95": 0.5,
+      "max": 0.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.5
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 0.3,
+      "p95": 0.3,
+      "max": 0.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.3
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 4,
+      "p95": 4,
+      "max": 4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4
+     },
+     "totalNodes": 16,
+     "byComp": {
+      "union": {
+       "n": 1,
+       "ms": 0.2
+      },
+      "group": {
+       "n": 2,
+       "ms": 0
+      },
+      "frame": {
+       "n": 1,
+       "ms": 0
+      }
+     }
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 271,
+     "recv": 1,
+     "recvBytes": 339,
+     "maxSent": 217,
+     "maxRecv": 339,
+     "kindsSent": {
+      "undo": 1,
+      "view": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": []
+    },
+    "domNodes": 1061,
+    "solid": {
+     "runs": 521,
+     "cleans": 728,
+     "creates": 20
+    },
+    "profile": null
+   },
+   "add-node-cmdk": {
+    "error": null,
+    "wallMs": 300,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 52,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 33.4,
+     "over16": 1,
+     "over50": 0,
+     "mean": 16.99
+    },
+    "eventToNextTaskMs": {
+     "keydown": {
+      "n": 9,
+      "median": 9.5,
+      "p95": 17.2,
+      "max": 17.6,
+      "over16": 2,
+      "over50": 0,
+      "mean": 9.99
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.3,
+      "p95": 0.3,
+      "max": 0.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.3
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.1087,
+     "ScriptDuration": 0.0129,
+     "LayoutDuration": 0.0028,
+     "RecalcStyleDuration": 0.0066,
+     "LayoutCount": 17,
+     "RecalcStyleCount": 21
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 1,
+     "runMs": {
+      "n": 1,
+      "median": 0.3,
+      "p95": 0.3,
+      "max": 0.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.3
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 0.3,
+      "p95": 0.3,
+      "max": 0.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.3
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 1,
+      "p95": 1,
+      "max": 1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1
+     },
+     "totalNodes": 17,
+     "byComp": {
+      "number": {
+       "n": 1,
+       "ms": 0
+      }
+     }
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 500,
+     "recv": 1,
+     "recvBytes": 340,
+     "maxSent": 266,
+     "maxRecv": 340,
+     "kindsSent": {
+      "transaction": 1,
+      "view": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      11.98
+     ]
+    },
+    "domNodes": 1101,
+    "solid": {
+     "runs": 916,
+     "cleans": 1371,
+     "creates": 351
+    },
+    "profile": null
+   },
+   "delete-node": {
+    "error": null,
+    "wallMs": 35,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 37,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "keydown": {
+      "n": 1,
+      "median": 18.6,
+      "p95": 18.6,
+      "max": 18.6,
+      "over16": 1,
+      "over50": 0,
+      "mean": 18.6
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.4,
+      "p95": 0.4,
+      "max": 0.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.4
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.019,
+     "ScriptDuration": 0.0054,
+     "LayoutDuration": 0.0005,
+     "RecalcStyleDuration": 0.0002,
+     "LayoutCount": 2,
+     "RecalcStyleCount": 2
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 1,
+      "median": 0.2,
+      "p95": 0.2,
+      "max": 0.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.2
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 0.2,
+      "p95": 0.2,
+      "max": 0.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.2
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 1,
+      "p95": 1,
+      "max": 1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1
+     },
+     "totalNodes": 16,
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 428,
+     "recv": 1,
+     "recvBytes": 342,
+     "maxSent": 217,
+     "maxRecv": 342,
+     "kindsSent": {
+      "transaction": 1,
+      "view": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      17.57
+     ]
+    },
+    "domNodes": 1061,
+    "solid": {
+     "runs": 497,
+     "cleans": 613,
+     "creates": 20
+    },
+    "profile": null
+   },
+   "pan-drag-50": {
+    "stepLatencyMs": {
+     "n": 50,
+     "median": 33,
+     "p95": 34,
+     "max": 34,
+     "over16": 50,
+     "over50": 0,
+     "mean": 33.28
+    },
+    "error": null,
+    "wallMs": 1688,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 136,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 51,
+      "median": 3.6,
+      "p95": 4,
+      "max": 5.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3.54
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 18.7,
+      "p95": 18.7,
+      "max": 18.7,
+      "over16": 1,
+      "over50": 0,
+      "mean": 18.7
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 15.3,
+      "p95": 15.3,
+      "max": 15.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 15.3
+     },
+     "click": {
+      "n": 1,
+      "median": 15.3,
+      "p95": 15.3,
+      "max": 15.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 15.3
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.2708,
+     "ScriptDuration": 0.0312,
+     "LayoutDuration": 0,
+     "RecalcStyleDuration": 0.004,
+     "LayoutCount": 0,
+     "RecalcStyleCount": 50
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 8,
+     "sentBytes": 1736,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 217,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 8
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 1061,
+    "solid": {
+     "runs": 750,
+     "cleans": 750,
+     "creates": 0
+    },
+    "profile": null
+   },
+   "wheel-pan-30": {
+    "error": null,
+    "wallMs": 1598,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 131,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 1,
+      "median": 0.4,
+      "p95": 0.4,
+      "max": 0.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.4
+     },
+     "wheel": {
+      "n": 30,
+      "median": 3.8,
+      "p95": 4.3,
+      "max": 4.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3.21
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.161,
+     "ScriptDuration": 0.0164,
+     "LayoutDuration": 0,
+     "RecalcStyleDuration": 0.0021,
+     "LayoutCount": 0,
+     "RecalcStyleCount": 24
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 5,
+     "sentBytes": 1088,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 219,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 5
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 1061,
+    "solid": {
+     "runs": 360,
+     "cleans": 360,
+     "creates": 0
+    },
+    "profile": null
+   },
+   "zoom-ctrl-wheel-30": {
+    "error": null,
+    "wallMs": 1864,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 147,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 1,
+      "median": 0.4,
+      "p95": 0.4,
+      "max": 0.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.4
+     },
+     "wheel": {
+      "n": 30,
+      "median": 0.3,
+      "p95": 0.4,
+      "max": 0.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.3
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.0501,
+     "ScriptDuration": 0.0058,
+     "LayoutDuration": 0,
+     "RecalcStyleDuration": 0,
+     "LayoutCount": 0,
+     "RecalcStyleCount": 0
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 0,
+     "sentBytes": 0,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 0,
+     "maxRecv": 0,
+     "kindsSent": {},
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 1061,
+    "solid": {
+     "runs": 0,
+     "cleans": 0,
+     "creates": 0
+    },
+    "profile": null
+   },
+   "outline-tune": {
+    "frame": "frame-9eba9235",
+    "rowsClicked": 6,
+    "clickLatencyMs": {
+     "n": 6,
+     "median": 15,
+     "p95": 16,
+     "max": 24,
+     "over16": 1,
+     "over50": 0,
+     "mean": 16.83
+    },
+    "outlineDisplays": 3,
+    "error": null,
+    "wallMs": 1260,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 111,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 8,
+      "median": 15.1,
+      "p95": 15.6,
+      "max": 21.9,
+      "over16": 1,
+      "over50": 0,
+      "mean": 14.18
+     },
+     "pointerdown": {
+      "n": 8,
+      "median": 14.3,
+      "p95": 14.9,
+      "max": 21.3,
+      "over16": 1,
+      "over50": 0,
+      "mean": 13.49
+     },
+     "pointerup": {
+      "n": 8,
+      "median": 13.5,
+      "p95": 14,
+      "max": 14.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 10.56
+     },
+     "click": {
+      "n": 8,
+      "median": 13.5,
+      "p95": 14,
+      "max": 14.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 10.5
+     },
+     "keydown": {
+      "n": 1,
+      "median": 13.1,
+      "p95": 13.1,
+      "max": 13.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 13.1
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.1203,
+     "ScriptDuration": 0.0479,
+     "LayoutDuration": 0.0049,
+     "RecalcStyleDuration": 0.0092,
+     "LayoutCount": 11,
+     "RecalcStyleCount": 29
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 4,
+     "sentBytes": 1061,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 278,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 4
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 1316,
+    "solid": {
+     "runs": 3088,
+     "cleans": 4931,
+     "creates": 2188
+    },
+    "profile": null
+   }
+  },
+  "nodes": 16,
+  "edges": 19,
+  "target": {
+   "id": "eb7e0aa3",
+   "component": "union",
+   "downstream": 3,
+   "numberFields": [
+    "precision",
+    "x",
+    "y",
+    "strokeWeight"
+   ]
+  },
+  "profiler": false,
+  "load": {
+   "readyMs": 850,
+   "firstRenderMs": 919,
+   "settledMs": 919,
+   "docMessageAtMs": 807.5,
+   "domContentLoaded": 686.1,
+   "firstTick": {
+    "at": 808,
+    "run": 17,
+    "onResults": 0,
+    "nodes": 16,
+    "dirty": -1,
+    "total": 16
+   },
+   "ticks": 1,
+   "tickRunMs": {
+    "n": 1,
+    "median": 17,
+    "p95": 17,
+    "max": 17,
+    "over16": 0,
+    "over50": 0,
+    "mean": 17
+   },
+   "tickOnResultsMs": {
+    "n": 1,
+    "median": 0,
+    "p95": 0,
+    "max": 0,
+    "over16": 0,
+    "over50": 0,
+    "mean": 0
+   },
+   "longTasks": {
+    "count": 1,
+    "totalMs": 626,
+    "maxMs": 626
+   },
+   "byComp": {
+    "union": {
+     "n": 3,
+     "ms": 12
+    },
+    "wg-chain": {
+     "n": 2,
+     "ms": 2.7
+    },
+    "draw-line": {
+     "n": 2,
+     "ms": 0.4
+    },
+    "wg-person": {
+     "n": 2,
+     "ms": 0.3
+    },
+    "path": {
+     "n": 1,
+     "ms": 0.1
+    },
+    "group": {
+     "n": 3,
+     "ms": 0.1
+    },
+    "frame": {
+     "n": 2,
+     "ms": 0
+    }
+   },
+   "frames": {
+    "n": 108,
+    "median": 16.7,
+    "p95": 16.8,
+    "max": 633.3,
+    "over16": 2,
+    "over50": 1,
+    "mean": 22.68
+   },
+   "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+   "domNodes": 1143,
+   "profile": "/tmp/local-publisher-phase2-final-profile/wg-chain--load.cpuprofile"
+  },
+  "isolation": {
+   "docJsonBytes": 8037,
+   "structuredClone": {
+    "median": 0.1,
+    "min": 0,
+    "max": 0.2,
+    "n": 30
+   },
+   "applyTransactionMove": {
+    "median": 0,
+    "min": 0,
+    "max": 0.1,
+    "n": 30
+   },
+   "fullEvaluate": {
+    "median": 5.3,
+    "min": 5,
+    "max": 6.7,
+    "n": 3
+   },
+   "fullEvaluateByComp": {
+    "union": {
+     "n": 9,
+     "ms": 4.57
+    },
+    "wg-chain": {
+     "n": 6,
+     "ms": 0.67
+    },
+    "wg-person": {
+     "n": 6,
+     "ms": 0.07
+    },
+    "draw-line": {
+     "n": 6,
+     "ms": 0.07
+    },
+    "path": {
+     "n": 3,
+     "ms": 0.03
+    },
+    "group": {
+     "n": 9,
+     "ms": 0
+    },
+    "frame": {
+     "n": 6,
+     "ms": 0
+    }
+   },
+   "incrementalFirst": 4.7,
+   "incrementalNoChangeClone": 0.2,
+   "singleParamChange": {
+    "field": "precision",
+    "median": 0.2,
+    "max": 0.5,
+    "nodesEvaluatedPerTick": 4
+   },
+   "positionOnlyChange": {
+    "median": 0,
+    "max": 0,
+    "nodesEvaluatedPerTick": 0
+   }
+  }
+ },
+ {
+  "doc": "wg-third-doorway",
+  "nodeViewCounters": false,
+  "interactions": {
+   "idle-2s": {
+    "error": null,
+    "wallMs": 2001,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 155,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {},
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.085,
+     "ScriptDuration": 0.0031,
+     "LayoutDuration": 0,
+     "RecalcStyleDuration": 0,
+     "LayoutCount": 0,
+     "RecalcStyleCount": 0
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 0,
+     "sentBytes": 0,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 0,
+     "maxRecv": 0,
+     "kindsSent": {},
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19372,
+    "solid": {
+     "runs": 0,
+     "cleans": 0,
+     "creates": 0
+    },
+    "profile": null
+   },
+   "inspector-scrub-40": {
+    "field": "X",
+    "stepLatencyMs": {
+     "n": 40,
+     "median": 33,
+     "p95": 52,
+     "max": 57,
+     "over16": 40,
+     "over50": 4,
+     "mean": 35.02
+    },
+    "error": null,
+    "wallMs": 1431,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 121,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 41,
+      "median": 9.2,
+      "p95": 11.9,
+      "max": 16.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 9.53
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 48.1,
+      "p95": 48.1,
+      "max": 48.1,
+      "over16": 1,
+      "over50": 0,
+      "mean": 48.1
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 19.7,
+      "p95": 19.7,
+      "max": 19.7,
+      "over16": 1,
+      "over50": 0,
+      "mean": 19.7
+     },
+     "click": {
+      "n": 1,
+      "median": 16.1,
+      "p95": 16.1,
+      "max": 16.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 16.1
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.7,
+      "p95": 0.7,
+      "max": 0.7,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.7
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.4674,
+     "ScriptDuration": 0.2814,
+     "LayoutDuration": 0.0275,
+     "RecalcStyleDuration": 0.006,
+     "LayoutCount": 123,
+     "RecalcStyleCount": 125
+    },
+    "eval": {
+     "ticks": 40,
+     "nodesEvaluated": 120,
+     "runMs": {
+      "n": 40,
+      "median": 2,
+      "p95": 2.4,
+      "max": 4.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 2.1
+     },
+     "onResultsMs": {
+      "n": 40,
+      "median": 1.6,
+      "p95": 2.3,
+      "max": 2.9,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1.74
+     },
+     "dirtyPerTick": {
+      "n": 40,
+      "median": 3,
+      "p95": 3,
+      "max": 3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3
+     },
+     "totalNodes": 339,
+     "byComp": {
+      "image": {
+       "n": 40,
+       "ms": 0.1
+      },
+      "clip": {
+       "n": 40,
+       "ms": 0.2
+      },
+      "frame": {
+       "n": 40,
+       "ms": 0.5
+      }
+     }
+    },
+    "ws": {
+     "sent": 1,
+     "sentBytes": 232,
+     "recv": 1,
+     "recvBytes": 325,
+     "maxSent": 232,
+     "maxRecv": 325,
+     "kindsSent": {
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      16.38
+     ]
+    },
+    "domNodes": 19372,
+    "solid": {
+     "runs": 45645,
+     "cleans": 45688,
+     "creates": 42
+    },
+    "profile": null
+   },
+   "node-drag-50": {
+    "stepLatencyMs": {
+     "n": 50,
+     "median": 33,
+     "p95": 35,
+     "max": 36,
+     "over16": 50,
+     "over50": 0,
+     "mean": 33.16
+    },
+    "error": null,
+    "wallMs": 1697,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 137,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 51,
+      "median": 6.6,
+      "p95": 7.5,
+      "max": 8.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 6.48
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 23.1,
+      "p95": 23.1,
+      "max": 23.1,
+      "over16": 1,
+      "over50": 0,
+      "mean": 23.1
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 18.4,
+      "p95": 18.4,
+      "max": 18.4,
+      "over16": 1,
+      "over50": 0,
+      "mean": 18.4
+     },
+     "click": {
+      "n": 1,
+      "median": 15.8,
+      "p95": 15.8,
+      "max": 15.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 15.8
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.2,
+      "p95": 0.2,
+      "max": 0.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.2
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.3985,
+     "ScriptDuration": 0.1895,
+     "LayoutDuration": 0.0232,
+     "RecalcStyleDuration": 0.0082,
+     "LayoutCount": 52,
+     "RecalcStyleCount": 53
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 517,
+     "recv": 1,
+     "recvBytes": 459,
+     "maxSent": 308,
+     "maxRecv": 459,
+     "kindsSent": {
+      "view": 1,
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      15.86
+     ]
+    },
+    "domNodes": 19372,
+    "solid": {
+     "runs": 21257,
+     "cleans": 21310,
+     "creates": 52
+    },
+    "profile": null
+   },
+   "frame-drag-50": {
+    "frame": "td-card-room",
+    "stepLatencyMs": {
+     "n": 50,
+     "median": 35,
+     "p95": 56,
+     "max": 58,
+     "over16": 50,
+     "over50": 14,
+     "mean": 40.04
+    },
+    "error": null,
+    "wallMs": 2050,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 154,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 33.4,
+     "over16": 4,
+     "over50": 0,
+     "mean": 17.1
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 51,
+      "median": 9.2,
+      "p95": 16,
+      "max": 22.8,
+      "over16": 3,
+      "over50": 0,
+      "mean": 10.05
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 27.8,
+      "p95": 27.8,
+      "max": 27.8,
+      "over16": 1,
+      "over50": 0,
+      "mean": 27.8
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 23.1,
+      "p95": 23.1,
+      "max": 23.1,
+      "over16": 1,
+      "over50": 0,
+      "mean": 23.1
+     },
+     "click": {
+      "n": 1,
+      "median": 17.9,
+      "p95": 17.9,
+      "max": 17.9,
+      "over16": 1,
+      "over50": 0,
+      "mean": 17.9
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.3,
+      "p95": 0.3,
+      "max": 0.3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.3
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.6241,
+     "ScriptDuration": 0.3026,
+     "LayoutDuration": 0.0507,
+     "RecalcStyleDuration": 0.0289,
+     "LayoutCount": 53,
+     "RecalcStyleCount": 53
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 511,
+     "recv": 1,
+     "recvBytes": 449,
+     "maxSent": 304,
+     "maxRecv": 449,
+     "kindsSent": {
+      "view": 1,
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      17.98
+     ]
+    },
+    "domNodes": 19519,
+    "solid": {
+     "runs": 33928,
+     "cleans": 42565,
+     "creates": 8716
+    },
+    "profile": null
+   },
+   "select-click-10": {
+    "clicked": 10,
+    "clickLatencyMs": {
+     "n": 10,
+     "median": 17,
+     "p95": 38,
+     "max": 48,
+     "over16": 5,
+     "over50": 0,
+     "mean": 25.4
+    },
+    "error": null,
+    "wallMs": 779,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 82,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 10,
+      "median": 16.6,
+      "p95": 20.7,
+      "max": 22.8,
+      "over16": 5,
+      "over50": 0,
+      "mean": 17.16
+     },
+     "pointerdown": {
+      "n": 10,
+      "median": 16.2,
+      "p95": 20.6,
+      "max": 22.2,
+      "over16": 2,
+      "over50": 0,
+      "mean": 16.78
+     },
+     "pointerup": {
+      "n": 10,
+      "median": 6.6,
+      "p95": 16.2,
+      "max": 19.7,
+      "over16": 1,
+      "over50": 0,
+      "mean": 9.02
+     },
+     "click": {
+      "n": 10,
+      "median": 6.5,
+      "p95": 16.2,
+      "max": 19.7,
+      "over16": 1,
+      "over50": 0,
+      "mean": 8.97
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.1719,
+     "ScriptDuration": 0.0851,
+     "LayoutDuration": 0.0058,
+     "RecalcStyleDuration": 0.005,
+     "LayoutCount": 10,
+     "RecalcStyleCount": 16
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 3,
+     "sentBytes": 764,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 255,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 3
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19386,
+    "solid": {
+     "runs": 12718,
+     "cleans": 14238,
+     "creates": 1346
+    },
+    "profile": null
+   },
+   "connect-edge": {
+    "from": "td-p-window-ab",
+    "to": "td-p-window-b",
+    "input": "d",
+    "error": null,
+    "wallMs": 785,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 81,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 33.3,
+     "over16": 1,
+     "over50": 0,
+     "mean": 16.87
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 21,
+      "median": 4.8,
+      "p95": 7,
+      "max": 7,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4.41
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 5.6,
+      "p95": 5.6,
+      "max": 5.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 5.6
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 42.2,
+      "p95": 42.2,
+      "max": 42.2,
+      "over16": 1,
+      "over50": 0,
+      "mean": 42.2
+     },
+     "click": {
+      "n": 1,
+      "median": 6.2,
+      "p95": 6.2,
+      "max": 6.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 6.2
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 0.4,
+      "p95": 0.4,
+      "max": 0.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.4
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.2154,
+     "ScriptDuration": 0.0476,
+     "LayoutDuration": 0.005,
+     "RecalcStyleDuration": 0.0023,
+     "LayoutCount": 24,
+     "RecalcStyleCount": 31
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 1,
+     "runMs": {
+      "n": 1,
+      "median": 8.1,
+      "p95": 8.1,
+      "max": 8.1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 8.1
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 2.2,
+      "p95": 2.2,
+      "max": 2.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 2.2
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 3,
+      "p95": 3,
+      "max": 3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3
+     },
+     "totalNodes": 339,
+     "byComp": {
+      "frame": {
+       "n": 1,
+       "ms": 0
+      }
+     }
+    },
+    "ws": {
+     "sent": 1,
+     "sentBytes": 309,
+     "recv": 1,
+     "recvBytes": 375,
+     "maxSent": 309,
+     "maxRecv": 375,
+     "kindsSent": {
+      "transaction": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      16.47
+     ]
+    },
+    "domNodes": 19391,
+    "solid": {
+     "runs": 9495,
+     "cleans": 10178,
+     "creates": 700
+    },
+    "profile": null
+   },
+   "undo": {
+    "error": null,
+    "wallMs": 48,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 38,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.67
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 1,
+      "median": 22.5,
+      "p95": 22.5,
+      "max": 22.5,
+      "over16": 1,
+      "over50": 0,
+      "mean": 22.5
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 18.6,
+      "p95": 18.6,
+      "max": 18.6,
+      "over16": 1,
+      "over50": 0,
+      "mean": 18.6
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 18.4,
+      "p95": 18.4,
+      "max": 18.4,
+      "over16": 1,
+      "over50": 0,
+      "mean": 18.4
+     },
+     "click": {
+      "n": 1,
+      "median": 7.5,
+      "p95": 7.5,
+      "max": 7.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 7.5
+     },
+     "keydown": {
+      "n": 2,
+      "median": 0.5,
+      "p95": 0.5,
+      "max": 18.3,
+      "over16": 1,
+      "over50": 0,
+      "mean": 9.4
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 41.2,
+      "p95": 41.2,
+      "max": 41.2,
+      "over16": 1,
+      "over50": 0,
+      "mean": 41.2
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.0854,
+     "ScriptDuration": 0.0445,
+     "LayoutDuration": 0.0009,
+     "RecalcStyleDuration": 0.0008,
+     "LayoutCount": 3,
+     "RecalcStyleCount": 4
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 3,
+     "runMs": {
+      "n": 1,
+      "median": 17.5,
+      "p95": 17.5,
+      "max": 17.5,
+      "over16": 1,
+      "over50": 0,
+      "mean": 17.5
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 2.2,
+      "p95": 2.2,
+      "max": 2.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 2.2
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 3,
+      "p95": 3,
+      "max": 3,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3
+     },
+     "totalNodes": 339,
+     "byComp": {
+      "path": {
+       "n": 1,
+       "ms": 0
+      },
+      "intersections": {
+       "n": 1,
+       "ms": 13.9
+      },
+      "frame": {
+       "n": 1,
+       "ms": 0
+      }
+     }
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 301,
+     "recv": 1,
+     "recvBytes": 348,
+     "maxSent": 239,
+     "maxRecv": 348,
+     "kindsSent": {
+      "undo": 1,
+      "view": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": []
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 10032,
+     "cleans": 11014,
+     "creates": 678
+    },
+    "profile": null
+   },
+   "add-node-cmdk": {
+    "error": null,
+    "wallMs": 317,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 53,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 33.3,
+     "over16": 1,
+     "over50": 0,
+     "mean": 16.98
+    },
+    "eventToNextTaskMs": {
+     "keydown": {
+      "n": 9,
+      "median": 12.7,
+      "p95": 19.8,
+      "max": 33.1,
+      "over16": 3,
+      "over50": 0,
+      "mean": 13.86
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 3.9,
+      "p95": 3.9,
+      "max": 3.9,
+      "over16": 0,
+      "over50": 0,
+      "mean": 3.9
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.1501,
+     "ScriptDuration": 0.0336,
+     "LayoutDuration": 0.0033,
+     "RecalcStyleDuration": 0.0063,
+     "LayoutCount": 17,
+     "RecalcStyleCount": 21
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 1,
+     "runMs": {
+      "n": 1,
+      "median": 2.2,
+      "p95": 2.2,
+      "max": 2.2,
+      "over16": 0,
+      "over50": 0,
+      "mean": 2.2
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 1.8,
+      "p95": 1.8,
+      "max": 1.8,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1.8
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 1,
+      "p95": 1,
+      "max": 1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1
+     },
+     "totalNodes": 340,
+     "byComp": {
+      "number": {
+       "n": 1,
+       "ms": 0
+      }
+     }
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 531,
+     "recv": 1,
+     "recvBytes": 348,
+     "maxSent": 275,
+     "maxRecv": 348,
+     "kindsSent": {
+      "transaction": 1,
+      "view": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      31.02
+     ]
+    },
+    "domNodes": 19366,
+    "solid": {
+     "runs": 10393,
+     "cleans": 11506,
+     "creates": 1009
+    },
+    "profile": null
+   },
+   "delete-node": {
+    "error": null,
+    "wallMs": 47,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 38,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 16.8,
+     "over16": 0,
+     "over50": 0,
+     "mean": 16.66
+    },
+    "eventToNextTaskMs": {
+     "keydown": {
+      "n": 1,
+      "median": 34.5,
+      "p95": 34.5,
+      "max": 34.5,
+      "over16": 1,
+      "over50": 0,
+      "mean": 34.5
+     },
+     "transaction-echo": {
+      "n": 1,
+      "median": 4,
+      "p95": 4,
+      "max": 4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 4
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.0565,
+     "ScriptDuration": 0.0299,
+     "LayoutDuration": 0.0005,
+     "RecalcStyleDuration": 0.0001,
+     "LayoutCount": 2,
+     "RecalcStyleCount": 2
+    },
+    "eval": {
+     "ticks": 1,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 1,
+      "median": 2.5,
+      "p95": 2.5,
+      "max": 2.5,
+      "over16": 0,
+      "over50": 0,
+      "mean": 2.5
+     },
+     "onResultsMs": {
+      "n": 1,
+      "median": 1.6,
+      "p95": 1.6,
+      "max": 1.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1.6
+     },
+     "dirtyPerTick": {
+      "n": 1,
+      "median": 1,
+      "p95": 1,
+      "max": 1,
+      "over16": 0,
+      "over50": 0,
+      "mean": 1
+     },
+     "totalNodes": 339,
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 2,
+     "sentBytes": 458,
+     "recv": 1,
+     "recvBytes": 350,
+     "maxSent": 239,
+     "maxRecv": 350,
+     "kindsSent": {
+      "transaction": 1,
+      "view": 1
+     },
+     "kindsRecv": {
+      "transaction": 1
+     },
+     "transactionRttMs": [
+      30.1
+     ]
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 9329,
+     "cleans": 10103,
+     "creates": 678
+    },
+    "profile": null
+   },
+   "pan-drag-50": {
+    "stepLatencyMs": {
+     "n": 50,
+     "median": 33,
+     "p95": 46,
+     "max": 56,
+     "over16": 50,
+     "over50": 3,
+     "mean": 34.5
+    },
+    "error": null,
+    "wallMs": 1752,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 139,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 33.3,
+     "over16": 2,
+     "over50": 0,
+     "mean": 16.91
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 51,
+      "median": 6.7,
+      "p95": 7.9,
+      "max": 20.8,
+      "over16": 1,
+      "over50": 0,
+      "mean": 6.89
+     },
+     "pointerdown": {
+      "n": 1,
+      "median": 34.1,
+      "p95": 34.1,
+      "max": 34.1,
+      "over16": 1,
+      "over50": 0,
+      "mean": 34.1
+     },
+     "pointerup": {
+      "n": 1,
+      "median": 22.1,
+      "p95": 22.1,
+      "max": 22.1,
+      "over16": 1,
+      "over50": 0,
+      "mean": 22.1
+     },
+     "click": {
+      "n": 1,
+      "median": 22,
+      "p95": 22,
+      "max": 22,
+      "over16": 1,
+      "over50": 0,
+      "mean": 22
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.5218,
+     "ScriptDuration": 0.0687,
+     "LayoutDuration": 0.0045,
+     "RecalcStyleDuration": 0.0078,
+     "LayoutCount": 50,
+     "RecalcStyleCount": 50
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 8,
+     "sentBytes": 1912,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 239,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 8
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 1050,
+     "cleans": 1050,
+     "creates": 0
+    },
+    "profile": null
+   },
+   "wheel-pan-30": {
+    "error": null,
+    "wallMs": 1552,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 127,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 33.4,
+     "over16": 1,
+     "over50": 0,
+     "mean": 16.8
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 1,
+      "median": 0.6,
+      "p95": 0.6,
+      "max": 0.6,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.6
+     },
+     "wheel": {
+      "n": 30,
+      "median": 8.8,
+      "p95": 14.3,
+      "max": 19.1,
+      "over16": 2,
+      "over50": 0,
+      "mean": 9.71
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.3366,
+     "ScriptDuration": 0.0576,
+     "LayoutDuration": 0.0042,
+     "RecalcStyleDuration": 0.0071,
+     "LayoutCount": 30,
+     "RecalcStyleCount": 30
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 7,
+     "sentBytes": 1673,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 239,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 7
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 630,
+     "cleans": 630,
+     "creates": 0
+    },
+    "profile": null
+   },
+   "zoom-ctrl-wheel-30": {
+    "error": null,
+    "wallMs": 1649,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 133,
+     "median": 16.7,
+     "p95": 16.8,
+     "max": 33.3,
+     "over16": 1,
+     "over50": 0,
+     "mean": 16.79
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 1,
+      "median": 0.4,
+      "p95": 0.4,
+      "max": 0.4,
+      "over16": 0,
+      "over50": 0,
+      "mean": 0.4
+     },
+     "wheel": {
+      "n": 30,
+      "median": 7.7,
+      "p95": 16.6,
+      "max": 19.8,
+      "over16": 1,
+      "over50": 0,
+      "mean": 9.29
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.3249,
+     "ScriptDuration": 0.0635,
+     "LayoutDuration": 0.0044,
+     "RecalcStyleDuration": 0.0072,
+     "LayoutCount": 30,
+     "RecalcStyleCount": 30
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 7,
+     "sentBytes": 1927,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 280,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 7
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19326,
+    "solid": {
+     "runs": 630,
+     "cleans": 630,
+     "creates": 0
+    },
+    "profile": null
+   },
+   "outline-tune": {
+    "frame": "td-card-room",
+    "rowsClicked": 7,
+    "clickLatencyMs": {
+     "n": 7,
+     "median": 48,
+     "p95": 50,
+     "max": 51,
+     "over16": 7,
+     "over50": 1,
+     "mean": 43.29
+    },
+    "outlineDisplays": 5,
+    "error": null,
+    "wallMs": 1557,
+    "nodeViewsDuringMoves": {},
+    "frames": {
+     "n": 127,
+     "median": 16.7,
+     "p95": 16.7,
+     "max": 33.3,
+     "over16": 1,
+     "over50": 0,
+     "mean": 16.8
+    },
+    "eventToNextTaskMs": {
+     "pointermove": {
+      "n": 9,
+      "median": 25.2,
+      "p95": 32.5,
+      "max": 53.6,
+      "over16": 8,
+      "over50": 1,
+      "mean": 26.23
+     },
+     "pointerdown": {
+      "n": 9,
+      "median": 21.1,
+      "p95": 31.8,
+      "max": 51.7,
+      "over16": 7,
+      "over50": 1,
+      "mean": 23.03
+     },
+     "pointerup": {
+      "n": 9,
+      "median": 15.7,
+      "p95": 17.3,
+      "max": 51.5,
+      "over16": 3,
+      "over50": 1,
+      "mean": 16.91
+     },
+     "click": {
+      "n": 10,
+      "median": 14.1,
+      "p95": 17.3,
+      "max": 49.3,
+      "over16": 2,
+      "over50": 0,
+      "mean": 15.27
+     },
+     "keydown": {
+      "n": 1,
+      "median": 48.5,
+      "p95": 48.5,
+      "max": 48.5,
+      "over16": 1,
+      "over50": 0,
+      "mean": 48.5
+     }
+    },
+    "longTasks": {
+     "count": 0,
+     "totalMs": 0,
+     "maxMs": 0
+    },
+    "cdp": {
+     "TaskDuration": 0.3432,
+     "ScriptDuration": 0.1201,
+     "LayoutDuration": 0.0078,
+     "RecalcStyleDuration": 0.0215,
+     "LayoutCount": 9,
+     "RecalcStyleCount": 32
+    },
+    "eval": {
+     "ticks": 0,
+     "nodesEvaluated": 0,
+     "runMs": {
+      "n": 0
+     },
+     "onResultsMs": {
+      "n": 0
+     },
+     "dirtyPerTick": {
+      "n": 0
+     },
+     "byComp": {}
+    },
+    "ws": {
+     "sent": 4,
+     "sentBytes": 1194,
+     "recv": 0,
+     "recvBytes": 0,
+     "maxSent": 311,
+     "maxRecv": 0,
+     "kindsSent": {
+      "view": 4
+     },
+     "kindsRecv": {},
+     "transactionRttMs": []
+    },
+    "domNodes": 19502,
+    "solid": {
+     "runs": 15311,
+     "cleans": 16716,
+     "creates": 1661
+    },
+    "profile": null
+   }
+  },
+  "nodes": 339,
+  "edges": 677,
+  "target": {
+   "id": "td-p-window-i0",
+   "component": "image",
+   "downstream": 2,
+   "numberFields": [
+    "x",
+    "y",
+    "width"
+   ]
+  },
+  "profiler": false,
+  "load": {
+   "readyMs": 1386,
+   "firstRenderMs": 1534,
+   "settledMs": 1547,
+   "docMessageAtMs": 808.1,
+   "domContentLoaded": 677.1,
+   "firstTick": {
+    "at": 813.0999999940395,
+    "run": 458.90000000596046,
+    "onResults": 0,
+    "nodes": 339,
+    "dirty": -1,
+    "total": 339
+   },
+   "ticks": 1,
+   "tickRunMs": {
+    "n": 1,
+    "median": 458.9,
+    "p95": 458.9,
+    "max": 458.9,
+    "over16": 1,
+    "over50": 1,
+    "mean": 458.9
+   },
+   "tickOnResultsMs": {
+    "n": 1,
+    "median": 0,
+    "p95": 0,
+    "max": 0,
+    "over16": 0,
+    "over50": 0,
+    "mean": 0
+   },
+   "longTasks": {
+    "count": 3,
+    "totalMs": 687,
+    "maxMs": 472
+   },
+   "byComp": {
+    "intersections": {
+     "n": 37,
+     "ms": 446.2
+    },
+    "frame": {
+     "n": 33,
+     "ms": 0.7
+    },
+    "path": {
+     "n": 202,
+     "ms": 0.2
+    },
+    "text": {
+     "n": 18,
+     "ms": 0.2
+    },
+    "rect": {
+     "n": 33,
+     "ms": 0.1
+    },
+    "image": {
+     "n": 8,
+     "ms": 0.1
+    },
+    "clip": {
+     "n": 8,
+     "ms": 0.1
+    }
+   },
+   "frames": {
+    "n": 108,
+    "median": 16.7,
+    "p95": 16.7,
+    "max": 466.7,
+    "over16": 2,
+    "over50": 2,
+    "mean": 22.68
+   },
+   "webgl": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+   "domNodes": 19372,
+   "profile": "/tmp/local-publisher-phase2-final-profile/wg-third-doorway--load.cpuprofile"
+  },
+  "isolation": {
+   "docJsonBytes": 147694,
+   "structuredClone": {
+    "median": 1.1,
+    "min": 1,
+    "max": 2.9,
+    "n": 30
+   },
+   "applyTransactionMove": {
+    "median": 0.1,
+    "min": 0,
+    "max": 0.2,
+    "n": 30
+   },
+   "fullEvaluate": {
+    "median": 410.1,
+    "min": 409.8,
+    "max": 418,
+    "n": 3
+   },
+   "fullEvaluateByComp": {
+    "intersections": {
+     "n": 111,
+     "ms": 406.3
+    },
+    "frame": {
+     "n": 99,
+     "ms": 0.37
+    },
+    "path": {
+     "n": 606,
+     "ms": 0.1
+    },
+    "rect": {
+     "n": 99,
+     "ms": 0
+    },
+    "text": {
+     "n": 54,
+     "ms": 0
+    },
+    "image": {
+     "n": 24,
+     "ms": 0
+    },
+    "clip": {
+     "n": 24,
+     "ms": 0
+    }
+   },
+   "incrementalFirst": 410.9,
+   "incrementalNoChangeClone": 3.5,
+   "singleParamChange": {
+    "field": "x",
+    "median": 2,
+    "max": 3.9,
+    "nodesEvaluatedPerTick": 3
+   },
+   "positionOnlyChange": {
+    "median": 0,
+    "max": 0,
+    "nodesEvaluatedPerTick": 0
+   }
+  }
+ }
+]
