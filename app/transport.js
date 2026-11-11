@@ -3,6 +3,7 @@
 
 import h from "solid-js/h";
 import { STEPS, clock } from "./clock.js";
+import { withSteppers } from "./controls.js";
 
 const SPAN = 10; // seconds the scrubber covers, growing as playback passes it
 
@@ -27,7 +28,7 @@ export function Transport() {
 		),
 		() =>
 			clock.step() === "frames"
-				? h("input.transport-fps", { type: "number", min: 1, step: 1, value: () => clock.fps(), onChange: (event) => clock.setFps(Number(event.target.value)), title: "frames a second" })
+				? withSteppers(h("input.transport-fps", { type: "number", min: 1, step: 1, value: () => clock.fps(), onChange: (event) => clock.setFps(Number(event.target.value)), title: "frames a second" })())
 				: null,
 	);
 }

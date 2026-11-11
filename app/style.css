@@ -23,18 +23,21 @@ textarea {
 /* Buttons: the old hard-edged button with a drop shadow on hover and a press on click. */
 button {
 	padding: 0 var(--space-small);
-	background: var(--background);
-	border: var(--border-thin) solid var(--line);
+	background: var(--field);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
 	cursor: pointer;
 }
 
 button:hover {
-	box-shadow: var(--shadow-small);
+	background: var(--field-hover);
 }
 
 button:active {
-	transform: translate(2px, 2px);
+	transform: translateY(1px);
 	background: var(--pressed);
+	box-shadow: none;
 }
 
 input,
@@ -55,6 +58,152 @@ textarea:focus {
 
 a {
 	color: var(--blue);
+}
+
+/* Number inputs: the browser's spinners are hidden, and controls.js's withSteppers puts a themed
+   pair inside the field's right edge, shown while the field is hovered or focused. */
+input[type="number"] {
+	appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+	appearance: none;
+	margin: 0;
+}
+
+.number {
+	position: relative;
+	display: flex;
+	min-width: 0;
+}
+
+.number > input {
+	flex: 1;
+	min-width: 0;
+	padding-right: 18px;
+}
+
+.prefixed > .number,
+.size > .number {
+	flex: 1;
+}
+
+.steppers {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	bottom: 2px;
+	width: 14px;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	opacity: 0;
+	transition: opacity 0.1s;
+}
+
+.number:hover .steppers,
+.number:focus-within .steppers {
+	opacity: 1;
+}
+
+.stepper,
+.stepper:hover,
+.stepper:active {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	min-height: 0;
+	color: var(--muted);
+	background: var(--field-hover);
+	border: none;
+	border-radius: 3px;
+	box-shadow: var(--highlight);
+	transform: none;
+}
+
+.stepper:hover {
+	color: var(--ink);
+}
+
+.stepper:active {
+	background: var(--pressed);
+	box-shadow: none;
+}
+
+/* A small triangle, pointing up or down. */
+.stepper::before {
+	content: "";
+	border-left: 3.5px solid transparent;
+	border-right: 3.5px solid transparent;
+}
+
+.stepper.up::before {
+	border-bottom: 4px solid currentColor;
+}
+
+.stepper.down::before {
+	border-top: 4px solid currentColor;
+}
+
+/* Range sliders: a sunken track and a raised thumb, both in the theme's field colours. The colour
+   Display's sliders keep their own, which show the colours they run through. */
+input[type="range"]:not(.colour-display-slider input) {
+	appearance: none;
+	height: 16px;
+	padding: 0;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+}
+
+input[type="range"]:not(.colour-display-slider input)::-webkit-slider-runnable-track {
+	height: 6px;
+	background: var(--pressed);
+	border-radius: 3px;
+	box-shadow: var(--sunken);
+}
+
+input[type="range"]:not(.colour-display-slider input)::-webkit-slider-thumb {
+	appearance: none;
+	width: 14px;
+	height: 14px;
+	margin-top: -4px;
+	background: var(--field-hover);
+	border: var(--rule) solid var(--field-line);
+	border-radius: 50%;
+	box-shadow: var(--field-shadow);
+}
+
+input[type="range"]:not(.colour-display-slider input)::-moz-range-track {
+	height: 6px;
+	background: var(--pressed);
+	border-radius: 3px;
+}
+
+input[type="range"]:not(.colour-display-slider input)::-moz-range-progress {
+	height: 6px;
+	background: var(--blue);
+	border-radius: 3px;
+}
+
+input[type="range"]:not(.colour-display-slider input)::-moz-range-thumb {
+	width: 12px;
+	height: 12px;
+	background: var(--field-hover);
+	border: var(--rule) solid var(--field-line);
+	border-radius: 50%;
+	box-shadow: var(--field-shadow);
+}
+
+input[type="range"]:not(.colour-display-slider input):hover::-webkit-slider-thumb {
+	background: var(--ink);
+}
+
+input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
+	background: var(--ink);
 }
 
 /* ---- the Board */
@@ -238,7 +387,8 @@ a {
 	flex-direction: column;
 	min-width: 180px;
 	background: var(--node);
-	border: var(--border) solid var(--line);
+	border: var(--node-border) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 }
 
@@ -246,7 +396,7 @@ a {
 	opacity: 0.5;
 }
 
-/* Outline, not a wider border: board.js port offsets assume --border. */
+/* Outline, not a wider border: board.js port offsets assume --node-border. */
 .node.selected {
 	border-color: var(--red);
 	outline: 2px solid var(--red);
@@ -364,7 +514,8 @@ a {
 	overflow-y: auto;
 	list-style: none;
 	background: var(--panel);
-	border: var(--border-thin) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 }
 
 .font-option,
@@ -583,7 +734,8 @@ a {
 	padding: var(--space-small);
 	list-style: none;
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 }
 
@@ -606,7 +758,8 @@ a {
 	bottom: calc(2 * var(--space) + 36px);
 	padding: var(--space-small) var(--space);
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 	font-size: var(--font-size-small);
 }
@@ -657,7 +810,8 @@ a {
 	gap: var(--space);
 	padding: var(--space-small) var(--space);
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 	font-size: var(--font-size-small);
 }
@@ -697,7 +851,8 @@ a {
 	padding: var(--space);
 	margin-bottom: var(--space);
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow-small);
 }
 .documents-search {
@@ -730,7 +885,8 @@ a {
 	color: var(--paper-ink);
 	text-decoration: none;
 	background: var(--paper);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow-small);
 }
 .document-card:hover {
@@ -841,6 +997,33 @@ a {
 
 /* ---- the Inspector */
 
+.inspector-head {
+	display: flex;
+	align-items: center;
+	gap: var(--space);
+}
+
+/* The colour theme swatches (theme.js): small filled squares styled like the fields, the
+   current one ringed. */
+.theme-switch {
+	display: flex;
+	gap: var(--space-small);
+}
+
+.theme-swatch,
+.theme-swatch:hover {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	background: var(--swatch); /* --theme-<name>, set by theme.js */
+}
+
+.theme-swatch[aria-checked="true"] {
+	outline: 2px solid var(--ink);
+	outline-offset: 1px;
+}
+
+
 .inspector {
 	position: fixed;
 	top: var(--space);
@@ -859,7 +1042,8 @@ a {
 	overflow-x: hidden;
 	overflow-y: auto;
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 	user-select: text;
 	padding: 1.5em;
@@ -940,7 +1124,7 @@ a {
 }
 
 .inspector-body .controls {
-	gap: var(--space-small) var(--space);
+	gap: var(--space);
 	padding: 0;
 }
 
@@ -955,10 +1139,11 @@ a {
 .inspector-body select,
 .inspector-body textarea,
 .inspector-body .layout-transform input {
-	padding: 6px var(--space);
+	padding: var(--space-small) var(--space);
 	background: var(--field);
-	border: var(--rule) solid transparent;
+	border: var(--rule) solid var(--field-line);
 	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
 }
 
 .inspector-body input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):hover,
@@ -991,20 +1176,21 @@ a {
 
 .inspector-body .size-presets {
 	background: var(--field);
-	border: none;
-	border-left: var(--rule) solid var(--panel);
+	border: var(--rule) solid var(--field-line);
+	box-shadow: var(--field-shadow);
 	border-radius: 0 var(--radius) var(--radius) 0;
 }
 
 .inspector-body .segmented {
 	background: var(--field);
-	border: none;
+	border: var(--rule) solid var(--field-line);
 	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
 	overflow: hidden;
 }
 
 .inspector-body .segmented button {
-	padding: 6px 0;
+	padding: var(--space-small) 0;
 }
 
 .inspector-body .segmented button + button {
@@ -1018,20 +1204,21 @@ a {
 }
 
 .inspector-body .layout {
-	gap: var(--space-small);
+	gap: var(--space);
 	padding: 0;
 }
 
 /* The fields a layout leaves over sit below its slots, one row gap apart. */
 .inspector-body .layout + .controls {
-	margin-top: var(--space-small);
+	margin-top: var(--space);
 }
 
 .inspector-body .reference-button,
 .inspector-body .chip-remove {
 	background: var(--field);
-	border: none;
+	border: var(--rule) solid var(--field-line);
 	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
 }
 
 .inspector-body .reference-button:hover,
@@ -1060,7 +1247,7 @@ a {
 .inspector-body .connections {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-small);
+	gap: var(--space);
 	margin-top: var(--space);
 }
 
@@ -1070,13 +1257,15 @@ a {
 
 .inspector-body .connection-row {
 	background: var(--field);
-	border: var(--rule) solid transparent;
+	border: var(--rule) solid var(--field-line);
 	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
 }
 
 .inspector-body .swatch {
-	border: var(--rule) solid var(--field-hover);
+	border: var(--rule) solid var(--field-line);
 	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
 }
 
 .wired {
@@ -1181,7 +1370,8 @@ a {
 	max-height: 160px;
 	overflow-y: auto;
 	background: var(--paper);
-	border: var(--border-thin) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 }
 
 .reference-search-result {
@@ -1481,7 +1671,8 @@ input[type="number"].scrubbing {
 .command-bar {
 	width: min(480px, calc(100vw - 2 * var(--space)));
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 }
 
@@ -1606,7 +1797,8 @@ input[type="number"].scrubbing {
 	box-sizing: border-box;
 	padding: var(--space);
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 }
 
@@ -2221,7 +2413,8 @@ input[type="number"].scrubbing {
 	gap: var(--space);
 	padding: 4px;
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 	font-size: var(--font-size-small);
 }
@@ -2267,7 +2460,8 @@ g.tie.focus-hidden {
 	box-sizing: border-box;
 	display: flex;
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 }
 .mode-switch button {
@@ -2348,13 +2542,11 @@ g.tie.focus-hidden {
 	border: var(--rule) solid var(--red);
 }
 .node-pin {
-	font: inherit;
-	font-size: var(--font-size-small);
-	padding: 0 var(--space-small);
-	background: var(--paper);
-	border: var(--rule) solid var(--paper-ink);
-	color: var(--paper-ink);
-	cursor: pointer;
+	flex: none;
+	color: var(--muted);
+}
+.node-pin:hover {
+	color: var(--ink);
 }
 .node.pinned .node-pin {
 	color: var(--blue);
@@ -2364,6 +2556,27 @@ g.tie.focus-hidden {
 .palette-buttons {
 	display: flex;
 	gap: var(--space-small);
+}
+
+/* A button showing a glyph (glyph.js) in place of words; its title says what it does. */
+.icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 2px var(--space-small);
+}
+
+/* The preview button says how its save went by colour, for the moment it shows. */
+.preview-button[data-state="saving"] {
+	opacity: 0.5;
+}
+
+.preview-button[data-state="saved"] {
+	color: var(--green);
+}
+
+.preview-button[data-state="failed"] {
+	color: var(--red);
 }
 
 /* While the screen is captured as a preview image, the panels stay out of it. */
@@ -2684,7 +2897,8 @@ g.tie.focus-hidden {
 .outline-group,
 .outline-hint {
 	background: var(--panel);
-	border: var(--border) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 }
 .outline-head {

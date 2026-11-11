@@ -14,7 +14,7 @@ const rounded = (value) => (typeof value === "number" ? Number(value.toFixed(3))
 
 const controls = {
 	number: (field, value, edit) =>
-		h("input", {
+		withSteppers(h("input", {
 			type: "number",
 			min: field.min,
 			max: field.max,
@@ -26,7 +26,7 @@ const controls = {
 				if (next === null || Number.isFinite(next)) edit(next);
 			},
 			onPointerDown: (event) => scrub(event, field, edit),
-		}),
+		})()),
 
 	// A `multiline` string (source code) gets a textarea, which keeps its line breaks.
 	string: (field, value, edit) =>
@@ -122,6 +122,30 @@ function scrub(event, field, edit) {
 	input.addEventListener("pointermove", move);
 	input.addEventListener("pointerup", up);
 	input.addEventListener("pointercancel", up);
+}
+
+// A number input with its own up and down buttons inside its right edge, in place of the browser's
+// spinners (hidden in style.css), so they take the theme. A press steps the value by the input's
+// step (1 when it is "any"), kept within min and max, and fires `change` as typing would.
+export function withSteppers(input) {
+	const nudge = (direction) => {
+		const step = Number(input.step) || 1;
+		let next = (parseFloat(input.value) || 0) + direction * step;
+		if (input.min !== "") next = Math.max(Number(input.min), next);
+		if (input.max !== "") next = Math.min(Number(input.max), next);
+		input.value = String(Number(next.toFixed(6)));
+		input.dispatchEvent(new Event("change", { bubbles: true }));
+	};
+	const stepper = (direction, label) =>
+		h(`button.stepper.${direction > 0 ? "up" : "down"}`, {
+			type: "button",
+			tabIndex: -1,
+			"aria-label": label,
+			// Keeps focus in the field, and the press away from the Board and the Inspector's scrub.
+			onPointerDown: (event) => (event.preventDefault(), event.stopPropagation()),
+			onClick: () => nudge(direction),
+		});
+	return h("span.number", input, h("span.steppers", stepper(1, "Increase"), stepper(-1, "Decrease")));
 }
 
 // A number dragged along a range; `field.min`, `field.max` and `field.step` may be reactive.

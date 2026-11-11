@@ -23,3 +23,13 @@ export const ALIGN = {
 	right: glyph(`<path d="M2 4h12M6 8h8M4 12h10"/>`),
 	justify: glyph(`<path d="M2 4h12M2 8h12M2 12h12"/>`),
 };
+
+// The Board's corner buttons: save a preview image, and the Spotlight's lock, shut and open.
+export const CAMERA = glyph(`<path d="M2 5.5h3l1.2-2h3.6l1.2 2h3v7.5H2z"/><circle cx="8" cy="9" r="2.3"/>`);
+export const LOCKED = glyph(`<rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>`);
+export const UNLOCKED = glyph(`<rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0"/>`);
+
+// A node's pin: a push pin, outlined while the node stays on the Board, filled once pinned to the screen.
+const pinHead = `M5.5 2h5M6.5 2l-.5 4.5L3.5 9h9L10 6.5 9.5 2`;
+export const PIN = glyph(`<path d="${pinHead}" stroke-linejoin="round"/><path d="M8 9v5"/>`);
+export const PINNED = glyph(`<path d="${pinHead}" fill="currentColor" stroke-linejoin="round"/><path d="M8 9v5"/>`);

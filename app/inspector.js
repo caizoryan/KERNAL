@@ -22,6 +22,7 @@ import { EDGE, REFERENCE } from "./glyph.js";
 import { typography } from "./typography.js";
 import { transform } from "./transform.js";
 import { documentReaders } from "./readers.js";
+import { ThemeSwitch } from "./theme.js";
 
 const LAYOUTS = { typography, transform };
 
@@ -53,7 +54,12 @@ export function Inspector({ open, setOpen, document, components, results, select
 	return h(
 		"div.inspector",
 		{ onPointerDown: (event) => event.stopPropagation(), onWheel: (event) => event.stopPropagation() },
-		h("button.inspector-toggle", { title: "Show or hide the Inspector (I)", onClick: () => setOpen(!open()) }, () => (open() ? "Inspector ×" : "Inspector")),
+		// The theme swatches share the top-right corner, left of the toggle.
+		h(
+			"div.inspector-head",
+			ThemeSwitch(),
+			h("button.inspector-toggle", { title: "Show or hide the Inspector (I)", onClick: () => setOpen(!open()) }, () => (open() ? "Inspector ×" : "Inspector"))
+		),
 		h(Show, { when: open }, () =>
 			h(
 				"div.inspector-body",

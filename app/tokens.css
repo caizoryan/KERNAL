@@ -59,15 +59,27 @@
 	--paper-ink: #161616; /* text set on paper */
 	--field: #383838; /* Inspector fields: a filled, borderless box */
 	--field-hover: #444444;
+	--field-line: #ffffff1a; /* the faint outline round a field */
+	/* raised surfaces: a light edge top-left, a dark one bottom-right, and a soft shadow under */
+	--highlight: inset 1px 1px 0 #ffffff2e, inset -1px -1px 0 #00000026;
+	--field-shadow: var(--highlight), 0 1px 3px #00000066;
+	--sunken: inset 1px 1px 2px #00000059; /* a slider's track, pressed into its panel */
 	--muted: #ffffff80; /* labels above fields */
-	--radius: 5px; /* Inspector fields and button groups */
+	--radius: 5px; /* fields and buttons */
+	--radius-large: 10px; /* nodes and panels */
 	--ink: #ffffff; /* text white */
 	--line: #161616; /* button, panel and connector borders */
 	--faint: #ffffff1f; /* unconnected inputs, rules */
 	--group: #ffff0022;
-	--shadow: 6px 6px 0 #00000021;
-	--shadow-small: 3px 3px 0 #0000004d;
-	--shadow-selected: 8px 8px 0 #00000038;
+	--shadow: var(--highlight), 0 4px 12px #00000059; /* nodes and panels */
+	--shadow-small: var(--highlight), 0 1px 3px #00000066;
+	--shadow-selected: var(--highlight), 0 6px 20px #00000073;
+	--node-border: 1px; /* a node's outline; mirrored by TITLE in board.js */
+
+	/* themes: the swatches top right (theme.js). Black is the default above; blue tints the
+	   nodes, panels and fields from its one colour, below. */
+	--theme-black: #252525;
+	--theme-blue: #2f5cf0;
 
 	/* edges: grey curves with an X where they leave and an open arrow where they arrive */
 	--edge: #cfcfcf;
@@ -83,7 +95,7 @@
 
 	/* type */
 	--font: "ABC Marfa Superfamily Variable Trial", Hermit, ui-monospace, monospace;
-	--font-size: 16px;
+	--font-size: 15px;
 	--font-size-small: 15px;
 
 	/* lines and spacing */
@@ -94,4 +106,24 @@
 	--space-small: 4px;
 	--row: 24px; /* port row height, mirrored by ROW in board.js */
 	--title: 60px; /* node title height: a 32px icon in its 44px box, 8px above and below; mirrored by TITLE in board.js */
+}
+
+/* A coloured theme: every surface is mixed from --theme, so a node's category still shows as a
+   slight tint toward the black theme's colour for it. Only :root counts (:where), so a theme's
+   own overrides, if it needs any, win with a plain :root[data-theme="…"]. */
+:root[data-theme="blue"] { --theme: var(--theme-blue); }
+
+:root:where([data-theme]:not([data-theme="black"])) {
+	--node-marks: var(--theme);
+	--node: color-mix(in srgb, var(--theme) 85%, #8a5a2b);
+	--node-relation: color-mix(in srgb, var(--theme) 85%, #3c6e47);
+	--node-note: color-mix(in srgb, var(--theme) 85%, #c8b44a);
+	--node-other: color-mix(in srgb, var(--theme) 88%, #808080);
+	--panel: color-mix(in srgb, var(--theme) 90%, #000000);
+	--pressed: color-mix(in srgb, var(--theme) 75%, #000000);
+	--field: color-mix(in srgb, var(--theme) 85%, #ffffff);
+	--field-hover: color-mix(in srgb, var(--theme) 75%, #ffffff);
+	--blue: #b9cdff;
+	--background: color-mix(in srgb, var(--theme) 35%, #9d9b9b); /* the ground, tinted */
+	--grid-dot: color-mix(in srgb, var(--theme) 20%, #e0e0e0);
 }

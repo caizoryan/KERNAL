@@ -58,11 +58,12 @@ import { documentReaders } from "./readers.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
 import { ConnectBar } from "./connect-bar.js";
+import { CAMERA, LOCKED, UNLOCKED, PIN, PINNED } from "./glyph.js";
 
-// Must match --border, --title and --row in tokens.css: edges meet ports at these offsets.
-const TITLE = 3 + 60;
+// Must match --node-border, --title and --row in tokens.css: edges meet ports at these offsets.
+const TITLE = 1 + 60;
 // A Frame's title bar is a slim drag strip, no icon or name; mirrored by .is-frame > .node-title.
-const FRAME_TITLE = 3 + 24;
+const FRAME_TITLE = 1 + 24;
 const titleHeight = (component) => (component === "frame" ? FRAME_TITLE : TITLE);
 
 // A node's colour says what kind of thing it is: reads the Clock, a variable or function, makes
@@ -978,8 +979,12 @@ function PreviewButton() {
 			setTimeout(() => setState("idle"), 1500);
 		}
 	};
-	const labels = { idle: "use as preview image", saving: "saving…", saved: "saved", failed: "couldn't save" };
-	return h("button", { onClick: save, disabled: () => state() === "saving" }, () => labels[state()]);
+	const labels = { idle: "Use as preview image", saving: "Saving the preview image…", saved: "Preview image saved", failed: "Couldn't save the preview image" };
+	return h(
+		"button.icon-button.preview-button",
+		{ onClick: save, disabled: () => state() === "saving", title: () => labels[state()], "aria-label": () => labels[state()], "data-state": state },
+		CAMERA()
+	);
 }
 
 function Palette({ open, setOpen, components, add, spotlight = () => null, spotlightLocked = () => true, setSpotlightLocked = () => {} }) {
@@ -991,13 +996,14 @@ function Palette({ open, setOpen, components, add, spotlight = () => null, spotl
 			// The Spotlight's lock, shown while a Frame is spotlit.
 			h(Show, { when: spotlight }, () =>
 				h(
-					"button.spotlight-lock",
+					"button.icon-button.spotlight-lock",
 					{
 						classList: () => ({ active: !spotlightLocked() }),
+						"aria-label": () => (spotlightLocked() ? "Spotlight locked" : "Spotlight unlocked"),
 						title: () => (spotlightLocked() ? "The Spotlight is locked: clicks pass through it to the Board. Click to unlock and edit in it." : "The Spotlight is unlocked: its Handles can be used. Click to lock."),
 						onClick: () => setSpotlightLocked(!spotlightLocked()),
 					},
-					() => (spotlightLocked() ? "spotlight locked" : "spotlight unlocked")
+					() => (spotlightLocked() ? LOCKED() : UNLOCKED())
 				)
 			)
 		),
@@ -1235,7 +1241,7 @@ function NodeView({
 				},
 				() => NameInput({ value: () => id, rename: onRename, done: () => setRenaming(false) })
 			),
-			h("button.node-pin", { title: () => (pinned() ? "Unpin from the screen" : "Pin to the screen"), onPointerDown: (event) => event.stopPropagation(), onClick: onPin }, () => (pinned() ? "unpin" : "pin"))
+			h("button.icon-button.node-pin", { title: () => (pinned() ? "Unpin from the screen" : "Pin to the screen"), "aria-label": () => (pinned() ? "Unpin from the screen" : "Pin to the screen"), onPointerDown: (event) => event.stopPropagation(), onClick: onPin }, () => (pinned() ? PINNED() : PIN()))
 		),
 		// Untracked: reading `component()` here would rebuild the controls on every edit, which
 		// would drop a control mid-gesture.
