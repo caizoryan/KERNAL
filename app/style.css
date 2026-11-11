@@ -7,6 +7,9 @@ body {
 	background: var(--background);
 	color: var(--ink);
 	font: var(--font-size) / 1.4 var(--font);
+	background-image: radial-gradient(var(--grid-dot) 1px, transparent 0);
+	background-size: 20px 20px;
+	background-position: -19px -19px;
 }
 
 button,
@@ -82,7 +85,7 @@ a {
 	position: absolute;
 	box-sizing: border-box;
 	background: var(--group);
-	border: var(--border) solid var(--ink);
+	border: var(--border) solid var(--line);
 	box-shadow: var(--shadow);
 	pointer-events: none;
 }
@@ -93,7 +96,7 @@ a {
 	left: calc(-1 * var(--border));
 	padding: 0 var(--space);
 	background: var(--node);
-	border: var(--border) solid var(--ink);
+	border: var(--border) solid var(--line);
 	border-bottom: none;
 	cursor: grab;
 	pointer-events: auto;
@@ -220,6 +223,7 @@ a {
 	position: absolute;
 	padding: 2px 6px;
 	background: var(--paper);
+	color: var(--paper-ink);
 	border: var(--rule) solid var(--edge-marker);
 	pointer-events: none;
 	white-space: nowrap;
@@ -234,7 +238,7 @@ a {
 	flex-direction: column;
 	min-width: 180px;
 	background: var(--node);
-	border: var(--border) solid var(--ink);
+	border: var(--border) solid var(--line);
 	box-shadow: var(--shadow);
 }
 
@@ -257,7 +261,7 @@ a {
 .node-title {
 	box-sizing: border-box;
 	height: var(--title);
-	padding: 0 var(--space);
+	padding: 2px calc(var(--space) + 2px);
 	display: flex;
 	align-items: center;
 	gap: var(--space-small);
@@ -268,6 +272,7 @@ a {
 .ports {
 	display: flex;
 	justify-content: space-between;
+	padding: 2px 0;
 }
 
 .port {
@@ -275,7 +280,7 @@ a {
 	align-items: center;
 	gap: var(--space-small);
 	height: var(--row);
-	padding: 0 var(--space-small);
+	padding: 0 calc(var(--space-small) + 2px);
 	font-size: var(--font-size-small);
 }
 
@@ -322,7 +327,7 @@ a {
 }
 
 .node-error {
-	padding: var(--space-small) var(--space);
+	padding: calc(var(--space-small) + 2px) calc(var(--space) + 2px);
 	color: var(--red);
 }
 
@@ -333,7 +338,7 @@ a {
 	grid-template-columns: auto 1fr;
 	align-items: center;
 	gap: var(--space-small) var(--space);
-	padding: var(--space-small) var(--space);
+	padding: calc(var(--space-small) + 2px) calc(var(--space) + 2px);
 	border-top: var(--rule) solid var(--faint);
 }
 
@@ -617,7 +622,7 @@ a {
 	background: none;
 	padding: 0;
 	font-size: inherit;
-	color: var(--line);
+	color: var(--ink);
 }
 
 .activity-connection {
@@ -722,7 +727,7 @@ a {
 .document-card {
 	display: flex;
 	flex-direction: column;
-	color: var(--ink);
+	color: var(--paper-ink);
 	text-decoration: none;
 	background: var(--paper);
 	border: var(--border) solid var(--line);
@@ -927,6 +932,153 @@ a {
 	gap: var(--space-small);
 }
 
+/* The Inspector's look, after Figma's design panel: a bold header per group, muted labels beside
+   their fields, and fields as filled, borderless, rounded boxes. Scoped, so Controls on nodes keep
+   the Board's hard edges. */
+.inspector-body {
+	padding: calc(2 * var(--space));
+}
+
+.inspector-body .controls {
+	gap: var(--space-small) var(--space);
+	padding: 0;
+}
+
+.inspector-body .controls > label,
+.inspector-name > label,
+.inspector-body .slot > label {
+	color: var(--muted);
+	opacity: 1;
+}
+
+.inspector-body input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])),
+.inspector-body select,
+.inspector-body textarea,
+.inspector-body .layout-transform input {
+	padding: 6px var(--space);
+	background: var(--field);
+	border: var(--rule) solid transparent;
+	border-radius: var(--radius);
+}
+
+.inspector-body input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):hover,
+.inspector-body select:hover,
+.inspector-body textarea:hover {
+	border-color: var(--field-hover);
+}
+
+.inspector-body input:focus,
+.inspector-body select:focus,
+.inspector-body textarea:focus {
+	border-color: var(--blue);
+}
+
+.inspector-body .prefixed input {
+	padding-left: calc(16px + 2 * var(--space));
+}
+
+.inspector-body .prefixed .glyph {
+	left: var(--space);
+}
+
+.inspector-body .select select {
+	padding-right: calc(16px + var(--space-small));
+}
+
+.inspector-body .size input {
+	border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.inspector-body .size-presets {
+	background: var(--field);
+	border: none;
+	border-left: var(--rule) solid var(--panel);
+	border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.inspector-body .segmented {
+	background: var(--field);
+	border: none;
+	border-radius: var(--radius);
+	overflow: hidden;
+}
+
+.inspector-body .segmented button {
+	padding: 6px 0;
+}
+
+.inspector-body .segmented button + button {
+	border-left: var(--rule) solid var(--panel);
+}
+
+.inspector-body .segmented button.pressed {
+	background: var(--field-hover);
+	color: var(--ink);
+	box-shadow: none;
+}
+
+.inspector-body .layout {
+	gap: var(--space-small);
+	padding: 0;
+}
+
+/* The fields a layout leaves over sit below its slots, one row gap apart. */
+.inspector-body .layout + .controls {
+	margin-top: var(--space-small);
+}
+
+.inspector-body .reference-button,
+.inspector-body .chip-remove {
+	background: var(--field);
+	border: none;
+	border-radius: var(--radius);
+}
+
+.inspector-body .reference-button:hover,
+.inspector-body .chip-remove:hover {
+	background: var(--field-hover);
+}
+
+.inspector-body .inspector-group {
+	margin: calc(2 * var(--space)) 0 0;
+	padding-top: var(--space);
+}
+
+.inspector-body .inspector-group-header {
+	padding: var(--space-small) 0;
+	margin-bottom: var(--space-small);
+}
+
+.inspector-body .inspector-group-header:hover {
+	background: none;
+}
+
+.inspector-body .inspector-group-arrow {
+	color: var(--muted);
+}
+
+.inspector-body .connections {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+	margin-top: var(--space);
+}
+
+.inspector-body .connections > label {
+	color: var(--muted);
+}
+
+.inspector-body .connection-row {
+	background: var(--field);
+	border: var(--rule) solid transparent;
+	border-radius: var(--radius);
+}
+
+.inspector-body .swatch {
+	border: var(--rule) solid var(--field-hover);
+	border-radius: var(--radius);
+}
+
 .wired {
 	display: flex;
 	align-items: baseline;
@@ -1041,13 +1193,13 @@ a {
 	background: none;
 	padding: var(--space-small);
 	font: inherit;
-	color: var(--ink);
+	color: var(--paper-ink);
 	text-align: left;
 	cursor: pointer;
 }
 
 .reference-search-result.active {
-	background: var(--pressed);
+	background: color-mix(in srgb, var(--paper-ink) 12%, var(--paper));
 }
 
 .reference-search-kind {
@@ -1224,11 +1376,12 @@ a {
 
 .segmented button.pressed {
 	background: var(--paper);
+	color: var(--paper-ink);
 	box-shadow: inset 0 0 0 var(--rule) var(--line);
 }
 
 .preview { display: block; width: 48px; height: 48px; line-height: 48px; text-align: center; overflow: hidden; }
-.text-preview { width: auto; max-width: calc(100% - 16px); box-sizing: border-box; background: var(--paper); border: 1px solid var(--line); padding: 0 8px; margin: 8px; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
+.text-preview { width: auto; max-width: calc(100% - 16px); box-sizing: border-box; background: var(--paper); color: var(--paper-ink); border: 1px solid var(--line); padding: 0 8px; margin: 8px; text-align: left; white-space: nowrap; text-overflow: ellipsis; }
 
 .connection-rows {
 	margin: 0;
@@ -1338,7 +1491,8 @@ input[type="number"].scrubbing {
 	padding: var(--space);
 	border: none;
 	border-bottom: var(--rule) solid var(--line);
-	background: var(--paper);
+	background: var(--node-marks);
+	color: var(--ink);
 	cursor: text;
 }
 
@@ -2041,6 +2195,7 @@ input[type="number"].scrubbing {
 }
 .icon-letter {
 	background: var(--paper);
+	color: var(--paper-ink);
 	text-align: center;
 	line-height: var(--icon-size, 32px);
 	text-transform: uppercase;
@@ -2122,7 +2277,7 @@ g.tie.focus-hidden {
 }
 .mode-switch button.active {
 	background: var(--blue);
-	color: var(--panel);
+	color: var(--ink);
 }
 .previews-only .cluster { display: none; }
 .previews-only .node:not(.has-display):not(.pinned),
@@ -2159,12 +2314,18 @@ g.tie.focus-hidden {
 }
 .node-name {
 	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	margin-left: var(--space);
+}
+.node-id,
+.node-component {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 .node-component {
-	margin-left: var(--space-small);
 	font-size: var(--font-size-small);
 	opacity: 0.6;
 }
@@ -2183,6 +2344,7 @@ g.tie.focus-hidden {
 	white-space: nowrap;
 	padding: 0 var(--space-small);
 	background: var(--paper);
+	color: var(--paper-ink);
 	border: var(--rule) solid var(--red);
 }
 .node-pin {
@@ -2190,8 +2352,8 @@ g.tie.focus-hidden {
 	font-size: var(--font-size-small);
 	padding: 0 var(--space-small);
 	background: var(--paper);
-	border: var(--rule) solid var(--ink);
-	color: var(--ink);
+	border: var(--rule) solid var(--paper-ink);
+	color: var(--paper-ink);
 	cursor: pointer;
 }
 .node.pinned .node-pin {
@@ -2230,7 +2392,7 @@ g.tie.focus-hidden {
 .node.category-marks { background: var(--node-marks); }
 .node.category-other { background: var(--node-other); }
 .node.category-note { background: var(--node-note); }
-.node.is-frame { background: var(--paper); }
+.node.is-frame { background: var(--node-marks); }
 .node.is-frame > .node-title { height: 24px; justify-content: flex-end; }
 .node.is-frame > .node-title > :not(.node-pin) { display: none; }
 
@@ -2244,7 +2406,7 @@ g.tie.focus-hidden {
 .extract-colours-list { margin: var(--space-small) 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(9ch, 1fr)); gap: 2px var(--space-small); }
 .extract-colours-list li { display: flex; align-items: center; gap: 4px; }
 .extract-colours-chip { width: 10px; height: 10px; border: var(--border-thin) solid var(--line); }
-.name-preview { box-sizing: border-box; max-width: calc(100% - 16px); width: fit-content; margin: 8px; padding: 0 8px; background: var(--paper); border: 1px solid var(--line); font-size: 20px; overflow-wrap: anywhere; }
+.name-preview { box-sizing: border-box; max-width: calc(100% - 16px); width: fit-content; margin: 8px; padding: 0 8px; background: var(--paper); color: var(--paper-ink); border: 1px solid var(--line); font-size: 20px; overflow-wrap: anywhere; }
 .name-preview.unnamed { opacity: 0.4; }
 
 /* path's Handle: point dots show only while editing (double-click the box). */
@@ -2629,7 +2791,7 @@ g.tie.focus-hidden {
 .outline .outline-row.selected,
 .outline .outline-row.selected:hover {
 	background: var(--blue);
-	color: var(--panel);
+	color: var(--ink);
 }
 .outline-group.untunable .outline-group-name,
 .outline-row.untunable:not(.selected) {

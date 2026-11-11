@@ -10,7 +10,7 @@ const COLOUR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(|\b(?:white|black)\b(?!-)/gi
 
 test("the tokens file holds the old colours and font", async () => {
 	const tokens = await read("app/tokens.css");
-	assert.match(tokens, /--blue:\s*#68a0d4/i);
+	assert.match(tokens, /--blue:\s*#4a7fb5/i);
 	assert.match(tokens, /--red:\s*#d46883/i);
 	assert.match(tokens, /@font-face\s*{[^}]*url\("?\/app\/font\.otf"?\)/);
 });

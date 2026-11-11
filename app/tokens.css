@@ -40,31 +40,37 @@
 
 :root {
 	/* colours: the two accents */
-	--blue: #68a0d4; /* outputs, things that send */
+	--blue: #4a7fb5; /* outputs, things that send */
 	--red: #d46883; /* connected inputs, selection, errors, agents */
 	--spacing: #f24ea7; /* spacing handles, as in Figma */
 	--green: #4caf72; /* websocket connected */
 
 	/* colours: ground and ink */
-	--background: #c8d2d4; /* blue-hinted white */
-	--node: #e3d5c5; /* beigey brown: components that read the Clock */
-	--node-relation: #c9d6c6; /* muted sage: variables and functions */
-	--node-marks: #e3c6c6; /* muted rose: components that make marks */
-	--node-note: #f0e4a0; /* sticky-note yellow: markdown */
-	--node-other: #d8d6d2; /* warm grey: everything else */
-	--panel: #eaeaea;
-	--pressed: #d5d5d5;
+	--background: #9d9b9b; /* mid grey */
+	--grid-dot: #cbcbcb; /* the dot grid on the ground */
+	--node: #2e2924; /* dark brown: components that read the Clock */
+	--node-relation: #262c27; /* dark sage: variables and functions */
+	--node-marks: #252525; /* near black: components that make marks */
+	--node-note: #37331f; /* dark olive: markdown */
+	--node-other: #2b2a28; /* warm charcoal: everything else */
+	--panel: #2a2a2a;
+	--pressed: #3a3a3a;
 	--paper: #ffffff; /* Frames show their output on white */
-	--ink: #645b40; /* text brown */
+	--paper-ink: #161616; /* text set on paper */
+	--field: #383838; /* Inspector fields: a filled, borderless box */
+	--field-hover: #444444;
+	--muted: #ffffff80; /* labels above fields */
+	--radius: 5px; /* Inspector fields and button groups */
+	--ink: #ffffff; /* text white */
 	--line: #161616; /* button, panel and connector borders */
-	--faint: #00000022; /* unconnected inputs, rules */
+	--faint: #ffffff1f; /* unconnected inputs, rules */
 	--group: #ffff0022;
 	--shadow: 6px 6px 0 #00000021;
 	--shadow-small: 3px 3px 0 #0000004d;
 	--shadow-selected: 8px 8px 0 #00000038;
 
 	/* edges: grey curves with an X where they leave and an open arrow where they arrive */
-	--edge: #999999;
+	--edge: #cfcfcf;
 	--edge-marker: #222222;
 	--edge-drawing: #00000088;
 	--edge-width: 3;
@@ -76,9 +82,9 @@
 	--tie-padding: 6;
 
 	/* type */
-	--font: Hermit, ui-monospace, monospace;
-	--font-size: 12px;
-	--font-size-small: 11px;
+	--font: "ABC Marfa Superfamily Variable Trial", Hermit, ui-monospace, monospace;
+	--font-size: 16px;
+	--font-size-small: 15px;
 
 	/* lines and spacing */
 	--border: 3px;
@@ -86,6 +92,6 @@
 	--rule: 1px;
 	--space: 8px;
 	--space-small: 4px;
-	--row: 18px; /* port row height, mirrored by ROW in board.js */
+	--row: 24px; /* port row height, mirrored by ROW in board.js */
 	--title: 60px; /* node title height: a 32px icon in its 44px box, 8px above and below; mirrored by TITLE in board.js */
 }

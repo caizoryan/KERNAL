@@ -75,7 +75,7 @@ function category(component) {
 	if (Object.values(component.outputs ?? {}).some((port) => port.kind === "marks")) return "marks";
 	return "other";
 }
-const ROW = 18;
+const ROW = 24;
 const CLUSTER_PADDING = 16;
 const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
@@ -1085,7 +1085,7 @@ function TieView({ tie, hidden = () => false, selected = () => false, onPointerD
 const Arrow = () => h("svg.arrow", { viewBox: "0 0 12 12" }, h("path", { d: "M 1 6 L 11 6 M 6 1 L 11 6 L 6 11" }));
 
 function nodeMinHeight({ inputs, outputs }, component) {
-	return titleHeight(component) + Math.max(inputs.length, outputs.length) * ROW + 40;
+	return titleHeight(component) + Math.max(inputs.length, outputs.length) * ROW + 4 + 40; // + the .ports 2px padding above and below
 }
 
 // The spotlit Frame, drawn by the Frame's own Display as a backdrop: SPOTLIGHT_MARGIN pixels in from
