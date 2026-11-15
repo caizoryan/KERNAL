@@ -1,29 +1,75 @@
-// Storage for one Document's room over a Durable Object's SQLite database (see room/memory-storage.js
-// for the contract). The snapshot is one row; the Log is one row per entry, keyed by position.
+// Storage for one Document's room over a Durable Object's SQLite database: the Automerge copy
+// (worker/automerge-storage.js) kept as rows, so no stored value nears the 8 MB limit. The base is
+// a saved copy cut into parts; every Transaction since adds one row of incremental change; a
+// snapshot folds the rows back into the base.
 
+import { createAutomergeStorage } from "./automerge-storage.js";
 import { EMPTY_DOCUMENT } from "../room/memory-storage.js";
 
-export function createDurableStorage(sql) {
-	sql.exec("CREATE TABLE IF NOT EXISTS snapshot (id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL)");
-	sql.exec("CREATE TABLE IF NOT EXISTS log (position INTEGER PRIMARY KEY, entry TEXT NOT NULL)");
-	const storage = {
-		exists: () => sql.exec("SELECT 1 FROM snapshot").toArray().length > 0,
+const PART = 1_000_000; // bytes per base row
+
+export function createDurableStorage(sql, { transactionSync = (run) => run() } = {}) {
+	sql.exec("CREATE TABLE IF NOT EXISTS base (part INTEGER PRIMARY KEY, bytes BLOB NOT NULL)");
+	sql.exec("CREATE TABLE IF NOT EXISTS changes (seq INTEGER PRIMARY KEY AUTOINCREMENT, bytes BLOB NOT NULL)");
+
+	const rows = (query) => sql.exec(query).toArray().map(({ bytes }) => new Uint8Array(bytes));
+	const persistence = {
+		async read() {
+			const parts = rows("SELECT bytes FROM base ORDER BY part");
+			return { base: parts.length ? join(parts) : null, changes: rows("SELECT bytes FROM changes ORDER BY seq") };
+		},
+		async append(change) {
+			sql.exec("INSERT INTO changes (bytes) VALUES (?)", toBuffer(change));
+		},
+		async replace(base) {
+			transactionSync(() => {
+				sql.exec("DELETE FROM base");
+				sql.exec("DELETE FROM changes");
+				for (let part = 0, at = 0; part === 0 || at < base.length; part++, at += PART) {
+					sql.exec("INSERT INTO base (part, bytes) VALUES (?, ?)", part, toBuffer(base.subarray(at, at + PART)));
+				}
+			});
+		},
+	};
+
+	const storage = createAutomergeStorage(persistence);
+	const load = storage.load;
+	return {
+		...storage,
+		// A Document made before the Automerge copy (a plain snapshot and Log) is replayed into one, once.
 		async load() {
-			const [row] = sql.exec("SELECT body FROM snapshot WHERE id = 1").toArray();
-			if (!row) throw new Error("no Document");
-			const log = sql.exec("SELECT entry FROM log ORDER BY position").toArray().map(({ entry }) => JSON.parse(entry));
-			return { snapshot: JSON.parse(row.body), log };
+			await migrateLegacy(sql, storage);
+			return load();
 		},
-		async appendLog(entry) {
-			sql.exec("INSERT INTO log (position, entry) VALUES (?, ?)", entry.position, JSON.stringify(entry));
-		},
-		async saveSnapshot(snapshot) {
-			sql.exec("INSERT OR REPLACE INTO snapshot (id, body) VALUES (1, ?)", JSON.stringify(snapshot));
+		exists: () => hasBase(sql) || hasLegacy(sql),
+		// Starts an empty Document; does nothing if there already is one.
+		create: async (document = EMPTY_DOCUMENT) => {
+			if (!hasLegacy(sql)) await storage.create(document);
 		},
 	};
-	// Starts an empty Document; does nothing if there already is one.
-	storage.create = () => {
-		if (!storage.exists()) sql.exec("INSERT INTO snapshot (id, body) VALUES (1, ?)", JSON.stringify({ logPosition: 0, document: EMPTY_DOCUMENT }));
-	};
-	return storage;
+}
+
+const hasBase = (sql) => sql.exec("SELECT 1 FROM base LIMIT 1").toArray().length > 0;
+const hasLegacy = (sql) => sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'snapshot'").toArray().length > 0;
+
+async function migrateLegacy(sql, storage) {
+	if (hasBase(sql) || !hasLegacy(sql)) return;
+	const log = sql.exec("SELECT entry FROM log ORDER BY position").toArray().map(({ entry }) => JSON.parse(entry));
+	await storage.create(EMPTY_DOCUMENT);
+	for (const entry of log) await storage.appendLog(entry);
+	await storage.saveSnapshot();
+	sql.exec("DROP TABLE snapshot");
+	sql.exec("DROP TABLE log");
+}
+
+const toBuffer = (bytes) => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+
+function join(parts) {
+	const joined = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+	let at = 0;
+	for (const part of parts) {
+		joined.set(part, at);
+		at += part.length;
+	}
+	return joined;
 }

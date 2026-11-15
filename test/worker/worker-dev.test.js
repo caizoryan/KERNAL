@@ -51,6 +51,13 @@ test("a Document survives stopping and restarting wrangler dev; edited component
 		first.socket.send(JSON.stringify({ type: "transaction", transaction: { id: "t1", name: "add node", author: "t", operations: [{ type: "insert", path: ["nodes", "n1"], value: { kind: "text" } }] } }));
 		for (let tries = 0; tries < 100 && !first.messages.some((message) => message.type === "transaction"); tries++) await new Promise((resolve) => setTimeout(resolve, 50));
 		assert.ok(first.messages.some((message) => message.type === "transaction"), "the Transaction was applied");
+		first.socket.send(JSON.stringify({ type: "undo", author: "t" }));
+		for (let tries = 0; tries < 100 && first.messages.filter((message) => message.type === "transaction").length < 2; tries++) await new Promise((resolve) => setTimeout(resolve, 50));
+		first.socket.send(JSON.stringify({ type: "redo", author: "t" }));
+		for (let tries = 0; tries < 100 && first.messages.filter((message) => message.type === "transaction").length < 3; tries++) await new Promise((resolve) => setTimeout(resolve, 50));
+		first.socket.send(JSON.stringify({ type: "undo", author: "t" }));
+		for (let tries = 0; tries < 100 && first.messages.filter((message) => message.type === "transaction").length < 4; tries++) await new Promise((resolve) => setTimeout(resolve, 50));
+		assert.equal(first.messages.filter((message) => message.type === "transaction").length, 4, "edit, undo, redo, undo");
 		first.socket.close();
 
 		await writeFile(fixture, "export const version = 1;\n");
@@ -71,8 +78,11 @@ test("a Document survives stopping and restarting wrangler dev; edited component
 		stop = await wrangler(state);
 		const again = await open(id);
 		const document = again.messages.find((message) => message.type === "document");
-		assert.ok(document.document.nodes.n1, "the Document came back with its edit");
-		assert.equal(document.log.length, 1);
+		assert.equal(document.document.nodes.n1, undefined, "the Document came back as left, with the last undo applied");
+		assert.deepEqual(document.log.map(({ name, author }) => [name, author]), [["add node", "t"], ["undo add node", "t"], ["redo add node", "t"], ["undo add node", "t"]], "the Log came back from the Automerge copy");
+		again.socket.send(JSON.stringify({ type: "redo", author: "t" })); // the redo order came back too
+		for (let tries = 0; tries < 100 && !again.messages.some((message) => message.type === "transaction"); tries++) await new Promise((resolve) => setTimeout(resolve, 50));
+		assert.ok(again.messages.find((message) => message.type === "transaction")?.entry.operations.length, "redo after the restart applied");
 		again.socket.close();
 	} finally {
 		await stop();

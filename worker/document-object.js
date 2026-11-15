@@ -16,7 +16,7 @@ const SNAPSHOT_EVERY = 10_000; // ms between snapshots of a changed Document
 const REQUEST_TIMEOUT = 10_000;
 
 export class DocumentObject extends DurableObject {
-	#storage = createDurableStorage(this.ctx.storage.sql);
+	#storage = createDurableStorage(this.ctx.storage.sql, { transactionSync: (run) => this.ctx.storage.transactionSync(run) });
 	#room = createDocumentRoom({ storage: this.#storage, send: send });
 	#sockets = new Set();
 	#pending = new Map(); // request id -> { socket, resolve, reject, timer }
@@ -25,7 +25,7 @@ export class DocumentObject extends DurableObject {
 	async fetch(request) {
 		const { pathname } = new URL(request.url);
 		if (pathname === "/create") {
-			this.#storage.create();
+			await this.#storage.create();
 			return new Response(null, { status: 204 });
 		}
 		if (pathname === "/reload-components") return Response.json({ viewers: await this.#reload() });
