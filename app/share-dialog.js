@@ -19,8 +19,10 @@ export async function shareDialog(id, name) {
 	async function refresh() {
 		const response = await fetch(`/api/documents/${encodeURIComponent(id)}/people`, { cache: "no-store" });
 		if (!response.ok) return void (error.textContent = await response.text());
-		const { owner: ownerName, you, people } = await response.json();
+		const { owner: ownerName, you, people, link } = await response.json();
 		owner = you.role === "owner";
+		linkAccess.value = link;
+		linkAccess.disabled = !owner;
 		const rows = [element("li", {}, element("strong", { textContent: ownerName }), element("small", { textContent: "owner" }))];
 		for (const person of people) {
 			const row = element("li", {}, element("strong", { textContent: person.username }));
@@ -44,6 +46,13 @@ export async function shareDialog(id, name) {
 		list.replaceChildren(...rows);
 	}
 
+	// Link access: what anyone with the link may do; only the Owner changes it. Editing by link needs signing in.
+	const linkAccess = element("select", { ariaLabel: "Link access" }, ...[["off", "Only people added"], ["view", "Anyone with the link can view"], ["edit", "Anyone with the link can edit (signed in)"]].map(([value, textContent]) => element("option", { value, textContent })));
+	linkAccess.addEventListener("change", async () => {
+		const changed = await send("PUT", `/api/documents/${encodeURIComponent(id)}/link`, { link: linkAccess.value });
+		error.textContent = changed.ok ? "" : await changed.text();
+		refresh();
+	});
 	const form = element("form", { className: "share-add" });
 	const who = element("input", { name: "who", placeholder: "username or email", required: true });
 	const role = element("select", { name: "role" }, element("option", { value: "view", textContent: "can view" }), element("option", { value: "edit", textContent: "can edit" }));
@@ -59,7 +68,7 @@ export async function shareDialog(id, name) {
 	close.addEventListener("click", () => dialog.close());
 	dialog.addEventListener("close", () => dialog.remove());
 
-	dialog.append(element("h2", { textContent: `Share "${name}"` }), form, error, list, close);
+	dialog.append(element("h2", { textContent: `Share "${name}"` }), linkAccess, form, error, list, close);
 	document.body.append(dialog);
 	dialog.showModal();
 	await refresh();

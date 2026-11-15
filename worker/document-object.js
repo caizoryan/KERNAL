@@ -24,6 +24,7 @@ import { DurableObject } from "cloudflare:workers";
 import { createDocumentRoom } from "../room/document-room.js";
 import { createViewerResults } from "../agent/viewer-results.js";
 import { createDurableStorage } from "./do-storage.js";
+import { access } from "./access.js";
 import { documentStore } from "./document-store.js";
 import { coreVersions } from "./component-versions.js";
 import { withHeldComponents } from "../core/component-versions.js";
@@ -36,7 +37,8 @@ const DOCUMENT = "document"; // what the results service calls this object's one
 
 export class DocumentObject extends DurableObject {
 	#storage = createDurableStorage(this.ctx.storage.sql, { transactionSync: (run) => this.ctx.storage.transactionSync(run) });
-	#callers = new Map(); // socket → { account, canEdit }: who each open connection is, for Role changes
+	#callers = new Map(); // socket → { account, owner, role, signedIn, canEdit }: who each open connection is, for Role and link changes
+	#link = "off"; // the Document's link access, as the Worker last said
 	#room = createDocumentRoom({ storage: this.#storage, send: send, accounts: this.env.MODE === "cloud" });
 	// Result requests to tabs; no headless fallback.
 	#results = createViewerResults({
@@ -118,17 +120,24 @@ export class DocumentObject extends DurableObject {
 			const reloaded = await this.reloadComponents().catch((error) => (error.code === "VIEWER_UNAVAILABLE" ? { viewers: [] } : Promise.reject(error)));
 			return Response.json(reloaded);
 		}
-		// An Account's Role changed: { account, role } with role "view", "edit" or null (removed).
+		// Access changed: { account, role } (an Account's Role: "view", "edit" or null, removed) or { link } ("off", "view" or "edit").
 		if (pathname === "/access") {
-			const { account, role } = await request.json();
-			this.#roleChanged(account, role);
+			const change = await request.json();
+			this.#accessChanged(change);
 			return new Response(null, { status: 204 });
 		}
 		if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
 		const username = request.headers.get("x-account-username");
 		const { 0: client, 1: server } = new WebSocketPair();
-		// x-account-id and x-role (cloud): who this is and whether they may edit. Local mode sends neither: all may.
-		this.#accept(server, username, { account: request.headers.get("x-account-id"), canEdit: request.headers.get("x-role") !== "view" });
+		// Cloud: x-account-id (absent when signed out), x-owner, x-role (their own Role, or empty) and x-link say who
+		// this is; Access says what they may do, again whenever a Role or the link changes. Local mode sends none: all may.
+		const cloud = request.headers.has("x-link");
+		const caller = { account: request.headers.get("x-account-id"), owner: request.headers.get("x-owner") === "1", role: request.headers.get("x-role") || null, signedIn: Boolean(username), canEdit: true };
+		if (cloud) {
+			this.#link = request.headers.get("x-link");
+			caller.canEdit = this.#mayDo(caller).edit;
+		}
+		this.#accept(server, username, caller);
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
@@ -218,13 +227,21 @@ export class DocumentObject extends DurableObject {
 		later(pump);
 	}
 
-	// Each open connection follows its Account's Role at once: removed closes it, view stops its edits,
-	// edit allows them. (The Owner never has a Role, so is never named here.)
-	#roleChanged(account, role) {
+	#mayDo({ owner, role, signedIn }) {
+		return access({ owner, role, link: this.#link, signedIn });
+	}
+
+	// Each open connection follows Access at once: one that may no longer view is closed, one that may
+	// no longer edit stops its edits, one that may now edit is allowed them. Link access reaches signed-out
+	// visitors as well as Accounts without a Role. (The Owner never has a Role, so is never named by one.)
+	#accessChanged({ account, role, link }) {
+		if (link) this.#link = link;
 		for (const [socket, caller] of this.#callers) {
-			if (caller.account !== account) continue;
-			if (role === "view" || role === "edit") caller.canEdit = role === "edit";
-			else socket.close(4403, "your access to this Document was removed");
+			if (role !== undefined && caller.account === account) caller.role = role;
+			else if (role !== undefined) continue;
+			const may = this.#mayDo(caller);
+			if (!may.view) socket.close(4403, "your access to this Document was removed");
+			else caller.canEdit = may.edit;
 		}
 	}
 

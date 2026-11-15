@@ -15,6 +15,7 @@ import { Presence } from "./presence.js";
 import { clock } from "./clock.js";
 import { Transport } from "./transport.js";
 import { inspectBrowser } from "./agent.js";
+import { linkBanner } from "./link-banner.js";
 
 const name = decodeURIComponent(location.pathname.split("/")[2]);
 // One viewer per tab: the id lives in sessionStorage, so a reload keeps it (and its view state).
@@ -41,6 +42,7 @@ const username = await fetch("/api/account")
 	.then((response) => (response.ok ? response.json() : null))
 	.then((account) => (account?.mode === "cloud" ? account.username : null))
 	.catch(() => null);
+linkBanner(name);
 const channel = connect(name, viewer, username);
 const { document, recent, connected, transact, preview, undo, redo, snapshot, view, setView } = channel;
 addEventListener("resize", () => {

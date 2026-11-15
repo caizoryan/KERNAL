@@ -3262,3 +3262,14 @@ a.icon-button:hover {
 	display: flex;
 	gap: var(--space-small);
 }
+.link-banner {
+	position: fixed;
+	bottom: var(--space-small);
+	left: 50%;
+	transform: translateX(-50%);
+	padding: var(--space-small);
+	background: var(--background);
+	border: 1px solid var(--muted);
+	font-size: var(--font-size-small);
+	z-index: 10;
+}

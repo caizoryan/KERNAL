@@ -13,7 +13,7 @@ export function createAgentTools(env, account) {
 	// A Document the Account may view (shared ones too); `needs: "edit"` for a call that changes it.
 	const mine = async (id, needs = "view") => {
 		if (env.MODE === "cloud") {
-			const reach = await accessTo(env, String(id), account);
+			const reach = await accessTo(env, String(id), account, { apiKey: true }); // an agent never gains access by a link
 			if (!reach) throw new Error(`no such Document: ${id}`);
 			if (!reach.can[needs]) throw new Error(`you have view access to ${id}, not edit`);
 		}

@@ -102,6 +102,7 @@ test("the Owner adds people by username or email, and the dialog shows each Role
 	assert.deepEqual(await people(owner, id), {
 		owner: "a-owner",
 		you: { role: "owner" },
+		link: "off",
 		people: [
 			{ username: "a-pal", role: "edit", givenBy: "a-owner" },
 			{ username: "a-third", role: "view", givenBy: "a-owner" },
