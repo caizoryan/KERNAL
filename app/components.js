@@ -10,19 +10,20 @@ export async function loadComponents(version = "") {
 	const components = {};
 	const failures = {};
 	loaded.forEach((result, i) => {
-		if (result.status === "fulfilled") components[result.value.id] = withIcon(result.value, files[i]);
+		if (result.status === "fulfilled") components[result.value.id] = withIcon(result.value, new URL(`/components/${files[i]}`, location.origin));
 		else failures[files[i].replace(/^.*\//, "").replace(/\.js$/, "")] = `${files[i]} failed to load: ${result.reason?.message ?? result.reason}`;
 	});
 	return { components, failures };
 }
 
 // A module namespace can't be extended, so the component is copied with its icon's URL beside its
-// exports. `icon` is inline <svg> markup (made a data: URL) or a path relative to the module's file.
-function withIcon(module, file) {
+// exports. `icon` is inline <svg> markup (made a data: URL) or a path relative to the module's file,
+// whose URL is `moduleUrl`.
+export function withIcon(module, moduleUrl) {
 	const { icon } = module;
 	if (typeof icon !== "string" || !icon.trim()) return module;
 	const iconUrl = icon.trimStart().startsWith("<")
 		? `data:image/svg+xml,${encodeURIComponent(icon)}`
-		: new URL(icon, new URL(`/components/${file}`, location.origin)).href;
+		: new URL(icon, moduleUrl).href;
 	return { ...module, iconUrl };
 }

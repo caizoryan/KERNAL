@@ -5,7 +5,9 @@ import h from "solid-js/h";
 import { render } from "solid-js/web";
 import { Show, createEffect, createSignal } from "solid-js";
 import { createEvaluator } from "/core/evaluate.js";
-import { loadComponents } from "./components.js";
+import { loadComponents, withIcon } from "./components.js";
+import { createVersionedComponents } from "./versioned-components.js";
+import { withHeldComponents } from "/core/component-versions.js";
 import { connect } from "./channel.js";
 import { Board } from "./board.js";
 import { Activity } from "./activity.js";
@@ -19,7 +21,20 @@ const viewer =
 	new URLSearchParams(location.search).get("headless") ?? sessionStorage.getItem("viewer") ?? `tab-${crypto.randomUUID().slice(0, 8)}`;
 sessionStorage.setItem("viewer", viewer);
 
-const { components, failures } = await loadComponents();
+// Under the Worker, components are versions: `owner/name` keyed, each Document running the version it
+// holds (ADR 0018). The Node server has no versions (404): components keep their bare names.
+const versionLoader = createVersionedComponents({
+	fetchJson: async (url) => {
+		const response = await fetch(url);
+		if (!response.ok) throw new Error(`${url}: ${response.status}`);
+		return response.json();
+	},
+	importModule: (url) => import(url),
+	decorate: (module, url) => withIcon(module, new URL(url, location.origin)),
+});
+const offered = await versionLoader.latest().catch(() => null); // { "core/add": id } or null
+const versioned = offered !== null;
+const { components, failures } = versioned ? await versionLoader.load(offered) : await loadComponents();
 const channel = connect(name, viewer);
 const { document, recent, connected, transact, preview, undo, redo, snapshot, view, setView } = channel;
 addEventListener("resize", () => {
@@ -39,6 +54,11 @@ addEventListener("keydown", (event) => {
 	}
 });
 
+// A node placed by owner/name makes the Document hold that component's newest version, in the same Transaction.
+const place = versioned
+	? (transactionName, operations, options) => transact(transactionName, withHeldComponents(document(), { operations }, offered).operations, options)
+	: transact;
+
 const isTextField = (element) => element.matches?.("input, textarea, [contenteditable]");
 
 render(() => {
@@ -46,8 +66,38 @@ render(() => {
 	const evaluator = createEvaluator(components, { failures, onResults: setResults });
 	const [generation, setGeneration] = createSignal(1);
 	let reloading = null;
+	// Versioned (Worker): `components` holds, for each owner/name, the version the Document holds,
+	// else the newest on offer (so it can be added). Loaded by version URL, so nothing is re-imported
+	// unless the Document swaps or updates a version.
+	const [versionsReady, setVersionsReady] = createSignal(!versioned);
+	let loadedIds = { ...offered };
+	let syncing = Promise.resolve();
+	const syncVersions = () =>
+		(syncing = syncing.then(async () => {
+			const wanted = { ...offered, ...document()?.components };
+			const changed = Object.fromEntries(Object.entries(wanted).filter(([name, id]) => loadedIds[name] !== id));
+			if (Object.keys(changed).length > 0) {
+				const loaded = await versionLoader.load(changed);
+				preview(null);
+				for (const name of Object.keys(changed)) {
+					delete components[name];
+					delete failures[name];
+				}
+				Object.assign(components, loaded.components);
+				Object.assign(failures, loaded.failures);
+				loadedIds = { ...loadedIds, ...changed };
+				evaluator.reload(components, failures);
+				setGeneration((value) => value + 1);
+			}
+			if (document()) setVersionsReady(true); // not before the Document is here: its held versions are what it runs
+		}));
 	const reload = () =>
 		(reloading ??= (async () => {
+			if (versioned) {
+				Object.assign(offered, await versionLoader.latest());
+				await syncVersions();
+				return { components: Object.keys(components), failures: { ...failures } };
+			}
 			const loaded = await loadComponents(`${Date.now()}-${crypto.randomUUID()}`);
 			preview(null);
 			for (const key of Object.keys(components)) delete components[key];
@@ -62,14 +112,15 @@ render(() => {
 	channel.onRequest(inspectBrowser({ channel, components, results, reload }));
 	// Only the managed headless client exposes the view setter used for restoring a viewer's view.
 	if (new URLSearchParams(location.search).has("headless")) window.__publisherSetView = setView;
-	createEffect(() => document() && evaluator.update(document()));
+	if (versioned) createEffect(() => (document()?.components, syncVersions()));
+	createEffect(() => document() && versionsReady() && evaluator.update(document()));
 	createEffect(() => evaluator.setTime(clock.time()));
-	const ready = () => document() && view() !== undefined;
+	const ready = () => document() && view() !== undefined && versionsReady();
 	createEffect(() => {
 		window.__publisherReady = Boolean(ready());
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
-		Board({ document, components, results, transact, preview, view, setView, undo, redo }),
+		Board({ document, components, results, transact: place, preview, view, setView, undo, redo }),
 		Activity({ recent, connected, author: viewer }),
 		Transport(),
 	]);

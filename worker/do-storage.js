@@ -43,7 +43,8 @@ export function createDurableStorage(sql, { transactionSync = (run) => run() } =
 		},
 		exists: () => hasBase(sql) || hasLegacy(sql),
 		// Starts an empty Document; does nothing if there already is one.
-		create: async (document = EMPTY_DOCUMENT) => {
+		// A Document here holds Component versions (ADR 0018): `components` maps each owner/name it uses to one.
+		create: async (document = { ...EMPTY_DOCUMENT, components: {} }) => {
 			if (!hasLegacy(sql)) await storage.create(document);
 		},
 	};

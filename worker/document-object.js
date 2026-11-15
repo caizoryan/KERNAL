@@ -22,6 +22,8 @@ import { DurableObject } from "cloudflare:workers";
 import { createDocumentRoom } from "../room/document-room.js";
 import { createViewerResults } from "../agent/viewer-results.js";
 import { createDurableStorage } from "./do-storage.js";
+import { coreVersions } from "./component-versions.js";
+import { withHeldComponents } from "../core/component-versions.js";
 
 const SNAPSHOT_EVERY = 10_000; // ms between snapshots of a changed Document
 const REQUEST_TIMEOUT = 10_000;
@@ -51,8 +53,11 @@ export class DocumentObject extends DurableObject {
 	views() {
 		return this.#room.views();
 	}
+	// An agent's Transaction places nodes by `owner/name`; the Document is made to hold the newest
+	// Core version of each (a tab does this itself, before sending).
 	async apply(transaction) {
-		return this.#changed(await this.#room.apply(transaction));
+		const { latest } = await coreVersions(this.env);
+		return this.#changed(await this.#room.apply(withHeldComponents(await this.#room.read(), transaction, latest)));
 	}
 	async undo(author) {
 		return this.#changed(await this.#room.undo(author));
@@ -80,16 +85,17 @@ export class DocumentObject extends DurableObject {
 
 	constructor(ctx, env) {
 		super(ctx, env);
-		this.#document = ctx.storage.kv.get("document") ?? null;
+		this.#document = ctx.storage.kv.get("id") ?? null;
 		this.#room.onChange(() => this.#scheduleSnapshot());
 	}
 
 	async fetch(request) {
 		const { pathname, searchParams } = new URL(request.url);
+		// The Worker says which Document this is, so a change can be reported to the index, and an alarm can reach the peer after a restart with no request.
 		const named = searchParams.get("document");
-		if (named && !this.#document) {
+		if (named) {
 			this.#document = named;
-			this.ctx.storage.kv.put("document", named); // so an alarm can reach the peer after a restart, with no request
+			this.ctx.storage.kv.put("id", named);
 		}
 		this.#followPeer();
 		if (pathname === "/sync") {
@@ -199,6 +205,8 @@ export class DocumentObject extends DurableObject {
 
 	async alarm() {
 		await this.#room.snapshotIfChanged();
+		const id = this.ctx.storage.kv.get("id");
+		if (id) await this.env.INDEX.get(this.env.INDEX.idFromName("documents")).touch(id);
 		this.#followPeer(); // reconnects a peer that dropped (this alarm may be the retry)
 	}
 }

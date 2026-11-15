@@ -1,0 +1,87 @@
+// The Component version store (seam): immutable versions of a component's files, kept once by
+// content hash over a blob store (R2 in the Worker), and Core published into it from the repo.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createVersionStore } from "../library/version-store.js";
+import { createMemoryBlobs } from "../library/memory-blobs.js";
+
+const setup = () => {
+	const blobs = createMemoryBlobs();
+	return { blobs, store: createVersionStore({ blobs, now: () => 1000 }) };
+};
+const fileKeys = (blobs) => blobs.keys().filter((key) => key.startsWith("files/"));
+
+test("a version records the component, its parent, who made it, when, and its files", async () => {
+	const { store } = setup();
+	const first = await store.makeVersion({ component: "core/add", parent: null, author: "core", files: { "add.js": "A", "add.svg": "S" } });
+	assert.match(first.id, /^[0-9a-f]{64}$/);
+	assert.equal(first.parent, null);
+	assert.equal(first.time, 1000);
+	assert.deepEqual(Object.keys(first.files), ["add.js", "add.svg"]);
+	const second = await store.makeVersion({ component: "core/add", parent: first.id, author: "core", files: { "add.js": "A2", "add.svg": "S" } });
+	assert.notEqual(second.id, first.id);
+	assert.equal(second.parent, first.id);
+	assert.deepEqual(await store.version(first.id), first, "an earlier version never changes");
+	assert.equal(await store.file(first.id, "add.js"), "A");
+	assert.equal(await store.file(second.id, "add.js"), "A2");
+	assert.equal(await store.file(first.id, "nope.js"), null);
+	assert.equal(await store.version("0".repeat(64)), null);
+});
+
+test("the same file content is stored once, however many versions and components hold it", async () => {
+	const { store, blobs } = setup();
+	const a = await store.makeVersion({ component: "core/a", parent: null, author: "core", files: { "a.js": "same", "a.svg": "icon" } });
+	await store.makeVersion({ component: "core/a", parent: a.id, author: "core", files: { "a.js": "changed", "a.svg": "icon" } });
+	await store.makeVersion({ component: "alice/b", parent: null, author: "alice", files: { "b.js": "same" } });
+	assert.equal(fileKeys(blobs).length, 3, "same, icon and changed");
+});
+
+test("making the same version again returns the one that is there", async () => {
+	const { store } = setup();
+	const details = { component: "core/add", parent: null, author: "core", files: { "add.js": "A" } };
+	const first = await store.makeVersion(details);
+	assert.deepEqual(await store.makeVersion(details), first);
+});
+
+const bundle = (files) => files;
+
+test("publishing Core makes a version per component, whose parent is the previous one when the files changed", async () => {
+	const { store } = setup();
+	const first = await store.publishCore(bundle({ add: { "add/add.js": "A", "add/add.svg": "S" }, mul: { "mul.js": "M" } }));
+	assert.deepEqual(Object.keys(first).sort(), ["core/add", "core/mul"]);
+	assert.equal((await store.version(first["core/add"])).parent, null);
+	assert.equal((await store.version(first["core/add"])).author, "core");
+
+	const second = await store.publishCore(bundle({ add: { "add/add.js": "A changed", "add/add.svg": "S" }, mul: { "mul.js": "M" } }));
+	assert.notEqual(second["core/add"], first["core/add"]);
+	assert.equal((await store.version(second["core/add"])).parent, first["core/add"]);
+	assert.equal(second["core/mul"], first["core/mul"], "an unchanged component makes no version");
+});
+
+test("publishing the same Core again changes nothing, and a component brought back has its old version as parent", async () => {
+	const { store, blobs } = setup();
+	const files = { add: { "add.js": "A" } };
+	const first = await store.publishCore(files);
+	const keys = blobs.keys().length;
+	assert.deepEqual(await store.publishCore(files), first);
+	assert.equal(blobs.keys().length, keys, "nothing new was stored");
+	const changed = await store.publishCore({ add: { "add.js": "B" } });
+	const back = await store.publishCore(files);
+	assert.equal((await store.version(back["core/add"])).parent, changed["core/add"], "a version is made, whose parent is the one before");
+	assert.notEqual(back["core/add"], first["core/add"]);
+});
+
+test("the repo's own components publish as Core, each version holding its folder", async () => {
+	const { store } = setup();
+	const { readCoreFiles } = await import("../server/core-files.js");
+	const core = await readCoreFiles(new URL("../components/", import.meta.url).pathname);
+	const latest = await store.publishCore(core);
+	assert.ok(latest["core/add"]);
+	const add = await store.version(latest["core/add"]);
+	assert.deepEqual(Object.keys(add.files).sort(), ["add/add.js", "add/add.svg", "add/arithmetic-display.js"]);
+	assert.equal(await store.file(latest["core/add"], "add/add.js"), await readFile(new URL("../components/add/add.js", import.meta.url), "utf8"));
+	assert.deepEqual(Object.keys((await store.version(latest["core/clamp"])).files), ["clamp.js"]);
+	assert.equal(latest["core/preview"], undefined, "a folder of shared helpers is not a component");
+});

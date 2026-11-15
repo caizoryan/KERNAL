@@ -11,8 +11,8 @@ export function createAgentTools(env) {
 		log: (id) => stub(id).log(),
 		apply: (id, transaction) => stub(id).apply(transaction),
 		undo: (id, author) => stub(id).undo(author),
-		// There is no index of Documents in the Worker yet (the Documents page, ticket 03).
-		list: async () => [],
+		// Every Document the index knows, by id with its label and dates (worker/document-index.js).
+		list: () => env.INDEX.get(env.INDEX.idFromName("documents")).list(),
 	};
 	const views = {
 		get: (id, viewer) => stub(id).view(viewer),

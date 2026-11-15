@@ -1,4 +1,5 @@
 import { functionPorts } from "./evaluate.js";
+import { isCore } from "./component-versions.js";
 // DOM-free Board visibility and geometry decisions.
 import { routePoints } from "./ties.js";
 import { pinnedPort, screenToBoard } from "./pinned.js";
@@ -22,7 +23,7 @@ const FRAME_FIRST_ROW = 1 + 24 + 2;
 
 export function nodePort({ node, pin, grid, view, size, names, side, name, noPortNames }) {
 	const row = Math.max(0, names.indexOf(name));
-	const offset = { x: side === "output" ? size.width : 0, y: noPortNames ? FIRST_ROW / 2 : (node?.component === "frame" ? FRAME_FIRST_ROW : FIRST_ROW) + row * ROW + ROW / 2 };
+	const offset = { x: side === "output" ? size.width : 0, y: noPortNames ? FIRST_ROW / 2 : (isCore(node?.component, "frame") ? FRAME_FIRST_ROW : FIRST_ROW) + row * ROW + ROW / 2 };
 	if (pin) return pinnedPort(pin, offset, view);
 	const { x, y } = nodePosition({ node, grid });
 	return { x: x + offset.x, y: y + offset.y };

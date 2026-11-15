@@ -1,4 +1,5 @@
 import { edgeEligible } from "./edge-rule.js";
+import { isCore } from "./component-versions.js";
 // Evaluation (seam 1): computes every node's outputs from a Document. DOM-free and pure:
 // it never writes into the Document. Results are { [nodeId]: { outputs, inputs, wired } | { error } }:
 // `inputs` is what the Transform received and `wired` lists the input slots fed by an edge or variable.
@@ -130,7 +131,7 @@ function timedNodes(document, components) {
 function changedNodes(before, after, components) {
 	const changed = new Set(Object.keys(before.nodes).filter((id) => !(id in after.nodes)));
 	if (before.functions !== after.functions && JSON.stringify(before.functions) !== JSON.stringify(after.functions)) {
-		for (const [id, node] of Object.entries(after.nodes)) if (node.component === "apply-function") changed.add(id);
+		for (const [id, node] of Object.entries(after.nodes)) if (isCore(node.component, "apply-function")) changed.add(id);
 	}
 	for (const [id, node] of Object.entries(after.nodes)) {
 		const old = before.nodes[id];

@@ -1,5 +1,7 @@
 // The Documents page (/): the server's Documents as a grid of squares, searched by name and sorted
-// by last updated, created or name, with a form to create one.
+// by last updated, created or name, with a form to create one. Works against both servers: the Node
+// server's Documents are known by their name; the Worker's by an id, with the name a label that can
+// be renamed (an entry from the Worker carries `id`).
 // Each square shows the Document's preview image (saved from the Board), or a pastel mosaic made
 // from its name until it has one. Opening a Document is navigation to /d/<name>, never a merge.
 
@@ -14,7 +16,7 @@ const sort = document.querySelector(".documents-sort select");
 const empty = document.querySelector(".documents-empty");
 const error = document.querySelector(".documents-error");
 
-const open = (name) => (location.href = `/d/${encodeURIComponent(name)}`);
+const open = (key) => (location.href = `/d/${encodeURIComponent(key)}`);
 
 // A small, stable hash of a name, so its mosaic is the same on every visit.
 const hash = (text) => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -48,25 +50,41 @@ function ago(iso) {
 const line = (text, title) => Object.assign(document.createElement("small"), { textContent: text, title });
 
 // One square: the preview image once it loads, a mosaic until then (or for good).
-function card({ name, created, updated }) {
-	const card = Object.assign(document.createElement("a"), { className: "document-card", href: `/d/${encodeURIComponent(name)}` });
-	const picture = mosaic(name);
-	const image = Object.assign(new Image(), { alt: "", src: `/api/documents/${encodeURIComponent(name)}/preview` });
+function card(entry) {
+	const { id, name, created, updated } = entry;
+	const key = id ?? name;
+	const card = Object.assign(document.createElement("a"), { className: "document-card", href: `/d/${encodeURIComponent(key)}` });
+	const picture = mosaic(key);
+	const image = Object.assign(new Image(), { alt: "", src: `/api/documents/${encodeURIComponent(key)}/preview` });
 	image.addEventListener("load", () => picture.replaceWith(image));
 	const label = document.createElement("span");
+	const title = Object.assign(document.createElement("strong"), { textContent: name });
 	label.append(
-		Object.assign(document.createElement("strong"), { textContent: name }),
+		title,
 		line(`[u] ${ago(updated)}`, `updated ${new Date(updated).toLocaleString()}`),
 		line(`[c] ${ago(created)}`, `created ${new Date(created).toLocaleString()}`)
 	);
 	card.append(picture, label);
 	const item = document.createElement("li");
 	item.append(card);
+	if (id) {
+		// Only a Document with an id has a label to rename.
+		const rename = Object.assign(document.createElement("button"), { type: "button", className: "document-rename", textContent: "rename", title: "rename this Document" });
+		rename.addEventListener("click", async () => {
+			const next = prompt("Rename Document", entry.name)?.trim();
+			if (!next || next === entry.name) return;
+			const response = await fetch(`/api/documents/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: next }) });
+			if (!response.ok) return void (error.textContent = await response.text());
+			entry.name = title.textContent = next;
+			show();
+		});
+		item.append(rename);
+	}
 	return item;
 }
 
 const documents = await (await fetch("/api/documents/details")).json();
-const items = new Map(documents.map((entry) => [entry.name, card(entry)]));
+const items = new Map(documents.map((entry) => [entry, card(entry)]));
 const orders = {
 	updated: (a, b) => b.updated.localeCompare(a.updated),
 	created: (a, b) => b.created.localeCompare(a.created),
@@ -77,7 +95,7 @@ const orders = {
 function show() {
 	const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
 	const shown = documents.filter(({ name }) => words.every((word) => name.toLowerCase().includes(word))).sort(orders[sort.value]);
-	grid.replaceChildren(...shown.map(({ name }) => items.get(name)));
+	grid.replaceChildren(...shown.map((entry) => items.get(entry)));
 	empty.hidden = shown.length > 0;
 }
 try {
@@ -100,6 +118,8 @@ form.addEventListener("submit", async (event) => {
 		headers: { "content-type": "application/json" },
 		body: JSON.stringify({ name }),
 	});
-	if (response.ok) open(name);
-	else error.textContent = await response.text();
+	if (!response.ok) return void (error.textContent = await response.text());
+	// The Node server answers with the name, the Worker with { id }.
+	const created = await response.json();
+	open(typeof created === "string" ? created : created.id);
 });

@@ -3,6 +3,7 @@
 
 import { applyTransaction } from "./operations.js";
 import { isVariableSource } from "./evaluate.js";
+import { componentName } from "./component-versions.js";
 
 export function addNode(document, { id, component, x, y }) {
 	return { name: `add ${component}`, operations: [insert(["nodes", id], { component, x, y, data: {} })] };
@@ -80,7 +81,7 @@ export function addNodeOnEdges(document, components, edgeIds, { component, newId
 		if (each || !group) {
 			const a = document.nodes[edge.from.node];
 			const b = document.nodes[edge.to.node];
-			const id = `${component}-${unused(document.nodes, newId)}`;
+			const id = `${componentName(component)}-${unused(document.nodes, newId)}`;
 			operations.push(insert(["nodes", id], { component, x: Math.round((a.x + b.x) / 2), y: Math.round((a.y + b.y) / 2), data: {} }));
 			ids.push(id);
 			if (!each) group = id;
@@ -118,7 +119,7 @@ export function replaceNodes(document, components, ids, { component, newId }) {
 		const data = Object.fromEntries(
 			Object.entries(node.data ?? {}).filter(([field]) => oldSchema[field] && spec.schema?.[field] && oldSchema[field].kind === spec.schema[field].kind)
 		);
-		renamed[old] = `${component}-${unused(document.nodes, newId)}`;
+		renamed[old] = `${componentName(component)}-${unused(document.nodes, newId)}`;
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), component, data: structuredClone(data) }));
 	}
 	if (!Object.keys(renamed).length) return null;
