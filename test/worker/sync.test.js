@@ -9,7 +9,7 @@ import { createTestHarness } from "wrangler";
 // Both Workers run in one harness. The local one reaches the cloud one through a service binding
 // called PEER (a Worker in Miniflare cannot open a websocket to another harness's URL; under
 // `wrangler dev` PEER is the other Worker's URL, see worker-dev.test.js).
-const base = { main: "worker/index.js", compatibility_date: "2026-11-15", assets: { directory: ".", binding: "ASSETS", html_handling: "none", not_found_handling: "none" }, durable_objects: { bindings: [{ name: "DOCUMENT", class_name: "DocumentObject" }] }, migrations: [{ tag: "v1", new_sqlite_classes: ["DocumentObject"] }] };
+const base = { main: "worker/index.js", compatibility_date: "2026-11-15", assets: { directory: ".", binding: "ASSETS", html_handling: "none", not_found_handling: "none" }, durable_objects: { bindings: [{ name: "DOCUMENT", class_name: "DocumentObject" }, { name: "INDEX", class_name: "DocumentIndex" }] }, migrations: [{ tag: "v1", new_sqlite_classes: ["DocumentObject"] }, { tag: "v2", new_sqlite_classes: ["DocumentIndex"] }], r2_buckets: ["COMPONENT_FILES", "PREVIEWS", "FONTS"].map((binding) => ({ binding, bucket_name: binding.toLowerCase().replaceAll("_", "-") })) };
 const server = createTestHarness({
 	workers: [
 		{ config: { ...base, name: "local", services: [{ binding: "PEER", service: "cloud" }] } },

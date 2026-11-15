@@ -8,12 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { root, wranglerDev } from "../support/wrangler-dev.js";
 
-<<<<<<< HEAD
 let base;
-=======
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const PORT = Number(process.env.WORKER_DEV_PORT ?? 8791);
-const base = `http://127.0.0.1:${PORT}`;
 const fixtureFile = "zz-fixture/zz-fixture.js";
 const fixtureSource = (version) => `export const id = "zz-fixture";\nexport const version = ${version};\n`;
 
@@ -26,7 +21,6 @@ async function versionOf(component, accept) {
 	}
 	throw new Error(`no matching version of ${component}`);
 }
->>>>>>> cloud-and-accounts
 
 // (re)starts wrangler dev persisting to `state`, on the port the first start was given so a restart is the same address.
 let port;
