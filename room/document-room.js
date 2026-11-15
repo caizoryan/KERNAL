@@ -17,20 +17,22 @@ import { diff } from "./diff.js";
 
 const DOCUMENT = "document"; // the single key view states are held under: a room holds one Document
 
-export function createDocumentRoom({ storage, send, recent = 20 }) {
+// `accounts`: undo and redo are per author, who is then an Account (ADR 0021); otherwise one undo
+// order serves everyone (a Local server without accounts, where a tab undoes its agent's edit).
+export function createDocumentRoom({ storage, send, recent = 20, accounts = false }) {
 	const views = createViewStates();
 	const connections = new Map(); // connection → the Viewer it is
 	const listeners = new Set(); // called after every change to the Document, by a Transaction or a merge
 	const changed = () => listeners.forEach((listener) => listener());
-	let loading = null; // promise of { document, log, undo, redo, applying, snapshotted }
+	let loading = null; // promise of { document, log, stacks, applying, snapshotted }
 
 	// Loads the snapshot, then replays Log entries written after it.
 	async function load() {
 		const { snapshot, log } = await storage.load();
 		let document = snapshot.document;
 		for (const entry of log) if (entry.position > snapshot.logPosition) document = applyTransaction(document, entry);
-		const loaded = { document, log, undo: [], redo: [], applying: Promise.resolve(), snapshotted: snapshot.logPosition };
-		for (const entry of log) track(loaded, entry);
+		const loaded = { document, log, stacks: new Map(), applying: Promise.resolve(), snapshotted: snapshot.logPosition };
+		retrack(loaded);
 		return loaded;
 	}
 
@@ -63,6 +65,49 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 		for (const connection of connections.keys()) send(connection, { type: "transaction", entry });
 		changed();
 		return entry;
+	}
+
+	const stackKey = (author) => (accounts ? String(author ?? "") : "");
+	const stacksFor = (loaded, author) => {
+		const key = stackKey(author);
+		if (!loaded.stacks.has(key)) loaded.stacks.set(key, { undo: [], redo: [] });
+		return loaded.stacks.get(key);
+	};
+	function track(loaded, entry) {
+		const stack = stacksFor(loaded, entry.author);
+		if (entry.undoes !== undefined) {
+			stack.undo.pop();
+			stack.redo.push(entry);
+		} else if (entry.redoes !== undefined) {
+			stack.redo.pop();
+			stack.undo.push(entry);
+		} else {
+			stack.undo.push(entry);
+			stack.redo = [];
+		}
+	}
+	function retrack(loaded) {
+		loaded.stacks = new Map();
+		for (const entry of loaded.log) track(loaded, entry);
+	}
+
+	// The Operations of `inverse` that still apply and touch no field another Account has changed
+	// in the Log after `target` (ADR 0021). Without accounts nothing is left out for that reason.
+	function surviving(loaded, target, inverse, author) {
+		const later = accounts ? loaded.log.slice(loaded.log.indexOf(target) + 1).filter((entry) => entry.author !== author) : [];
+		const theirs = later.flatMap((entry) => entry.operations.map((operation) => operation.path));
+		let document = loaded.document;
+		const kept = [];
+		for (const operation of inverse) {
+			if (theirs.some((path) => related(path, operation.path))) continue;
+			try {
+				document = applyWithInverse(document, [operation]).document;
+				kept.push(operation);
+			} catch {
+				// the thing it would change is gone: leave it out
+			}
+		}
+		return kept;
 	}
 
 	async function snapshot() {
@@ -109,18 +154,18 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 
 		// Appends the inverse of the latest not-yet-undone Transaction.
 		undo: (author) =>
-			commit(({ undo }) => {
-				const target = undo.at(-1);
+			commit((loaded) => {
+				const target = stacksFor(loaded, author).undo.at(-1);
 				if (!target) throw new Error("nothing to undo");
-				return { name: `undo ${original(target.name)}`, author, operations: target.inverse, undoes: target.position, ...reversedRename(target) };
+				return { name: `undo ${original(target.name)}`, author, operations: surviving(loaded, target, target.inverse, author), undoes: target.position, ...reversedRename(target) };
 			}),
 
 		// Re-applies the latest undone Transaction (by inverting its undo).
 		redo: (author) =>
-			commit(({ redo }) => {
-				const target = redo.at(-1);
+			commit((loaded) => {
+				const target = stacksFor(loaded, author).redo.at(-1);
 				if (!target) throw new Error("nothing to redo");
-				return { name: `redo ${original(target.name)}`, author, operations: target.inverse, redoes: target.position, ...reversedRename(target) };
+				return { name: `redo ${original(target.name)}`, author, operations: surviving(loaded, target, target.inverse, author), redoes: target.position, ...reversedRename(target) };
 			}),
 
 		read: async () => (await open()).document,
@@ -166,9 +211,7 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 						if (!merged) return null;
 						loaded.document = merged.after;
 						loaded.log.splice(0, loaded.log.length, ...merged.log);
-						loaded.undo = [];
-						loaded.redo = [];
-						for (const entry of loaded.log) track(loaded, entry);
+						retrack(loaded); // the merged Log, in time order, gives each Account's undo order afresh
 						return merged;
 					});
 					loaded.applying = merging.catch(() => {});
@@ -196,21 +239,8 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 	return room;
 }
 
-// Undo and redo order, derived from the Log alone so it survives restarts. `undo` holds the
-// entries an undo would invert (newest last); `redo` holds the undo entries a redo would invert.
-// A new ordinary Transaction makes everything undone unredoable.
-function track(loaded, entry) {
-	if (entry.undoes !== undefined) {
-		loaded.undo.pop();
-		loaded.redo.push(entry);
-	} else if (entry.redoes !== undefined) {
-		loaded.redo.pop();
-		loaded.undo.push(entry);
-	} else {
-		loaded.undo.push(entry);
-		loaded.redo = [];
-	}
-}
+// Two paths name the same field, or one holds the other.
+const related = (a, b) => a.slice(0, Math.min(a.length, b.length)).every((key, i) => key === b[i]);
 
 // Undoing or redoing a rename renames the other way.
 const reversedRename = ({ rename }) => (rename ? { rename: { from: rename.to, to: rename.from } } : {});
