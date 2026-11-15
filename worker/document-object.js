@@ -22,7 +22,7 @@ const REQUEST_TIMEOUT = 10_000;
 const DOCUMENT = "document"; // what the results service calls this object's one Document
 
 export class DocumentObject extends DurableObject {
-	#storage = createDurableStorage(this.ctx.storage.sql);
+	#storage = createDurableStorage(this.ctx.storage.sql, { transactionSync: (run) => this.ctx.storage.transactionSync(run) });
 	#room = createDocumentRoom({ storage: this.#storage, send: send });
 	// Result requests to tabs; no headless fallback.
 	#results = createViewerResults({
@@ -71,7 +71,7 @@ export class DocumentObject extends DurableObject {
 	async fetch(request) {
 		const { pathname } = new URL(request.url);
 		if (pathname === "/create") {
-			this.#storage.create();
+			await this.#storage.create();
 			return new Response(null, { status: 204 });
 		}
 		if (pathname === "/reload-components") {
