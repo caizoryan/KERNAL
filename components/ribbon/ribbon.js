@@ -1,22 +1,18 @@
 import { loadDisplay } from "../../core/display.js";
 import { bitmapMark } from "../../core/bitmap.js";
 import { swellSchema } from "../../core/swell.js";
-import { layoutRibbon, meshFromRows, planPolyline, planStrip, ribbonLength, ribbonStrip, tileLength } from "./ribbon-geometry.js";
+import { layoutRibbon, meshFromRows, planPolyline, planStrip, tileLength } from "./ribbon-geometry.js";
 
-// A ribbon: a strip `width` points wide, shown in 3D, with marks printed along it. Its `shape`:
+// A ribbon: a strip `width` points wide, shown in 3D, with marks printed along it. It stands
+// upright along the first shape wired into `path` (a path, polygon, rect or circle; curves are cut
+// into pieces), read as a plan seen from above: its x runs across, its y towards the viewer, and
+// the strip stands `width` tall on it. So from in front (yaw 0), slightly above (pitch), a line
+// drawn left to right shows the printed side and where it curls back the ribbon shows its back. A
+// corner in the plan is a crease up the strip.
 //
-// "coil": wound about an upright axis, `radius` from it, climbing `rise` points each of its
-// `turns`; `tilt` leans the coil in the picture.
+// It takes `twist`: degrees the strip turns about its length over the whole ribbon.
 //
-// "plan": standing upright along the first shape wired into `path` (a path, polygon, rect or
-// circle; curves are cut into pieces), read as a plan seen from above: its x runs across, its y
-// towards the viewer, and the strip stands `width` tall on it. So from in front (yaw 0), slightly
-// above (pitch), a line drawn left to right shows the printed side and where it curls back the
-// ribbon shows its back. A corner in the plan is a crease up the strip.
-//
-// Both take `twist`: degrees the strip turns about its length over the whole ribbon.
-//
-// Both take `vary`, `waves` and `phase` too: the width swells and shrinks along the ribbon, with
+// It takes `vary`, `waves` and `phase` too: the width swells and shrinks along the ribbon, with
 // `vary` above 0 narrower at the ends and full `width` in the middle (negative: the other way),
 // `waves` humps along it, slid by `phase` (a fraction of a hump). The print narrows with it. The
 // flat `sheet` stays `width` across.
@@ -46,14 +42,9 @@ export const display = await loadDisplay(() => import("./ribbon-display.js"), "R
 export const runtime = await loadDisplay(() => import("./ribbon-scene.js"), "createRibbonRuntime");
 
 export const schema = {
-	shape: { kind: "choice", options: ["coil", "plan"], default: "coil" },
 	width: { kind: "number", default: 90, min: 1 },
 	twist: { kind: "number", default: 0, step: 5 },
 	...swellSchema(),
-	radius: { kind: "number", default: 220, min: 0, group: "coil" },
-	rise: { kind: "number", default: 240, group: "coil" },
-	turns: { kind: "number", default: 2.5, min: 0, step: 0.1, group: "coil" },
-	tilt: { kind: "number", default: -35, min: -180, max: 180, group: "coil" },
 	tile: { kind: "number", default: 420, min: 0, group: "print" },
 	offset: { kind: "number", default: 0, group: "print" },
 	x: { kind: "number", default: 0, group: "transform" },
@@ -83,26 +74,20 @@ export const outputs = {
 	length: { kind: "number" },
 };
 
-// The fields each shape's mesh depends on: while they (and the plan) are unchanged, so is the mesh.
-const SHAPE_FIELDS = {
-	coil: ["width", "twist", "vary", "waves", "phase", "radius", "rise", "turns"],
-	plan: ["width", "twist", "vary", "waves", "phase"],
-};
+// The fields the mesh depends on: while they (and the plan) are unchanged, so is the mesh.
+const SHAPE_FIELDS = ["width", "twist", "vary", "waves", "phase"];
 
-// The ribbon's mesh, in space: a coil about the y axis, or the strip stood up along the plan.
+// The ribbon's mesh, in space: the strip stood up along the plan.
 export function ribbonMesh(p) {
-	if (p.shape === "plan") {
-		const { rows, length } = planStrip(planPolyline([p.path ?? []].flat(Infinity)), p);
-		return meshFromRows(rows, length);
-	}
-	return meshFromRows(ribbonStrip(p), ribbonLength(p));
+	const { rows, length } = planStrip(planPolyline([p.path ?? []].flat(Infinity)), p);
+	return meshFromRows(rows, length);
 }
 
 export const transform = (inputs, data, { resource, invalidate } = {}) => {
 	const p = { ...data, ...inputs };
 	// Rebuilt only when its shape changes, so sliding `offset` along stays cheap.
 	const memo = resource ? resource("mesh", () => ({})) : {};
-	const key = JSON.stringify([p.shape, SHAPE_FIELDS[p.shape]?.map((field) => p[field]), p.shape === "plan" ? p.path : null]);
+	const key = JSON.stringify([SHAPE_FIELDS.map((field) => p[field]), p.path ?? null]);
 	if (memo.key !== key) Object.assign(memo, { key, mesh: ribbonMesh(p) });
 	const { mesh } = memo;
 	const tileMarks = [inputs.marks ?? []].flat(Infinity);
