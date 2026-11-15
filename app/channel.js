@@ -14,7 +14,9 @@ import { renameInView, receiveView } from "/core/view-state.js";
 const RECENT = 20;
 
 // `viewer` identifies this tab: it authors the tab's transactions and keys its view state.
-export function connect(name, viewer) {
+// `username` is the signed-in Account's, in the cloud: the server then authors this tab's
+// Transactions, undo and redo as that username, so entries by it are this person's own.
+export function connect(name, viewer, username = null) {
 	const author = viewer;
 	const [document, setDocument] = createSignal(null);
 	const [recent, setRecent] = createSignal([]); // latest Log entries, newest last
@@ -109,7 +111,8 @@ export function connect(name, viewer) {
 			// This tab's own rename already moved its view when it was sent; any other (or an undo) moves it now.
 			batch(() => {
 				if (!own && view()) {
-					const next = receiveView(view(), after, message.entry, viewer, before);
+					const mine = username !== null && message.entry.author === username;
+					const next = receiveView(view(), after, message.entry, mine ? username : viewer, before);
 					if (next !== view()) updateView(next);
 				}
 				setRecent([...recent().slice(-(RECENT - 1)), message.entry]);

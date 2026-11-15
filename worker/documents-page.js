@@ -11,13 +11,14 @@
 //   GET   /fonts.css                   an @font-face per listed font, loading from /fonts/<file>
 //   GET   /fonts/<file>                a listed font file, from R2
 
+import { documentStore } from "./document-store.js";
+
 const ID = /^[0-9a-f]{32}$/;
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const MAX_NAME = 200;
 const MAX_PREVIEW = 10 * 1024 * 1024;
 
 const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-const index = (env) => env.INDEX.get(env.INDEX.idFromName("documents"));
 const text = (message, status) => new Response(message, { status, headers: { "content-type": "text/plain" } });
 
 // A label as typed: trimmed, never empty, not absurdly long. Returns null when it is not text.
@@ -34,35 +35,37 @@ async function body(request) {
 	}
 }
 
-// Creates a Document: its room, and its row in the index.
-export async function createDocument(env, name = "Untitled") {
+// Creates a Document owned by `account`: its room, and its row in the store.
+export async function createDocument(env, account, name = "Untitled") {
 	const id = newId();
 	await env.DOCUMENT.get(env.DOCUMENT.idFromName(id)).fetch(`http://document/create?document=${id}`);
-	await index(env).create(id, name);
+	await documentStore(env).create(id, account.id, name);
 	return id;
 }
 
-export async function documentsPage(request, env) {
+// `account` is who is asking; the routes answer 404 for a Document that is not theirs, as for one that does not exist.
+export async function documentsPage(request, env, account) {
 	const { pathname } = new URL(request.url);
 	const { method } = request;
+	const store = documentStore(env);
 
 	if (pathname === "/api/documents" && method === "POST") {
 		const given = (await body(request)).name;
-		return Response.json({ id: await createDocument(env, label(given) ?? "Untitled") }, { status: 201 });
+		return Response.json({ id: await createDocument(env, account, label(given) ?? "Untitled") }, { status: 201 });
 	}
-	if (pathname === "/api/documents" && method === "GET") return Response.json((await index(env).list()).map((entry) => entry.id));
-	if (pathname === "/api/documents/details" && method === "GET") return Response.json(await index(env).list(), { headers: { "cache-control": "no-store" } });
+	if (pathname === "/api/documents" && method === "GET") return Response.json((await store.list(account.id)).map((entry) => entry.id));
+	if (pathname === "/api/documents/details" && method === "GET") return Response.json(await store.list(account.id), { headers: { "cache-control": "no-store" } });
 
 	const one = pathname.match(/^\/api\/documents\/([0-9a-f]{32})(\/preview)?$/);
 	if (one && ID.test(one[1])) {
 		const [, id, preview] = one;
+		if (!(await store.owns(id, account.id))) return text("no such Document", 404);
 		if (!preview && method === "PATCH") {
 			const name = label((await body(request)).name);
 			if (!name) return text("a Document needs a name", 400);
-			return (await index(env).rename(id, name)) ? Response.json({ id, name }) : text("no such Document", 404);
+			return (await store.rename(id, name)) ? Response.json({ id, name }) : text("no such Document", 404);
 		}
 		if (preview && method === "POST") {
-			if (!(await index(env).has(id))) return text("no such Document", 404);
 			const bytes = new Uint8Array(await request.arrayBuffer());
 			if (bytes.length > MAX_PREVIEW) return text("preview too large", 413);
 			if (!PNG_MAGIC.every((byte, at) => bytes[at] === byte)) return text("a preview must be a PNG", 400);
@@ -76,6 +79,13 @@ export async function documentsPage(request, env) {
 		}
 	}
 
+	return null;
+}
+
+// The fixed font list, for everyone (the sign-in page uses it too); null for any other request.
+export async function fontsPage(request, env) {
+	const { pathname } = new URL(request.url);
+	const { method } = request;
 	if (pathname === "/api/fonts" && method === "GET") {
 		const families = new Set((await fontList(env)).map((font) => font.family));
 		return Response.json([...families].sort((a, b) => a.localeCompare(b)));

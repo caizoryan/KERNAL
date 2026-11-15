@@ -9,6 +9,19 @@ import { ThemeSwitch } from "./theme.js"; // also opens the list in the chosen c
 
 document.querySelector(".documents-head").append(ThemeSwitch());
 
+// In the cloud: who is signed in, and a way out. (The Node server and the local Worker have no sign-in.)
+const me = await fetch("/api/account").then((response) => (response.ok ? response.json() : null)).catch(() => null);
+if (me?.mode === "cloud") {
+	const signOut = Object.assign(document.createElement("button"), { type: "button", textContent: "sign out" });
+	signOut.addEventListener("click", async () => {
+		await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+		location.href = "/sign-in";
+	});
+	const who = Object.assign(document.createElement("span"), { className: "documents-account", textContent: me.username });
+	who.append(signOut);
+	document.querySelector(".documents-head").append(who);
+}
+
 const grid = document.querySelector(".document-grid");
 const form = document.querySelector(".documents-new");
 const search = document.querySelector(".documents-search");

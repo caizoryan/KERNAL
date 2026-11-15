@@ -35,7 +35,12 @@ const versionLoader = createVersionedComponents({
 const offered = await versionLoader.latest().catch(() => null); // { "core/add": id } or null
 const versioned = offered !== null;
 const { components, failures } = versioned ? await versionLoader.load(offered) : await loadComponents();
-const channel = connect(name, viewer);
+// With accounts (the cloud) the server authors this tab's edits as its Account's username.
+const username = await fetch("/api/account")
+	.then((response) => (response.ok ? response.json() : null))
+	.then((account) => (account?.mode === "cloud" ? account.username : null))
+	.catch(() => null);
+const channel = connect(name, viewer, username);
 const { document, recent, connected, transact, preview, undo, redo, snapshot, view, setView } = channel;
 addEventListener("resize", () => {
 	if (view() !== undefined) setView({ ...view(), viewport: { width: innerWidth, height: innerHeight } });
@@ -121,7 +126,7 @@ render(() => {
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
 		Board({ document, components, results, transact: place, preview, view, setView, undo, redo }),
-		Activity({ recent, connected, author: viewer }),
+		Activity({ recent, connected, author: viewer, username }),
 		Transport(),
 	]);
 }, globalThis.document.body);

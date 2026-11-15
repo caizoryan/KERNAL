@@ -44,29 +44,29 @@ test("a new Account's Library lists Core, and the file tools are offered", async
 test("an agent writes a new component and reloads: the Document holds a version whose files are served", async () => {
 	const id = await create();
 	const mcp = await agent();
-	await mcp.call("write_file", { path: "aaryan/hello/hello.js", text: "export const id = 'hello';\n" });
-	await mcp.call("apply_transaction", { document: id, edit: "addNode", args: [{ id: "n1", component: "aaryan/hello", x: 0, y: 0 }] });
+	await mcp.call("write_file", { path: "me/hello/hello.js", text: "export const id = 'hello';\n" });
+	await mcp.call("apply_transaction", { document: id, edit: "addNode", args: [{ id: "n1", component: "me/hello", x: 0, y: 0 }] });
 
 	const reloaded = await mcp.call("reload_components", { document: id });
-	const held = (await mcp.call("get_document", { document: id })).components["aaryan/hello"];
+	const held = (await mcp.call("get_document", { document: id })).components["me/hello"];
 	assert.match(held, /^[0-9a-f]{64}$/);
-	assert.deepEqual(reloaded.updated, { "aaryan/hello": held });
+	assert.deepEqual(reloaded.updated, { "me/hello": held });
 
 	const record = await (await fetch(new URL(`/api/versions/${held}`, url))).json();
 	assert.equal(record.main, "hello.js");
-	assert.equal(record.author, "aaryan");
+	assert.equal(record.author, "me");
 	assert.equal(await (await fetch(new URL(`/modules/${held}/components/hello.js`, url))).text(), "export const id = 'hello';\n");
 
 	await mcp.call("undo", { document: id });
-	assert.equal((await mcp.call("get_document", { document: id })).components["aaryan/hello"], undefined);
+	assert.equal((await mcp.call("get_document", { document: id })).components["me/hello"], undefined);
 	await mcp.client.close();
 });
 
 test("a component folder downloads as a zip of its Draft's files", async () => {
 	const mcp = await agent();
-	await mcp.call("write_file", { path: "aaryan/zipped/zipped.js", text: "Z" });
-	await mcp.call("write_file", { path: "aaryan/zipped/lib/util.js", text: "U" });
-	const response = await fetch(new URL("/api/library/aaryan/zipped/download", url));
+	await mcp.call("write_file", { path: "me/zipped/zipped.js", text: "Z" });
+	await mcp.call("write_file", { path: "me/zipped/lib/util.js", text: "U" });
+	const response = await fetch(new URL("/api/library/me/zipped/download", url));
 	assert.equal(response.status, 200);
 	assert.equal(response.headers.get("content-type"), "application/zip");
 	const dir = await mkdtemp(join(tmpdir(), "download-"));
@@ -74,6 +74,6 @@ test("a component folder downloads as a zip of its Draft's files", async () => {
 	execFileSync("unzip", ["-q", join(dir, "z.zip"), "-d", join(dir, "out")]);
 	assert.equal(await readFile(join(dir, "out/zipped.js"), "utf8"), "Z");
 	assert.equal(await readFile(join(dir, "out/lib/util.js"), "utf8"), "U");
-	assert.equal((await fetch(new URL("/api/library/aaryan/missing/download", url))).status, 404);
+	assert.equal((await fetch(new URL("/api/library/me/missing/download", url))).status, 404);
 	await mcp.client.close();
 });

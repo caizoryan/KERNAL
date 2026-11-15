@@ -1,8 +1,15 @@
 // The Worker: `wrangler dev` / Cloudflare entry. Static files (app/, core/, vendor/, components/) are
 // served by the assets binding at the same URLs the Node server uses; this code routes the rest.
-// Local mode: no authentication. Documents are known by a random id; the Board for one is at /d/<id>.
+// Documents are known by a random id; the Board for one is at /d/<id>.
 //
-//   /  /api/documents...  /api/fonts  /fonts...  the Documents page, previews and fonts (documents-page.js)
+// Local mode (MODE unset or "local"): no authentication; every caller is the one configured Account.
+// Cloud mode (MODE "cloud"): Better Auth sign-in; a Document is reachable only by the Account that owns it.
+//
+//   /sign-in  /api/auth/*  /api/auth-methods   sign in (Better Auth, worker/auth.js); the page is app/sign-in.html
+//   GET  /api/account                          the caller: { id, username, email?, mode } (401 signed out)
+//   POST /api/account/username                 { username } chosen once, at sign-up (worker/auth.js)
+//   /  /api/documents...                       the Documents page and previews (documents-page.js)
+//   /api/fonts  /fonts.css  /fonts...          the fixed font list (public)
 //   GET  /new                                  creates a Document and redirects to its Board
 //   GET  /d/<id>                               the Board
 //   GET  /ws?document=<id>                     the Document's websocket (protocol: server/main.js)
@@ -12,20 +19,30 @@
 //   GET  /api/component-versions, /api/versions/<id>, /modules/<version id>/components/<path>
 //                                              Component versions, and their modules at URLs that never change (worker/component-versions.js)
 //   GET  /api/library/<owner>/<name>/download  a component folder as a zip of its Draft's files (worker/library-object.js)
-//   /fs/<path>                                alias for app/assets/<path>
+//   /fs/<path>                                 alias for app/assets/<path>
+//   /api/dev/last-link?email=                  cloud with DEV_EMAIL=1 only: the sign-in link that would have been emailed
+//
+// Every request to a Document or the Documents page is authenticated here; Document Durable Objects
+// are reached only through this Worker and trust the account headers it sets.
 
 import components from "./generated/components.json";
-import { handleMcp } from "./mcp.js";
 import { handleVersionRoute } from "./component-versions.js";
 import { handleLibraryRoute } from "./library-object.js";
 
-import { documentsPage, createDocument } from "./documents-page.js";
+import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
+import { documentStore } from "./document-store.js";
+import { identify, isCloud } from "./identity.js";
+import { createAuth, chooseUsername, signInMethods } from "./auth.js";
+import { devLastLink } from "./email.js";
 
 export { DocumentObject } from "./document-object.js";
 export { DocumentIndex } from "./document-index.js";
 export { LibraryObject } from "./library-object.js";
 
 const ID = /^[0-9a-f]{32}$/;
+// What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
+const NEEDS_ACCOUNT = /^(\/(new)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/account(\/username)?)$/;
+const PAGES = /^(\/(new)?|\/d\/[^/]+)$/;
 
 export default {
 	async fetch(request, env) {
@@ -33,32 +50,81 @@ export default {
 		const { pathname } = url;
 		const document = (id) => env.DOCUMENT.get(env.DOCUMENT.idFromName(id));
 
-		const page = await documentsPage(request, env);
-		if (page) return page;
-		if (pathname === "/") return asset(env, request, "/app/documents.html");
-		if (pathname === "/new") return Response.redirect(new URL(`/d/${await createDocument(env)}`, url), 302);
+		if (pathname.startsWith("/api/auth/")) return isCloud(env) ? createAuth(env, request).handler(request) : new Response("not found", { status: 404 });
+		if (pathname === "/api/auth-methods") return Response.json(isCloud(env) ? signInMethods(env) : { local: true });
+		if (pathname === "/api/dev/last-link") return (isCloud(env) && devLastLink(env, request)) || new Response("not found", { status: 404 });
+		if (pathname === "/sign-in") return isCloud(env) ? asset(env, request, "/app/sign-in.html") : Response.redirect(new URL("/", url), 302);
 
-		const reload = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/reload-components$/);
-		if (reload && request.method === "POST") return document(reload[1]).fetch("http://document/reload-components", { method: "POST" });
+		const fonts = await fontsPage(request, env);
+		if (fonts) return fonts;
 
-		if (pathname === "/mcp") return handleMcp(request, env);
+		if (NEEDS_ACCOUNT.test(pathname)) {
+			const { user, account } = await identify(request, env);
+			if (pathname === "/api/account") return accountResponse(env, user, account);
+			if (pathname === "/api/account/username") {
+				if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+				if (!user || !isCloud(env)) return new Response("sign in first", { status: 401 });
+				const { username } = await request.json().catch(() => ({}));
+				const chosen = await chooseUsername(env, user, username);
+				return chosen.status === 200 ? Response.json({ username }) : new Response(chosen.message, { status: chosen.status });
+			}
+			if (!account) return refuse(request, user);
 
-		if (pathname === "/ws") {
-			const id = url.searchParams.get("document") ?? "";
-			if (!ID.test(id)) return new Response("unknown Document", { status: 404 });
-			return document(id).fetch(request);
+			const store = documentStore(env);
+			// In the cloud a Document is the Owner's alone (until sharing); it is as if it did not exist for anyone else.
+			const opens = async (id) => !isCloud(env) || store.owns(id, account.id);
+
+			const page = await documentsPage(request, env, account);
+			if (page) return page;
+			if (pathname === "/") return asset(env, request, "/app/documents.html");
+			if (pathname === "/new") return Response.redirect(new URL(`/d/${await createDocument(env, account)}`, url), 302);
+			// Loaded on first use: the MCP SDK and Better Auth both bundle zod, and bundled together at the
+			// top level its initialisation runs too late for the SDK's schemas.
+			if (pathname === "/mcp") return (await import("./mcp.js")).handleMcp(request, env, account);
+
+			const library = await handleLibraryRoute(request, env, account);
+			if (library) return library;
+
+			const reload = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/reload-components$/);
+			if (reload && request.method === "POST") return (await opens(reload[1])) ? document(reload[1]).fetch("http://document/reload-components", { method: "POST" }) : new Response("no such Document", { status: 404 });
+
+			if (pathname === "/ws") {
+				const id = url.searchParams.get("document") ?? "";
+				if (!ID.test(id) || !(await opens(id))) return new Response("unknown Document", { status: 404 });
+				// The room is told who this is; whatever the client sent as that is dropped.
+				const headers = new Headers(request.headers);
+				headers.delete("x-account-username");
+				if (isCloud(env)) headers.set("x-account-username", account.username);
+				return document(id).fetch(new Request(request, { headers }));
+			}
+			const board = pathname.match(/^\/d\/([^/]+)$/)?.[1] ?? "";
+			if (ID.test(board)) return (await opens(board)) ? asset(env, request, "/app/index.html") : new Response("unknown Document", { status: 404 });
 		}
-		if (ID.test(pathname.match(/^\/d\/([^/]+)$/)?.[1] ?? "")) return asset(env, request, "/app/index.html");
+
 		if (pathname === "/api/components") return Response.json(components, { headers: { "cache-control": "no-store" } });
 
-		const library = await handleLibraryRoute(request, env);
-		if (library) return library;
 		const version = await handleVersionRoute(request, env, (path) => asset(env, request, path));
 		if (version) return version;
 		if (pathname.startsWith("/fs/")) return asset(env, request, `/app/assets/${pathname.slice(4)}`);
 		return new Response("not found", { status: 404 });
 	},
 };
+
+function accountResponse(env, user, account) {
+	if (!isCloud(env)) return Response.json({ ...account, mode: "local" });
+	if (!user) return new Response("sign in first", { status: 401 });
+	return Response.json({ id: user.id, email: user.email, username: account?.username ?? null, mode: "cloud" });
+}
+
+// A caller with no Account: signed out, or signed in and yet to choose a username. A page sends them
+// to sign in (which asks for the username); anything else is refused.
+function refuse(request, user) {
+	const { pathname, search } = new URL(request.url);
+	if (request.method === "GET" && PAGES.test(pathname) && request.headers.get("upgrade") !== "websocket") {
+		return Response.redirect(new URL(`/sign-in?next=${encodeURIComponent(pathname + search)}`, request.url), 302);
+	}
+	return user ? new Response("choose a username first", { status: 403 }) : new Response("sign in first", { status: 401 });
+}
 
 // An asset fetched under another path, never cached by the browser (as the Node server does).
 async function asset(env, request, path) {
