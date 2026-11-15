@@ -3315,4 +3315,15 @@ a.icon-button:hover {
 	border: 1px solid var(--muted);
 	font-size: var(--font-size-small);
 	z-index: 10;
+/* The question asked before other people's component code runs (app/trust-prompt.js). */
+.trust-prompt {
+	max-width: 28rem;
+	padding: var(--space-large, 1.5rem);
+	border: 1px solid currentColor;
+	background: Canvas;
+	color: CanvasText;
+}
+
+.trust-prompt button {
+	margin-right: var(--space-small, 0.5rem);
 }

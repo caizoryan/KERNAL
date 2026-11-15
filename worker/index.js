@@ -8,6 +8,8 @@
 //   /sign-in  /api/auth/*  /api/auth-methods   sign in (Better Auth, worker/auth.js); the page is app/sign-in.html
 //   GET  /api/account                          the caller: { id, username, email?, mode } (401 signed out)
 //   POST /api/account/username                 { username } chosen once, at sign-up (worker/auth.js)
+//   GET  /settings                             account settings: the Accounts whose code you run (app/settings.html)
+//   /api/trust...                              Trust: who the caller has agreed to run code from (worker/trust.js)
 //   /  /api/documents...                       the Documents page and previews (documents-page.js)
 //   /api/fonts  /fonts.css  /fonts...          the fixed font list (public)
 //   GET  /api/documents/shared, /api/documents/<id>/people...  sharing with Roles (sharing.js)
@@ -33,6 +35,7 @@
 import components from "./generated/components.json";
 import { handleVersionRoute } from "./component-versions.js";
 import { handleLibraryRoute } from "./library-object.js";
+import { handleTrust } from "./trust.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
 import { accessToOrLocal, accessSummary, sharingRoutes } from "./sharing.js";
@@ -48,8 +51,8 @@ export { LibraryObject } from "./library-object.js";
 
 const ID = /^[0-9a-f]{32}$/;
 // What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
-const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/keys(\/.*)?|\/api\/account(\/username)?)$/;
-const PAGES = /^(\/(new|account)?|\/d\/[^/]+)$/;
+const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/keys(\/.*)?|\/api\/account(\/username)?|\/settings|\/api\/trust(\/[^/]+)?)$/;
+const PAGES = /^(\/(new|account)?|\/d\/[^/]+|\/settings)$/;
 
 export default {
 	async fetch(request, env) {
@@ -125,6 +128,10 @@ export default {
 			if (shared) return shared;
 			const trashed = await trashRoutes(request, env, account);
 			if (trashed) return trashed;
+			const trust = await handleTrust(request, env, account);
+			if (trust) return trust;
+			if (pathname === "/settings") return asset(env, request, "/app/settings.html");
+
 			const page = await documentsPage(request, env, account);
 			if (page) return page;
 			if (pathname === "/") return asset(env, request, "/app/documents.html");
