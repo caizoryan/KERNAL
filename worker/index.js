@@ -11,12 +11,10 @@
 //   /  /api/documents...                       the Documents page and previews (documents-page.js)
 //   /api/fonts  /fonts.css  /fonts...          the fixed font list (public)
 //   GET  /api/documents/shared, /api/documents/<id>/people...  sharing with Roles (sharing.js)
-<<<<<<< HEAD
 //   GET  /api/keys, POST /api/keys, DELETE /api/keys/<id>   API keys (cloud; signed in only; worker/api-keys.js)
 //   GET  /account                             the account settings page: API keys (cloud; app/account.html)
-=======
+
 //   DELETE /api/documents/<id>, GET /api/documents/trash, POST /api/documents/<id>/restore, POST /api/documents/<id>/hand-over  (trash.js)
->>>>>>> ticket-15-trash
 //   GET  /new                                 creates a Document and redirects to its Board
 //   GET  /d/<id>                               the Board
 //   GET  /ws?document=<id>                     the Document's websocket (protocol: server/main.js)

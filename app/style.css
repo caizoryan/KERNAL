@@ -3263,7 +3263,6 @@ a.icon-button:hover {
 	gap: var(--space-small);
 }
 
-<<<<<<< HEAD
 /* Account settings (cloud): API keys. */
 .account-note,
 .account-keys small {
@@ -3283,7 +3282,7 @@ a.icon-button:hover {
 	user-select: all;
 	word-break: break-all;
 }
-=======
+
 /* Trash (cloud): the delete button on a card and the list of what can be restored. */
 .document-trash {
 	position: absolute;
@@ -3308,4 +3307,3 @@ a.icon-button:hover {
 	align-items: center;
 	gap: var(--space-small);
 }
->>>>>>> ticket-15-trash
