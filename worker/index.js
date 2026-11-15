@@ -13,7 +13,8 @@
 //   GET  /new                                  creates a Document and redirects to its Board
 //   GET  /d/<id>                               the Board
 //   GET  /ws?document=<id>                     the Document's websocket (protocol: server/main.js)
-//   POST /mcp                                  the MCP endpoint (agent tools over Document ids; worker/mcp.js)
+//   GET  /sync?document=<id>                   the Document's sync websocket for a peer Worker (worker/document-object.js)
+//   POST /mcp                                 the MCP endpoint (agent tools over Document ids; worker/mcp.js)
 //   POST /api/documents/<id>/reload-components asks every tab on the Document to reload components
 //   GET  /api/components                       the component files, as the Node server lists them
 //   GET  /api/component-versions, /api/versions/<id>, /modules/<version id>/components/<path>
@@ -54,6 +55,13 @@ export default {
 		if (pathname === "/api/auth-methods") return Response.json(isCloud(env) ? signInMethods(env) : { local: true });
 		if (pathname === "/api/dev/last-link") return (isCloud(env) && devLastLink(env, request)) || new Response("not found", { status: 404 });
 		if (pathname === "/sign-in") return isCloud(env) ? asset(env, request, "/app/sign-in.html") : Response.redirect(new URL("/", url), 302);
+
+		// A peer Worker's sync socket for a Document. Not yet authenticated (ticket 08 adds API keys), so only a Local Worker takes one.
+		if (pathname === "/sync") {
+			const id = url.searchParams.get("document") ?? "";
+			if (isCloud(env)) return new Response("sync needs an API key", { status: 403 });
+			return ID.test(id) ? document(id).fetch(request) : new Response("unknown Document", { status: 404 });
+		}
 
 		const fonts = await fontsPage(request, env);
 		if (fonts) return fonts;

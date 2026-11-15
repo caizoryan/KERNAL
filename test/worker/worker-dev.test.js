@@ -3,15 +3,12 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { root, wranglerDev } from "../support/wrangler-dev.js";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const PORT = Number(process.env.WORKER_DEV_PORT ?? 8791);
-const base = `http://127.0.0.1:${PORT}`;
+let base;
 const fixtureFile = "zz-fixture/zz-fixture.js";
 const fixtureSource = (version) => `export const id = "zz-fixture";\nexport const version = ${version};\n`;
 
@@ -25,25 +22,17 @@ async function versionOf(component, accept) {
 	throw new Error(`no matching version of ${component}`);
 }
 
-// Starts `wrangler dev` persisting to `state`; resolves with a stop function once it is serving.
+// (re)starts wrangler dev persisting to `state`, on the port the first start was given so a restart is the same address.
+let port;
 async function wrangler(state) {
-	const child = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--ip", "127.0.0.1", "--persist-to", state, "--inspector-port", "0"], { cwd: root, stdio: "ignore", detached: true });
-	const stop = () => new Promise((resolve) => {
-		child.once("exit", resolve);
-		try { process.kill(-child.pid, "SIGTERM"); } catch { resolve(); }
-	});
-	for (let tries = 0; tries < 300; tries++) {
-		try {
-			if ((await fetch(`${base}/api/components`)).ok) return stop;
-		} catch {}
-		await new Promise((resolve) => setTimeout(resolve, 200));
-	}
-	await stop();
-	throw new Error("wrangler dev did not start");
+	const running = await wranglerDev(state, { port });
+	port = running.port;
+	base = running.url;
+	return running.stop;
 }
 
 async function open(id) {
-	const socket = new WebSocket(`ws://127.0.0.1:${PORT}/ws?document=${id}`);
+	const socket = new WebSocket(`ws://127.0.0.1:${port}/ws?document=${id}`);
 	const messages = [];
 	socket.addEventListener("message", ({ data }) => messages.push(JSON.parse(data)));
 	await new Promise((resolve) => socket.addEventListener("open", resolve));

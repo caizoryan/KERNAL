@@ -13,12 +13,15 @@
 
 import { applyTransaction, applyWithInverse } from "../core/operations.js";
 import { createViewStates } from "./view-states.js";
+import { diff } from "./diff.js";
 
 const DOCUMENT = "document"; // the single key view states are held under: a room holds one Document
 
 export function createDocumentRoom({ storage, send, recent = 20 }) {
 	const views = createViewStates();
 	const connections = new Map(); // connection → the Viewer it is
+	const listeners = new Set(); // called after every change to the Document, by a Transaction or a merge
+	const changed = () => listeners.forEach((listener) => listener());
 	let loading = null; // promise of { document, log, undo, redo, applying, snapshotted }
 
 	// Loads the snapshot, then replays Log entries written after it.
@@ -58,6 +61,7 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 		const entry = await committed;
 		if (entry.rename) views.rename(DOCUMENT, entry.rename.from, entry.rename.to);
 		for (const connection of connections.keys()) send(connection, { type: "transaction", entry });
+		changed();
 		return entry;
 	}
 
@@ -127,6 +131,58 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 		views: () => views.all(DOCUMENT),
 
 		snapshot,
+
+		// Calls `listener` after every change to the Document; returns a function that stops it.
+		onChange(listener) {
+			listeners.add(listener);
+			return () => listeners.delete(listener);
+		},
+
+		// A sync session with one peer room (storage must support it: the Automerge storage does).
+		// `generate()` gives the next message for the peer or null; `receive(bytes)` merges a message
+		// from it. A merge that changes the Document is sent to every Viewer as one Transaction named
+		// "merge" holding the difference (it carries no id, so no tab's pending Transaction is
+		// touched) and is not itself a Log entry: the Log is the merged copy's own.
+		peer() {
+			const session = storage.peer();
+			return {
+				generate: async () => {
+					await open().catch(() => null); // a copy that is not there yet has nothing to send
+					return session.generate();
+				},
+				async receive(bytes) {
+					const loaded = await open().catch(() => null);
+					if (!loaded) {
+						// No Document here yet: the peer's copy becomes it.
+						if (await session.receive(bytes)) {
+							loading = null;
+							await open();
+							changed();
+						}
+						return;
+					}
+					const merging = loaded.applying.then(async () => {
+						const merged = await session.receive(bytes);
+						if (!merged) return null;
+						loaded.document = merged.after;
+						loaded.log.splice(0, loaded.log.length, ...merged.log);
+						loaded.undo = [];
+						loaded.redo = [];
+						for (const entry of loaded.log) track(loaded, entry);
+						return merged;
+					});
+					loaded.applying = merging.catch(() => {});
+					const merged = await merging;
+					if (!merged) return;
+					const operations = diff(merged.before, merged.after);
+					if (operations.length) {
+						const entry = { position: loaded.log.at(-1)?.position ?? 0, name: "merge", author: "sync", operations, inverse: [] };
+						for (const connection of connections.keys()) send(connection, { type: "transaction", entry });
+					}
+					changed();
+				},
+			};
+		},
 
 		// Saves a snapshot only if the Log has grown past the last one; says whether it did.
 		async snapshotIfChanged() {
