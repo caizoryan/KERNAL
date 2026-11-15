@@ -14,7 +14,10 @@ export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, gr
 
 // `listComponents(name)` answers { components, failures }. `views.get` and `views.all`, and
 // `results.viewers`, may answer directly or with a promise.
-export function createAgentTools({ documents, views, listComponents, results }) {
+// `library` (the cloud Worker only; the Node server keeps components on disk) is the Account's
+// Library (library/library.js, or a Durable Object stub of it): it adds the file commands, and makes
+// reloading components also take the Drafts a Document uses.
+export function createAgentTools({ documents, views, listComponents, results, library }) {
 	return {
 		getDocument: (name) => documents.read(name),
 
@@ -70,8 +73,35 @@ export function createAgentTools({ documents, views, listComponents, results }) 
 			if (target === "frame" && !node) throw new Error("a Frame node id is required");
 			return results.screenshot(name, { target, node, viewer });
 		},
-		reloadComponents: (name) => results.reloadComponents(name),
+		reloadComponents: library ? reloadWithLibrary : (name) => results.reloadComponents(name),
+
+		// The Library's file commands, over paths `owner/name/…` (Drafts writable, `owner/name@<version>/…` read-only).
+		...(library && {
+			listFiles: (path = "") => library.ls(path),
+			findFiles: (pattern, { path } = {}) => library.find(pattern, { path }),
+			readFile: (path) => library.read(path),
+			writeFile: (path, text) => library.write(path, text).then(() => ({ path })),
+			makeFolder: (path) => library.mkdir(path).then(() => ({ path })),
+			copyFile: (from, to) => library.cp(from, to).then(() => ({ from, to })),
+			moveFile: (from, to) => library.mv(from, to).then(() => ({ from, to })),
+			removeFile: (path) => library.rm(path).then(() => ({ path })),
+		}),
 	};
+
+	// Takes the Drafts of the components the Document uses (one new version each when changed) and
+	// updates the Document to them in one Transaction, which undoes like any other; then has open
+	// tabs reload. The Document is changed even when no tab is connected.
+	async function reloadWithLibrary(name, { author } = {}) {
+		const { operations, ...reloaded } = await library.reload(await documents.read(name));
+		if (operations.length) await documents.apply(name, { name: "reload components", author: agent(author), operations });
+		try {
+			return { ...(await results.reloadComponents(name)), ...reloaded };
+		} catch (error) {
+			// (an error crossing a Durable Object call loses its `code`, so the message says it too)
+			if (!(error.code === "VIEWER_UNAVAILABLE" || /no viewer connected/.test(error.message)) || !operations.length) throw error;
+			return { viewers: [], ...reloaded };
+		}
+	}
 }
 
 function agent(author = "agent") {

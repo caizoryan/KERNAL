@@ -21,12 +21,15 @@
 		"bindings": [
 			{ "name": "DOCUMENT", "class_name": "DocumentObject" },
 			// Labels and dates of every Document, until accounts bring D1 (ticket 07).
-			{ "name": "INDEX", "class_name": "DocumentIndex" }
+			{ "name": "INDEX", "class_name": "DocumentIndex" },
+			// One Library per Account: Drafts and the versions the Account knows (library/library.js).
+			{ "name": "LIBRARY", "class_name": "LibraryObject" }
 		]
 	},
 	"migrations": [
 		{ "tag": "v1", "new_sqlite_classes": ["DocumentObject"] },
-		{ "tag": "v2", "new_sqlite_classes": ["DocumentIndex"] }
+		{ "tag": "v2", "new_sqlite_classes": ["DocumentIndex"] },
+		{ "tag": "v3", "new_sqlite_classes": ["LibraryObject"] }
 	],
 	// One config value selects the mode: "local" (no sign-in; one configured Account, LOCAL_USERNAME)
 	// or "cloud" (Better Auth over D1). Secrets (never here): BETTER_AUTH_SECRET, GITHUB_CLIENT_ID,

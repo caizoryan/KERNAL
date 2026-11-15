@@ -3,6 +3,7 @@
 // In the cloud `account` is the caller, and a tool reaches only the Documents that Account owns.
 
 import { createAgentTools as createTools } from "../agent/tools.js";
+import { libraryFor } from "./library-object.js";
 import { documentStore } from "./document-store.js";
 import catalog from "./generated/component-catalog.json";
 
@@ -39,5 +40,6 @@ export function createAgentTools(env, account) {
 	};
 	// Components are those the build listed (scripts/component-manifest.js): the Worker cannot import
 	// browser modules.
-	return createTools({ documents, views, results, listComponents: async () => catalog });
+	// The caller's own Library (in local mode, the one configured Account's).
+	return createTools({ documents, views, results, listComponents: async () => catalog, library: libraryFor(env, account) });
 }

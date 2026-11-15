@@ -19,6 +19,7 @@
 //   GET  /api/components                       the component files, as the Node server lists them
 //   GET  /api/component-versions, /api/versions/<id>, /modules/<version id>/components/<path>
 //                                              Component versions, and their modules at URLs that never change (worker/component-versions.js)
+//   GET  /api/library/<owner>/<name>/download  a component folder as a zip of its Draft's files (worker/library-object.js)
 //   /fs/<path>                                 alias for app/assets/<path>
 //   /api/dev/last-link?email=                  cloud with DEV_EMAIL=1 only: the sign-in link that would have been emailed
 //
@@ -27,6 +28,7 @@
 
 import components from "./generated/components.json";
 import { handleVersionRoute } from "./component-versions.js";
+import { handleLibraryRoute } from "./library-object.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
 import { documentStore } from "./document-store.js";
@@ -36,10 +38,11 @@ import { devLastLink } from "./email.js";
 
 export { DocumentObject } from "./document-object.js";
 export { DocumentIndex } from "./document-index.js";
+export { LibraryObject } from "./library-object.js";
 
 const ID = /^[0-9a-f]{32}$/;
 // What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
-const NEEDS_ACCOUNT = /^(\/(new)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/documents(\/.*)?|\/api\/account(\/username)?)$/;
+const NEEDS_ACCOUNT = /^(\/(new)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/account(\/username)?)$/;
 const PAGES = /^(\/(new)?|\/d\/[^/]+)$/;
 
 export default {
@@ -86,6 +89,9 @@ export default {
 			// Loaded on first use: the MCP SDK and Better Auth both bundle zod, and bundled together at the
 			// top level its initialisation runs too late for the SDK's schemas.
 			if (pathname === "/mcp") return (await import("./mcp.js")).handleMcp(request, env, account);
+
+			const library = await handleLibraryRoute(request, env, account);
+			if (library) return library;
 
 			const reload = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/reload-components$/);
 			if (reload && request.method === "POST") return (await opens(reload[1])) ? document(reload[1]).fetch("http://document/reload-components", { method: "POST" }) : new Response("no such Document", { status: 404 });
