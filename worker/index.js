@@ -10,7 +10,8 @@
 //   POST /api/account/username                 { username } chosen once, at sign-up (worker/auth.js)
 //   /  /api/documents...                       the Documents page and previews (documents-page.js)
 //   /api/fonts  /fonts.css  /fonts...          the fixed font list (public)
-//   GET  /new                                  creates a Document and redirects to its Board
+//   GET  /api/documents/shared, /api/documents/<id>/people...  sharing with Roles (sharing.js)
+//   GET  /new                                 creates a Document and redirects to its Board
 //   GET  /d/<id>                               the Board
 //   GET  /ws?document=<id>                     the Document's websocket (protocol: server/main.js)
 //   GET  /sync?document=<id>                   the Document's sync websocket for a peer Worker (worker/document-object.js)
@@ -29,7 +30,7 @@ import components from "./generated/components.json";
 import { handleVersionRoute } from "./component-versions.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
-import { documentStore } from "./document-store.js";
+import { accessToOrLocal, sharingRoutes } from "./sharing.js";
 import { identify, isCloud } from "./identity.js";
 import { createAuth, chooseUsername, signInMethods } from "./auth.js";
 import { devLastLink } from "./email.js";
@@ -75,10 +76,12 @@ export default {
 			}
 			if (!account) return refuse(request, user);
 
-			const store = documentStore(env);
-			// In the cloud a Document is the Owner's alone (until sharing); it is as if it did not exist for anyone else.
-			const opens = async (id) => !isCloud(env) || store.owns(id, account.id);
+			// A Document is as if it did not exist for someone who may not view it (Access, worker/access.js).
+			
+			const opens = async (id) => Boolean(await accessToOrLocal(env, id, account));
 
+			const shared = await sharingRoutes(request, env, account);
+			if (shared) return shared;
 			const page = await documentsPage(request, env, account);
 			if (page) return page;
 			if (pathname === "/") return asset(env, request, "/app/documents.html");
@@ -88,15 +91,20 @@ export default {
 			if (pathname === "/mcp") return (await import("./mcp.js")).handleMcp(request, env, account);
 
 			const reload = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/reload-components$/);
-			if (reload && request.method === "POST") return (await opens(reload[1])) ? document(reload[1]).fetch("http://document/reload-components", { method: "POST" }) : new Response("no such Document", { status: 404 });
+			if (reload && request.method === "POST") return (await accessToOrLocal(env, reload[1], account))?.can.edit ? document(reload[1]).fetch("http://document/reload-components", { method: "POST" }) : new Response("no such Document", { status: 404 });
 
 			if (pathname === "/ws") {
 				const id = url.searchParams.get("document") ?? "";
-				if (!ID.test(id) || !(await opens(id))) return new Response("unknown Document", { status: 404 });
-				// The room is told who this is; whatever the client sent as that is dropped.
+				const mine = ID.test(id) ? await accessToOrLocal(env, id, account) : null;
+				if (!mine) return new Response("unknown Document", { status: 404 });
+				// The room is told who this is and what they may do; whatever the client sent as that is dropped.
 				const headers = new Headers(request.headers);
-				headers.delete("x-account-username");
-				if (isCloud(env)) headers.set("x-account-username", account.username);
+				for (const name of ["x-account-username", "x-account-id", "x-role"]) headers.delete(name);
+				if (isCloud(env)) {
+					headers.set("x-account-username", account.username);
+					headers.set("x-account-id", account.id);
+					headers.set("x-role", mine.can.edit ? "edit" : "view");
+				}
 				return document(id).fetch(new Request(request, { headers }));
 			}
 			const board = pathname.match(/^\/d\/([^/]+)$/)?.[1] ?? "";

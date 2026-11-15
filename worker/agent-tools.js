@@ -4,19 +4,25 @@
 
 import { createAgentTools as createTools } from "../agent/tools.js";
 import { documentStore } from "./document-store.js";
+import { accessTo } from "./sharing.js";
 import catalog from "./generated/component-catalog.json";
 
 export function createAgentTools(env, account) {
 	const store = documentStore(env);
-	const mine = async (id) => {
-		if (env.MODE === "cloud" && !(await store.owns(String(id), account.id))) throw new Error(`no such Document: ${id}`);
+	// A Document the Account may view (shared ones too); `needs: "edit"` for a call that changes it.
+	const mine = async (id, needs = "view") => {
+		if (env.MODE === "cloud") {
+			const reach = await accessTo(env, String(id), account);
+			if (!reach) throw new Error(`no such Document: ${id}`);
+			if (!reach.can[needs]) throw new Error(`you have view access to ${id}, not edit`);
+		}
 		return env.DOCUMENT.get(env.DOCUMENT.idFromName(String(id)));
 	};
 	const documents = {
 		read: async (id) => (await mine(id)).read(),
 		log: async (id) => (await mine(id)).log(),
-		apply: async (id, transaction) => (await mine(id)).apply(env.MODE === "cloud" ? { ...transaction, author: account.username } : transaction),
-		undo: async (id, author) => (await mine(id)).undo(env.MODE === "cloud" ? account.username : author),
+		apply: async (id, transaction) => (await mine(id, "edit")).apply(env.MODE === "cloud" ? { ...transaction, author: account.username } : transaction),
+		undo: async (id, author) => (await mine(id, "edit")).undo(env.MODE === "cloud" ? account.username : author),
 		// Every Document the index knows (the caller's, in the cloud), by id with its label and dates.
 		list: () => store.list(account?.id),
 	};
@@ -33,7 +39,7 @@ export function createAgentTools(env, account) {
 		getOutputs: async (id, params) => (await mine(id)).getOutputs(params),
 		screenshot: async (id, params) => (await mine(id)).screenshot(params),
 		async reloadComponents(id) {
-			const { viewers } = await (await mine(id)).reloadComponents();
+			const { viewers } = await (await mine(id, "edit")).reloadComponents();
 			return { viewers: viewers.map((viewer) => ({ ...viewer, document: id })) };
 		},
 	};

@@ -31,10 +31,12 @@ import { withHeldComponents } from "../core/component-versions.js";
 const SNAPSHOT_EVERY = 10_000; // ms between snapshots of a changed Document
 const REQUEST_TIMEOUT = 10_000;
 const PEER_RETRY = 2_000; // ms before reconnecting to a peer that dropped
+const VIEW_ONLY_MAY = new Set(["subscribe", "response", "view"]);
 const DOCUMENT = "document"; // what the results service calls this object's one Document
 
 export class DocumentObject extends DurableObject {
 	#storage = createDurableStorage(this.ctx.storage.sql, { transactionSync: (run) => this.ctx.storage.transactionSync(run) });
+	#callers = new Map(); // socket → { account, canEdit }: who each open connection is, for Role changes
 	#room = createDocumentRoom({ storage: this.#storage, send: send });
 	// Result requests to tabs; no headless fallback.
 	#results = createViewerResults({
@@ -116,21 +118,31 @@ export class DocumentObject extends DurableObject {
 			const reloaded = await this.reloadComponents().catch((error) => (error.code === "VIEWER_UNAVAILABLE" ? { viewers: [] } : Promise.reject(error)));
 			return Response.json(reloaded);
 		}
+		// An Account's Role changed: { account, role } with role "view", "edit" or null (removed).
+		if (pathname === "/access") {
+			const { account, role } = await request.json();
+			this.#roleChanged(account, role);
+			return new Response(null, { status: 204 });
+		}
 		if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
 		const username = request.headers.get("x-account-username");
 		const { 0: client, 1: server } = new WebSocketPair();
-		this.#accept(server, username);
+		// x-account-id and x-role (cloud): who this is and whether they may edit. Local mode sends neither: all may.
+		this.#accept(server, username, { account: request.headers.get("x-account-id"), canEdit: request.headers.get("x-role") !== "view" });
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
 	// `username`: the Account this connection acts as (cloud), whose name every author becomes;
 	// null in local mode, where the tab's own author stands.
-	#accept(socket, username) {
+	#accept(socket, username, caller) {
 		socket.accept();
+		this.#callers.set(socket, caller);
 		socket.addEventListener("message", async ({ data }) => {
 			let message = {};
 			try {
 				message = JSON.parse(data);
+				// A Viewer with view only looks around (subscribes, answers, moves its view) but changes nothing.
+				if (!caller.canEdit && !VIEW_ONLY_MAY.has(message.type)) throw new Error("you have view access to this Document, not edit");
 				if (message.type === "subscribe") {
 					await this.#room.ready();
 					const viewer = String(message.viewer ?? "anonymous");
@@ -148,6 +160,7 @@ export class DocumentObject extends DurableObject {
 			}
 		});
 		const close = () => {
+			this.#callers.delete(socket);
 			this.#results.detach(socket);
 			this.#room.disconnect(socket);
 		};
@@ -203,6 +216,16 @@ export class DocumentObject extends DurableObject {
 		socket.addEventListener("close", close);
 		socket.addEventListener("error", close);
 		later(pump);
+	}
+
+	// Each open connection follows its Account's Role at once: removed closes it, view stops its edits,
+	// edit allows them. (The Owner never has a Role, so is never named here.)
+	#roleChanged(account, role) {
+		for (const [socket, caller] of this.#callers) {
+			if (caller.account !== account) continue;
+			if (role === "view" || role === "edit") caller.canEdit = role === "edit";
+			else socket.close(4403, "your access to this Document was removed");
+		}
 	}
 
 	#scheduleSnapshot() {

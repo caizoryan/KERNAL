@@ -3201,3 +3201,35 @@ a.icon-button:hover {
 	align-items: center;
 	gap: var(--space-small);
 }
+
+/* Sharing (cloud only): the share button on a card, the dialog, and the Documents shared with me. */
+.document-share {
+	position: absolute;
+	top: var(--space-small);
+	right: calc(var(--space-small) + 4.5rem);
+	opacity: 0;
+}
+.document-grid li:hover .document-share,
+.document-share:focus-visible {
+	opacity: 1;
+}
+.documents-shared-title {
+	font-size: var(--font-size-small);
+	color: var(--muted);
+}
+.share-dialog {
+	min-width: min(28rem, 90vw);
+}
+.share-people {
+	list-style: none;
+	padding: 0;
+}
+.share-people li {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+}
+.share-add {
+	display: flex;
+	gap: var(--space-small);
+}

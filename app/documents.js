@@ -6,6 +6,7 @@
 // from its name until it has one. Opening a Document is navigation to /d/<name>, never a merge.
 
 import { ThemeSwitch } from "./theme.js"; // also opens the list in the chosen colour theme
+import { shareDialog } from "./share-dialog.js";
 
 document.querySelector(".documents-head").append(ThemeSwitch());
 
@@ -80,8 +81,14 @@ function card(entry) {
 	card.append(picture, label);
 	const item = document.createElement("li");
 	item.append(card);
-	if (id) {
-		// Only a Document with an id has a label to rename.
+	if (id && me?.mode === "cloud" && (!entry.role || entry.role === "edit")) {
+		// Whoever may add people (the Owner, or someone with edit) gets the sharing dialog.
+		const share = Object.assign(document.createElement("button"), { type: "button", className: "document-share", textContent: "share", title: "who has access" });
+		share.addEventListener("click", () => shareDialog(id, entry.name));
+		item.append(share);
+	}
+	if (id && !entry.role) {
+		// Only a Document with an id has a label to rename, and only its Owner may.
 		const rename = Object.assign(document.createElement("button"), { type: "button", className: "document-rename", textContent: "rename", title: "rename this Document" });
 		rename.addEventListener("click", async () => {
 			const next = prompt("Rename Document", entry.name)?.trim();
@@ -122,6 +129,16 @@ sort.addEventListener("change", () => {
 });
 search.addEventListener("input", show);
 show();
+
+// Documents shared with me (cloud): listed apart, newest first, opening like my own.
+if (me?.mode === "cloud") {
+	const shared = await fetch("/api/documents/shared").then((response) => (response.ok ? response.json() : [])).catch(() => []);
+	if (shared.length) {
+		const list = document.querySelector(".documents-shared");
+		list.append(...shared.map((entry) => card(entry)));
+		list.hidden = document.querySelector(".documents-shared-title").hidden = false;
+	}
+}
 
 form.addEventListener("submit", async (event) => {
 	event.preventDefault();

@@ -12,6 +12,7 @@
 //   GET   /fonts/<file>                a listed font file, from R2
 
 import { documentStore } from "./document-store.js";
+import { accessTo } from "./sharing.js";
 
 const ID = /^[0-9a-f]{32}$/;
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -59,13 +60,16 @@ export async function documentsPage(request, env, account) {
 	const one = pathname.match(/^\/api\/documents\/([0-9a-f]{32})(\/preview)?$/);
 	if (one && ID.test(one[1])) {
 		const [, id, preview] = one;
-		if (!(await store.owns(id, account.id))) return text("no such Document", 404);
+		const mine = await accessTo(env, id, account);
+		if (!mine) return text("no such Document", 404);
 		if (!preview && method === "PATCH") {
+			if (!mine.owner) return text("only the Owner renames a Document", 403);
 			const name = label((await body(request)).name);
 			if (!name) return text("a Document needs a name", 400);
 			return (await store.rename(id, name)) ? Response.json({ id, name }) : text("no such Document", 404);
 		}
 		if (preview && method === "POST") {
+			if (!mine.can.edit) return text("view only", 403);
 			const bytes = new Uint8Array(await request.arrayBuffer());
 			if (bytes.length > MAX_PREVIEW) return text("preview too large", 413);
 			if (!PNG_MAGIC.every((byte, at) => bytes[at] === byte)) return text("a preview must be a PNG", 400);
