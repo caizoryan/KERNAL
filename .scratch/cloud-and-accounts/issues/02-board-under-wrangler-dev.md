@@ -7,7 +7,7 @@
 **Status:** resolved
 
 - [x] `wrangler dev` serves the Board for a Document addressed by id
-- [ ] Two tabs on the same Document see each other's edits live; undo and redo work
+- [x] Two tabs on the same Document see each other's edits live; undo and redo work
 - [x] A Document survives stopping and restarting `wrangler dev`
 - [x] Component reloading still works under the Worker
 - [x] The Node server still runs unchanged beside it
@@ -19,4 +19,4 @@
 - Tests: `npm test` runs them (`test/worker/worker.test.js` uses wrangler's `createTestHarness` with real websockets; `test/worker/worker-dev.test.js` spawns the real `wrangler dev` on port 8791, restarts it, and checks a Document survives and an edited component is served live). `npm run test:worker` runs just those. Wrangler's harness is used, not Miniflare directly.
 - Layout: `wrangler.jsonc`; `.assetsignore` serves only `app/ core/ vendor/ components/` from the repo root; `worker/index.js` routes, `worker/document-object.js` wraps the room, `worker/do-storage.js` is room storage over the DO's SQLite. `scripts/component-manifest.js` (wrangler `build.command`, watching `components/`) writes the gitignored `worker/generated/components.json` that `/api/components` serves.
 - One browser change: `app/channel.js` opens `/ws?document=<id>` so the Worker can pick the Durable Object before `subscribe`; the Node server ignores the query.
-- Not ticked: "two tabs ... undo and redo work" was checked with two websocket clients only (the Worker test); two real browser tabs are left for a browser check, as is an agent-triggered component reload (ticket 04 adds the MCP tool; for now `POST /api/documents/<id>/reload-components` asks each tab).
+- Two real browser tabs under `wrangler dev` were checked by the coordinator on 2026-11-15: an added node appeared live in the other tab, and undo and redo from that tab reached both. Still unchecked: an agent-triggered component reload (ticket 04 adds the MCP tool; for now `POST /api/documents/<id>/reload-components` asks each tab).
