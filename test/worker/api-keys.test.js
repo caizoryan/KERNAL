@@ -270,3 +270,19 @@ test("an agent gets outputs and screenshots from its own Account's tab, never an
 	await asAda.close();
 	await asBea.close();
 });
+
+test("a key never deletes, hands over, restores or lists the trash (those are managing)", async () => {
+	const [ada, bea] = [await person().join("trash-ada@example.com", "trash-ada"), await person().join("trash-bea@example.com", "trash-bea")];
+	const id = await ada.create("mine");
+	const gone = await ada.create("trashed");
+	await ada.fetch(`/api/documents/${id}/people`, { method: "POST", ...json({ who: "trash-bea", role: "edit" }) });
+	assert.equal((await ada.fetch(`/api/documents/${gone}`, { method: "DELETE" })).status, 200);
+	const key = await makeKey(ada);
+	assert.equal((await keyFetch(key, `/api/documents/${id}`, { method: "DELETE" })).status, 403);
+	assert.equal((await keyFetch(key, `/api/documents/${id}/hand-over`, { method: "POST", ...json({ to: "trash-bea" }) })).status, 403);
+	assert.equal((await keyFetch(key, `/api/documents/${gone}/restore`, { method: "POST" })).status, 403);
+	assert.equal((await keyFetch(key, "/api/documents/trash")).status, 403);
+	assert.equal((await ada.json("/api/documents/trash")).length, 1, "still in the trash");
+	assert.ok((await ada.details()).some((entry) => entry.id === id), "not deleted, not handed over");
+	void bea;
+});

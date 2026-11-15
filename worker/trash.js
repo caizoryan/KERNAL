@@ -43,6 +43,8 @@ export async function trashRoutes(request, env, account) {
 	if (!isTrash && !isAction) return null;
 	if (!isCloud(env)) return text("the trash is for the cloud", 404);
 	const db = env.DB;
+	// The trash and restoring are the Owner's managing, like delete and hand-over: never with an API key.
+	if (account.apiKey && (isTrash || match?.[2] === "restore")) return text("an API key cannot manage Documents", 403);
 
 	if (isTrash) {
 		await purgeExpired(env);
