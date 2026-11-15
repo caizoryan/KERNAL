@@ -3,3 +3,6 @@ old/
 .claude
 node_modules
 .agent
+.wrangler
+.local-state
+worker/generated

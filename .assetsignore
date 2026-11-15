@@ -1,0 +1,10 @@
+# What the Worker's static assets leave out: everything except app/, core/, vendor/ and components/.
+*
+!/app/
+!/app/**
+!/core/
+!/core/**
+!/vendor/
+!/vendor/**
+!/components/
+!/components/**

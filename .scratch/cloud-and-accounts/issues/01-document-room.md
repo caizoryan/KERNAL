@@ -12,7 +12,7 @@
 - [x] Undo, redo, rename-follows-selection and snapshots behave exactly as today
 - [x] An in-memory storage exists for tests; the Node server supplies a file-backed one that reads and writes today's `documents/` folders unchanged
 - [x] Today's document service, transactions, rename and log tests are moved onto the room's interface and pass
-- [ ] The app under `npm start` works exactly as before: checked by editing in two tabs and undoing (websocket-level check done with two sockets; two real browser tabs not checked)
+- [x] The app under `npm start` works exactly as before: checked by editing in two tabs and undoing (verified in a browser by the coordinator on 2026-11-15)
 
 ## Comments
 
@@ -20,5 +20,5 @@
 - A connection is an opaque value; the room calls `send(connection, message)` with the existing websocket messages. Interface: `connect`, `disconnect`, `receive` (transaction, undo, redo, view, snapshot; failures go back as `rejected` to the sender), plus `apply`/`undo`/`redo` for agents (these broadcast too), `read`, `log`, `view`, `views`, `snapshot`, `snapshotIfChanged`, `ready`.
 - Storage is `load() -> { snapshot, log }`, `appendLog(entry)`, `saveSnapshot(snapshot)`. `server/file-storage.js` is the file-backed one (unchanged `documents/` layout). `server/document-service.js` is now only the Node host: one room per name, listing, dates, previews, and the snapshot timer; the agent tools no longer take a `broadcast`.
 - Left to the adapter on purpose: subscribe routing, viewer-results (outputs, screenshots, reload), the snapshot interval timer.
-- The last checkbox (two real browser tabs, undo) is not ticked: only a websocket-level check with two sockets was done.
+- The last checkbox (two real browser tabs, undo) was verified in a browser by the coordinator on 2026-11-15.
 - `test/ribbon.test.js` fails on this branch before and after this ticket (missing `ribbonFrame` export); unrelated.

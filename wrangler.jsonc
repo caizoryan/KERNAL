@@ -1,0 +1,20 @@
+{
+	// The Cloudflare Worker: serves the app and hosts one Durable Object per Document.
+	// Local mode only for now: `npm run worker`. The Node server (`npm start`) is unchanged.
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "local-publisher",
+	"main": "worker/index.js",
+	// The Worker cannot list directories: this writes the component list it serves (worker/generated/).
+	"build": { "command": "node scripts/component-manifest.js", "watch_dir": "components" },
+	"compatibility_date": "2026-11-15",
+	"assets": {
+		// The repo root, minus everything .assetsignore leaves out: app/, core/, vendor/ and
+		// components/ are served at the URLs the browser already uses. Nothing here is built.
+		"directory": ".",
+		"binding": "ASSETS",
+		"html_handling": "none",
+		"not_found_handling": "none"
+	},
+	"durable_objects": { "bindings": [{ "name": "DOCUMENT", "class_name": "DocumentObject" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["DocumentObject"] }]
+}

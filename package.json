@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "start": "node server/main.js",
+    "worker": "wrangler dev --persist-to .local-state",
+    "test:worker": "node --test test/worker/*.test.js",
     "test": "node --test \"test/**/*.test.js\"",
     "test:browser": "node scripts/check-browser-tools.mjs",
     "test:board": "node scripts/check-board-model.mjs && node scripts/check-outline.mjs",
@@ -13,5 +15,8 @@
     "@modelcontextprotocol/sdk": "1.31.0",
     "playwright": "1.64.1",
     "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "wrangler": "4.162.0"
   }
 }
