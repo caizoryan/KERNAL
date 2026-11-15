@@ -4,12 +4,18 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Access tests: a table of callers (Owner, edit, view, removed, signed out, API key) against every action
-- [ ] The Owner and editors can add people at view or edit; the dialog shows each person's Role and who gave it
-- [ ] Only the Owner can remove people or change Roles
-- [ ] Someone with view sees the Document evaluate and can move around it, and their edits are refused
-- [ ] Removing or lowering a Role takes effect at once in that person's open tab
-- [ ] Documents shared with me are listed on the Documents page
-- [ ] A Miniflare test: a removed Role closes an open connection
+- [x] Access tests: a table of callers (Owner, edit, view, removed, signed out, API key) against every action
+- [x] The Owner and editors can add people at view or edit; the dialog shows each person's Role and who gave it
+- [x] Only the Owner can remove people or change Roles
+- [x] Someone with view sees the Document evaluate and can move around it, and their edits are refused
+- [x] Removing or lowering a Role takes effect at once in that person's open tab
+- [x] Documents shared with me are listed on the Documents page
+- [x] A Miniflare test: a removed Role closes an open connection
+
+## Comments
+
+- Built: `worker/access.js` (pure Access table; API keys never add/remove/hand over/delete), `worker/sharing.js` (Roles in D1, `/people` routes, `accessTo`, `/api/documents/shared`, announce to the room), `migrations/0003_roles.sql`, room `/access` plus per-connection view-only enforcement and close(4403) on removal, `app/share-dialog.js` and a share button and "shared with me" list on the Documents page. Local mode is unchanged (one Account owns everything).
+- Tests: `test/access.test.js` (16-row table), `test/worker/sharing.test.js` (Miniflare: add by username/email, Owner-only removal, view refused edits, lowering and removal at once on an open socket). Not exercised by hand in a real browser: the dialog's look and the in-tab behaviour of a view-only Board (the server refuses edits with a `rejected` message; the Board does not yet disable tools for view-only people).
+- Pre-existing: `test/ribbon.test.js` fails on a missing `ribbonFrame` export (unrelated).
