@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Deploys cloud mode with the settings scripts/deploy-cloud-wizard.sh saved (.env.cloud, .env.cloud-secrets).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ -f .env.cloud && -f .env.cloud-secrets ]] || { echo "run scripts/deploy-cloud-wizard.sh first" >&2; exit 1; }
+set -a; source .env.cloud; set +a
+npx wrangler deploy --var MODE:cloud --var "BASE_URL:$BASE_URL" --var "EMAIL_FROM:$EMAIL_FROM" --secrets-file .env.cloud-secrets
