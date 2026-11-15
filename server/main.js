@@ -32,7 +32,7 @@ import { createDocumentService } from "./document-service.js";
 import { createStatic } from "./static.js";
 import { createAgentTools } from "./agent-tools.js";
 import { createMcpHandler } from "./mcp.js";
-import { createViewerResults } from "./viewer-results.js";
+import { createViewerResults } from "../agent/viewer-results.js";
 import { createHeadless } from "./headless.js";
 import { componentFiles } from "./component-files.js";
 import { installedFonts } from "./fonts.js";

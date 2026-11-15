@@ -126,6 +126,6 @@ test("reloading components asks every tab on the Document and collects their ans
 	const request = await tab.next("request");
 	assert.equal(request.method, "reload_components");
 	tab.send({ type: "response", id: request.id, result: { loaded: 3 } });
-	assert.deepEqual(await (await reloaded).json(), { viewers: [{ loaded: 3 }] });
+	assert.deepEqual(await (await reloaded).json(), { viewers: [{ viewer: "a", document: "document", loaded: 3 }] });
 	tab.close();
 });
