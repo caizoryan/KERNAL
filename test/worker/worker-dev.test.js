@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const PORT = 8791;
+const PORT = Number(process.env.WORKER_DEV_PORT ?? 8791);
 const base = `http://127.0.0.1:${PORT}`;
 const fixtureFile = "zz-fixture/zz-fixture.js";
 const fixtureSource = (version) => `export const id = "zz-fixture";\nexport const version = ${version};\n`;

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node server/main.js",
-    "worker": "wrangler dev --persist-to .local-state",
+    "worker": "node scripts/seed-fonts.js .local-state && wrangler dev --persist-to .local-state",
     "test:worker": "node --test test/worker/*.test.js",
     "test": "node --test \"test/**/*.test.js\"",
     "test:browser": "node scripts/check-browser-tools.mjs",

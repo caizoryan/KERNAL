@@ -120,6 +120,11 @@ async function route(request, response) {
 		response.writeHead(200, { "content-type": "application/json" });
 		return response.end(JSON.stringify(await installedFonts()));
 	}
+	if (pathname === "/fonts.css") {
+		// The Worker declares its fixed font list here; this server uses the machine's installed fonts.
+		response.writeHead(200, { "content-type": "text/css" });
+		return response.end("");
+	}
 	if (pathname === "/api/components") {
 		const files = await componentFiles(repo("components"));
 		response.writeHead(200, { "content-type": "application/json" });

@@ -95,6 +95,16 @@ test("an agent reads a Document by id and its edit appears live in an open tab",
 	watcher.close();
 });
 
+test("an agent lists the Documents by id, with their labels", async () => {
+	const [first, second] = [await create(), await create()];
+	const mcp = await agent();
+	const listed = (await mcp.call("list_documents")).value;
+	const ids = listed.map((document) => document.id);
+	assert.ok(ids.includes(first) && ids.includes(second));
+	assert.ok(listed.every((document) => typeof document.name === "string"));
+	await mcp.close();
+});
+
 test("an agent undoes an edit, and every tab sees the undo", async () => {
 	const id = await create();
 	const watcher = await tab(id, "tab-watcher");
