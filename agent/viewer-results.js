@@ -57,7 +57,8 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 			}
 		});
 	};
-	const matching = (name, viewer) => [...clients.values()].filter((c) => c.document === name && (!viewer || c.viewer === viewer));
+	// `account` (the cloud): only viewers signed in as that Account; an agent never reads another person's tab.
+	const matching = (name, viewer, account) => [...clients.values()].filter((c) => c.document === name && (!viewer || c.viewer === viewer) && (account === undefined || c.account === account));
 	const fallback = async (name, viewer) => {
 		checkOpen();
 		if (!headless) throw unavailable("no viewer connected");
@@ -72,10 +73,10 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 		if (!client) throw unavailable("headless client did not connect");
 		return client;
 	};
-	const query = async (name, method, params) => {
+	const query = async (name, method, params, account) => {
 		await documents.read(name);
 		checkOpen();
-		const browser = matching(name, params.viewer).find((c) => !c.headless);
+		const browser = matching(name, params.viewer, account).find((c) => !c.headless);
 		let client = browser;
 		if (client) {
 			try {
@@ -90,13 +91,13 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 		});
 	};
 	return {
-		attach(socket, document, viewer, isHeadless = false) {
+		attach(socket, document, viewer, isHeadless = false, account = null) {
 			detach(socket);
 			if (closed) {
 				socket.close();
 				return;
 			}
-			clients.set(socket, { socket, document, viewer, headless: isHeadless, lastActive: Date.now() });
+			clients.set(socket, { socket, document, viewer, headless: isHeadless, account, lastActive: Date.now() });
 		},
 		detach,
 		// A viewer showed signs of life (it sent its view state): it is the most recently active.
@@ -105,8 +106,9 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 			if (client) client.lastActive = Date.now();
 		},
 		// Connected viewers, most recently active first.
-		viewers: () =>
+		viewers: (account) =>
 			[...clients.values()]
+				.filter((client) => account === undefined || client.account === account)
 				.map(({ document, viewer, headless, lastActive }) => ({ document, viewer, headless, lastActive }))
 				.sort((a, b) => b.lastActive - a.lastActive),
 		respond(socket, message) {
@@ -117,8 +119,8 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 			if (message.error) entry.reject(new Error(message.error));
 			else entry.resolve(message.result);
 		},
-		getOutputs: (name, params) => query(name, "get_outputs", params),
-		screenshot: (name, params) => query(name, "screenshot", params),
+		getOutputs: (name, params, account) => query(name, "get_outputs", params, account),
+		screenshot: (name, params, account) => query(name, "screenshot", params, account),
 		async reloadComponents(name) {
 			await documents.read(name);
 			checkOpen();

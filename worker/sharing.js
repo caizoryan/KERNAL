@@ -27,7 +27,7 @@ export async function accessTo(env, id, account) {
 	const row = await env.DB.prepare("SELECT d.owner AS owner, r.role AS role FROM documents d LEFT JOIN roles r ON r.document = d.id AND r.account = ? WHERE d.id = ?").bind(account.id, id).first();
 	if (!row) return null;
 	const owner = row.owner === account.id;
-	const can = access({ owner, role: row.role, signedIn: true });
+	const can = access({ owner, role: row.role, signedIn: true, apiKey: account.apiKey === true });
 	return can.view ? { owner, role: owner ? "edit" : row.role, can } : null;
 }
 
