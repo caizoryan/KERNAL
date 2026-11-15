@@ -3,6 +3,10 @@
 // The same websocket protocol as server/main.js. Plain (non-hibernating) websockets for now, so
 // the room's in-memory state lives as long as a tab is connected.
 //
+// The agent tools reach a Document through this object's methods (Workers RPC): read, apply, undo, log,
+// view, views, viewers, getOutputs, screenshot, reloadComponents. Outputs and screenshots are
+// asked of a connected tab only (ADR 0014): with none, "no viewer connected".
+//
 // Requests from the Worker:
 //   POST /create            starts an empty Document (no-op if there is one)
 //   GET  /ws                websocket upgrade (the Viewer sends `subscribe` first)
@@ -10,17 +14,59 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { createDocumentRoom } from "../room/document-room.js";
+import { createViewerResults } from "../agent/viewer-results.js";
 import { createDurableStorage } from "./do-storage.js";
 
 const SNAPSHOT_EVERY = 10_000; // ms between snapshots of a changed Document
 const REQUEST_TIMEOUT = 10_000;
+const DOCUMENT = "document"; // what the results service calls this object's one Document
 
 export class DocumentObject extends DurableObject {
 	#storage = createDurableStorage(this.ctx.storage.sql);
 	#room = createDocumentRoom({ storage: this.#storage, send: send });
-	#sockets = new Set();
-	#pending = new Map(); // request id -> { socket, resolve, reject, timer }
-	#requests = 0;
+	// Result requests to tabs; no headless fallback.
+	#results = createViewerResults({
+		documents: { read: () => this.#room.read(), log: () => this.#room.log() },
+		views: { get: (_name, viewer) => this.#room.view(viewer), all: () => this.#room.views() },
+		timeout: REQUEST_TIMEOUT,
+	});
+
+	// The agent tools' view of the Document (Workers RPC: methods on the class, not fields).
+	read() {
+		return this.#room.read();
+	}
+	log() {
+		return this.#room.log();
+	}
+	view(viewer) {
+		return this.#room.view(viewer);
+	}
+	views() {
+		return this.#room.views();
+	}
+	async apply(transaction) {
+		return this.#changed(await this.#room.apply(transaction));
+	}
+	async undo(author) {
+		return this.#changed(await this.#room.undo(author));
+	}
+	viewers() {
+		return this.#results.viewers();
+	}
+	getOutputs(params) {
+		return this.#results.getOutputs(DOCUMENT, params);
+	}
+	screenshot(params) {
+		return this.#results.screenshot(DOCUMENT, params);
+	}
+	reloadComponents() {
+		return this.#results.reloadComponents(DOCUMENT);
+	}
+
+	#changed(entry) {
+		this.#scheduleSnapshot();
+		return entry;
+	}
 
 	async fetch(request) {
 		const { pathname } = new URL(request.url);
@@ -28,7 +74,10 @@ export class DocumentObject extends DurableObject {
 			this.#storage.create();
 			return new Response(null, { status: 204 });
 		}
-		if (pathname === "/reload-components") return Response.json({ viewers: await this.#reload() });
+		if (pathname === "/reload-components") {
+			const reloaded = await this.reloadComponents().catch((error) => (error.code === "VIEWER_UNAVAILABLE" ? { viewers: [] } : Promise.reject(error)));
+			return Response.json(reloaded);
+		}
 		if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.#accept(server);
@@ -37,17 +86,19 @@ export class DocumentObject extends DurableObject {
 
 	#accept(socket) {
 		socket.accept();
-		this.#sockets.add(socket);
 		socket.addEventListener("message", async ({ data }) => {
 			let message = {};
 			try {
 				message = JSON.parse(data);
 				if (message.type === "subscribe") {
 					await this.#room.ready();
-					await this.#room.connect(socket, { viewer: String(message.viewer ?? "anonymous"), headless: message.headless === true, viewport: message.viewport });
+					const viewer = String(message.viewer ?? "anonymous");
+					this.#results.attach(socket, DOCUMENT, viewer, message.headless === true);
+					await this.#room.connect(socket, { viewer, headless: message.headless === true, viewport: message.viewport });
 				} else if (message.type === "response") {
-					this.#respond(socket, message);
+					this.#results.respond(socket, message);
 				} else {
+					if (message.type === "view") this.#results.touch(socket);
 					await this.#room.receive(socket, message);
 					this.#scheduleSnapshot();
 				}
@@ -56,9 +107,8 @@ export class DocumentObject extends DurableObject {
 			}
 		});
 		const close = () => {
-			this.#sockets.delete(socket);
+			this.#results.detach(socket);
 			this.#room.disconnect(socket);
-			for (const [id, entry] of this.#pending) if (entry.socket === socket) entry.reject(new Error("tab disconnected")), this.#pending.delete(id);
 		};
 		socket.addEventListener("close", close);
 		socket.addEventListener("error", close);
@@ -70,34 +120,6 @@ export class DocumentObject extends DurableObject {
 
 	async alarm() {
 		await this.#room.snapshotIfChanged();
-	}
-
-	// Asks each connected tab to reload its components and collects what they say.
-	#reload() {
-		return Promise.all(
-			[...this.#sockets].map(
-				(socket) =>
-					new Promise((resolve) => {
-						const id = `reload-${++this.#requests}`;
-						const finish = (outcome) => {
-							clearTimeout(timer);
-							this.#pending.delete(id);
-							resolve(outcome);
-						};
-						const timer = setTimeout(() => finish({ error: "timed out" }), REQUEST_TIMEOUT);
-						this.#pending.set(id, { socket, resolve: (result) => finish(result ?? {}), reject: (error) => finish({ error: error.message }) });
-						send(socket, { type: "request", id, method: "reload_components", params: {} });
-					})
-			)
-		);
-	}
-
-	#respond(socket, message) {
-		const entry = this.#pending.get(message.id);
-		if (!entry || entry.socket !== socket) return;
-		this.#pending.delete(message.id);
-		if (message.error) entry.reject(new Error(message.error));
-		else entry.resolve(message.result);
 	}
 }
 

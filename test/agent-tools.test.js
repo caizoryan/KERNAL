@@ -153,8 +153,8 @@ test("an agent lists Documents and connected viewers, marking the active browser
 	const tools = createAgentTools({ documents, views, components: componentsDir, results });
 
 	assert.deepEqual(await tools.listDocuments(), await documents.list());
-	const all = tools.listViewers();
+	const all = await tools.listViewers();
 	assert.deepEqual(all.map((v) => [v.viewer, v.active]), [["headless-1", false], ["tab-a", true], ["tab-b", false]]);
 	assert.deepEqual(all[1].view, { selection: ["n1"] });
-	assert.deepEqual(tools.listViewers({ document: "other" }).map((v) => v.viewer), ["tab-b"]);
+	assert.deepEqual((await tools.listViewers({ document: "other" })).map((v) => v.viewer), ["tab-b"]);
 });

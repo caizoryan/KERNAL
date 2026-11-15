@@ -6,12 +6,14 @@
 //   GET  /new                                  creates one and redirects to its Board (a stopgap until the Documents page)
 //   GET  /d/<id>                               the Board
 //   GET  /ws?document=<id>                     the Document's websocket (protocol: server/main.js)
+//   POST /mcp                                  the MCP endpoint (agent tools over Document ids; worker/mcp.js)
 //   POST /api/documents/<id>/reload-components asks every tab on the Document to reload components
 //   GET  /api/components                       the component files, as the Node server lists them
 //   /modules/<generation>/<path>               <path> afresh, so reloaded components get a new module graph
 //   /fs/<path>                                 alias for app/assets/<path>
 
 import components from "./generated/components.json";
+import { handleMcp } from "./mcp.js";
 
 export { DocumentObject } from "./document-object.js";
 
@@ -36,6 +38,8 @@ export default {
 
 		const reload = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/reload-components$/);
 		if (reload && request.method === "POST") return document(reload[1]).fetch("http://document/reload-components", { method: "POST" });
+
+		if (pathname === "/mcp") return handleMcp(request, env);
 
 		if (pathname === "/ws") {
 			const id = url.searchParams.get("document") ?? "";

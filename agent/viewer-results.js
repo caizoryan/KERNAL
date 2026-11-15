@@ -1,6 +1,8 @@
 // Routes derived results to a viewer, never into Document storage. Each reply belongs to
 // the socket that received the request; closing a viewer rejects its outstanding requests.
-import { randomUUID } from "node:crypto";
+// Platform-free. `headless` is optional: the Node server hands one in as a fallback when no
+// browser answers; without one (the Worker, ADR 0014) the answer is "no viewer connected".
+const randomUUID = () => globalThis.crypto.randomUUID();
 
 export function createViewerResults({ documents, views, headless, timeout = 20000 }) {
 	const clients = new Map();
@@ -58,6 +60,7 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 	const matching = (name, viewer) => [...clients.values()].filter((c) => c.document === name && (!viewer || c.viewer === viewer));
 	const fallback = async (name, viewer) => {
 		checkOpen();
+		if (!headless) throw unavailable("no viewer connected");
 		const saved = viewer
 			? views.get(name, viewer)
 			: Object.entries(views.all(name))
@@ -78,7 +81,7 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 			try {
 				return { ...(await request(client, method, params)), viewer: client.viewer, source: "browser" };
 			} catch (error) {
-				if (error.code !== "VIEWER_UNAVAILABLE") throw error;
+				if (error.code !== "VIEWER_UNAVAILABLE" || !headless) throw error;
 			}
 		}
 		return inHeadless(name, async () => {
