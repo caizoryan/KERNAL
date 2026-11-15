@@ -1,5 +1,5 @@
 // `wrangler dev` itself, as `npm run worker` runs it: a Document survives stopping and restarting it
-// (on-disk persistence), and an edited component file is served afresh without a restart.
+// (on-disk persistence), and a changed Core component makes a new version, live or on restart.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,6 +12,18 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const PORT = Number(process.env.WORKER_DEV_PORT ?? 8791);
 const base = `http://127.0.0.1:${PORT}`;
+const fixtureFile = "zz-fixture/zz-fixture.js";
+const fixtureSource = (version) => `export const id = "zz-fixture";\nexport const version = ${version};\n`;
+
+// Polls the offered Core versions until \`accept\` likes the one for \`component\`.
+async function versionOf(component, accept) {
+	for (let tries = 0; tries < 150; tries++) {
+		const offered = (await (await fetch(`${base}/api/component-versions`)).json())[component];
+		if (offered && accept(offered)) return offered;
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	}
+	throw new Error(`no matching version of ${component}`);
+}
 
 // Starts `wrangler dev` persisting to `state`; resolves with a stop function once it is serving.
 async function wrangler(state) {
@@ -40,9 +52,9 @@ async function open(id) {
 	return { messages, socket };
 }
 
-test("a Document survives stopping and restarting wrangler dev; edited components are served live", async () => {
+test("a Document survives stopping and restarting wrangler dev; a changed Core component makes a new version", async () => {
 	const state = await mkdtemp(join(tmpdir(), "worker-state-"));
-	const fixture = join(root, "components", "zz-fixture", "helper.js");
+	const fixture = join(root, "components", "zz-fixture", "zz-fixture.js");
 	await mkdir(join(root, "components", "zz-fixture"), { recursive: true });
 	let stop = await wrangler(state);
 	try {
@@ -60,22 +72,21 @@ test("a Document survives stopping and restarting wrangler dev; edited component
 		assert.equal(first.messages.filter((message) => message.type === "transaction").length, 4, "edit, undo, redo, undo");
 		first.socket.close();
 
-		await writeFile(fixture, "export const version = 1;\n");
-		let served = "";
-		for (let tries = 0; tries < 100 && !served.includes("version = 1"); tries++) {
-			await new Promise((resolve) => setTimeout(resolve, 100));
-			served = await (await fetch(`${base}/modules/g1/components/zz-fixture/helper.js`)).text();
-		}
-		assert.match(served, /version = 1/, "a component file added while running is served");
-		await writeFile(fixture, "export const version = 2;\n");
-		for (let tries = 0; tries < 100 && !served.includes("version = 2"); tries++) {
-			await new Promise((resolve) => setTimeout(resolve, 100));
-			served = await (await fetch(`${base}/modules/g2/components/zz-fixture/helper.js`)).text();
-		}
-		assert.match(served, /version = 2/, "an edited component file is served afresh");
-
+		await writeFile(fixture, fixtureSource(1));
+		const initial = await versionOf("core/zz-fixture", () => true);
+		assert.match(await (await fetch(`${base}/modules/${initial.id}/components/${fixtureFile}`)).text(), /version = 1/, "a component added while running becomes a Core version, served from its URL");
+		await writeFile(fixture, fixtureSource(2));
+		const second = await versionOf("core/zz-fixture", (offered) => offered.id !== initial.id);
+		assert.equal((await (await fetch(`${base}/api/versions/${second.id}`)).json()).parent, initial.id, "a changed component makes a version whose parent is the previous one");
+		assert.match(await (await fetch(`${base}/modules/${initial.id}/components/${fixtureFile}`)).text(), /version = 1/, "the earlier version is still served as it was");
+		assert.equal((await versionOf("core/zz-fixture", () => true)).id, second.id, "an unchanged component makes no version");
 		await stop();
+		await writeFile(fixture, fixtureSource(3));
+
 		stop = await wrangler(state);
+		const third = (await (await fetch(`${base}/api/component-versions`)).json())["core/zz-fixture"];
+		assert.notEqual(third.id, second.id);
+		assert.equal((await (await fetch(`${base}/api/versions/${third.id}`)).json()).parent, second.id, "restarting with a changed Core component makes a version whose parent is the previous one");
 		const again = await open(id);
 		const document = again.messages.find((message) => message.type === "document");
 		assert.equal(document.document.nodes.n1, undefined, "the Document came back as left, with the last undo applied");

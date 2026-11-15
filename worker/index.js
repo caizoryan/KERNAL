@@ -16,7 +16,8 @@
 //   POST /mcp                                  the MCP endpoint (agent tools over Document ids; worker/mcp.js)
 //   POST /api/documents/<id>/reload-components asks every tab on the Document to reload components
 //   GET  /api/components                       the component files, as the Node server lists them
-//   /modules/<generation>/<path>               <path> afresh, so reloaded components get a new module graph
+//   GET  /api/component-versions, /api/versions/<id>, /modules/<version id>/components/<path>
+//                                              Component versions, and their modules at URLs that never change (worker/component-versions.js)
 //   /fs/<path>                                 alias for app/assets/<path>
 //   /api/dev/last-link?email=                  cloud with DEV_EMAIL=1 only: the sign-in link that would have been emailed
 //
@@ -24,6 +25,7 @@
 // are reached only through this Worker and trust the account headers it sets.
 
 import components from "./generated/components.json";
+import { handleVersionRoute } from "./component-versions.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
 import { documentStore } from "./document-store.js";
@@ -95,8 +97,8 @@ export default {
 
 		if (pathname === "/api/components") return Response.json(components, { headers: { "cache-control": "no-store" } });
 
-		const generation = pathname.match(/^\/modules\/[A-Za-z0-9-]+(\/.*)$/);
-		if (generation) return asset(env, request, generation[1]);
+		const version = await handleVersionRoute(request, env, (path) => asset(env, request, path));
+		if (version) return version;
 		if (pathname.startsWith("/fs/")) return asset(env, request, `/app/assets/${pathname.slice(4)}`);
 		return new Response("not found", { status: 404 });
 	},

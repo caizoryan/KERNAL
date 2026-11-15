@@ -37,6 +37,7 @@
 import h from "solid-js/h";
 import { For, Show, batch, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
+import { componentName, findComponent, isCore } from "/core/component-versions.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
 import { crossedEdges, paddedBar, tieAtPoint, tieOnRoute, tieGestureHint, routeAt, routePath } from "/core/ties.js";
@@ -67,7 +68,7 @@ import { BACK, CAMERA, LOCKED, PIN, PINNED, PLUS, UNLOCKED } from "./glyph.js";
 const TITLE = 1 + 60;
 // A Frame's title bar is a slim drag strip, no icon or name; mirrored by .is-frame > .node-title.
 const FRAME_TITLE = 1 + 24;
-const titleHeight = (component) => (component === "frame" ? FRAME_TITLE : TITLE);
+const titleHeight = (component) => (isCore(component, "frame") ? FRAME_TITLE : TITLE);
 
 // A node's colour says what kind of thing it is: reads the Clock, a variable or function, makes
 // marks, is a markdown note (sticky yellow), or anything else (grey).
@@ -165,7 +166,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	// window SPOTLIGHT_MARGIN pixels in from its top left, at one pixel per point, or shrunk to fit
 	// the window when larger. A Frame that is deleted (or stops being a Frame) leaves it, for good:
 	// undoing the delete brings the node back but not the Spotlight, which is never undoable.
-	const isFrame = (id) => read.node(id)?.component === "frame";
+	const isFrame = (id) => isCore(read.node(id)?.component, "frame");
 	const spotlight = () => (isFrame(rawSpotlight()) ? rawSpotlight() : null);
 	const setSpotlight = (id) => changeView(spotlightView, id ?? null);
 	const toggleSpotlight = (id) => changeView(toggleSpotlightView, id);
@@ -192,7 +193,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const flags = createMemo(() => levelFlags(tune() ? TUNE_LEVEL : level()));
 	const grid = createMemo(() => {
 		if (!flags().grid) return null;
-		const frames = read.nodeIds().filter((id) => read.node(id).component === "frame" && !isPinned(id));
+		const frames = read.nodeIds().filter((id) => isCore(read.node(id).component, "frame") && !isPinned(id));
 		return gridLayout(frames, sizes(), gridOrigin(frames.map((id) => read.node(id))));
 	});
 
@@ -527,7 +528,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		}
 		const rect = element.getBoundingClientRect();
 		const { x, y } = screenToBoard(relativePoint(centrePoint(rect), rect), geometry());
-		const id = `${component}-${newId()}`;
+		const id = `${componentName(component)}-${newId()}`;
 		batch(() => {
 			run(addNode(document(), { id, component, ...roundedPoint({ x, y }) }));
 			setView(panelsView(selectView(current(), { nodes: [id] }), { palette: false }));
@@ -542,7 +543,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			.map((edge) => edge.from.node)
 			.filter((node, index, all) => all.indexOf(node) === index && read.node(node))
 			.map((node) => ({ x: read.node(node).x, y: read.node(node).y, height: size(node).height }));
-		const id = `${component}-${newId()}`;
+		const id = `${componentName(component)}-${newId()}`;
 		const transaction = addNodeIntoFrame(document(), components, frame, { component, id, newId, ...roundedPoint(frameSourcePlacement(read.node(frame), sources)) });
 		if (!transaction) return;
 		batch(() => {
@@ -832,8 +833,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		h(Show, { when: () => (tune() ? null : spotlight()), keyed: true }, (id) =>
 			SpotlightView({
 				id,
-				component: () => components.frame,
-				data: () => withDefaults(components.frame?.schema ?? {}, read.node(id)?.data),
+				component: () => findComponent(components, "frame"),
+				data: () => withDefaults(findComponent(components, "frame")?.schema ?? {}, read.node(id)?.data),
 				result: () => results()[id],
 				editor: { ...editor, zoom: () => 1 },
 				windowSize,
@@ -1258,7 +1259,7 @@ function NodeView({
 				"focus-hidden": hidden(),
 				spotlit: spotlit(),
 				"has-display": Boolean(component()?.display),
-				"is-frame": node()?.component === "frame",
+				"is-frame": isCore(node()?.component, "frame"),
 				// Resized to a width of its own: a Display may then shrink below its default width.
 				sized: node()?.width != null,
 				pinned: pinned(),

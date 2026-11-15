@@ -19,6 +19,8 @@ import { createDocumentRoom } from "../room/document-room.js";
 import { createViewerResults } from "../agent/viewer-results.js";
 import { createDurableStorage } from "./do-storage.js";
 import { documentStore } from "./document-store.js";
+import { coreVersions } from "./component-versions.js";
+import { withHeldComponents } from "../core/component-versions.js";
 
 const SNAPSHOT_EVERY = 10_000; // ms between snapshots of a changed Document
 const REQUEST_TIMEOUT = 10_000;
@@ -47,8 +49,11 @@ export class DocumentObject extends DurableObject {
 	views() {
 		return this.#room.views();
 	}
+	// An agent's Transaction places nodes by `owner/name`; the Document is made to hold the newest
+	// Core version of each (a tab does this itself, before sending).
 	async apply(transaction) {
-		return this.#changed(await this.#room.apply(transaction));
+		const { latest } = await coreVersions(this.env);
+		return this.#changed(await this.#room.apply(withHeldComponents(await this.#room.read(), transaction, latest)));
 	}
 	async undo(author) {
 		return this.#changed(await this.#room.undo(author));
