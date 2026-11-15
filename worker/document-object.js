@@ -35,7 +35,7 @@ const DOCUMENT = "document"; // what the results service calls this object's one
 
 export class DocumentObject extends DurableObject {
 	#storage = createDurableStorage(this.ctx.storage.sql, { transactionSync: (run) => this.ctx.storage.transactionSync(run) });
-	#room = createDocumentRoom({ storage: this.#storage, send: send });
+	#room = createDocumentRoom({ storage: this.#storage, send: send, accounts: this.env.MODE === "cloud" });
 	// Result requests to tabs; no headless fallback.
 	#results = createViewerResults({
 		documents: { read: () => this.#room.read(), log: () => this.#room.log() },
