@@ -6,6 +6,7 @@ import { createAgentTools as createTools } from "../agent/tools.js";
 import { libraryFor } from "./library-object.js";
 import { documentStore } from "./document-store.js";
 import { accessTo } from "./sharing.js";
+import { createDocument as newDocument } from "./documents-page.js";
 import catalog from "./generated/component-catalog.json";
 
 export function createAgentTools(env, account) {
@@ -31,14 +32,16 @@ export function createAgentTools(env, account) {
 		get: async (id, viewer) => (await mine(id)).view(viewer),
 		all: async (id) => (await mine(id)).views(),
 	};
+	// In the cloud only tabs signed in as the caller's Account answer (never another person's screen).
+	const own = env.MODE === "cloud" ? account.id : undefined;
 	const results = {
 		// Viewers are known per Document object: name the Document.
 		async viewers({ document } = {}) {
 			if (document === undefined) throw new Error("a document id is required");
-			return ((await (await mine(document)).viewers())).map((viewer) => ({ ...viewer, document }));
+			return ((await (await mine(document)).viewers(own))).map((viewer) => ({ ...viewer, document }));
 		},
-		getOutputs: async (id, params) => (await mine(id)).getOutputs(params),
-		screenshot: async (id, params) => (await mine(id)).screenshot(params),
+		getOutputs: async (id, params) => (await mine(id)).getOutputs(params, own),
+		screenshot: async (id, params) => (await mine(id)).screenshot(params, own),
 		async reloadComponents(id) {
 			const { viewers } = await (await mine(id, "edit")).reloadComponents();
 			return { viewers: viewers.map((viewer) => ({ ...viewer, document: id })) };
@@ -47,5 +50,7 @@ export function createAgentTools(env, account) {
 	// Components are those the build listed (scripts/component-manifest.js): the Worker cannot import
 	// browser modules.
 	// The caller's own Library (in local mode, the one configured Account's).
-	return createTools({ documents, views, results, listComponents: async () => catalog, library: libraryFor(env, account) });
+	// Making a Document is allowed with a key (the caller owns it).
+	const createDocument = async (name) => ({ id: await newDocument(env, account, typeof name === "string" && name.trim() ? name.trim().slice(0, 100) : "Untitled") });
+	return createTools({ createDocument, documents, views, results, listComponents: async () => catalog, library: libraryFor(env, account) });
 }

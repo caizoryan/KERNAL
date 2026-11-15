@@ -3262,3 +3262,23 @@ a.icon-button:hover {
 	display: flex;
 	gap: var(--space-small);
 }
+
+/* Account settings (cloud): API keys. */
+.account-note,
+.account-keys small {
+	color: var(--muted);
+}
+.account-keys {
+	list-style: none;
+	padding: 0;
+	display: grid;
+	gap: var(--space-small);
+}
+.account-made {
+	flex-direction: column;
+	align-items: stretch;
+}
+.account-key {
+	user-select: all;
+	word-break: break-all;
+}

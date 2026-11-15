@@ -11,6 +11,8 @@
 //   /  /api/documents...                       the Documents page and previews (documents-page.js)
 //   /api/fonts  /fonts.css  /fonts...          the fixed font list (public)
 //   GET  /api/documents/shared, /api/documents/<id>/people...  sharing with Roles (sharing.js)
+//   GET  /api/keys, POST /api/keys, DELETE /api/keys/<id>   API keys (cloud; signed in only; worker/api-keys.js)
+//   GET  /account                             the account settings page: API keys (cloud; app/account.html)
 //   GET  /new                                 creates a Document and redirects to its Board
 //   GET  /d/<id>                               the Board
 //   GET  /ws?document=<id>                     the Document's websocket (protocol: server/main.js)
@@ -36,6 +38,7 @@ import { accessToOrLocal, sharingRoutes } from "./sharing.js";
 import { identify, isCloud } from "./identity.js";
 import { createAuth, chooseUsername, signInMethods } from "./auth.js";
 import { devLastLink } from "./email.js";
+import { keyRoutes } from "./api-keys.js";
 
 export { DocumentObject } from "./document-object.js";
 export { DocumentIndex } from "./document-index.js";
@@ -43,8 +46,8 @@ export { LibraryObject } from "./library-object.js";
 
 const ID = /^[0-9a-f]{32}$/;
 // What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
-const NEEDS_ACCOUNT = /^(\/(new)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/account(\/username)?)$/;
-const PAGES = /^(\/(new)?|\/d\/[^/]+)$/;
+const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/keys(\/.*)?|\/api\/account(\/username)?)$/;
+const PAGES = /^(\/(new|account)?|\/d\/[^/]+)$/;
 
 export default {
 	async fetch(request, env) {
@@ -68,7 +71,8 @@ export default {
 		if (fonts) return fonts;
 
 		if (NEEDS_ACCOUNT.test(pathname)) {
-			const { user, account } = await identify(request, env);
+			const { user, account, badKey } = await identify(request, env);
+			if (badKey) return new Response("unknown or revoked API key", { status: 401 });
 			if (pathname === "/api/account") return accountResponse(env, user, account);
 			if (pathname === "/api/account/username") {
 				if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
@@ -81,6 +85,10 @@ export default {
 
 			// A Document is as if it did not exist for someone who may not view it (Access, worker/access.js).
 			
+			// Agents (API keys) never manage keys, and /mcp takes only a key in the cloud.
+			if (pathname === "/mcp" && isCloud(env) && !account.apiKey) return new Response("the MCP endpoint needs an API key: Authorization: Bearer lpk_...", { status: 401 });
+			const keys = await keyRoutes(request, env, account);
+			if (keys) return keys;
 			const opens = async (id) => Boolean(await accessToOrLocal(env, id, account));
 
 			const shared = await sharingRoutes(request, env, account);
@@ -88,6 +96,7 @@ export default {
 			const page = await documentsPage(request, env, account);
 			if (page) return page;
 			if (pathname === "/") return asset(env, request, "/app/documents.html");
+			if (pathname === "/account") return isCloud(env) ? asset(env, request, "/app/account.html") : Response.redirect(new URL("/", url), 302);
 			if (pathname === "/new") return Response.redirect(new URL(`/d/${await createDocument(env, account)}`, url), 302);
 			// Loaded on first use: the MCP SDK and Better Auth both bundle zod, and bundled together at the
 			// top level its initialisation runs too late for the SDK's schemas.
@@ -128,6 +137,7 @@ export default {
 
 function accountResponse(env, user, account) {
 	if (!isCloud(env)) return Response.json({ ...account, mode: "local" });
+	if (account?.apiKey) return Response.json({ id: account.id, username: account.username, mode: "cloud", apiKey: true });
 	if (!user) return new Response("sign in first", { status: 401 });
 	return Response.json({ id: user.id, email: user.email, username: account?.username ?? null, mode: "cloud" });
 }

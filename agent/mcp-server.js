@@ -82,6 +82,13 @@ const TOOLS = [
 		call: (tools, { document, viewer }) => tools.getViewState(document, { viewer }),
 	},
 	{
+		name: "create_document",
+		create: true,
+		description: "Make a new, empty Document owned by your Account (cloud only). Returns its id; pass it to the other tools.",
+		inputSchema: { type: "object", properties: { name: { type: "string", description: "A label for the Document (default Untitled)." } } },
+		call: (tools, { name }) => tools.createDocument(name),
+	},
+	{
 		name: "list_documents",
 		description: "List all Documents: under the Node server their names; under the Worker each Document's id, name (a label, not unique), created and updated.",
 		inputSchema: { type: "object", properties: {} },
@@ -183,7 +190,7 @@ const TOOLS = [
 export function createMcpServer(tools, { headless = true } = {}) {
 	const server = new Server({ name: "local-publisher", version: "0.1.0" }, { capabilities: { tools: {} } });
 	// The file commands exist only where there is a Library.
-	const offered = () => TOOLS.filter((tool) => !tool.library || tools.writeFile);
+	const offered = () => TOOLS.filter((tool) => (!tool.library || tools.writeFile) && (!tool.create || tools.createDocument));
 	server.setRequestHandler(ListToolsRequestSchema, () => ({
 		tools: offered().map(({ name, description, noHeadless, withLibrary, inputSchema }) => ({
 			name,
