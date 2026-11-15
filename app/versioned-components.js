@@ -48,5 +48,24 @@ export function createVersionedComponents({ fetchJson, importModule, decorate = 
 		return { components, failures };
 	}
 
-	return { latest, load, mainOf: (id) => mains.get(id) };
+	// Who made each of `ids`, from the version records only (nothing is imported): { id: Account }.
+	// A version the server does not know is left out; it cannot load either.
+	const authors = new Map();
+	async function makers(ids) {
+		const known = {};
+		await Promise.all(
+			ids.map(async (id) => {
+				if (!authors.has(id)) {
+					const record = await fetchJson(`/api/versions/${id}`).catch(() => null);
+					if (!record) return;
+					authors.set(id, record.author);
+					mains.set(id, record.main);
+				}
+				known[id] = authors.get(id);
+			})
+		);
+		return known;
+	}
+
+	return { latest, load, makers, mainOf: (id) => mains.get(id) };
 }

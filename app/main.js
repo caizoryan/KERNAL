@@ -8,6 +8,8 @@ import { createEvaluator } from "/core/evaluate.js";
 import { loadComponents, withIcon } from "./components.js";
 import { createVersionedComponents } from "./versioned-components.js";
 import { withHeldComponents } from "/core/component-versions.js";
+import { createTrustGate, notRunFailures } from "/core/trust.js";
+import { askToTrust } from "./trust-prompt.js";
 import { connect } from "./channel.js";
 import { Board } from "./board.js";
 import { Activity } from "./activity.js";
@@ -36,10 +38,27 @@ const offered = await versionLoader.latest().catch(() => null); // { "core/add":
 const versioned = offered !== null;
 const { components, failures } = versioned ? await versionLoader.load(offered) : await loadComponents();
 // With accounts (the cloud) the server authors this tab's edits as its Account's username.
-const username = await fetch("/api/account")
+const account = await fetch("/api/account")
 	.then((response) => (response.ok ? response.json() : null))
-	.then((account) => (account?.mode === "cloud" ? account.username : null))
 	.catch(() => null);
+const username = account?.mode === "cloud" ? account.username : null;
+// Trust (ADR 0023): before other people's component code is imported the person is asked. Signed-in
+// answers are saved in the cloud; a signed-out visitor's (or the Local server's, where Trust cannot be
+// changed) last for this tab. Core and the person's own versions never ask; the Node server has no versions.
+const trust = versioned
+	? await fetch("/api/trust")
+			.then((response) => (response.ok ? response.json() : { trusted: [], canChange: false }))
+			.catch(() => ({ trusted: [], canChange: false }))
+	: null;
+const trustGate = versioned
+	? createTrustGate({
+			me: account?.username ?? null,
+			canChange: trust.canChange,
+			trusted: trust.trusted,
+			ask: askToTrust,
+			remember: (who) => fetch(`/api/trust/${encodeURIComponent(who)}`, { method: "PUT" }),
+		})
+	: null;
 const channel = connect(name, viewer, username);
 const { document, recent, connected, transact, preview, undo, redo, snapshot, view, setView } = channel;
 addEventListener("resize", () => {
@@ -82,14 +101,19 @@ render(() => {
 			const wanted = { ...offered, ...document()?.components };
 			const changed = Object.fromEntries(Object.entries(wanted).filter(([name, id]) => loadedIds[name] !== id));
 			if (Object.keys(changed).length > 0) {
-				const loaded = await versionLoader.load(changed);
+				// Nothing is imported until the person has answered for every maker not yet trusted.
+				const coreIds = new Set(Object.values(offered));
+				const unknown = [...new Set(Object.values(changed))].filter((id) => !coreIds.has(id));
+				const authors = { ...Object.fromEntries([...coreIds].map((id) => [id, "core"])), ...(await versionLoader.makers(unknown)) };
+				const { run, declined } = await trustGate.decide({ held: changed, authors });
+				const loaded = await versionLoader.load(run);
 				preview(null);
 				for (const name of Object.keys(changed)) {
 					delete components[name];
 					delete failures[name];
 				}
 				Object.assign(components, loaded.components);
-				Object.assign(failures, loaded.failures);
+				Object.assign(failures, loaded.failures, notRunFailures(declined));
 				loadedIds = { ...loadedIds, ...changed };
 				evaluator.reload(components, failures);
 				setGeneration((value) => value + 1);

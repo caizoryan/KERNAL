@@ -8,6 +8,8 @@
 //   /sign-in  /api/auth/*  /api/auth-methods   sign in (Better Auth, worker/auth.js); the page is app/sign-in.html
 //   GET  /api/account                          the caller: { id, username, email?, mode } (401 signed out)
 //   POST /api/account/username                 { username } chosen once, at sign-up (worker/auth.js)
+//   GET  /settings                             account settings: the Accounts whose code you run (app/settings.html)
+//   /api/trust...                              Trust: who the caller has agreed to run code from (worker/trust.js)
 //   /  /api/documents...                       the Documents page and previews (documents-page.js)
 //   /api/fonts  /fonts.css  /fonts...          the fixed font list (public)
 //   GET  /new                                  creates a Document and redirects to its Board
@@ -27,6 +29,7 @@
 
 import components from "./generated/components.json";
 import { handleVersionRoute } from "./component-versions.js";
+import { handleTrust } from "./trust.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
 import { documentStore } from "./document-store.js";
@@ -39,8 +42,8 @@ export { DocumentIndex } from "./document-index.js";
 
 const ID = /^[0-9a-f]{32}$/;
 // What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
-const NEEDS_ACCOUNT = /^(\/(new)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/documents(\/.*)?|\/api\/account(\/username)?)$/;
-const PAGES = /^(\/(new)?|\/d\/[^/]+)$/;
+const NEEDS_ACCOUNT = /^(\/(new)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/documents(\/.*)?|\/api\/account(\/username)?|\/settings|\/api\/trust(\/[^/]+)?)$/;
+const PAGES = /^(\/(new)?|\/d\/[^/]+|\/settings)$/;
 
 export default {
 	async fetch(request, env) {
@@ -78,6 +81,10 @@ export default {
 			const store = documentStore(env);
 			// In the cloud a Document is the Owner's alone (until sharing); it is as if it did not exist for anyone else.
 			const opens = async (id) => !isCloud(env) || store.owns(id, account.id);
+
+			const trust = await handleTrust(request, env, account);
+			if (trust) return trust;
+			if (pathname === "/settings") return asset(env, request, "/app/settings.html");
 
 			const page = await documentsPage(request, env, account);
 			if (page) return page;

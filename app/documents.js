@@ -18,7 +18,8 @@ if (me?.mode === "cloud") {
 		location.href = "/sign-in";
 	});
 	const who = Object.assign(document.createElement("span"), { className: "documents-account", textContent: me.username });
-	who.append(signOut);
+	const settings = Object.assign(document.createElement("a"), { href: "/settings", textContent: "settings" });
+	who.append(settings, signOut);
 	document.querySelector(".documents-head").append(who);
 }
 
