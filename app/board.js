@@ -58,6 +58,7 @@ import { boardRoutes } from "./board-routes.js";
 import { tieTokens } from "./tie-tokens.js";
 import { outline } from "/core/outline.js";
 import { sameList } from "/core/stable-list.js";
+import { otherSelections } from "/core/presence.js";
 import { documentReaders } from "./readers.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
@@ -83,7 +84,10 @@ function category(component) {
 const CLUSTER_PADDING = 16;
 const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
-export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {} }) {
+// `people`/`username`: who else has the Document open, and who I am (accounts only): their selections are drawn in their colours.
+export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, people = () => [], username = null }) {
+	const others = createMemo(() => otherSelections(people(), username));
+	const heldBy = (kind, id) => others().filter((person) => person[kind].includes(id)).map((person) => person.colour);
 	const read = documentReaders(document);
 	const { selection, pan, zoom, panels, pins, nodeViews, rawSpotlight, lock, viewLevel, viewMode, viewFocus, outlineSettings, selectedNodes, selectedEdges, selectedTies, indexedEdges } = boardModel({ view, read, results });
 	const current = () => viewWithDefaults(view());
@@ -775,6 +779,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			layer: () => stack()[id] ?? 0,
 			onRaise: () => raise(id),
 			selected: () => selectedNodes().includes(id),
+			others: () => heldBy("nodes", id),
 			hidden: () => !shown(id),
 			spotlit: () => tune() && spotlight() === id,
 			onTuneDown: () => onTuneDown(id),
@@ -866,6 +871,7 @@ export function Board({ document, components, results, transact, preview, view, 
 						edge: () => read.edge(id),
 						route: () => routeOf(id),
 						selected: () => selectedEdges().includes(id),
+						others: () => heldBy("edges", id),
 						hidden: () => !shown(read.edge(id)?.from.node) || !shown(read.edge(id)?.to.node),
 						related: () => [read.edge(id)?.from.node, read.edge(id)?.to.node].some((node) => selectedNodes().includes(node)),
 						onPointerDown: (event) => onEdgeDown(event, id),
@@ -882,6 +888,7 @@ export function Board({ document, components, results, transact, preview, view, 
 						tie: () => routes.tie(id),
 						hidden: () => !tieShown(id),
 						selected: () => selectedTies().includes(id),
+						others: () => heldBy("ties", id),
 						onPointerDown: (event) => onTieDown(event, id),
 						padding: tokens().padding,
 					})
@@ -1102,14 +1109,14 @@ function EdgeMarkers() {
 // Near its end an edge has a dot that mutes it: a muted edge is drawn dashed and evaluates as no connection.
 const MUTE_AT = 0.85;
 
-function EdgeView({ edge, route, selected, hidden = () => false, related, onPointerDown, onPointerMove, onPointerLeave, onMute }) {
+function EdgeView({ edge, route, selected, others = () => [], hidden = () => false, related, onPointerDown, onPointerMove, onPointerLeave, onMute }) {
 	const d = () => routePath(route());
 	const dot = () => routeAt(route(), MUTE_AT);
 	return h(
 		"g.edge",
 		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, reference: !!edge()?.reference, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
 		h("path.edge-hit", { d }),
-		h("path.edge-line", { d, "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
+		h("path.edge-line", { d, style: () => (others().length && !selected() ? { stroke: others()[0] } : {}), "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
 		h(
 			"circle.edge-mute",
 			{
@@ -1125,13 +1132,13 @@ function EdgeView({ edge, route, selected, hidden = () => false, related, onPoin
 }
 
 // A tie: a bar across the bundle of edges passing through it (the ends of the bar come from tieLayout).
-function TieView({ tie, hidden = () => false, selected = () => false, onPointerDown, padding }) {
+function TieView({ tie, hidden = () => false, selected = () => false, others = () => [], onPointerDown, padding }) {
 	const end = (sign) => paddedBar(tie(), padding)[sign < 0 ? 0 : 1];
 	return h(
 		"g.tie",
 		{ classList: () => ({ "focus-hidden": hidden(), selected: selected() }), onPointerDown },
 		h("line.tie-hit", { x1: () => end(-1).x, y1: () => end(-1).y, x2: () => end(1).x, y2: () => end(1).y }),
-		h("line.tie-bar", { x1: () => end(-1).x, y1: () => end(-1).y, x2: () => end(1).x, y2: () => end(1).y })
+		h("line.tie-bar", { style: () => (others().length && !selected() ? { stroke: others()[0] } : {}), x1: () => end(-1).x, y1: () => end(-1).y, x2: () => end(1).x, y2: () => end(1).y })
 	)();
 }
 
@@ -1180,6 +1187,7 @@ function NodeView({
 	node,
 	position,
 	selected,
+	others = () => [],
 	hidden = () => false,
 	spotlit = () => false,
 	onTuneDown = () => {},
@@ -1272,6 +1280,8 @@ function NodeView({
 				width: node()?.width == null ? undefined : `${Math.max(MIN_NODE_WIDTH, node().width)}px`,
 				height: node()?.height == null ? undefined : `${Math.max(nodeMinHeight(nodePorts(), node()?.component), node().height)}px`,
 				"min-height": `${nodeMinHeight(nodePorts(), node()?.component)}px`,
+				// Others' selections: a ring of each person's colour (mine, when selected, is the red outline).
+				...(others().length ? { outline: selected() ? undefined : `2px solid ${others()[0]}`, "box-shadow": others().map((colour, i) => `0 0 0 ${2 + 3 * i + (selected() ? 3 : 0)}px ${colour}`).join(", ") } : {}),
 			}),
 		},
 		h(
