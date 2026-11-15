@@ -28,6 +28,30 @@ const operation = {
 	required: ["type", "path"],
 };
 
+const path = (description) => ({ type: "string", description });
+const FILES = "A path `owner/name/…`: a file of a component's Draft (writable), `owner/name@<version id>/…` for an earlier version (read-only), `core/…` for Core (read-only).";
+
+// The Library's file commands (agent/tools.js): offered only when the host has a Library.
+function fileTools() {
+	const file = (name, description, properties, required, call) => ({ name, library: true, description, inputSchema: { type: "object", properties, required }, call });
+	return [
+		file("list_files", "List what is directly under a Library path: \"\" for owners, an owner for its components, `owner/name` for a component's files and folders.", { path: path(FILES) }, [], (tools, { path }) => tools.listFiles(path)),
+		file("find_files", "Find file paths in the Library by glob (`*` within a folder, `**` across folders, `?`; a pattern with no \"/\" matches file names) or by part of a path.", { pattern: path("e.g. \"aaryan/**/*.svg\" or \"ribbon\"."), path: path("Only under this path.") }, ["pattern"], (tools, { pattern, path }) => tools.findFiles(pattern, { path })),
+		file("read_file", "Read a file of a component: its Draft, an earlier version, or Core.", { path: path(FILES) }, ["path"], (tools, { path }) => tools.readFile(path)),
+		file(
+			"write_file",
+			"Write a file in a component's Draft, making the component if it is new (under your own name). Writing does not make a version: reload components for a Document does. A component of one file is `<name>.js`; one of several is a folder whose main module is `<name>.js` (its modules import `../../core/…`).",
+			{ path: path(FILES), text: { type: "string" } },
+			["path", "text"],
+			(tools, { path, text }) => tools.writeFile(path, text)
+		),
+		file("make_folder", "Make a folder in a component's Draft.", { path: path(FILES) }, ["path"], (tools, { path }) => tools.makeFolder(path)),
+		file("copy_file", "Copy a file, folder or whole component (to a component not yet there: this is how Core or another component is duplicated).", { from: path(FILES), to: path(FILES) }, ["from", "to"], (tools, { from, to }) => tools.copyFile(from, to)),
+		file("move_file", "Move a file or folder within the Drafts. A component is not renamed: copy it to make a new one.", { from: path(FILES), to: path(FILES) }, ["from", "to"], (tools, { from, to }) => tools.moveFile(from, to)),
+		file("remove_file", "Remove a file or folder from a Draft, or a whole component from your Library (its versions stay).", { path: path(FILES) }, ["path"], (tools, { path }) => tools.removeFile(path)),
+	];
+}
+
 const TOOLS = [
 	{
 		name: "get_document",
@@ -117,8 +141,13 @@ const TOOLS = [
 		inputSchema: { type: "object", properties: { document: documentName }, required: ["document"] },
 		noHeadless:
 			"Reload component modules in the browser tabs that have the Document open, without reloading their Documents. Rebuilds controls and re-evaluates nodes, including newly added components. Answers \"no viewer connected\" when no tab has it open.",
+		// With a Library (the cloud Worker) it also takes Drafts; this is what the tool says then.
+		withLibrary:
+			"Reload components for a Document: each component it uses whose Draft changed becomes one new Component version and the Document is updated to it (one undoable Transaction named \"reload components\"; a component with a Draft but no version yet is held for the first time). Then open browser tabs reload their modules. Returns `updated` { component: version id }, `made` (components given a new version now) and `skipped` ({ component, reason }). Answers the same without tabs open; the Document is still updated.",
 		call: (tools, { document }) => tools.reloadComponents(document),
 	},
+
+	...fileTools(),
 
 	{
 		name: "apply_transaction",
@@ -153,15 +182,17 @@ const TOOLS = [
 // `headless: false` (the Worker) describes the result tools as answered by open tabs only.
 export function createMcpServer(tools, { headless = true } = {}) {
 	const server = new Server({ name: "local-publisher", version: "0.1.0" }, { capabilities: { tools: {} } });
+	// The file commands exist only where there is a Library.
+	const offered = () => TOOLS.filter((tool) => !tool.library || tools.writeFile);
 	server.setRequestHandler(ListToolsRequestSchema, () => ({
-		tools: TOOLS.map(({ name, description, noHeadless, inputSchema }) => ({
+		tools: offered().map(({ name, description, noHeadless, withLibrary, inputSchema }) => ({
 			name,
-			description: headless ? description : (noHeadless ?? description),
+			description: (tools.writeFile && withLibrary) || (headless ? description : (noHeadless ?? description)),
 			inputSchema,
 		})),
 	}));
 	server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
-		const tool = TOOLS.find((tool) => tool.name === params.name);
+		const tool = offered().find((tool) => tool.name === params.name);
 		try {
 			if (!tool) throw new Error(`unknown tool "${params.name}"`);
 			const result = await tool.call(tools, params.arguments ?? {});

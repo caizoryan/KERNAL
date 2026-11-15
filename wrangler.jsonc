@@ -19,12 +19,15 @@
 		"bindings": [
 			{ "name": "DOCUMENT", "class_name": "DocumentObject" },
 			// Labels and dates of every Document, until accounts bring D1 (ticket 07).
-			{ "name": "INDEX", "class_name": "DocumentIndex" }
+			{ "name": "INDEX", "class_name": "DocumentIndex" },
+			// One Library per Account: Drafts and the versions the Account knows (library/library.js).
+			{ "name": "LIBRARY", "class_name": "LibraryObject" }
 		]
 	},
 	"migrations": [
 		{ "tag": "v1", "new_sqlite_classes": ["DocumentObject"] },
-		{ "tag": "v2", "new_sqlite_classes": ["DocumentIndex"] }
+		{ "tag": "v2", "new_sqlite_classes": ["DocumentIndex"] },
+		{ "tag": "v3", "new_sqlite_classes": ["LibraryObject"] }
 	],
 	"r2_buckets": [
 		// Component versions: every file once by content hash, every version's record, Core's newest (library/version-store.js).

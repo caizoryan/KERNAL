@@ -2,6 +2,7 @@
 // addressed by Document id. Nothing here holds state; every call goes to the Document's object.
 
 import { createAgentTools as createTools } from "../agent/tools.js";
+import { libraryFor } from "./library-object.js";
 import catalog from "./generated/component-catalog.json";
 
 export function createAgentTools(env) {
@@ -33,5 +34,6 @@ export function createAgentTools(env) {
 	};
 	// Components are those the build listed (scripts/component-manifest.js): the Worker cannot import
 	// browser modules.
-	return createTools({ documents, views, results, listComponents: async () => catalog });
+	// The Library is the local Account's until accounts land (ticket 07 passes the signed-in one).
+	return createTools({ documents, views, results, listComponents: async () => catalog, library: libraryFor(env) });
 }

@@ -11,16 +11,19 @@
 //   GET  /api/components                       the component files, as the Node server lists them
 //   GET  /api/component-versions, /api/versions/<id>, /modules/<version id>/components/<path>
 //                                              Component versions, and their modules at URLs that never change (worker/component-versions.js)
-//   /fs/<path>                                 alias for app/assets/<path>
+//   GET  /api/library/<owner>/<name>/download  a component folder as a zip of its Draft's files (worker/library-object.js)
+//   /fs/<path>                                alias for app/assets/<path>
 
 import components from "./generated/components.json";
 import { handleMcp } from "./mcp.js";
 import { handleVersionRoute } from "./component-versions.js";
+import { handleLibraryRoute } from "./library-object.js";
 
 import { documentsPage, createDocument } from "./documents-page.js";
 
 export { DocumentObject } from "./document-object.js";
 export { DocumentIndex } from "./document-index.js";
+export { LibraryObject } from "./library-object.js";
 
 const ID = /^[0-9a-f]{32}$/;
 
@@ -48,6 +51,8 @@ export default {
 		if (ID.test(pathname.match(/^\/d\/([^/]+)$/)?.[1] ?? "")) return asset(env, request, "/app/index.html");
 		if (pathname === "/api/components") return Response.json(components, { headers: { "cache-control": "no-store" } });
 
+		const library = await handleLibraryRoute(request, env);
+		if (library) return library;
 		const version = await handleVersionRoute(request, env, (path) => asset(env, request, path));
 		if (version) return version;
 		if (pathname.startsWith("/fs/")) return asset(env, request, `/app/assets/${pathname.slice(4)}`);
