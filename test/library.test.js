@@ -260,3 +260,154 @@ test("reload holds, for the first time, a new component whose nodes the Document
 	assert.deepEqual(result.operations, [{ type: "insert", path: ["components"], value: { "aaryan/ribbon": id } }]);
 	assert.deepEqual(result.made, ["aaryan/ribbon"]);
 });
+
+// --- the version tree (ticket 18) ---
+
+const held = (components) => freeze({ nodes: {}, edges: {}, variables: {}, functions: {}, components });
+const ids = (list) => list.map((entry) => entry.id);
+
+// Alice makes alice/ribbon (v1, then v2); a Document of hers holds v1.
+async function shared() {
+	const world = await setup();
+	// Each Account has a Library of its own (its own storage) over the one version store.
+	const libraries = new Map();
+	const open = (account) => {
+		if (!libraries.has(account)) libraries.set(account, createLibrary({ account, storage: createMemoryBlobs(), versions: world.versions, core: async () => world.latest }));
+		return libraries.get(account);
+	};
+	const alice = open("alice");
+	await alice.write("alice/ribbon/ribbon.js", "ONE");
+	const v1 = (await alice.take("alice/ribbon")).version;
+	await alice.write("alice/ribbon/ribbon.js", "TWO");
+	const v2 = (await alice.take("alice/ribbon")).version;
+	return { ...world, open, alice, v1, v2 };
+}
+
+test("add brings in a component from a Document, keeping owner/name, its Draft and the versions it came from", async () => {
+	const { open, v1, v2 } = await shared();
+	const bob = open("bob");
+	const added = await bob.add("alice/ribbon", v2);
+	assert.deepEqual(added, { component: "alice/ribbon", version: v2, added: true });
+	assert.deepEqual(names(await bob.ls("alice")), ["alice/ribbon"]);
+	assert.equal(await bob.read("alice/ribbon/ribbon.js"), "TWO");
+	assert.deepEqual(ids(await bob.versions("alice/ribbon")), [v1, v2]);
+	assert.equal(await bob.read(`alice/ribbon@${v1}/ribbon.js`), "ONE", "the earlier version reads");
+	await assert.rejects(bob.add("alice/ribbon", "f".repeat(64)), /not a version/);
+	await assert.rejects(bob.add("core/add", v2), /core/);
+	// Adding again changes nothing; a reload with the Draft as added makes no new version.
+	assert.equal((await bob.add("alice/ribbon", v2)).added, false);
+	assert.deepEqual((await bob.reload(held({ "alice/ribbon": v2 }))).made, []);
+});
+
+test("someone who added a component can make versions of it, authored by them, descending from what they added", async () => {
+	const { open, versions, v2 } = await shared();
+	const bob = open("bob");
+	await bob.add("alice/ribbon", v2);
+	await bob.write("alice/ribbon/ribbon.js", "BOBS");
+	const b1 = (await bob.take("alice/ribbon")).version;
+	const record = await versions.version(b1);
+	assert.equal(record.author, "bob");
+	assert.equal(record.parent, v2);
+	assert.equal(record.component, "alice/ribbon", "the name stays the owner's");
+});
+
+test("Duplicate makes a new component under the Account's own name with no link back", async () => {
+	const { open, v1, v2 } = await shared();
+	const bob = open("bob");
+	await bob.duplicate(`alice/ribbon@${v1}`, "mine"); // a version held by a Document, never added
+	assert.equal(await bob.read("bob/mine/ribbon.js"), "ONE");
+	assert.deepEqual(await bob.versions("bob/mine"), [], "no versions, so no parent");
+	await bob.write("bob/mine/ribbon.js", "BOB");
+	const made = (await bob.take("bob/mine")).version;
+	assert.equal((await bob.versions("bob/mine")).length, 1);
+	assert.equal((await bob.offers(held({ "bob/mine": made }), { id: "d", canEdit: true })).length, 0);
+	await assert.rejects(bob.duplicate("alice/ribbon@" + v2, "mine"), /exists/);
+	await assert.rejects(bob.duplicate("alice/ribbon@" + v2, "../x"), /name/);
+	await assert.rejects(bob.duplicate("alice/ribbon@" + "e".repeat(64), "other"), /unknown version/);
+	await bob.duplicate("core/clamp", "clamp2");
+	assert.equal(await bob.read("bob/clamp2/clamp.js"), "export default 'clamp'");
+	// The original is untouched and bob/mine is not alice/ribbon: nothing offered to a Document holding alice's.
+	assert.deepEqual(await bob.offers(held({ "alice/ribbon": v1 }), { id: "d", canEdit: true }), [], "bob does not hold alice/ribbon");
+});
+
+test("descendants and siblings in the version tree", async () => {
+	const { open, alice, v1, v2 } = await shared();
+	const bob = open("bob");
+	await bob.add("alice/ribbon", v1);
+	await bob.write("alice/ribbon/ribbon.js", "BOB");
+	const b1 = (await bob.take("alice/ribbon")).version;
+	assert.deepEqual(ids(await alice.descendants("alice/ribbon", v1)), [v2]);
+	assert.deepEqual(ids(await alice.descendants("alice/ribbon", v2)), []);
+	assert.deepEqual(ids(await bob.descendants("alice/ribbon", v1)), [b1]);
+	assert.deepEqual(ids(await alice.siblings("alice/ribbon", v1)), [], "alice does not know bob's version");
+	// A Library that knows both branches sees them as siblings, never as each other's descendants.
+	await bob.add("alice/ribbon", v2);
+	assert.deepEqual(ids(await bob.siblings("alice/ribbon", v2)), [b1]);
+	assert.deepEqual(ids(await bob.siblings("alice/ribbon", b1)), [v2]);
+	assert.deepEqual(ids(await bob.descendants("alice/ribbon", b1)), []);
+	await assert.rejects(alice.descendants("alice/ribbon", "d".repeat(64)), /unknown version/);
+});
+
+test("an editor is offered an update only for a descending version, newest first, and not now stops it for that Document", async () => {
+	const { alice, v1 } = await shared();
+	await alice.write("alice/ribbon/ribbon.js", "THREE");
+	const v3 = (await alice.take("alice/ribbon")).version;
+	const doc = held({ "alice/ribbon": v1, "core/clamp": "0".repeat(64) });
+	const [offer] = await alice.offers(doc, { id: "doc-1", canEdit: true });
+	assert.deepEqual({ component: offer.component, from: offer.from, to: offer.to, author: offer.author }, { component: "alice/ribbon", from: v1, to: v3, author: "alice" });
+	assert.deepEqual(await alice.offers(held({ "alice/ribbon": v3 }), { id: "doc-2", canEdit: true }), [], "already the newest");
+
+	await alice.notNow("doc-1", ["alice/ribbon"]);
+	assert.deepEqual(await alice.offers(doc, { id: "doc-1", canEdit: true }), []);
+	assert.equal((await alice.offers(doc, { id: "doc-2", canEdit: true })).length, 1, "other Documents still offer it");
+});
+
+test("a Core version brought by a new release is offered like any other update", async () => {
+	const world = await setup();
+	const old = world.latest["core/clamp"];
+	const next = (await world.versions.makeVersion({ component: "core/clamp", parent: old, author: "core", files: { "clamp.js": "new" } })).id;
+	const newer = createLibrary({ account: "aaryan", storage: world.storage, versions: world.versions, core: async () => ({ ...world.latest, "core/clamp": next }) });
+	const [offer] = await newer.offers(held({ "core/clamp": old }), { id: "d", canEdit: true });
+	assert.equal(offer.to, next);
+});
+
+test("someone with view is never offered updates", async () => {
+	const { alice, v1 } = await shared();
+	assert.deepEqual(await alice.offers(held({ "alice/ribbon": v1 }), { id: "d", canEdit: false }), []);
+	assert.deepEqual(await alice.offers(held({ "alice/ribbon": v1 }), { id: "d" }), []);
+});
+
+test("two Accounts each making a version of the same component get siblings, and neither is offered the other's", async () => {
+	const { open, v1 } = await shared();
+	const bob = open("bob");
+	const carol = open("carol");
+	for (const [who, text] of [[bob, "BOB"], [carol, "CAROL"]]) {
+		await who.add("alice/ribbon", v1);
+		await who.write("alice/ribbon/ribbon.js", text);
+	}
+	const b1 = (await bob.take("alice/ribbon")).version;
+	const c1 = (await carol.take("alice/ribbon")).version;
+	assert.notEqual(b1, c1);
+	assert.deepEqual(await bob.offers(held({ "alice/ribbon": b1 }), { id: "d", canEdit: true }), []);
+	assert.deepEqual(await carol.offers(held({ "alice/ribbon": c1 }), { id: "d", canEdit: true }), []);
+	// Each is offered their own to a Document that holds the common parent.
+	assert.equal((await bob.offers(held({ "alice/ribbon": v1 }), { id: "d", canEdit: true }))[0].to, b1);
+	assert.equal((await carol.offers(held({ "alice/ribbon": v1 }), { id: "d", canEdit: true }))[0].to, c1);
+	// Neither knows the other's, so a Document holding it offers nothing and swapping to it is refused until it is added.
+	await assert.rejects(bob.swap(held({ "alice/ribbon": b1 }), "alice/ribbon", c1), /unknown version/);
+});
+
+test("update and swap give the operations that make the Document hold another version", async () => {
+	const { open, v1, v2 } = await shared();
+	const bob = open("bob");
+	await bob.add("alice/ribbon", v1);
+	await bob.write("alice/ribbon/ribbon.js", "BOB");
+	const b1 = (await bob.take("alice/ribbon")).version;
+	await bob.add("alice/ribbon", v2);
+	const doc = held({ "alice/ribbon": v2 });
+	assert.deepEqual(await bob.swap(doc, "alice/ribbon", b1), [{ type: "set", path: ["components", "alice/ribbon"], value: b1 }]);
+	await assert.rejects(bob.update(doc, "alice/ribbon", b1), /descend/, "a sibling is not an update");
+	assert.deepEqual(await bob.update(held({ "alice/ribbon": v1 }), "alice/ribbon", v2), [{ type: "set", path: ["components", "alice/ribbon"], value: v2 }]);
+	await assert.rejects(bob.swap(doc, "alice/ribbon", v2), /already/);
+	await assert.rejects(bob.swap(doc, "alice/other", v2), /does not hold/);
+});

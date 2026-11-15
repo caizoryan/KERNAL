@@ -10,7 +10,7 @@ import { createLibrary } from "../library/library.js";
 import { zip } from "../library/zip.js";
 import { coreVersions, versionStore } from "./component-versions.js";
 
-const COMMANDS = ["ls", "find", "read", "write", "mkdir", "cp", "mv", "rm", "take", "versions", "reload", "download"];
+const COMMANDS = ["ls", "find", "read", "write", "mkdir", "cp", "mv", "rm", "take", "versions", "reload", "download", "add", "duplicate", "relatives", "descendants", "siblings", "offers", "notNow", "update", "swap"];
 
 export class LibraryObject extends DurableObject {
 	#libraries = new Map();

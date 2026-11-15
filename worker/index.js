@@ -30,6 +30,7 @@
 import components from "./generated/components.json";
 import { handleVersionRoute } from "./component-versions.js";
 import { handleLibraryRoute } from "./library-object.js";
+import { versionTreeRoutes } from "./version-tree.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
 import { accessToOrLocal, sharingRoutes } from "./sharing.js";
@@ -43,7 +44,7 @@ export { LibraryObject } from "./library-object.js";
 
 const ID = /^[0-9a-f]{32}$/;
 // What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
-const NEEDS_ACCOUNT = /^(\/(new)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/account(\/username)?)$/;
+const NEEDS_ACCOUNT = /^(\/(new)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/(add|duplicate)|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/account(\/username)?)$/;
 const PAGES = /^(\/(new)?|\/d\/[^/]+)$/;
 
 export default {
@@ -95,6 +96,9 @@ export default {
 
 			const library = await handleLibraryRoute(request, env, account);
 			if (library) return library;
+
+			const tree = await versionTreeRoutes(request, env, account);
+			if (tree) return tree;
 
 			const reload = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/reload-components$/);
 			if (reload && request.method === "POST") return (await accessToOrLocal(env, reload[1], account))?.can.edit ? document(reload[1]).fetch("http://document/reload-components", { method: "POST" }) : new Response("no such Document", { status: 404 });

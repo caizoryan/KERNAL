@@ -12,6 +12,7 @@ import { connect } from "./channel.js";
 import { Board } from "./board.js";
 import { Activity } from "./activity.js";
 import { Presence } from "./presence.js";
+import { UpdateOffers } from "./update-offers.js";
 import { clock } from "./clock.js";
 import { Transport } from "./transport.js";
 import { inspectBrowser } from "./agent.js";
@@ -128,6 +129,7 @@ render(() => {
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
 		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username }),
 		Presence({ people: channel.people, username }),
+		versioned ? UpdateOffers({ documentId: name }) : null,
 		Activity({ recent, connected, author: viewer, username }),
 		Transport(),
 	]);

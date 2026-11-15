@@ -3262,3 +3262,28 @@ a.icon-button:hover {
 	display: flex;
 	gap: var(--space-small);
 }
+
+/* The update prompt: a Document offering a newer version of a component, top centre. */
+.update-offers {
+	position: fixed;
+	top: var(--space);
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+	margin: 0;
+	padding: var(--space-small) var(--space);
+	list-style: none;
+	background: var(--panel);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
+	box-shadow: var(--shadow);
+	font-size: var(--font-size-small);
+}
+
+.update-offers li {
+	display: flex;
+	align-items: center;
+	gap: var(--space);
+}
