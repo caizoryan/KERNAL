@@ -1,0 +1,215 @@
+// Link access in the Worker, whole (harness as sharing.test.js): only the Owner sets it; signed-out visitors
+// open view and edit links and see the Document but cannot edit; a signed-in visitor to an edit link edits
+// without being added to the people list; turning it off or lowering it closes or restricts link visitors
+// already connected. (An API key getting nothing by a link is Access's table, test/access.test.js.)
+
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { createTestHarness } from "wrangler";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+const cloud = createTestHarness({
+	workers: [{ configPath: "./wrangler.jsonc", vars: { MODE: "cloud", DEV_EMAIL: "1" }, secrets: { BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234" } }],
+});
+let url;
+
+before(async () => {
+	url = (await cloud.listen()).url;
+	const { DB } = await cloud.getWorker().getEnv();
+	for (const file of readdirSync("migrations").sort()) {
+		const statements = readFileSync(`migrations/${file}`, "utf8").split(/;\s*\n/).map((statement) => statement.trim()).filter(Boolean);
+		for (const statement of statements) await DB.prepare(statement).run();
+	}
+});
+after(async () => {
+	await cloud.close();
+});
+
+const at = (path) => new URL(path, url);
+const json = (body) => ({ headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+// A person with a browser: the cookies they hold.
+function person() {
+	const cookies = new Map();
+	const remember = (response) => {
+		for (const line of response.headers.getSetCookie?.() ?? []) {
+			const [pair] = line.split(";");
+			const split = pair.indexOf("=");
+			cookies.set(pair.slice(0, split), pair.slice(split + 1));
+		}
+		return response;
+	};
+	const cookie = () => [...cookies].map(([name, value]) => `${name}=${value}`).join("; ");
+	const self = {
+		cookie,
+		fetch: async (path, init = {}) => remember(await fetch(at(path), { redirect: "manual", ...init, headers: { origin: url.origin, ...(cookies.size && { cookie: cookie() }), ...init.headers } })),
+		async join(email, username) {
+			const asked = await self.fetch("/api/auth/sign-in/magic-link", { method: "POST", ...json({ email, callbackURL: "/" }) });
+			assert.equal(asked.status, 200);
+			const { url: link } = await (await fetch(at(`/api/dev/last-link?email=${encodeURIComponent(email)}`))).json();
+			await self.fetch(new URL(link).pathname + new URL(link).search);
+			const chosen = await self.fetch("/api/account/username", { method: "POST", ...json({ username }) });
+			assert.equal(chosen.status, 200, await chosen.text());
+			return self;
+		},
+		json: async (path, init) => (await self.fetch(path, init)).json(),
+		create: async (name) => (await self.json("/api/documents", { method: "POST", ...json({ name }) })).id,
+		details: () => self.json("/api/documents/details"),
+	};
+	return self;
+}
+
+// A Viewer's websocket for a person: every message it receives, kept in order.
+async function open(who, id, viewer = "tab-1") {
+	const socket = new WebSocket(at(`/ws?document=${id}`).href.replace("http", "ws"), { headers: { cookie: who.cookie(), origin: url.origin } });
+	const messages = [];
+	socket.addEventListener("message", ({ data }) => messages.push(JSON.parse(data)));
+	await new Promise((resolve, reject) => {
+		socket.addEventListener("open", resolve);
+		socket.addEventListener("error", () => reject(new Error("websocket refused")));
+	});
+	socket.send(JSON.stringify({ type: "subscribe", document: id, viewer }));
+	return { socket, messages, send: (message) => socket.send(JSON.stringify(message)) };
+}
+async function until(find, what) {
+	for (let tries = 0; tries < 100; tries++) {
+		const found = find();
+		if (found) return found;
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}
+	throw new Error(`timed out waiting for ${what}`);
+}
+
+const ADD = (who, role) => ({ method: "POST", ...json({ who, role }) });
+const txn = (id, name = "n") => ({ type: "transaction", transaction: { id, name: "add", author: "x", operations: [{ type: "insert", path: ["nodes", name], value: { kind: "text" } }] } });
+const people = (who, id) => who.json(`/api/documents/${id}/people`);
+const closed = (tab) => until(() => tab.socket.readyState === WebSocket.CLOSED, "the connection to close");
+const ready = (tab) => until(() => tab.messages.find((message) => message.type === "document"), "the Document");
+const count = (tab, type) => tab.messages.filter((message) => message.type === type).length;
+
+async function trio(tag) {
+	const owner = await person().join(`${tag}-o@example.com`, `${tag}-owner`);
+	const other = await person().join(`${tag}-p@example.com`, `${tag}-pal`);
+	const third = await person().join(`${tag}-t@example.com`, `${tag}-third`);
+	return { owner, other, third, id: await owner.create(`${tag} Document`) };
+}
+const LINK = (link) => ({ method: "PUT", ...json({ link }) });
+const stranger = () => person(); // no sign-in: no cookies
+const closedBy = (tab) => closed(tab).then(() => tab.socket);
+
+test("only the Owner changes link access, and it starts off", async () => {
+	const { owner, other, id } = await trio("la");
+	assert.equal((await people(owner, id)).link, "off");
+	assert.equal((await other.fetch(`/api/documents/${id}/link`, LINK("view"))).status, 404, "a stranger cannot even see the Document");
+	await owner.fetch(`/api/documents/${id}/people`, ADD("la-pal", "edit"));
+	assert.equal((await other.fetch(`/api/documents/${id}/link`, LINK("view"))).status, 403, "edit is not the Owner");
+	assert.equal((await stranger().fetch(`/api/documents/${id}/link`, LINK("view"))).status, 401);
+	assert.equal((await owner.fetch(`/api/documents/${id}/link`, LINK("anyone"))).status, 400);
+	assert.equal((await owner.fetch(`/api/documents/${id}/link`, LINK("view"))).status, 200);
+	assert.equal((await people(owner, id)).link, "view");
+});
+
+test("signed out, a view link opens the Board and the Document but takes no edits; with link off it asks to sign in", async () => {
+	const { owner, id } = await trio("lb");
+	const visitor = stranger();
+	const off = await visitor.fetch(`/d/${id}`);
+	assert.equal(off.status, 302);
+	assert.match(off.headers.get("location"), /\/sign-in\?next=/);
+	await assert.rejects(open(visitor, id), /refused/);
+
+	await owner.fetch(`/api/documents/${id}/link`, LINK("view"));
+	assert.equal((await visitor.fetch(`/d/${id}`)).status, 200);
+	assert.deepEqual(await visitor.json(`/api/documents/${id}/access`), { link: "view", role: null, canEdit: false, signedIn: false });
+	const tab = await open(visitor, id);
+	await ready(tab);
+	tab.send(txn("x1"));
+	assert.equal((await until(() => tab.messages.find((message) => message.type === "rejected"), "a refusal")).id, "x1");
+	assert.equal((await visitor.fetch(`/api/documents/${id}/people`)).status, 401, "nothing else opens");
+	assert.equal((await visitor.fetch(`/api/documents/${id}/reload-components`, { method: "POST" })).status, 401);
+});
+
+test("signed out, an edit link shows the Document and says to sign in to edit", async () => {
+	const { owner, id } = await trio("lc");
+	await owner.fetch(`/api/documents/${id}/link`, LINK("edit"));
+	const visitor = stranger();
+	assert.deepEqual(await visitor.json(`/api/documents/${id}/access`), { link: "edit", role: null, canEdit: false, signedIn: false });
+	const tab = await open(visitor, id);
+	await ready(tab);
+	tab.send(txn("x1"));
+	await until(() => tab.messages.find((message) => message.type === "rejected"), "a refusal");
+	assert.equal(count(tab, "transaction"), 0);
+});
+
+test("signed in, an edit link lets someone edit without joining the people list; a view link does not", async () => {
+	const { owner, other, id } = await trio("ld");
+	await owner.fetch(`/api/documents/${id}/link`, LINK("view"));
+	const viewing = await open(other, id, "tab-v");
+	await ready(viewing);
+	viewing.send(txn("v1"));
+	await until(() => viewing.messages.find((message) => message.type === "rejected"), "a refusal");
+
+	await owner.fetch(`/api/documents/${id}/link`, LINK("edit"));
+	assert.deepEqual(await other.json(`/api/documents/${id}/access`), { link: "edit", role: null, canEdit: true, signedIn: true });
+	const tab = await open(other, id, "tab-e");
+	await ready(tab);
+	tab.send(txn("e1"));
+	await until(() => count(tab, "transaction") === 1, "the edit");
+	assert.equal(count(tab, "rejected"), 0);
+	assert.deepEqual((await people(owner, id)).people, [], "not added to the people list");
+	assert.deepEqual(await other.json("/api/documents/shared"), [], "nor listed as shared with them");
+	assert.equal((await other.fetch(`/api/documents/${id}/people`, ADD("ld-owner", "view"))).status, 403, "and cannot add people");
+	assert.equal((await other.fetch(`/api/documents/${id}/people`)).status, 403);
+	assert.equal((await other.fetch(`/api/documents/${id}`, { method: "PATCH", ...json({ name: "mine" }) })).status, 403);
+});
+
+test("lowering link access stops link editors' edits at once; turning it off closes link visitors, signed out or in", async () => {
+	const { owner, other, third, id } = await trio("le");
+	await owner.fetch(`/api/documents/${id}/people`, ADD("le-third", "view"));
+	await owner.fetch(`/api/documents/${id}/link`, LINK("edit"));
+	const editor = await open(other, id, "tab-1");
+	const guest = await open(stranger(), id, "tab-2");
+	const roled = await open(third, id, "tab-3"); // has a view Role: link edit lifts them, link off returns them to view
+	for (const tab of [editor, guest, roled]) await ready(tab);
+	roled.send(txn("r1"));
+	await until(() => count(roled, "transaction") === 1, "the edit by link");
+
+	await owner.fetch(`/api/documents/${id}/link`, LINK("view"));
+	await new Promise((resolve) => setTimeout(resolve, 200));
+	editor.send(txn("e2"));
+	await until(() => editor.messages.find((message) => message.type === "rejected"), "the edit refused after lowering");
+	roled.send(txn("r2"));
+	await until(() => roled.messages.find((message) => message.type === "rejected"), "the Role-holder back to view");
+
+	await owner.fetch(`/api/documents/${id}/link`, LINK("off"));
+	await Promise.all([closed(editor), closed(guest)]);
+	assert.equal(roled.socket.readyState, WebSocket.OPEN, "a Role keeps its own access");
+	assert.equal((await other.fetch(`/d/${id}`)).status, 404);
+	await assert.rejects(open(stranger(), id), /refused/);
+
+	// a Role holder who also had edit through the link keeps edit from the Role alone
+	await owner.fetch(`/api/documents/${id}/people/le-third`, { method: "PATCH", ...json({ role: "edit" }) });
+	await owner.fetch(`/api/documents/${id}/link`, LINK("edit"));
+	await owner.fetch(`/api/documents/${id}/link`, LINK("off"));
+	roled.send(txn("r3", "m3"));
+	await until(() => count(roled, "transaction") === 2, "edit by Role after the link went off");
+});
+
+test("an agent never gains access through a link: its tools refuse a Document its Account only reaches by link", async () => {
+	const { owner, other, third, id } = await trio("lf");
+	await owner.fetch(`/api/documents/${id}/link`, LINK("edit"));
+	await owner.fetch(`/api/documents/${id}/people`, ADD("lf-third", "view"));
+	const agent = async (who) => {
+		const client = new Client({ name: "test-agent", version: "0" });
+		await client.connect(new StreamableHTTPClientTransport(at("/mcp"), { requestInit: { headers: { cookie: who.cookie(), origin: url.origin } } }));
+		return (name, args) => client.callTool({ name, arguments: { document: id, ...args } });
+	};
+	const viaLink = await agent(other);
+	const read = await viaLink("get_document");
+	assert.equal(read.isError, true);
+	assert.match(read.content[0].text, /no such Document/);
+	const withRole = await agent(third);
+	assert.equal((await withRole("get_document")).isError ?? false, false, "an agent of an Account with a Role still reads");
+	assert.equal((await (await agent(owner))("get_document")).isError ?? false, false);
+});
