@@ -10,4 +10,4 @@ The server holds the Document (nodes, edges, variables) and is its source of tru
 
 - Anything that needs evaluated output (screenshots, exports, reading a computed value) needs a running browser client.
 - Each connected browser evaluates independently, so evaluation must be deterministic for the same Document.
-- When an agent needs evaluated output, the server asks a connected browser client. If none is connected, it launches a headless browser running the same client app. There is only ever one evaluation runtime: the browser client.
+- When an agent needs evaluated output, the server asks a connected browser client. There is only ever one evaluation runtime: the browser client. (A headless fallback was removed: ADR 0014.)

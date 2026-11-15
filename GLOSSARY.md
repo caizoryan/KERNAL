@@ -1,13 +1,13 @@
 # local-publisher
 
-A local, browser-based node-graph tool that is both a graphics engine (one render-agnostic graphic language, many output formats) and a relational engine (components interoperating inside a constrained environment).
+A browser-based node-graph tool, run in the cloud and on a person's own machine, that is both a graphics engine (one render-agnostic graphic language, many output formats) and a relational engine (components interoperating inside a constrained environment).
 
 ## Language
 
 ### The graph
 
 **Document**:
-The saved, authoritative state of one graph: its nodes, edges and variables. Lives on the server.
+The saved state of one graph: its nodes, edges and variables, and the component versions they use. Lives in the cloud, with a copy on the Local server of each Account that has opened it. Its name is a label that can change and need not be unique; it is known by an id.
 _Avoid_: canvas, file, store, state
 
 **Node**:
@@ -27,8 +27,28 @@ An edge kept in the Document that evaluation treats as no connection: its input 
 _Avoid_: disabled, cut, bypassed
 
 **Component**:
-A kind of node: the definition of its inputs, outputs, transform and appearance, shared by every Document. Nodes are instances of components.
+A kind of node: the definition of its inputs, outputs, transform and appearance. Nodes are instances of components. Named `owner/name`, after the person who first made it; the name stays the same whoever later holds or changes it. A Document holds one version of each component its nodes use.
 _Avoid_: block type, plugin
+
+**Component version**:
+One fixed state of a component's code, recording the version it came from and who made it, so a component's versions form a tree. Made from a Draft when a Document takes it; anyone holding a component in their Library can make one. A Document keeps the version it has until someone with edit chooses to update it to one that descends from it.
+_Avoid_: revision, release, v4 (versions are named by who and when, not numbered)
+
+**Draft**:
+A component's files as they are now in one Library, freely written by its person and their agents. Never run by a Document; it becomes a Component version when a Document takes it. A file changed in two places while they were apart keeps both copies, side by side, for the person to resolve.
+_Avoid_: working copy, unsaved changes, head
+
+**Library**:
+A person's collection of components and their versions, from which components are added to Documents. Holds the components they made and others' components they have added, which keep their `owner/name`.
+_Avoid_: virtual file system, VFS, user library, workspace
+
+**Core**:
+The components that ship with the app, named `core/…`. Every Library includes them and every Account trusts them; a new release of the app may bring new versions of them.
+_Avoid_: built-ins, stdlib, defaults
+
+**Duplicate**:
+Making a new component, owned by you, from another component's code. Unlike adding a component to a Library, the result is not the same component and never offers updates from the original.
+_Avoid_: fork, copy (which could mean either)
 
 **Schema**:
 A component's declaration of its node data's fields and their kinds (number with range, string, point, colour...), from which the environment builds the node's controls.
@@ -67,12 +87,42 @@ A named group of operations that apply to a Document together or not at all, e.g
 _Avoid_: batch, change, commit
 
 **Log**:
-The append-only, server-ordered sequence of every transaction applied to a Document.
+Every transaction ever applied to a Document, each with its author. Copies of a Document made apart (locally and in the cloud) merge their Logs; no server decides one order.
 _Avoid_: history, journal
 
 **Undo**:
-Reverting the most recent not-yet-undone transaction in the Log, whoever made it, by appending its inverse as a new transaction.
+Reverting your Account's most recent not-yet-undone transaction, by time, from any of your tabs, agents or Local server, as a new transaction. A field someone else has changed since keeps their value.
 _Avoid_: rollback, revert
+
+### Accounts and sharing
+
+**Account**:
+A person's identity in the cloud, with a username that never changes (and is never `core`). Owns a Library and Documents, and holds Roles on Documents others share with it.
+_Avoid_: user (in prose), profile, login
+
+**Owner**:
+The one Account a Document belongs to. Only the Owner can set link access, remove people, change their Roles, hand the Document to someone with edit, or delete it.
+_Avoid_: creator, admin
+
+**Role**:
+What an Account may do with a Document it does not own: **view** or **edit**. Anyone with edit may give another Account view or edit; each Role records who gave it.
+_Avoid_: viewer, editor (a Viewer is a connected client), permission, access level
+
+**Link access**:
+What anyone holding a Document's link may do: off, view, or edit. Editing through a link needs a signed-in Account; without one, an edit link gives view. Access gained through a link lasts only while link access allows it, and never extends to API keys.
+_Avoid_: public, anyone-with-link, share link
+
+**API key**:
+What lets an agent, or a Local server, act as an Account in the cloud. It can create Documents, read and edit what the Account can, and work in its Library, but never manage: no sharing, link access, Trust, keys or deleting Documents.
+_Avoid_: token, secret, agent account
+
+**Trust**:
+An Account's standing agreement to run component versions made by another Account, in any Document. Follows who made each version, not the `owner/` in a component's name. Versions you made always run; a version by someone you do not trust is not run until you agree. Someone signed out is asked every time, and their answer lasts only for that tab.
+_Avoid_: allow, approve, permission
+
+**Local server**:
+The server running on a person's own machine: an offline copy of their Account's Documents and Library, plus any Document shared with them that they have opened, kept in sync with the cloud through an API key. It can do only what an API key can: sharing, link access and Trust are managed in the cloud.
+_Avoid_: desktop app, offline mode, local instance
 
 ### Evaluation
 
@@ -147,7 +197,7 @@ A point on the Board that one or more edges are drawn through, side by side, so 
 _Avoid_: wire tie, zip tie, reroute, dot, junction, control point
 
 **Viewer**:
-One connected client looking at a Document: a browser tab, the headless client, or an agent.
+One connected client looking at a Document: a browser tab or an agent.
 
 **Inspector**:
 The hideable panel beside the Board showing a row for every input of the selected nodes: a Control for each field, and for inputs without a field only where they come from. With several selected, each field appears once with one row per distinct value; editing a row changes every node holding that value. An input fed by an edge, drawn or a Reference, shows where it comes from as `@node.output` or `@variable`.
