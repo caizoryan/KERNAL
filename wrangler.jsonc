@@ -37,7 +37,7 @@
 	"d1_databases": [
 		// Accounts (Better Auth's tables) and the Documents each Account owns: migrations/. The id is a
 		// placeholder that serves `wrangler dev`; deploying (ticket 08) creates the database and puts its id here.
-		{ "binding": "DB", "database_name": "local-publisher", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+		{ "binding": "DB", "database_name": "local-publisher", "database_id": "a16d6ef9-deeb-49e2-9562-cae2f2e6aedd", "migrations_dir": "migrations" }
 	],
 	"r2_buckets": [
 		// Component versions: every file once by content hash, every version's record, Core's newest (library/version-store.js).
