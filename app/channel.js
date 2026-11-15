@@ -21,6 +21,7 @@ export function connect(name, viewer, username = null) {
 	const [document, setDocument] = createSignal(null);
 	const [recent, setRecent] = createSignal([]); // latest Log entries, newest last
 	const [connected, setConnected] = createSignal(false);
+	const [people, setPeople] = createSignal([]); // who has the Document open, with their selections; read only, never applied to this view
 	const [view, setView] = createSignal(undefined); // undefined until the server answers; null if it has none
 	let sendViewTimer = null;
 	let requestHandler = null;
@@ -95,6 +96,10 @@ export function connect(name, viewer, username = null) {
 			}
 			return;
 		}
+		if (message.type === "presence") {
+			setPeople(message.people ?? []);
+			return;
+		}
 		if (message.type === "document") {
 			model.confirm(message.document);
 			position = message.position ?? message.log?.at(-1)?.position ?? 0;
@@ -136,6 +141,7 @@ export function connect(name, viewer, username = null) {
 
 	function closed() {
 		setConnected(false);
+		setPeople([]);
 		for (const waiter of waiting) {
 			clearTimeout(waiter.timer);
 			waiter.reject(new Error("Document channel disconnected"));
@@ -166,6 +172,7 @@ export function connect(name, viewer, username = null) {
 		document,
 		recent,
 		connected,
+		people,
 
 		// Shows a gesture's operations locally without sending them; null clears it.
 		preview(operations) {

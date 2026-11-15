@@ -135,7 +135,7 @@ export class DocumentObject extends DurableObject {
 					await this.#room.ready();
 					const viewer = String(message.viewer ?? "anonymous");
 					this.#results.attach(socket, DOCUMENT, viewer, message.headless === true);
-					await this.#room.connect(socket, { viewer, headless: message.headless === true, viewport: message.viewport });
+					await this.#room.connect(socket, { viewer, headless: message.headless === true, viewport: message.viewport, account: username ? { username } : undefined });
 				} else if (message.type === "response") {
 					this.#results.respond(socket, message);
 				} else {

@@ -7,6 +7,9 @@
 // passes it back to `send(connection, message)`. Messages sent, as in the websocket protocol:
 //   { type: "document", document, log, position }   on connect (log: the `recent` latest entries)
 //   { type: "view", view }                           on connect: the Viewer's last view state, or null
+//   { type: "presence", people }                    who has the Document open, as { username, selection } (one per Account,
+//                                                    selections of its tabs joined), whenever that changes and on connect.
+//                                                    Only Viewers connected with an `account` count; with none, none is sent.
 //   { type: "transaction", entry }                   every applied Transaction (undo and redo too), to every connection
 //   { type: "rejected", id, message }                to the sender of a message that failed
 // Messages `receive` understands: transaction, undo, redo, view, snapshot.
@@ -22,6 +25,8 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 	const connections = new Map(); // connection → the Viewer it is
 	const listeners = new Set(); // called after every change to the Document, by a Transaction or a merge
 	const changed = () => listeners.forEach((listener) => listener());
+	const accounts = new Map(); // connection → the username it acts as, for those that count as people here
+	let announced = "[]"; // the presence last sent, so only a change is sent again
 	let loading = null; // promise of { document, log, undo, redo, applying, snapshotted }
 
 	// Loads the snapshot, then replays Log entries written after it.
@@ -59,10 +64,34 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 		});
 		loaded.applying = committed.catch(() => {});
 		const entry = await committed;
-		if (entry.rename) views.rename(DOCUMENT, entry.rename.from, entry.rename.to);
+		if (entry.rename) {
+			views.rename(DOCUMENT, entry.rename.from, entry.rename.to);
+			announce();
+		}
 		for (const connection of connections.keys()) send(connection, { type: "transaction", entry });
 		changed();
 		return entry;
+	}
+
+	// One entry per Account here: the selections of all its tabs joined. Viewers' other view state stays theirs.
+	function people() {
+		const byName = new Map();
+		for (const [connection, username] of accounts) {
+			const selection = views.get(DOCUMENT, connections.get(connection))?.selection ?? {};
+			const person = byName.get(username) ?? { username, selection: { nodes: [], edges: [], ties: [] } };
+			for (const kind of ["nodes", "edges", "ties"]) person.selection[kind] = [...new Set([...person.selection[kind], ...(selection[kind] ?? [])])];
+			byName.set(username, person);
+		}
+		return [...byName.values()].sort((a, b) => (a.username < b.username ? -1 : 1));
+	}
+
+	// Tells every connection who is here, if that changed (or `force`).
+	function announce(force = false) {
+		const present = people();
+		const text = JSON.stringify(present);
+		if (text === announced && !force) return;
+		announced = text;
+		for (const connection of connections.keys()) send(connection, { type: "presence", people: present });
 	}
 
 	async function snapshot() {
@@ -78,7 +107,8 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 
 		// A Viewer connects: it is sent the Document, the recent Log and its view state. `viewer` names
 		// the Viewer (it keeps its view state across connections); `viewport` seeds a real Viewer's view.
-		async connect(connection, { viewer, headless = false, viewport } = {}) {
+		// `account` ({ username }) makes the Viewer a person others see here; headless Viewers are not.
+		async connect(connection, { viewer, headless = false, viewport, account } = {}) {
 			const loaded = await open();
 			viewer = String(viewer ?? "anonymous");
 			connections.set(connection, viewer);
@@ -87,9 +117,15 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 				views.set(DOCUMENT, viewer, { ...views.get(DOCUMENT, viewer), viewport });
 			}
 			send(connection, { type: "view", view: views.get(DOCUMENT, viewer) });
+			if (account?.username && !headless) accounts.set(connection, String(account.username));
+			else accounts.delete(connection);
+			announce(accounts.size > 0);
 		},
 
-		disconnect: (connection) => void connections.delete(connection),
+		disconnect(connection) {
+			connections.delete(connection);
+			if (accounts.delete(connection)) announce();
+		},
 
 		// A message from a connected Viewer. A failure is sent back to that Viewer alone.
 		async receive(connection, message) {
@@ -97,7 +133,10 @@ export function createDocumentRoom({ storage, send, recent = 20 }) {
 				if (message.type === "transaction") await room.apply(message.transaction);
 				else if (message.type === "undo") await room.undo(message.author);
 				else if (message.type === "redo") await room.redo(message.author);
-				else if (message.type === "view") views.set(DOCUMENT, connections.get(connection) ?? "anonymous", message.view);
+				else if (message.type === "view") {
+					views.set(DOCUMENT, connections.get(connection) ?? "anonymous", message.view);
+					announce();
+				}
 				else if (message.type === "snapshot") await snapshot();
 			} catch (error) {
 				send(connection, { type: "rejected", id: message.transaction?.id, message: error.message });

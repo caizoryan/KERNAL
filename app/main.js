@@ -11,6 +11,7 @@ import { withHeldComponents } from "/core/component-versions.js";
 import { connect } from "./channel.js";
 import { Board } from "./board.js";
 import { Activity } from "./activity.js";
+import { Presence } from "./presence.js";
 import { clock } from "./clock.js";
 import { Transport } from "./transport.js";
 import { inspectBrowser } from "./agent.js";
@@ -125,7 +126,8 @@ render(() => {
 		window.__publisherReady = Boolean(ready());
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
-		Board({ document, components, results, transact: place, preview, view, setView, undo, redo }),
+		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username }),
+		Presence({ people: channel.people, username }),
 		Activity({ recent, connected, author: viewer, username }),
 		Transport(),
 	]);

@@ -1,0 +1,127 @@
+// Presence (seam): who has a Document open and what they have selected, as the room sends it, and
+// how the Board turns that into names and coloured selections. Pan, zoom and the rest of a View
+// state never travel; presence is only ever read, never applied to anyone's own view.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createDocumentRoom } from "../room/document-room.js";
+import { createMemoryStorage } from "../room/memory-storage.js";
+import { presenceColour, otherSelections, whoIsHere } from "../core/presence.js";
+
+function setup() {
+	const sent = new Map();
+	const room = createDocumentRoom({ storage: createMemoryStorage(), send: (connection, message) => sent.get(connection).push(message) });
+	const join = async (connection, details = {}) => {
+		sent.set(connection, []);
+		await room.connect(connection, { viewer: connection, ...details });
+	};
+	const presence = (connection) => sent.get(connection).filter((message) => message.type === "presence").at(-1)?.people;
+	const select = (connection, nodes, extra = {}) => room.receive(connection, { type: "view", view: { selection: { nodes, edges: [], ties: [] }, ...extra } });
+	return { room, sent, join, presence, select };
+}
+
+test("a Viewer who connects is told who is here, and the others are told of them", async () => {
+	const { join, presence } = setup();
+	await join("tab-a", { account: { username: "ada" } });
+	assert.deepEqual(presence("tab-a"), [{ username: "ada", selection: { nodes: [], edges: [], ties: [] } }]);
+
+	await join("tab-b", { account: { username: "bo" } });
+
+	assert.deepEqual(presence("tab-b").map((person) => person.username), ["ada", "bo"]);
+	assert.deepEqual(presence("tab-a").map((person) => person.username), ["ada", "bo"]);
+});
+
+test("a Viewer's selection reaches the others, without its pan or zoom", async () => {
+	const { join, presence, select } = setup();
+	await join("tab-a", { account: { username: "ada" } });
+	await join("tab-b", { account: { username: "bo" } });
+
+	await select("tab-a", ["n1", "n2"], { pan: { x: 40, y: 9 }, zoom: 2 });
+
+	const ada = presence("tab-b").find((person) => person.username === "ada");
+	assert.deepEqual(ada, { username: "ada", selection: { nodes: ["n1", "n2"], edges: [], ties: [] } });
+});
+
+test("a view change that leaves the selection alone sends nothing", async () => {
+	const { join, sent, select } = setup();
+	await join("tab-a", { account: { username: "ada" } });
+	await join("tab-b", { account: { username: "bo" } });
+	await select("tab-a", ["n1"]);
+	const before = sent.get("tab-b").length;
+
+	await select("tab-a", ["n1"], { pan: { x: 5, y: 5 } });
+
+	assert.equal(sent.get("tab-b").length, before);
+});
+
+test("a Viewer who disconnects is gone from everyone's list", async () => {
+	const { room, join, presence, select } = setup();
+	await join("tab-a", { account: { username: "ada" } });
+	await join("tab-b", { account: { username: "bo" } });
+	await select("tab-b", ["n1"]);
+
+	room.disconnect("tab-b");
+
+	assert.deepEqual(presence("tab-a").map((person) => person.username), ["ada"]);
+});
+
+test("one Account in two tabs is one person, holding both selections; leaving one tab keeps them here", async () => {
+	const { room, join, presence, select } = setup();
+	await join("tab-a1", { account: { username: "ada" }, viewer: "a1" });
+	await join("tab-a2", { account: { username: "ada" }, viewer: "a2" });
+	await join("tab-b", { account: { username: "bo" } });
+	await select("tab-a1", ["n1"]);
+	await select("tab-a2", ["n2"]);
+
+	assert.deepEqual(presence("tab-b").find((person) => person.username === "ada").selection.nodes, ["n1", "n2"]);
+	room.disconnect("tab-a1");
+	assert.deepEqual(presence("tab-b").find((person) => person.username === "ada").selection.nodes, ["n2"]);
+});
+
+test("a renamed node moves other people's selections with it", async () => {
+	const { room, join, presence, select } = setup();
+	await join("tab-a", { account: { username: "ada" } });
+	await join("tab-b", { account: { username: "bo" } });
+	await room.apply({ name: "add", author: "ada", operations: [{ type: "insert", path: ["nodes", "n1"], value: { component: "number", x: 0, y: 0, data: { value: 1 } } }] });
+	await select("tab-a", ["n1"]);
+
+	await room.apply({ name: "rename", author: "ada", operations: [{ type: "insert", path: ["nodes", "n9"], value: { component: "number", x: 0, y: 0, data: { value: 1 } } }, { type: "remove", path: ["nodes", "n1"] }], rename: { from: "n1", to: "n9" } });
+
+	assert.deepEqual(presence("tab-b").find((person) => person.username === "ada").selection.nodes, ["n9"]);
+});
+
+test("Viewers with no Account, and headless ones, are not people; with none, nothing is sent", async () => {
+	const { join, sent, presence, select } = setup();
+	await join("tab-x"); // the Node server: no Accounts
+	await select("tab-x", ["n1"]);
+	assert.equal(sent.get("tab-x").some((message) => message.type === "presence"), false);
+
+	await join("tab-a", { account: { username: "ada" } });
+	await join("tab-h", { account: { username: "ada" }, headless: true });
+	assert.deepEqual(presence("tab-a").map((person) => person.username), ["ada"]);
+});
+
+test("a person's colour is the same every time and mostly differs between people", () => {
+	assert.equal(presenceColour("ada"), presenceColour("ada"));
+	assert.match(presenceColour("ada"), /^#[0-9a-f]{6}$/);
+	const names = ["ada", "bo", "cy", "di", "ed", "fay"];
+	assert.ok(new Set(names.map(presenceColour)).size >= 5);
+});
+
+test("the Board names the others, not me, once each and in order", () => {
+	const people = [
+		{ username: "bo", selection: { nodes: [], edges: [], ties: [] } },
+		{ username: "ada", selection: { nodes: ["n1"], edges: [], ties: [] } },
+		{ username: "me", selection: { nodes: ["n3"], edges: [], ties: [] } },
+	];
+	assert.deepEqual(whoIsHere(people, "me"), ["ada", "bo"]);
+});
+
+test("the Board draws each other person's selection in their colour, nothing for an empty one or mine", () => {
+	const people = [
+		{ username: "bo", selection: { nodes: [], edges: [], ties: [] } },
+		{ username: "ada", selection: { nodes: ["n1"], edges: ["e1"], ties: [] } },
+		{ username: "me", selection: { nodes: ["n3"], edges: [], ties: [] } },
+	];
+	assert.deepEqual(otherSelections(people, "me"), [{ username: "ada", colour: presenceColour("ada"), nodes: ["n1"], edges: ["e1"], ties: [] }]);
+});
