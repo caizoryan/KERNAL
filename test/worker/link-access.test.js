@@ -196,20 +196,43 @@ test("lowering link access stops link editors' edits at once; turning it off clo
 	await until(() => count(roled, "transaction") === 2, "edit by Role after the link went off");
 });
 
-test("an agent never gains access through a link: its tools refuse a Document its Account only reaches by link", async () => {
+test("a real API key never reaches a Document through a link: not over MCP, the access summary, or the websocket", async () => {
 	const { owner, other, third, id } = await trio("lf");
 	await owner.fetch(`/api/documents/${id}/link`, LINK("edit"));
 	await owner.fetch(`/api/documents/${id}/people`, ADD("lf-third", "view"));
-	const agent = async (who) => {
+	const keyFor = async (who) => (await (await who.fetch("/api/keys", { method: "POST", ...json({ name: "agent" }) })).json()).key;
+	const agent = async (key) => {
 		const client = new Client({ name: "test-agent", version: "0" });
-		await client.connect(new StreamableHTTPClientTransport(at("/mcp"), { requestInit: { headers: { cookie: who.cookie(), origin: url.origin } } }));
+		await client.connect(new StreamableHTTPClientTransport(at("/mcp"), { requestInit: { headers: { authorization: `Bearer ${key}` } } }));
 		return (name, args) => client.callTool({ name, arguments: { document: id, ...args } });
 	};
-	const viaLink = await agent(other);
+	const bearer = (key, init = {}) => ({ ...init, headers: { authorization: `Bearer ${key}`, ...init.headers } });
+
+	// The Account behind the key reaches the Document by the link in a browser, but its key does not.
+	const otherKey = await keyFor(other);
+	assert.equal((await other.fetch(`/api/documents/${id}/access`)).status, 200, "the person still opens it through the link");
+	const viaLink = await agent(otherKey);
 	const read = await viaLink("get_document");
 	assert.equal(read.isError, true);
 	assert.match(read.content[0].text, /no such Document/);
-	const withRole = await agent(third);
-	assert.equal((await withRole("get_document")).isError ?? false, false, "an agent of an Account with a Role still reads");
-	assert.equal((await (await agent(owner))("get_document")).isError ?? false, false);
+	const write = await viaLink("apply_transaction", { transaction: { name: "x", operations: [] } });
+	assert.equal(write.isError, true, "no editing through an edit link either");
+	assert.equal((await fetch(at(`/api/documents/${id}/access`), bearer(otherKey))).status, 404);
+	await assert.rejects(
+		new Promise((resolve, reject) => {
+			const socket = new WebSocket(at(`/ws?document=${id}`).href.replace("http", "ws"), { headers: { authorization: `Bearer ${otherKey}`, origin: url.origin } });
+			socket.addEventListener("open", () => resolve(socket.close()));
+			socket.addEventListener("error", () => reject(new Error("websocket refused")));
+		}),
+		/refused/,
+	);
+
+	// A key whose Account has a Role (view) reads, but the edit link gives it no edit.
+	const roleKey = await keyFor(third);
+	const withRole = await agent(roleKey);
+	assert.equal((await withRole("get_document")).isError ?? false, false, "an Account with a Role reads with its key");
+	assert.equal((await withRole("apply_transaction", { transaction: { name: "x", operations: [] } })).isError, true, "view Role stays view despite the edit link");
+	const summary = await (await fetch(at(`/api/documents/${id}/access`), bearer(roleKey))).json();
+	assert.equal(summary.link, "off", "the link is invisible to a key");
+	assert.equal((await (await agent(await keyFor(owner)))("get_document")).isError ?? false, false);
 });
