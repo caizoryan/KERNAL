@@ -9,11 +9,13 @@
     "test": "node --test \"test/**/*.test.js\"",
     "test:browser": "node scripts/check-browser-tools.mjs",
     "test:board": "node scripts/check-board-model.mjs && node scripts/check-outline.mjs",
-    "profile": "node scripts/profiling/run.mjs"
+    "profile": "node scripts/profiling/run.mjs",
+    "worker:cloud": "node scripts/seed-fonts.js .local-state-cloud && wrangler d1 migrations apply DB --local --persist-to .local-state-cloud && wrangler dev --persist-to .local-state-cloud --var MODE:cloud --var DEV_EMAIL:1 --var BETTER_AUTH_SECRET:dev-only-secret-change-nothing-here-0123456789"
   },
   "dependencies": {
     "@automerge/automerge": "3.5.0",
     "@modelcontextprotocol/sdk": "1.31.0",
+    "better-auth": "1.7.25",
     "playwright": "1.64.1",
     "ws": "8.18.3"
   },

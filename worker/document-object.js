@@ -9,13 +9,16 @@
 //
 // Requests from the Worker:
 //   POST /create            starts an empty Document (no-op if there is one)
-//   GET  /ws                websocket upgrade (the Viewer sends `subscribe` first)
+//   GET  /ws                websocket upgrade (the Viewer sends `subscribe` first). In the cloud the Worker
+//                           has authenticated it and says who in x-account-username; every Transaction,
+//                           undo and redo from that connection is then authored by that username.
 //   POST /reload-components asks every connected tab to reload components; { viewers: [...] }
 
 import { DurableObject } from "cloudflare:workers";
 import { createDocumentRoom } from "../room/document-room.js";
 import { createViewerResults } from "../agent/viewer-results.js";
 import { createDurableStorage } from "./do-storage.js";
+import { documentStore } from "./document-store.js";
 
 const SNAPSHOT_EVERY = 10_000; // ms between snapshots of a changed Document
 const REQUEST_TIMEOUT = 10_000;
@@ -81,12 +84,15 @@ export class DocumentObject extends DurableObject {
 			return Response.json(reloaded);
 		}
 		if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
+		const username = request.headers.get("x-account-username");
 		const { 0: client, 1: server } = new WebSocketPair();
-		this.#accept(server);
+		this.#accept(server, username);
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	#accept(socket) {
+	// `username`: the Account this connection acts as (cloud), whose name every author becomes;
+	// null in local mode, where the tab's own author stands.
+	#accept(socket, username) {
 		socket.accept();
 		socket.addEventListener("message", async ({ data }) => {
 			let message = {};
@@ -101,7 +107,7 @@ export class DocumentObject extends DurableObject {
 					this.#results.respond(socket, message);
 				} else {
 					if (message.type === "view") this.#results.touch(socket);
-					await this.#room.receive(socket, message);
+					await this.#room.receive(socket, username ? authoredBy(username, message) : message);
 					this.#scheduleSnapshot();
 				}
 			} catch (error) {
@@ -123,8 +129,15 @@ export class DocumentObject extends DurableObject {
 	async alarm() {
 		await this.#room.snapshotIfChanged();
 		const id = this.ctx.storage.kv.get("id");
-		if (id) await this.env.INDEX.get(this.env.INDEX.idFromName("documents")).touch(id);
+		if (id) await documentStore(this.env).touch(id);
 	}
+}
+
+// A client's message with its author replaced: a client says who it is only by being signed in.
+function authoredBy(username, message) {
+	if (message.type === "transaction") return { ...message, transaction: { ...message.transaction, author: username } };
+	if (message.type === "undo" || message.type === "redo") return { ...message, author: username };
+	return message;
 }
 
 function send(socket, message) {

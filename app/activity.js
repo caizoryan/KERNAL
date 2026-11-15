@@ -5,6 +5,7 @@
 
 import h from "solid-js/h";
 import { For, Show, createSignal } from "solid-js";
+import { authorLabel } from "./author-label.js";
 
 const SHOWN = 8;
 const FOLDED = "local-publisher/activity-folded";
@@ -17,9 +18,8 @@ const remembered = () => {
 	}
 };
 
-export const isAgent = (author) => !String(author).startsWith("tab-");
-
-export function Activity({ recent, connected, author }) {
+// `username`: the signed-in Account's, when there are accounts (the cloud); authors are then usernames.
+export function Activity({ recent, connected, author, username }) {
 	const shown = () => recent().slice(-SHOWN).reverse();
 	const [folded, setFolded] = createSignal(remembered());
 	const toggle = () => {
@@ -48,12 +48,9 @@ export function Activity({ recent, connected, author }) {
 						h(
 							"ol",
 							h(For, { each: shown }, (entry) =>
-								h(
-									"li",
-									{ classList: { agent: isAgent(entry.author), mine: entry.author === author } },
-									h("span.activity-author", isAgent(entry.author) ? entry.author : entry.author === author ? "you" : "other tab"),
-									" ",
-									entry.name,
+								(({ label, agent, mine }) =>
+									h("li", { classList: { agent, mine } }, h("span.activity-author", label), " ", entry.name))(
+									authorLabel(entry.author, { viewer: author, username }),
 								),
 							),
 						),
