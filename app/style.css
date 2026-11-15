@@ -3172,3 +3172,32 @@ a.icon-button:hover {
 .capturing .outline {
 	display: none;
 }
+
+/* The sign-in page reuses the Documents page frame; a hidden step stays hidden despite .documents-bar. */
+.sign-in [hidden] {
+	display: none;
+}
+.sign-in-step {
+	flex-direction: column;
+	align-items: stretch;
+}
+.sign-in-step form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-small);
+}
+.sign-in-step form input {
+	flex: 1;
+	min-width: 160px;
+}
+.sign-in-note {
+	color: var(--muted);
+	margin: 0;
+}
+
+/* Who is signed in, at the right of the Documents page heading (cloud only). */
+.documents-account {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+}

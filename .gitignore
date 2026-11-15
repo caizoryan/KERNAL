@@ -5,4 +5,5 @@ node_modules
 .agent
 .wrangler
 .local-state
+.local-state-cloud
 worker/generated

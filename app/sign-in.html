@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Sign in · local-publisher</title>
+		<link rel="stylesheet" href="/app/style.css" />
+		<script type="module" src="/app/sign-in.js"></script>
+	</head>
+	<body>
+		<main class="documents sign-in">
+			<header class="documents-head">
+				<h1>Sign in</h1>
+			</header>
+
+			<section class="documents-bar sign-in-step" data-step="methods" hidden>
+				<form class="sign-in-email">
+					<input type="email" name="email" placeholder="you@example.com" autocomplete="email" required aria-label="Email address" />
+					<button>Email me a link</button>
+				</form>
+				<button type="button" class="sign-in-social" data-provider="github" hidden>Sign in with GitHub</button>
+				<button type="button" class="sign-in-social" data-provider="google" hidden>Sign in with Google</button>
+			</section>
+
+			<section class="documents-bar sign-in-step" data-step="sent" hidden>
+				<p>We sent a link to <strong class="sign-in-address"></strong>. Open it on this device to sign in.</p>
+				<p class="sign-in-dev" hidden>Development: no email is sent. <a class="sign-in-dev-link">Sign in with this link</a></p>
+			</section>
+
+			<section class="documents-bar sign-in-step" data-step="username" hidden>
+				<form class="sign-in-username">
+					<label>
+						Choose your username
+						<input name="username" pattern="[a-z0-9\-]{1,39}" placeholder="lowercase letters, digits, -" autocomplete="username" required />
+					</label>
+					<button>Choose</button>
+				</form>
+				<p class="sign-in-note">It is how others see your edits and your components. It is permanent, and cannot be “core”.</p>
+			</section>
+
+			<p class="documents-error"></p>
+		</main>
+	</body>
+</html>

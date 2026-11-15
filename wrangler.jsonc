@@ -7,6 +7,8 @@
 	// The Worker cannot list directories: this writes the component list it serves (worker/generated/).
 	"build": { "command": "node scripts/component-manifest.js", "watch_dir": "components" },
 	"compatibility_date": "2026-11-15",
+	// Better Auth uses node:async_hooks.
+	"compatibility_flags": ["nodejs_compat"],
 	"assets": {
 		// The repo root, minus everything .assetsignore leaves out: app/, core/, vendor/ and
 		// components/ are served at the URLs the browser already uses. Nothing here is built.
@@ -25,6 +27,17 @@
 	"migrations": [
 		{ "tag": "v1", "new_sqlite_classes": ["DocumentObject"] },
 		{ "tag": "v2", "new_sqlite_classes": ["DocumentIndex"] }
+	],
+	// One config value selects the mode: "local" (no sign-in; one configured Account, LOCAL_USERNAME)
+	// or "cloud" (Better Auth over D1). Secrets (never here): BETTER_AUTH_SECRET, GITHUB_CLIENT_ID,
+	// GITHUB_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY. Other cloud vars:
+	// BASE_URL (the public origin), EMAIL_FROM. DEV_EMAIL=1 (never deployed) returns sign-in links
+	// instead of emailing them. `npm run worker:cloud` runs cloud mode locally with dev values.
+	"vars": { "MODE": "local" },
+	"d1_databases": [
+		// Accounts (Better Auth's tables) and the Documents each Account owns: migrations/. The id is a
+		// placeholder that serves `wrangler dev`; deploying (ticket 08) creates the database and puts its id here.
+		{ "binding": "DB", "database_name": "local-publisher", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
 	],
 	"r2_buckets": [
 		// Component versions: every file once by content hash, every version's record, Core's newest (library/version-store.js).
