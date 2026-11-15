@@ -9,11 +9,13 @@
 //   POST /mcp                                  the MCP endpoint (agent tools over Document ids; worker/mcp.js)
 //   POST /api/documents/<id>/reload-components asks every tab on the Document to reload components
 //   GET  /api/components                       the component files, as the Node server lists them
-//   /modules/<generation>/<path>               <path> afresh, so reloaded components get a new module graph
+//   GET  /api/component-versions, /api/versions/<id>, /modules/<version id>/components/<path>
+//                                              Component versions, and their modules at URLs that never change (worker/component-versions.js)
 //   /fs/<path>                                 alias for app/assets/<path>
 
 import components from "./generated/components.json";
 import { handleMcp } from "./mcp.js";
+import { handleVersionRoute } from "./component-versions.js";
 
 export { DocumentObject } from "./document-object.js";
 
@@ -50,8 +52,8 @@ export default {
 		if (pathname === "/api/components") return Response.json(components, { headers: { "cache-control": "no-store" } });
 		if (pathname === "/api/fonts") return Response.json([]);
 
-		const generation = pathname.match(/^\/modules\/[A-Za-z0-9-]+(\/.*)$/);
-		if (generation) return asset(env, request, generation[1]);
+		const version = await handleVersionRoute(request, env, (path) => asset(env, request, path));
+		if (version) return version;
 		if (pathname.startsWith("/fs/")) return asset(env, request, `/app/assets/${pathname.slice(4)}`);
 		return new Response("not found", { status: 404 });
 	},

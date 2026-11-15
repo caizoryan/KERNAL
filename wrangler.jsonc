@@ -16,5 +16,7 @@
 		"not_found_handling": "none"
 	},
 	"durable_objects": { "bindings": [{ "name": "DOCUMENT", "class_name": "DocumentObject" }] },
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["DocumentObject"] }]
+	// Component versions: every file once by content hash, every version's record, Core's newest (library/version-store.js).
+	"r2_buckets": [{ "binding": "COMPONENT_FILES", "bucket_name": "local-publisher-components" }],
+	"migrations":[{ "tag": "v1", "new_sqlite_classes": ["DocumentObject"] }]
 }

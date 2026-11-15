@@ -36,13 +36,48 @@ test("only the app, core, vendor and component files are served", async () => {
 	}
 });
 
-test("a component loaded under a generation is the same file, never cached", async () => {
-	const [component] = await (await fetch(new URL("/api/components", url))).json();
-	const plain = await fetch(new URL(`/components/${component}`, url));
-	const generation = await fetch(new URL(`/modules/g1-abc/components/${component}`, url));
-	assert.equal(generation.status, 200);
-	assert.equal(generation.headers.get("cache-control"), "no-store");
-	assert.equal(await generation.text(), await plain.text());
+const versions = async () => (await fetch(new URL("/api/component-versions", url))).json();
+
+test("the Core components are offered as versions of core/<name>, each with its main file", async () => {
+	const offered = await versions();
+	assert.match(offered["core/add"].id, /^[0-9a-f]{64}$/);
+	assert.equal(offered["core/add"].main, "add/add.js");
+	assert.equal(offered["core/clamp"].main, "clamp.js");
+	assert.deepEqual(await versions(), offered, "asking again makes no new versions");
+	assert.equal(offered["core/preview"], undefined, "a folder of shared helpers is not a component");
+});
+
+test("a version's module is the repo's file, served under a URL that never changes and is cached for good", async () => {
+	const { id } = (await versions())["core/add"];
+	const served = await fetch(new URL(`/modules/${id}/components/add/add.js`, url));
+	assert.equal(served.status, 200);
+	assert.match(served.headers.get("content-type"), /javascript/);
+	assert.match(served.headers.get("cache-control"), /immutable/);
+	assert.equal(await served.text(), await (await fetch(new URL("/components/add/add.js", url))).text());
+	const icon = await fetch(new URL(`/modules/${id}/components/add/add.svg`, url));
+	assert.match(icon.headers.get("content-type"), /svg/);
+});
+
+test("what a version does not hold (the app and core files its modules import) comes from the app, not cached for good", async () => {
+	const { id } = (await versions())["core/add"];
+	const helper = await fetch(new URL(`/modules/${id}/core/display.js`, url));
+	assert.equal(helper.status, 200);
+	assert.equal(helper.headers.get("cache-control"), "no-store");
+	assert.equal(await helper.text(), await (await fetch(new URL("/core/display.js", url))).text());
+});
+
+test("a version's record says where it came from, and unknown versions are not found", async () => {
+	const { id } = (await versions())["core/add"];
+	const record = await (await fetch(new URL(`/api/versions/${id}`, url))).json();
+	assert.equal(record.id, id);
+	assert.equal(record.component, "core/add");
+	assert.equal(record.author, "core");
+	assert.ok("parent" in record && "time" in record);
+	assert.equal(record.main, "add/add.js");
+	assert.deepEqual(Object.keys(record.files).sort(), ["add/add.js", "add/add.svg", "add/arithmetic-display.js"]);
+	for (const path of [`/api/versions/${"0".repeat(64)}`, `/modules/${"0".repeat(64)}/components/add/add.js`, "/modules/g1-abc/components/add/add.js", "/api/versions/nope"]) {
+		assert.equal((await fetch(new URL(path, url))).status, 404, path);
+	}
 });
 
 // A Viewer's websocket: every message it receives, kept in order.

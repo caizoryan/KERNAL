@@ -84,7 +84,7 @@ test("an agent reads a Document by id and its edit appears live in an open tab",
 
 	const tools = (await mcp.client.listTools()).tools.map((tool) => tool.name);
 	assert.ok(tools.includes("apply_transaction") && tools.includes("get_document") && tools.includes("screenshot"));
-	assert.deepEqual((await mcp.call("get_document", { document: id })).value, { nodes: {}, edges: {}, variables: {}, functions: {} });
+	assert.deepEqual((await mcp.call("get_document", { document: id })).value, { nodes: {}, edges: {}, variables: {}, functions: {}, components: {} });
 
 	const { value: entry } = await mcp.call("apply_transaction", { document: id, ...addNumber("n1") });
 
@@ -119,6 +119,18 @@ test("an agent applies a named edit, cannot author as a tab, and cannot read a D
 	assert.equal((await mcp.call("get_document", { document: id })).value.nodes.n1.x, 1);
 	await assert.rejects(mcp.call("apply_transaction", { document: id, author: "tab-1", operations: [] }), /tab-/);
 	await assert.rejects(mcp.call("get_document", { document: "f".repeat(32) }), /no Document/);
+	await mcp.close();
+});
+
+test("an agent placing a Core node makes the Document hold the newest version of that component", async () => {
+	const id = await create();
+	const mcp = await agent();
+	await mcp.call("apply_transaction", { document: id, edit: "addNode", args: [{ id: "n1", component: "core/add", x: 1, y: 2 }] });
+	const document = (await mcp.call("get_document", { document: id })).value;
+	const offered = await (await fetch(new URL("/api/component-versions", url))).json();
+	assert.equal(document.nodes.n1.component, "core/add");
+	assert.deepEqual(document.components, { "core/add": offered["core/add"].id });
+	assert.equal((await mcp.call("get_log", { document: id })).value.length, 1, "one Transaction, so one undo");
 	await mcp.close();
 });
 
