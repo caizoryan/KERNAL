@@ -1,39 +1,21 @@
 import { markShapes } from "../../core/mark-rings.js";
 import { swell } from "../../core/swell.js";
 
-// The ribbon's maths, pure: a strip `width` points wide, either wound into a coil or stood up
-// along a line drawn in plan (from above), and how marks are laid along it.
+// The ribbon's maths, pure: a strip `width` points wide stood up along a line drawn in plan (from
+// above), and how marks are laid along it.
 //
-// The coil: `radius` from its axis, climbing `rise` points each of its `turns`.
+// Space: the plan's x is space's x and its y is space's z (towards the camera at yaw 0), centred
+// on the plan's middle; the strip stands `width` tall about y = 0, so seen from in front a line
+// drawn left to right shows the printed side and a line coming back shows the back. Across its
+// width it turns `twist` degrees about its length over the whole ribbon, a share at each point.
 //
-// Space: the coil's axis is y, centred on the origin, so the ribbon runs from y = -H/2 to H/2
-// (H = rise · turns). It winds clockwise seen from above (x = r cos θ, z = -r sin θ), so seen from
-// outside it runs left to right and its marks read the right way round. Across its width it lies
-// along the axis (tipped by the climb, so it stays square to its own length) and then turns
-// `twist` degrees about its length over the whole ribbon, a share at each point along it.
-//
-// Either way the width swells and shrinks along the ribbon by `vary`, `waves` and `phase` (see
-// core/swell.js): with `vary` above 0 it is narrower at the ends and full `width` in the middle,
-// both edges drawing in about its middle, and the marks printed on it narrow with it.
+// Its width swells and shrinks along the ribbon by `vary`, `waves` and `phase` (see core/swell.js):
+// with `vary` above 0 it is narrower at the ends and full `width` in the middle, both edges drawing
+// in about its middle, and the marks printed on it narrow with it.
 
 const DEG = Math.PI / 180;
-const TAU = 2 * Math.PI;
 
 const positive = (value, fallback) => (Number.isFinite(value) && value > 0 ? value : fallback);
-
-// How long the ribbon is along its middle, in points: each turn is a helix of circumference 2πr
-// climbing `rise`.
-export function ribbonLength({ radius, rise, turns }) {
-	const t = Math.max(0, Number.isFinite(turns) ? turns : 0);
-	return t * Math.hypot(TAU * Math.max(0, radius || 0), rise || 0);
-}
-
-// How many slices the ribbon is drawn with along its length: enough that a turn looks round and a
-// twist smooth.
-export function ribbonSegments({ turns, twist = 0 }) {
-	const t = Math.max(0, turns || 0);
-	return Math.max(16, Math.min(4096, Math.ceil(t * 128 + (Math.abs(twist) / 360) * 64)));
-}
 
 // Enough slices that the swell of the width looks smooth: 48 for each of its humps.
 function swellSegments({ vary, waves = 1 }) {
@@ -43,44 +25,6 @@ function swellSegments({ vary, waves = 1 }) {
 const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const scale = (a, k) => ({ x: a.x * k, y: a.y * k, z: a.z * k });
 const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
-const unit = (a) => {
-	const l = Math.hypot(a.x, a.y, a.z) || 1;
-	return scale(a, 1 / l);
-};
-
-// A point `t` of the way along the ribbon (0..1): its middle `centre`, the unit `tangent` along
-// it, `outward` (the coil's radial direction there) and `across`, the unit direction its width
-// runs from its first edge (v = 0) to its second (v = 1).
-export function ribbonFrame(t, { radius, rise, turns, twist = 0 }) {
-	const r = Math.max(0, radius || 0);
-	const n = Math.max(0, turns || 0);
-	const height = (rise || 0) * n;
-	const theta = TAU * n * t;
-	const centre = { x: r * Math.cos(theta), y: height * t - height / 2, z: -r * Math.sin(theta) };
-	const outward = { x: Math.cos(theta), y: 0, z: -Math.sin(theta) };
-	// d(centre)/dt, then made a unit; with no radius it climbs straight up the axis.
-	const tangent = unit(r > 0 || height ? { x: -r * TAU * n * Math.sin(theta), y: height, z: -r * TAU * n * Math.cos(theta) } : { x: 0, y: 1, z: 0 });
-	// The axis, less its share along the ribbon: square to the length, as near the axis as can be.
-	// When the ribbon climbs straight up (no radius) that is nothing, so it lies across the radius.
-	const up = sub({ x: 0, y: 1, z: 0 }, scale(tangent, tangent.y));
-	const along = Math.hypot(up.x, up.y, up.z) > 1e-9 ? unit(up) : { x: -Math.sin(theta), y: 0, z: -Math.cos(theta) };
-	const phi = (twist || 0) * DEG * t;
-	const across = add(scale(along, Math.cos(phi)), scale(outward, Math.sin(phi)));
-	return { centre, tangent, outward, across };
-}
-
-// The ribbon as a strip of `segments` + 1 rows, each its two edges in space and how far along the
-// ribbon it is (`u`, 0..1). Vertex row i is [first edge, second edge].
-export function ribbonStrip(p) {
-	const segments = Math.min(4096, Math.max(ribbonSegments(p), swellSegments(p)));
-	const width = positive(p.width, 1);
-	return Array.from({ length: segments + 1 }, (_, i) => {
-		const u = i / segments;
-		const { centre, across } = ribbonFrame(u, p);
-		const half = (width * swell(u, p)) / 2;
-		return { u, edges: [sub(centre, scale(across, half)), add(centre, scale(across, half))] };
-	});
-}
 
 // Where marks go: the length one copy of them takes along the ribbon. `tile` above 0 repeats them
 // every `tile` points; 0 lays them once along the whole ribbon.
@@ -101,7 +45,7 @@ export function layoutRibbon(marks, { tile, offset = 0, width }, length) {
 	return placed;
 }
 
-// ---- in plan: the ribbon stood up along a line seen from above
+// ---- the plan: the ribbon stood up along a line seen from above
 
 // The first shape among `marks` with at least two points, as a plan: x across the page and y
 // towards the viewer (down the page is nearer). Curves are cut into pieces 2 points long; closed
