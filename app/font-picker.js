@@ -1,7 +1,7 @@
 // The Inspector's font Control, for string fields declaring `control: "font"`: a text input that
 // filters a list of font families, each shown in its own face. The list is the generic families,
-// the faces the editor declares (@font-face) and every family installed on the server's machine
-// (GET /api/fonts, fetched once). Typing any value and pressing enter still sets it as typed, so
+// the faces the editor declares (@font-face) and every family the server offers (GET /api/fonts, fetched once): the machine's installed
+// fonts from the Node server, a fixed list served from R2 from the Worker (declared by /fonts.css). Typing any value and pressing enter still sets it as typed, so
 // stacks like "Cera, sans-serif" stay possible.
 
 import h from "solid-js/h";

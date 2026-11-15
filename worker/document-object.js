@@ -23,7 +23,9 @@ export class DocumentObject extends DurableObject {
 	#requests = 0;
 
 	async fetch(request) {
-		const { pathname } = new URL(request.url);
+		const { pathname, searchParams } = new URL(request.url);
+		// The Worker says which Document this is, so a change can be reported to the index.
+		if (searchParams.get("document")) this.ctx.storage.kv.put("id", searchParams.get("document"));
 		if (pathname === "/create") {
 			this.#storage.create();
 			return new Response(null, { status: 204 });
@@ -70,6 +72,8 @@ export class DocumentObject extends DurableObject {
 
 	async alarm() {
 		await this.#room.snapshotIfChanged();
+		const id = this.ctx.storage.kv.get("id");
+		if (id) await this.env.INDEX.get(this.env.INDEX.idFromName("documents")).touch(id);
 	}
 
 	// Asks each connected tab to reload its components and collects what they say.

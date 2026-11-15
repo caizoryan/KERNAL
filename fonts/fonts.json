@@ -1,0 +1,7 @@
+[
+	{ "family": "Hermit", "file": "Hermit-Light.otf", "weight": "300", "style": "normal", "licence": "OFL-1.1", "licenceFile": "OFL-Hermit.txt", "source": "https://pcaro.es/hermit (the copy already in app/font.otf)" },
+	{ "family": "Inter", "file": "Inter-Variable.ttf", "weight": "100 900", "style": "normal", "licence": "OFL-1.1", "licenceFile": "OFL-Inter.txt", "source": "https://github.com/google/fonts/tree/main/ofl/inter" },
+	{ "family": "Lora", "file": "Lora-Variable.ttf", "weight": "400 700", "style": "normal", "licence": "OFL-1.1", "licenceFile": "OFL-Lora.txt", "source": "https://github.com/google/fonts/tree/main/ofl/lora" },
+	{ "family": "JetBrains Mono", "file": "JetBrainsMono-Variable.ttf", "weight": "100 800", "style": "normal", "licence": "OFL-1.1", "licenceFile": "OFL-JetBrainsMono.txt", "source": "https://github.com/google/fonts/tree/main/ofl/jetbrainsmono" },
+	{ "family": "Space Grotesk", "file": "SpaceGrotesk-Variable.ttf", "weight": "300 700", "style": "normal", "licence": "OFL-1.1", "licenceFile": "OFL-SpaceGrotesk.txt", "source": "https://github.com/google/fonts/tree/main/ofl/spacegrotesk" }
+]

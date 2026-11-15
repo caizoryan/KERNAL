@@ -908,6 +908,21 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	color: var(--muted);
 }
 
+/* Only Documents with an id (the Worker's) can be renamed. */
+.document-grid li {
+	position: relative;
+}
+.document-rename {
+	position: absolute;
+	top: var(--space-small);
+	right: var(--space-small);
+	opacity: 0;
+}
+.document-grid li:hover .document-rename,
+.document-rename:focus-visible {
+	opacity: 1;
+}
+
 .documents-error {
 	color: var(--red);
 }

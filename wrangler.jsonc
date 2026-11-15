@@ -15,6 +15,21 @@
 		"html_handling": "none",
 		"not_found_handling": "none"
 	},
-	"durable_objects": { "bindings": [{ "name": "DOCUMENT", "class_name": "DocumentObject" }] },
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["DocumentObject"] }]
+	"durable_objects": {
+		"bindings": [
+			{ "name": "DOCUMENT", "class_name": "DocumentObject" },
+			// Labels and dates of every Document, until accounts bring D1 (ticket 07).
+			{ "name": "INDEX", "class_name": "DocumentIndex" }
+		]
+	},
+	"migrations": [
+		{ "tag": "v1", "new_sqlite_classes": ["DocumentObject"] },
+		{ "tag": "v2", "new_sqlite_classes": ["DocumentIndex"] }
+	],
+	"r2_buckets": [
+		// Document previews, keyed by Document id.
+		{ "binding": "PREVIEWS", "bucket_name": "local-publisher-previews" },
+		// The fixed font list and its files (seeded by scripts/seed-fonts.js from fonts/).
+		{ "binding": "FONTS", "bucket_name": "local-publisher-fonts" }
+	]
 }
