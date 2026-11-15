@@ -24,7 +24,7 @@ export const accessToOrLocal = async (env, id, account) => (isCloud(env) ? acces
 
 export async function accessTo(env, id, account) {
 	if (!isCloud(env)) return (await documentStore(env).owns(id, account.id)) ? { owner: true, role: "edit", can: access({ owner: true, signedIn: true }) } : null;
-	const row = await env.DB.prepare("SELECT d.owner AS owner, r.role AS role FROM documents d LEFT JOIN roles r ON r.document = d.id AND r.account = ? WHERE d.id = ?").bind(account.id, id).first();
+	const row = await env.DB.prepare("SELECT d.owner AS owner, r.role AS role FROM documents d LEFT JOIN roles r ON r.document = d.id AND r.account = ? WHERE d.id = ? AND d.deleted_at IS NULL").bind(account.id, id).first();
 	if (!row) return null;
 	const owner = row.owner === account.id;
 	const can = access({ owner, role: row.role, signedIn: true, apiKey: account.apiKey === true });
@@ -35,7 +35,7 @@ export async function accessTo(env, id, account) {
 export async function listShared(env, account) {
 	if (!isCloud(env)) return [];
 	const { results } = await env.DB.prepare(
-		'SELECT d.id AS id, d.name AS name, d.created AS created, d.updated AS updated, u.username AS owner, r.role AS role FROM roles r JOIN documents d ON d.id = r.document JOIN "user" u ON u.id = d.owner WHERE r.account = ? ORDER BY r.created DESC, d.id'
+		'SELECT d.id AS id, d.name AS name, d.created AS created, d.updated AS updated, u.username AS owner, r.role AS role FROM roles r JOIN documents d ON d.id = r.document JOIN "user" u ON u.id = d.owner WHERE r.account = ? AND d.deleted_at IS NULL ORDER BY r.created DESC, d.id'
 	).bind(account.id).all();
 	return results;
 }

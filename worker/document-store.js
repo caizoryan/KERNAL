@@ -18,11 +18,11 @@ function d1Store(db) {
 			await run("INSERT INTO documents (id, owner, name, created, updated) VALUES (?, ?, ?, ?, ?)", id, owner, name, now, now);
 		},
 		async list(owner) {
-			return (await db.prepare(`SELECT ${ROW} FROM documents WHERE owner = ? ORDER BY created, id`).bind(owner).all()).results;
+			return (await db.prepare(`SELECT ${ROW} FROM documents WHERE owner = ? AND deleted_at IS NULL ORDER BY created, id`).bind(owner).all()).results;
 		},
 		// Whether `owner` owns the Document (false for one that does not exist).
 		async owns(id, owner) {
-			return Boolean(await db.prepare("SELECT 1 FROM documents WHERE id = ? AND owner = ?").bind(id, owner).first());
+			return Boolean(await db.prepare("SELECT 1 FROM documents WHERE id = ? AND owner = ? AND deleted_at IS NULL").bind(id, owner).first());
 		},
 		async rename(id, name) {
 			return (await run("UPDATE documents SET name = ? WHERE id = ?", name, id)).meta.changes > 0;
