@@ -1,7 +1,7 @@
 // Agent tools: what an agent can read and do, as plain functions over the Document service and
 // view state. The MCP server (mcp.js) exposes each one as a tool; every tool takes a Document name.
 //
-// Agents edit exactly the way a browser does: through transactions, broadcast to every viewer.
+// Agents edit exactly the way a browser does: through the Document room, which broadcasts each transaction to every viewer.
 // Browser tabs author as "tab-…" and the Board shows every other author as an agent, so an agent
 // may name itself (default "agent") but never as a tab.
 
@@ -14,13 +14,7 @@ import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resi
 // The Board's edits an agent can name (copy and paste are clipboard gestures, not offered).
 export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode, renameNode };
 
-export function createAgentTools({ documents, views, components, broadcast, results }) {
-	async function commit(name, applied) {
-		const entry = await applied;
-		broadcast(name, entry);
-		return entry;
-	}
-
+export function createAgentTools({ documents, views, components, results }) {
 	return {
 		getDocument: (name) => documents.read(name),
 
@@ -36,11 +30,11 @@ export function createAgentTools({ documents, views, components, broadcast, resu
 				operations = built.operations;
 				rename = built.rename;
 			}
-			return commit(name, documents.apply(name, { name: transactionName, author, operations, rename }));
+			return documents.apply(name, { name: transactionName, author, operations, rename });
 		},
 
 		// Undoes the latest not-yet-undone transaction, whoever authored it.
-		undo: async (name, { author } = {}) => commit(name, documents.undo(name, agent(author))),
+		undo: async (name, { author } = {}) => documents.undo(name, agent(author)),
 
 		// The most recent `limit` Log entries, oldest first.
 		getLog: async (name, { limit = 20 } = {}) => (await documents.log(name)).slice(-limit),

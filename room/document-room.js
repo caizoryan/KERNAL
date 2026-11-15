@@ -1,0 +1,163 @@
+// The Document room: one Document's server-side life, with no Node, file system or socket code.
+// It is given storage (see memory-storage.js) and a way to send to Viewers, and it answers Viewers
+// connecting, Transactions, undo and redo, View state, snapshots and the recent Log. The Node
+// server (server/main.js) and, later, a Durable Object are thin adapters over it.
+//
+// A connection is any opaque value the host chooses (a socket, a connection id); the room only
+// passes it back to `send(connection, message)`. Messages sent, as in the websocket protocol:
+//   { type: "document", document, log, position }   on connect (log: the `recent` latest entries)
+//   { type: "view", view }                           on connect: the Viewer's last view state, or null
+//   { type: "transaction", entry }                   every applied Transaction (undo and redo too), to every connection
+//   { type: "rejected", id, message }                to the sender of a message that failed
+// Messages `receive` understands: transaction, undo, redo, view, snapshot.
+
+import { applyTransaction, applyWithInverse } from "../core/operations.js";
+import { createViewStates } from "./view-states.js";
+
+const DOCUMENT = "document"; // the single key view states are held under: a room holds one Document
+
+export function createDocumentRoom({ storage, send, recent = 20 }) {
+	const views = createViewStates();
+	const connections = new Map(); // connection → the Viewer it is
+	let loading = null; // promise of { document, log, undo, redo, applying, snapshotted }
+
+	// Loads the snapshot, then replays Log entries written after it.
+	async function load() {
+		const { snapshot, log } = await storage.load();
+		let document = snapshot.document;
+		for (const entry of log) if (entry.position > snapshot.logPosition) document = applyTransaction(document, entry);
+		const loaded = { document, log, undo: [], redo: [], applying: Promise.resolve(), snapshotted: snapshot.logPosition };
+		for (const entry of log) track(loaded, entry);
+		return loaded;
+	}
+
+	function open() {
+		if (!loading) {
+			loading = load();
+			loading.catch(() => (loading = null));
+		}
+		return loading;
+	}
+
+	// Transactions commit one at a time, in arrival order. `describe` runs at the Transaction's turn
+	// and returns { id?, name, author, operations, rename?, undoes?, redoes? }. The committed entry
+	// goes to every connection; a rename moves every Viewer's selection with it (ADR 0002).
+	async function commit(describe) {
+		const loaded = await open();
+		const committed = loaded.applying.then(async () => {
+			const transaction = describe(loaded);
+			const { document, inverse } = applyWithInverse(loaded.document, transaction.operations);
+			const entry = JSON.parse(JSON.stringify({ position: loaded.log.length + 1, ...transaction, inverse })); // exactly what a restart will read back
+			await storage.appendLog(entry);
+			loaded.document = document;
+			loaded.log.push(entry);
+			track(loaded, entry);
+			return entry;
+		});
+		loaded.applying = committed.catch(() => {});
+		const entry = await committed;
+		if (entry.rename) views.rename(DOCUMENT, entry.rename.from, entry.rename.to);
+		for (const connection of connections.keys()) send(connection, { type: "transaction", entry });
+		return entry;
+	}
+
+	async function snapshot() {
+		const loaded = await open();
+		const logPosition = loaded.log.length;
+		await storage.saveSnapshot({ logPosition, document: loaded.document });
+		loaded.snapshotted = Math.max(loaded.snapshotted, logPosition);
+	}
+
+	const room = {
+		// Resolves once the Document is loaded; rejects if storage has none.
+		ready: async () => void (await open()),
+
+		// A Viewer connects: it is sent the Document, the recent Log and its view state. `viewer` names
+		// the Viewer (it keeps its view state across connections); `viewport` seeds a real Viewer's view.
+		async connect(connection, { viewer, headless = false, viewport } = {}) {
+			const loaded = await open();
+			viewer = String(viewer ?? "anonymous");
+			connections.set(connection, viewer);
+			send(connection, { type: "document", document: loaded.document, log: loaded.log.slice(-recent), position: loaded.log.at(-1)?.position ?? 0 });
+			if (!headless && Number.isInteger(viewport?.width) && Number.isInteger(viewport?.height) && viewport.width > 0 && viewport.height > 0) {
+				views.set(DOCUMENT, viewer, { ...views.get(DOCUMENT, viewer), viewport });
+			}
+			send(connection, { type: "view", view: views.get(DOCUMENT, viewer) });
+		},
+
+		disconnect: (connection) => void connections.delete(connection),
+
+		// A message from a connected Viewer. A failure is sent back to that Viewer alone.
+		async receive(connection, message) {
+			try {
+				if (message.type === "transaction") await room.apply(message.transaction);
+				else if (message.type === "undo") await room.undo(message.author);
+				else if (message.type === "redo") await room.redo(message.author);
+				else if (message.type === "view") views.set(DOCUMENT, connections.get(connection) ?? "anonymous", message.view);
+				else if (message.type === "snapshot") await snapshot();
+			} catch (error) {
+				send(connection, { type: "rejected", id: message.transaction?.id, message: error.message });
+			}
+		},
+
+		// `rename` ({ from, to }) marks a node rename, so Viewers' view state can follow it.
+		apply: ({ id, name, author, operations, rename }) => commit(() => ({ id, name, author, operations, ...(rename && { rename }) })),
+
+		// Appends the inverse of the latest not-yet-undone Transaction.
+		undo: (author) =>
+			commit(({ undo }) => {
+				const target = undo.at(-1);
+				if (!target) throw new Error("nothing to undo");
+				return { name: `undo ${original(target.name)}`, author, operations: target.inverse, undoes: target.position, ...reversedRename(target) };
+			}),
+
+		// Re-applies the latest undone Transaction (by inverting its undo).
+		redo: (author) =>
+			commit(({ redo }) => {
+				const target = redo.at(-1);
+				if (!target) throw new Error("nothing to redo");
+				return { name: `redo ${original(target.name)}`, author, operations: target.inverse, redoes: target.position, ...reversedRename(target) };
+			}),
+
+		read: async () => (await open()).document,
+		log: async () => (await open()).log,
+
+		// One Viewer's view state (null if it has none), or every Viewer's, keyed by Viewer.
+		view: (viewer) => views.get(DOCUMENT, viewer),
+		views: () => views.all(DOCUMENT),
+
+		snapshot,
+
+		// Saves a snapshot only if the Log has grown past the last one; says whether it did.
+		async snapshotIfChanged() {
+			if (!loading) return false;
+			const loaded = await loading.catch(() => null);
+			if (!loaded || loaded.log.length <= loaded.snapshotted) return false;
+			await snapshot();
+			return true;
+		},
+	};
+	return room;
+}
+
+// Undo and redo order, derived from the Log alone so it survives restarts. `undo` holds the
+// entries an undo would invert (newest last); `redo` holds the undo entries a redo would invert.
+// A new ordinary Transaction makes everything undone unredoable.
+function track(loaded, entry) {
+	if (entry.undoes !== undefined) {
+		loaded.undo.pop();
+		loaded.redo.push(entry);
+	} else if (entry.redoes !== undefined) {
+		loaded.redo.pop();
+		loaded.undo.push(entry);
+	} else {
+		loaded.undo.push(entry);
+		loaded.redo = [];
+	}
+}
+
+// Undoing or redoing a rename renames the other way.
+const reversedRename = ({ rename }) => (rename ? { rename: { from: rename.to, to: rename.from } } : {});
+
+// "redo undo move node" → "move node"
+const original = (name) => name.replace(/^((undo|redo) )+/, "");

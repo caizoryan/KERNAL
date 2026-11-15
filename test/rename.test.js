@@ -1,13 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { applyTransaction, applyWithInverse } from "./support/frozen-operations.js";
 import { renameNode } from "../core/edits.js";
 import { renameInView } from "../core/view-state.js";
-import { createViewStates } from "../server/view-states.js";
-import { createDocumentService } from "../server/document-service.js";
+import { createViewStates } from "../room/view-states.js";
+import { createDocumentRoom } from "../room/document-room.js";
+import { createMemoryStorage } from "../room/memory-storage.js";
 
 // number a → circle b → frame c, a lone number d, a tie on bc, a cluster of a and b, and a Reference d → b.
 const sketch = () => ({
@@ -108,21 +106,14 @@ test("the server moves every viewer's view of that Document, and no other", () =
 });
 
 test("the Log keeps a rename, and undoing or redoing it carries the rename the other way", async () => {
-	const dir = await mkdtemp(join(tmpdir(), "rename-"));
-	const service = createDocumentService({ dir, snapshotInterval: 60_000 });
-	try {
-		await service.create("sketch");
-		const node = { component: "number", x: 0, y: 0, data: {} };
-		await service.apply("sketch", { name: "add", author: "t", operations: [{ type: "insert", path: ["nodes", "a"], value: node }] });
-		const renamed = await service.apply("sketch", { author: "t", ...renameNode(await service.read("sketch"), "a", "z") });
-		assert.deepEqual(renamed.rename, { from: "a", to: "z" });
-		assert.deepEqual(Object.keys((await service.read("sketch")).nodes), ["z"]);
+	const room = createDocumentRoom({ storage: createMemoryStorage(), send() {} });
+	const node = { component: "number", x: 0, y: 0, data: {} };
+	await room.apply({ name: "add", author: "t", operations: [{ type: "insert", path: ["nodes", "a"], value: node }] });
+	const renamed = await room.apply({ author: "t", ...renameNode(await room.read(), "a", "z") });
+	assert.deepEqual(renamed.rename, { from: "a", to: "z" });
+	assert.deepEqual(Object.keys((await room.read()).nodes), ["z"]);
 
-		assert.deepEqual((await service.undo("sketch", "t")).rename, { from: "z", to: "a" });
-		assert.deepEqual(Object.keys((await service.read("sketch")).nodes), ["a"]);
-		assert.deepEqual((await service.redo("sketch", "t")).rename, { from: "a", to: "z" });
-	} finally {
-		service.close();
-		await rm(dir, { recursive: true });
-	}
+	assert.deepEqual((await room.undo("t")).rename, { from: "z", to: "a" });
+	assert.deepEqual(Object.keys((await room.read()).nodes), ["a"]);
+	assert.deepEqual((await room.redo("t")).rename, { from: "a", to: "z" });
 });

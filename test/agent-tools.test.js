@@ -5,18 +5,31 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createDocumentService } from "../server/document-service.js";
-import { createViewStates } from "../server/view-states.js";
 import { createAgentTools } from "../server/agent-tools.js";
 
 const componentsDir = fileURLToPath(new URL("../components", import.meta.url));
 
+// A Viewer "watcher" is connected to the sketch Document and sees what the room broadcasts.
 async function setup() {
-	const documents = createDocumentService({ dir: await mkdtemp(join(tmpdir(), "documents-")) });
-	await documents.create("sketch");
-	const views = createViewStates();
 	const broadcasts = [];
-	const broadcast = (name, entry) => broadcasts.push([name, entry]);
-	const tools = createAgentTools({ documents, views, components: componentsDir, broadcast });
+	const documents = createDocumentService({
+		dir: await mkdtemp(join(tmpdir(), "documents-")),
+		send: (connection, message) => {
+			if (connection === "watcher" && message.type === "transaction") broadcasts.push(["sketch", message.entry]);
+		},
+	});
+	await documents.create("sketch");
+	await documents.room("sketch").connect("watcher", { viewer: "watcher" });
+	const views = {
+		get: documents.views.get,
+		all: documents.views.all,
+		// A Viewer reports its view state through its own connection to the room.
+		async set(name, viewer, view) {
+			await documents.room(name).connect(`conn-${viewer}`, { viewer });
+			await documents.room(name).receive(`conn-${viewer}`, { type: "view", view });
+		},
+	};
+	const tools = createAgentTools({ documents, views, components: componentsDir });
 	return { documents, views, tools, broadcasts };
 }
 
@@ -71,7 +84,7 @@ test("an agent undoes the latest edit and reads the recent Log with authors", as
 
 test("an agent reads one viewer's view state, or every viewer's", async () => {
 	const { tools, views } = await setup();
-	views.set("sketch", "tab-1", { pan: { x: 10, y: 20 }, zoom: 2, selection: ["n1"], panels: {} });
+	await views.set("sketch", "tab-1", { pan: { x: 10, y: 20 }, zoom: 2, selection: ["n1"], panels: {} });
 
 	assert.deepEqual(await tools.getViewState("sketch", { viewer: "tab-1" }), {
 		pan: { x: 10, y: 20 },
@@ -136,8 +149,8 @@ test("an agent lists Documents and connected viewers, marking the active browser
 			{ document: "other", viewer: "tab-b", headless: false, lastActive: 1 },
 		],
 	};
-	views.set("sketch", "tab-a", { selection: ["n1"] });
-	const tools = createAgentTools({ documents, views, components: componentsDir, broadcast() {}, results });
+	await views.set("sketch", "tab-a", { selection: ["n1"] });
+	const tools = createAgentTools({ documents, views, components: componentsDir, results });
 
 	assert.deepEqual(await tools.listDocuments(), await documents.list());
 	const all = tools.listViewers();

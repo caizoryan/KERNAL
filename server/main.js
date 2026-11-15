@@ -30,7 +30,6 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { createDocumentService } from "./document-service.js";
 import { createStatic } from "./static.js";
-import { createViewStates } from "./view-states.js";
 import { createAgentTools } from "./agent-tools.js";
 import { createMcpHandler } from "./mcp.js";
 import { createViewerResults } from "./viewer-results.js";
@@ -40,10 +39,17 @@ import { installedFonts } from "./fonts.js";
 
 const repo = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const PORT = Number(process.env.PORT ?? 4173);
-const RECENT = 20; // Log entries sent on subscribe, so the Board can show who edited lately
 
-const documents = createDocumentService({ dir: process.env.DOCUMENTS_DIR ?? repo("documents") });
-const views = createViewStates();
+// A room sends to a socket: the adapter's whole job on the way out.
+const sendTo = (socket, message) => {
+	try {
+		socket.send(JSON.stringify(message));
+	} catch (error) {
+		// a socket that closed mid-broadcast must not stop the others being sent to
+	}
+};
+const documents = createDocumentService({ dir: process.env.DOCUMENTS_DIR ?? repo("documents"), send: sendTo });
+const views = documents.views;
 const serveStatic = createStatic({
 	app: repo("app"),
 	// Fixed alias for image URLs preserved by the migrated reference documents.
@@ -139,74 +145,46 @@ function notFound(response) {
 	response.end("not found");
 }
 
-const channels = new Map(); // Document name → Set of sockets
-
-function broadcast(name, entry) {
-	// A rename moves every viewer's selection with it (ADR 0002); each browser does the same on receipt.
-	if (entry.rename) views.rename(name, entry.rename.from, entry.rename.to);
-	for (const viewer of channels.get(name) ?? []) viewer.send(JSON.stringify({ type: "transaction", entry }));
-}
-
 const headless = createHeadless({ origin: () => `http://127.0.0.1:${server.address().port}` });
 const results = createViewerResults({ documents, views, headless });
-const mcp = createMcpHandler(createAgentTools({ documents, views, components: repo("components"), broadcast, results }), {
+const mcp = createMcpHandler(createAgentTools({ documents, views, components: repo("components"), results }), {
 	port: () => server.address()?.port ?? PORT,
 });
 
-new WebSocketServer({ server, path: "/ws" }).on("connection", (socket) => {
+const sockets = new WebSocketServer({ server, path: "/ws" });
+sockets.on("connection", (socket) => {
+	let room = null;
 	let name = null;
-	let viewer = null;
-	const send = (message) => socket.send(JSON.stringify(message));
 
 	socket.on("message", async (raw) => {
 		let message = {};
 		try {
 			message = JSON.parse(raw);
 			if (message.type === "subscribe") {
-				await documents.open(message.document);
-				channels.get(name)?.delete(socket);
+				const next = documents.room(message.document);
+				await next.ready();
+				room?.disconnect(socket);
 				results.detach(socket);
+				room = next;
 				name = message.document;
-				viewer = String(message.viewer ?? "anonymous");
-				const document = await documents.read(name);
-				if (!channels.has(name)) channels.set(name, new Set());
-				channels.get(name).add(socket);
+				const viewer = String(message.viewer ?? "anonymous");
 				results.attach(socket, name, viewer, message.headless === true);
-				const log = await documents.log(name);
-				send({ type: "document", document, log: log.slice(-RECENT), position: log.at(-1)?.position ?? 0 });
-				if (
-					!message.headless &&
-					Number.isInteger(message.viewport?.width) &&
-					Number.isInteger(message.viewport?.height) &&
-					message.viewport.width > 0 &&
-					message.viewport.height > 0
-				) {
-					views.set(name, viewer, { ...views.get(name, viewer), viewport: message.viewport });
-				}
-				send({ type: "view", view: views.get(name, viewer) });
-			} else if (!name) {
+				await room.connect(socket, { viewer, headless: message.headless === true, viewport: message.viewport });
+			} else if (!room) {
 				throw new Error("subscribe to a Document first");
 			} else if (message.type === "response") {
 				results.respond(socket, message);
-			} else if (message.type === "transaction") {
-				broadcast(name, await documents.apply(name, message.transaction));
-			} else if (message.type === "undo") {
-				broadcast(name, await documents.undo(name, message.author));
-			} else if (message.type === "redo") {
-				broadcast(name, await documents.redo(name, message.author));
-			} else if (message.type === "view") {
-				views.set(name, viewer, message.view);
-				results.touch(socket);
-			} else if (message.type === "snapshot") {
-				await documents.snapshot(name);
+			} else {
+				await room.receive(socket, message);
+				if (message.type === "view") results.touch(socket);
 			}
 		} catch (error) {
-			send({ type: "rejected", id: message.transaction?.id, message: error.message });
+			sendTo(socket, { type: "rejected", id: message.transaction?.id, message: error.message });
 		}
 	});
 
 	socket.on("close", () => {
-		channels.get(name)?.delete(socket);
+		room?.disconnect(socket);
 		results.detach(socket);
 	});
 });
@@ -220,7 +198,7 @@ async function stop() {
 	results.close();
 	await headless.close();
 	documents.close();
-	for (const sockets of channels.values()) for (const socket of sockets) socket.close();
+	for (const socket of sockets.clients) socket.close();
 	server.close(() => process.exit(0));
 }
 process.on("SIGINT", stop);

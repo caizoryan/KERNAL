@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createViewStates } from "../server/view-states.js";
+import { createViewStates } from "../room/view-states.js";
 
 test("view state is kept per viewer and per Document", () => {
 	const views = createViewStates();
