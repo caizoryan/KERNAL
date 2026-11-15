@@ -17,8 +17,11 @@ export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, gr
 // `library` (the cloud Worker only; the Node server keeps components on disk) is the Account's
 // Library (library/library.js, or a Durable Object stub of it): it adds the file commands, and makes
 // reloading components also take the Drafts a Document uses.
-export function createAgentTools({ documents, views, listComponents, results, library }) {
+export function createAgentTools({ documents, views, listComponents, results, library, createDocument }) {
 	return {
+		// The cloud Worker only: makes an empty Document owned by the caller.
+		...(createDocument && { createDocument: (name) => createDocument(name) }),
+
 		getDocument: (name) => documents.read(name),
 
 		// Either explicit `operations`, or one of the Board's edits by name with its arguments after

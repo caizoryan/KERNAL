@@ -18,8 +18,8 @@ if (me?.mode === "cloud") {
 		await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
 		location.href = "/sign-in";
 	});
-	const who = Object.assign(document.createElement("span"), { className: "documents-account", textContent: me.username });
-	who.append(signOut);
+	const who = Object.assign(document.createElement("span"), { className: "documents-account" });
+	who.append(Object.assign(document.createElement("a"), { href: "/account", textContent: me.username, title: "account settings: API keys" }), signOut);
 	document.querySelector(".documents-head").append(who);
 }
 

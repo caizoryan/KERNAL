@@ -67,14 +67,15 @@ export class DocumentObject extends DurableObject {
 	async undo(author) {
 		return this.#changed(await this.#room.undo(author));
 	}
-	viewers() {
-		return this.#results.viewers();
+	// `account` (cloud): only tabs signed in as that Account answer or are listed.
+	viewers(account) {
+		return this.#results.viewers(account);
 	}
-	getOutputs(params) {
-		return this.#results.getOutputs(DOCUMENT, params);
+	getOutputs(params, account) {
+		return this.#results.getOutputs(DOCUMENT, params, account);
 	}
-	screenshot(params) {
-		return this.#results.screenshot(DOCUMENT, params);
+	screenshot(params, account) {
+		return this.#results.screenshot(DOCUMENT, params, account);
 	}
 	reloadComponents() {
 		return this.#results.reloadComponents(DOCUMENT);
@@ -146,7 +147,7 @@ export class DocumentObject extends DurableObject {
 				if (message.type === "subscribe") {
 					await this.#room.ready();
 					const viewer = String(message.viewer ?? "anonymous");
-					this.#results.attach(socket, DOCUMENT, viewer, message.headless === true);
+					this.#results.attach(socket, DOCUMENT, viewer, message.headless === true, caller.account ?? null);
 					await this.#room.connect(socket, { viewer, headless: message.headless === true, viewport: message.viewport, account: username ? { username } : undefined });
 				} else if (message.type === "response") {
 					this.#results.respond(socket, message);
