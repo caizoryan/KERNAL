@@ -59,7 +59,7 @@ const TOOLS = [
 	},
 	{
 		name: "list_documents",
-		description: "List the names of all Documents.",
+		description: "List all Documents: under the Node server their names; under the Worker each Document's id, name (a label, not unique), created and updated.",
 		inputSchema: { type: "object", properties: {} },
 		call: (tools) => tools.listDocuments(),
 	},
