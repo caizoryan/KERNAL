@@ -3,7 +3,9 @@
 // Each square shows the Document's preview image (saved from the Board), or a pastel mosaic made
 // from its name until it has one. Opening a Document is navigation to /d/<name>, never a merge.
 
-import "./theme.js"; // opens the list in the chosen colour theme
+import { ThemeSwitch } from "./theme.js"; // also opens the list in the chosen colour theme
+
+document.querySelector(".documents-head").append(ThemeSwitch());
 
 const grid = document.querySelector(".document-grid");
 const form = document.querySelector(".documents-new");

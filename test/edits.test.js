@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyTransaction, applyWithInverse } from "./support/frozen-operations.js";
-import { removeNodes, copyNodes, pasteNodes, duplicateNodes, moveNodes, groupNodes } from "../core/edits.js";
+import { removeNodes, copyNodes, pasteNodes, duplicateNodes, moveNodes, groupNodes, addNodeIntoFrame, markComponents } from "../core/edits.js";
 
 // number a → circle b → frame c, plus a lone number d.
 const sketch = () => ({
@@ -134,7 +134,7 @@ test("replacing a node keeps its place, cluster, shared data and compatible conn
 	assert.deepEqual(links, [`${id}.handle>f.handle`, `${id}.marks>f.marks`].sort(), "the width connection has no port on a circle; handle and marks carry over");
 });
 
-test("swapping two nodes' connections moves each to the same port on the other, only when all fit", async () => {
+test("swapping two nodes trades their places and moves each connection to the same port on the other", async () => {
 	const { swapConnections } = await import("../core/edits.js");
 	const rect = await import("../components/rect/rect.js");
 	const circle = await import("../components/circle/circle.js");
@@ -145,8 +145,8 @@ test("swapping two nodes' connections moves each to the same port on the other, 
 	const document = {
 		nodes: {
 			n: { component: "number", x: 0, y: 0, data: { key: "size" } },
-			r: { component: "rect", x: 0, y: 0, data: {} },
-			c: { component: "circle", x: 0, y: 0, data: {} },
+			r: { component: "rect", x: 10, y: 20, data: {} },
+			c: { component: "circle", x: 300, y: 400, data: {} },
 			f: { component: "frame", x: 0, y: 0, data: {} },
 		},
 		edges: {
@@ -158,9 +158,18 @@ test("swapping two nodes' connections moves each to the same port on the other, 
 	const swapped = applyTransaction(document, swapConnections(document, components, ["r", "c"]));
 	assert.deepEqual(links(swapped), ["a:n.size>c.x", "b:c.marks>f.marks", "c:r.marks>f.marks"], "same edge ids, so the Frame's order of marks is kept");
 
+	assert.deepEqual([swapped.nodes.r.x, swapped.nodes.r.y, swapped.nodes.c.x, swapped.nodes.c.y], [300, 400, 10, 20], "and they trade places");
+
+	// A connection that does not fit the other node stays where it is; the rest still swap.
 	const unfit = { ...document, edges: { ...document.edges, w: { from: { node: "n", output: "size" }, to: { node: "r", input: "width" } } } };
-	assert.equal(swapConnections(unfit, components, ["r", "c"]), null, "a circle has no width input, so nothing moves");
-	assert.equal(swapConnections(document, components, ["n", "f"]), null, "a frame has no size output");
+	const partly = applyTransaction(unfit, swapConnections(unfit, components, ["r", "c"]));
+	assert.deepEqual(links(partly), ["a:n.size>c.x", "b:c.marks>f.marks", "c:r.marks>f.marks", "w:n.size>r.width"], "a circle has no width input, so that one stays on the rect");
+	assert.equal(partly.nodes.c.x, 10);
+
+	// When nothing fits, nothing moves: not a connection, not a place.
+	assert.equal(swapConnections(document, components, ["n", "f"]), null, "a frame has no size output, a number no marks input");
+	const onlyUnfit = { ...document, edges: { w: unfit.edges.w } };
+	assert.equal(swapConnections(onlyUnfit, components, ["r", "c"]), null);
 });
 
 test("swapping turns a connection between the two around, and finds outputs only evaluation names", async () => {
@@ -839,4 +848,50 @@ test("duplicating a node repeats its References, duplicating both joins the copi
 test("duplicating a source does not repeat its References into nodes left behind", () => {
 	const { transaction } = duplicateNodes(referenced(), ["k"], { dx: 0, dy: 300, newId: counter("n") });
 	assert.deepEqual(added(referenced(), applyTransaction(referenced(), transaction)), []);
+});
+
+test("duplicating without connections drops every edge to a node left behind, keeping only those between the copies", () => {
+	let n = 0;
+	const lone = duplicateNodes(sketch(), ["b"], { dx: 0, dy: 100, newId: () => `n${++n}`, connections: false });
+	const after = applyTransaction(sketch(), lone.transaction);
+	assert.deepEqual(after.nodes[lone.ids[0]], { component: "circle", x: 200, y: 100, data: {} });
+	assert.deepEqual(after.edges, sketch().edges, "no edge added for a lone copy");
+
+	n = 0;
+	const pair = duplicateNodes(sketch(), ["a", "b"], { dx: 0, dy: 100, newId: () => `p${++n}`, connections: false });
+	const added = Object.entries(applyTransaction(sketch(), pair.transaction).edges).filter(([id]) => !(id in sketch().edges));
+	assert.deepEqual(added.map(([, edge]) => edge), [{ from: { node: pair.ids[0], output: "value" }, to: { node: pair.ids[1], input: "radius" } }]);
+});
+
+const kinds = {
+	number: { inputs: {}, outputs: { value: { kind: "number" } } },
+	circle: { inputs: { radius: { kind: "number" } }, outputs: { marks: { kind: "marks" }, handle: { kind: "handle" } } },
+	stamp: { inputs: {}, outputs: { shape: { kind: "marks" } } },
+	frame: { inputs: { marks: { kind: "marks", collect: true }, handle: { kind: "handle", collect: true } }, outputs: { marks: { kind: "marks" } } },
+};
+
+test("markComponents lists, sorted, the components with a marks output", () => {
+	assert.deepEqual(markComponents(kinds), ["circle", "frame", "stamp"]);
+});
+
+test("adding a node into a Frame wires its marks and its Handle into the Frame, in one transaction", () => {
+	const transaction = addNodeIntoFrame(sketch(), kinds, "c", { component: "circle", id: "n", x: 10, y: 20, newId: counter("e") });
+	const after = applyTransaction(sketch(), transaction);
+	assert.equal(transaction.name, "add circle into c");
+	assert.deepEqual(after.nodes.n, { component: "circle", x: 10, y: 20, data: {} });
+	const added = Object.entries(after.edges).filter(([id]) => !(id in sketch().edges)).map(([, edge]) => edge);
+	assert.deepEqual(added, [
+		{ from: { node: "n", output: "marks" }, to: { node: "c", input: "marks" } },
+		{ from: { node: "n", output: "handle" }, to: { node: "c", input: "handle" } },
+	]);
+});
+
+test("adding a node into a Frame without a Handle wires only its marks, whatever the output is called", () => {
+	const after = applyTransaction(sketch(), addNodeIntoFrame(sketch(), kinds, "c", { component: "stamp", id: "n", x: 0, y: 0, newId: counter("e") }));
+	const added = Object.entries(after.edges).filter(([id]) => !(id in sketch().edges)).map(([, edge]) => edge);
+	assert.deepEqual(added, [{ from: { node: "n", output: "shape" }, to: { node: "c", input: "marks" } }]);
+});
+
+test("adding a node with no marks output into a Frame is refused", () => {
+	assert.equal(addNodeIntoFrame(sketch(), kinds, "c", { component: "number", id: "n", x: 0, y: 0, newId: counter("e") }), null);
 });

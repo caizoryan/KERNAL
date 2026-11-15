@@ -82,3 +82,13 @@ test("deferred title release only narrows the selection captured at press", () =
   { ...selection, nodes: ["a", "b"] },
  ]) assert.equal(step.deferredPickSelection(picked, selection, current), null, "changed selection invalidates narrowing, even if later restored");
 });
+
+test("pickIntent: a title press with ⌥ duplicates, with ⌥⌘ duplicates without connections", () => {
+ const selection = { nodes: ["a"], edges: [], ties: [] };
+ assert.equal(step.pickIntent(selection, { nodes: ["a"] }, { surface: "title", altKey: true, defer: true }).action, "duplicate");
+ assert.equal(step.pickIntent(selection, { nodes: ["a"] }, { surface: "title", altKey: true, metaKey: true, defer: true }).action, "duplicate-unconnected");
+ assert.equal(step.pickIntent(selection, { nodes: ["a"] }, { surface: "title", altKey: true, ctrlKey: true, defer: true }).action, "duplicate-unconnected");
+ assert.equal(step.pickIntent(selection, { nodes: ["a"] }, { surface: "title", metaKey: true, defer: true }).action, "pass-through");
+ assert.equal(step.pickIntent(selection, { nodes: ["a"] }, { surface: "title", altKey: true, shiftKey: true, defer: true }).action, null, "⇧ toggles the selection");
+ assert.equal(step.pickIntent(selection, { nodes: ["a"] }, { surface: "board", altKey: true, metaKey: true }).action, null);
+});

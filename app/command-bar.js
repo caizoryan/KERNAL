@@ -3,7 +3,7 @@
 // A command is { label, kind, run, enabled?, hint? }: `kind` is "Add" or "Action"; a disabled one is
 // hidden. `run` is told which modifiers were held ({ shift }), so ⇧⏎ can do a variant of ⏎; `hint` is an
 // optional accessor for small text (null for none) saying what the modifiers do. The active command's
-// hint shows at the bottom of the bar.
+// hint shows at the bottom of the bar. `placeholder` (an accessor) says what the bar is for.
 
 import h from "solid-js/h";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
@@ -16,7 +16,7 @@ export function filterCommands(commands, query) {
 	return matching.map((command, index) => ({ command, index })).sort((a, b) => starts(a.command) - starts(b.command) || a.index - b.index).map(({ command }) => command);
 }
 
-export function CommandBar({ open, setOpen, commands }) {
+export function CommandBar({ open, setOpen, commands, placeholder = () => "Add a component or run an action…" }) {
 	const [query, setQuery] = createSignal("");
 	const [active, setActive] = createSignal(0);
 	const shown = createMemo(() => filterCommands(commands().filter((command) => command.enabled?.() ?? true), query()));
@@ -53,7 +53,7 @@ export function CommandBar({ open, setOpen, commands }) {
 				h("input", {
 					ref: (element) => (input = element),
 					type: "text",
-					placeholder: "Add a component or run an action…",
+					placeholder,
 					value: query,
 					onInput: (event) => (setQuery(event.target.value), setActive(0)),
 					onKeyDown,

@@ -23,9 +23,9 @@ test("nodePosition prefers pins, then grid, then saved position", () => {
 
 test("nodePort uses rows, Frame title, hidden names and pinned screen coordinates", () => {
 	const args = { node: { x: 10, y: 20, component: "frame" }, size: { width: 100 }, names: ["a", "b"], side: "output", name: "b" };
-	assert.deepEqual(nodePort(args), { x: 110, y: 74 });
+	assert.deepEqual(nodePort(args), { x: 110, y: 83 }); // a Frame's second row: 1 + 24 + 2, then 24 + 12
 	assert.deepEqual(nodePort({ ...args, noPortNames: true }), { x: 110, y: 51.5 });
-	assert.deepEqual(nodePort({ ...args, pin: { x: 50, y: 60 }, view: { pan: { x: 10, y: 20 }, zoom: 2 } }), { x: 70, y: 47 });
+	assert.deepEqual(nodePort({ ...args, pin: { x: 50, y: 60 }, view: { pan: { x: 10, y: 20 }, zoom: 2 } }), { x: 70, y: 51.5 });
 });
 
 
@@ -94,4 +94,12 @@ test("resize and view-grid decisions clamp and preserve the opposite resize corn
  assert.equal(movedPastClick(1, 1), false);
  assert.equal(movedPastClick(4, 0), true);
  assert.deepEqual(regionBounds({ x0: 10, y0: 20, x1: 0, y1: 0 }), { left: 0, top: 0, width: 10, height: 20 });
+});
+
+test("frameSourcePlacement puts a new source under the lowest one feeding the Frame, else to the Frame's left", async () => {
+	const { frameSourcePlacement } = await import("../core/board-layout.js");
+	const frame = { x: 1000, y: 200 };
+	assert.deepEqual(frameSourcePlacement(frame, []), { x: 1000 - 180 - 120, y: 200 });
+	const sources = [{ x: 500, y: 100, height: 80 }, { x: 520, y: 150, height: 200 }, { x: 600, y: 300, height: 10 }];
+	assert.deepEqual(frameSourcePlacement(frame, sources), { x: 520, y: 150 + 200 + 30 });
 });

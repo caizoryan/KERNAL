@@ -17,14 +17,17 @@
 //   ⌫                         delete selection ⌘C ⌘V                  copy, paste
 //   ⌘G                        group selection  ⌘A                     select all
 //   I                         show / hide the Inspector
-//   ⌘I                        two selected nodes swap connections (when every one fits the other)
+//   ⌘I                        two selected nodes swap places and the connections that fit the other
 //   ⌘M                        merge the first selected node into the second (same component)
 //   ⇧C                        connect the first selected node to the second, picking each pair of ports
 //   ⌥⌘C                       connect every output of the left node to the right one's input of its name
 //   ⌘K                        command bar: add a component, run an action
+//   ⏎ (only a Frame selected) command bar of components with marks, added wired into the Frame
 //   ⌘= / ⌘-                   zoom in / out about the middle of the view
 //   ⌘ click a title           pass through: skip the node's transform, hand on what it receives
 //   ⌥ click a title           duplicate  ⌘⇧G  ungroup
+//   ⌥⌘ click a title          duplicate without connections (only edges between the copies)
+//   ⌥ / ⌥⌘ click a Handle     duplicate its node below it, with / without connections
 //   S / V / T                 normal mode / view mode / tune mode   ⌘⌥⇧⏎  reset focus
 //   ⇧F                        spotlight the selected Frame (again, or nothing selected: stop)
 //   view mode: → ←            less / more      ↓ ↑                    narrower / wider focus (see /core/focus.js)
@@ -37,12 +40,12 @@ import { withDefaults } from "/core/evaluate.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
 import { crossedEdges, paddedBar, tieAtPoint, tieOnRoute, tieGestureHint, routeAt, routePath } from "/core/ties.js";
-import { addNode, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeSelection, renameNode, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
+import { addNode, addNodeIntoFrame, markComponents, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeSelection, renameNode, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
 import { centredPan, inView, openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
 import { boardToScreen, screenToBoard } from "/core/pinned.js";
-import { nodeShown, nodePosition, regionSelection, pastePlacement, spotlightScale, portsOf, actionableNodes, shiftedPoint, movedPastClick, boardDelta, regionBounds, resizedNode, wheelZoom, stepLevel, stepFocus, gridCursor, viewGridPoint, viewGridSelection, listedOutline, relativePoint, centrePoint, roundedPoint, titleParticipants, limitedFocus, horizontalOrder, keyZoom } from "/core/board-layout.js";
+import { ROW, nodeShown, nodePosition, regionSelection, pastePlacement, spotlightScale, portsOf, actionableNodes, shiftedPoint, movedPastClick, boardDelta, regionBounds, resizedNode, wheelZoom, stepLevel, stepFocus, gridCursor, viewGridPoint, viewGridSelection, listedOutline, relativePoint, centrePoint, roundedPoint, frameSourcePlacement, titleParticipants, limitedFocus, horizontalOrder, keyZoom } from "/core/board-layout.js";
 import { sourceLabel } from "/core/inspector.js";
 import { nudgeController } from "./nudge-controller.js";
 import { editGesture } from "/core/edit-gesture.js";
@@ -58,7 +61,7 @@ import { documentReaders } from "./readers.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
 import { ConnectBar } from "./connect-bar.js";
-import { CAMERA, LOCKED, UNLOCKED, PIN, PINNED } from "./glyph.js";
+import { BACK, CAMERA, LOCKED, PIN, PINNED, PLUS, UNLOCKED } from "./glyph.js";
 
 // Must match --node-border, --title and --row in tokens.css: edges meet ports at these offsets.
 const TITLE = 1 + 60;
@@ -76,7 +79,6 @@ function category(component) {
 	if (Object.values(component.outputs ?? {}).some((port) => port.kind === "marks")) return "marks";
 	return "other";
 }
-const ROW = 24;
 const CLUSTER_PADDING = 16;
 const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
@@ -265,6 +267,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		// One gesture over several nodes: `(fieldsByNode, live)` previews the operations for all of
 		// them, and on release commits them as a single Transaction (one Log entry).
 		editMany: (name) => gestures.nodes(name),
+		duplicateBelow: (id, options) => duplicateBelow(id, options), // declared further down
 	};
 
 	let element;
@@ -408,8 +411,20 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 	};
 
-	const duplicate = (ids) => {
-		const copy = duplicateNodes(document(), ids, { dx: 30, dy: 30, newId });
+	// `connections: false` copies only the edges between the duplicated nodes (⌥⌘).
+	const duplicate = (ids, { connections = true } = {}) => {
+		const copy = duplicateNodes(document(), ids, { dx: 30, dy: 30, newId, connections });
+		batch(() => {
+			run(copy.transaction);
+			select(copy.ids);
+		});
+	};
+
+	// ⌥-press on a selected node's Handle: one copy, connections kept (⌥⌘: none kept), placed under
+	// the node on the Board (its measured height plus a gap) and selected in its place.
+	const DUPLICATE_GAP = 30;
+	const duplicateBelow = (id, { connections = true } = {}) => {
+		const copy = duplicateNodes(document(), [id], { dx: 0, dy: size(id).height + DUPLICATE_GAP, newId, connections });
 		batch(() => {
 			run(copy.transaction);
 			select(copy.ids);
@@ -441,6 +456,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		const ids = titleParticipants(actionNodes(), id);
 		if (picked.action === "pass-through") return run(passThroughNodes(document(), ids));
 		if (picked.action === "duplicate") return duplicate(ids);
+		if (picked.action === "duplicate-unconnected") return duplicate(ids, { connections: false });
 		changeView(selectView, picked.press);
 		if (!picked.move) return;
 		const pressedSelection = selection();
@@ -518,6 +534,23 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 	};
 
+	// Adds `component` wired into `frame` (marks, and Handle when it has one), under the Frame's other
+	// sources, and selects it.
+	const addIntoFrame = (frame, component) => {
+		const sources = Object.values(read.edges())
+			.filter((edge) => edge.to.node === frame && components[read.node(edge.to.node)?.component]?.inputs?.[edge.to.input]?.kind === "marks")
+			.map((edge) => edge.from.node)
+			.filter((node, index, all) => all.indexOf(node) === index && read.node(node))
+			.map((node) => ({ x: read.node(node).x, y: read.node(node).y, height: size(node).height }));
+		const id = `${component}-${newId()}`;
+		const transaction = addNodeIntoFrame(document(), components, frame, { component, id, newId, ...roundedPoint(frameSourcePlacement(read.node(frame), sources)) });
+		if (!transaction) return;
+		batch(() => {
+			run(transaction);
+			setView(panelsView(selectView(current(), { nodes: [id] }), { palette: false }));
+		});
+	};
+
 	// ---- keyboard and clipboard (ignored while typing in a control)
 	const typing = (event) => event.target.closest?.("input, textarea, select, [contenteditable]");
 	const deleteSelection = () => {
@@ -528,7 +561,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 	const toggleInspector = () => changeView(panelsView, { inspector: !panels().inspector });
 	const group = () => run(groupNodes(document(), actionNodes(), { id: newId() }));
-	// Two selected nodes trade connections when all of them fit the other (see swapConnections).
+	// Two selected nodes trade places and the connections that fit the other; none fitting, nothing moves (see swapConnections).
 	const swappable = () => actionNodes().length === 2 && swapConnections(document(), components, actionNodes(), results()) !== null;
 	const swap = () => {
 		const swapped = actionNodes().length === 2 && swapConnections(document(), components, actionNodes(), results());
@@ -586,11 +619,24 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- the command bar (⌘K): every component to add, and the actions the keyboard also reaches
 	const [commandBarOpen, setCommandBarOpen] = createSignal(false);
+	// ⏎ with only a Frame selected opens the bar for that Frame: just the components with a marks output,
+	// each added wired into it. Null is the ordinary bar.
+	const [commandFrame, setCommandFrame] = createSignal(null);
+	const openCommandBar = (frame = null) => batch(() => (setCommandFrame(frame), setCommandBarOpen(true)));
+	const loneFrame = () => (actionNodes().length === 1 && !selectedEdges().length && !selectedTies().length && isFrame(actionNodes()[0]) ? actionNodes()[0] : null);
+	const frameCommands = (frame) =>
+		markComponents(components).map((component) => ({
+			kind: "Add",
+			label: component,
+			icon: () => Icon(components[component], 32),
+			run: () => addIntoFrame(frame, component),
+			hint: () => `⏎ add into ${frame}, its marks and Handle wired in`,
+		}));
 	const hasNodes = () => actionNodes().length > 0;
 	const hasSelection = () => hasNodes() || selectedEdges().length > 0 || selectedTies().length > 0;
 	const inCluster = () => Object.values(read.clusters()).some((cluster) => cluster.nodes.some((node) => actionNodes().includes(node)));
 	// A function, not a memo: reloading swaps components in place, and the bar reads this when it opens.
-	const commands = () => [
+	const commands = () => (commandFrame() ? frameCommands(commandFrame()) : [
 		...Object.keys(components)
 			.sort()
 			.map((component) => ({
@@ -609,7 +655,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Stop the Spotlight", run: () => setSpotlight(null), enabled: () => spotlight() !== null },
 		{ kind: "Action", label: "Duplicate selection", run: () => duplicate(actionNodes()), enabled: hasNodes },
 		{ kind: "Action", label: "Group selection", run: group, enabled: hasNodes },
-		{ kind: "Action", label: "Swap the two selected nodes' connections", run: swap, enabled: swappable },
+		{ kind: "Action", label: "Swap the two selected nodes", run: swap, enabled: swappable },
 		{ kind: "Action", label: "Merge the first selected node into the second", run: merge, enabled: mergeable },
 		{ kind: "Action", label: "Connect the first selected node to the second…", run: openConnectBar, enabled: twoSelected },
 		{ kind: "Action", label: "Connect the left selected node's outputs to the right one's inputs of the same name", run: connectMatchingPorts, enabled: () => matching() !== null },
@@ -618,7 +664,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Show or hide the Inspector", run: toggleInspector },
 		{ kind: "Action", label: "Reset view", run: () => changeView(resetView) },
 		{ kind: "Action", label: "Clear selection", run: () => select([]), enabled: hasSelection },
-	];
+	]);
 
 	// ---- nudging: arrows move the selected nodes with a movable Handle by 1 point (10 with ⇧). A run
 	// of presses accumulates one offset from where it began, previews live, and commits as a single
@@ -629,7 +675,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const onKeyDown = (event) => {
 		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
 			event.preventDefault();
-			return setCommandBarOpen(!commandBarOpen());
+			return commandBarOpen() ? setCommandBarOpen(false) : openCommandBar();
 		}
 		const command = event.metaKey || event.ctrlKey;
 		if (command && (event.key === "=" || event.key === "+" || event.key === "-")) {
@@ -640,6 +686,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		if (typing(event)) return;
 		if (!command && !event.altKey && nudge(event)) return event.preventDefault();
 		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
+		else if (!command && !event.altKey && !event.shiftKey && event.key === "Enter" && loneFrame()) openCommandBar(loneFrame());
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (command && !event.altKey && event.key.toLowerCase() === "i") swap();
 		else if (command && !event.altKey && event.key.toLowerCase() === "m") merge();
@@ -854,17 +901,19 @@ export function Board({ document, components, results, transact, preview, view, 
 		h(Show, { when: () => tieLine()?.hint }, () => h("div.tie-hint", { style: () => ({ left: `${shiftedPoint(tieLine().screen, 14, 14).x}px`, top: `${shiftedPoint(tieLine().screen, 14, 14).y}px` }) }, () => tieLine().hint)),
 		h(Show, { when: untieHint }, () => h("div.tie-hint", { style: () => ({ left: `${shiftedPoint(untieHint(), 14, 14).x}px`, top: `${shiftedPoint(untieHint(), 14, 14).y}px` }) }, "untie")),
 		h("div.pinned-layer", h(For, { each: pinnedIds }, (id) => nodeView(id))),
-		CommandBar({ open: commandBarOpen, setOpen: setCommandBarOpen, commands }),
+		CommandBar({
+			open: commandBarOpen,
+			setOpen: setCommandBarOpen,
+			commands,
+			placeholder: () => (commandFrame() ? `Add into ${commandFrame()}: a component with marks…` : "Add a component or run an action…"),
+		}),
 		ConnectBar({ nodes: connectBarNodes, close: () => setConnecting(null), connect: connectPorts }),
 		// The Outline takes the Palette's corner in tune mode.
 		h(Show, {
 			when: tune,
 			fallback: () =>
 				Palette({
-					open: () => panels().palette,
-					setOpen: (palette) => changeView(panelsView, { palette }),
-					components,
-					add,
+					openCommandBar: () => openCommandBar(),
 					spotlight,
 					spotlightLocked,
 					setSpotlightLocked: (spotlightLocked) => changeView(lockSpotlightView, spotlightLocked),
@@ -886,6 +935,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		Inspector({
 			open: () => Boolean(panels().inspector),
 			setOpen: (inspector) => changeView(panelsView, { inspector }),
+			width: () => panels().inspectorWidth ?? null,
+			setWidth: (inspectorWidth) => changeView(panelsView, { inspectorWidth }),
 			document,
 			readers: read,
 			edges: indexedEdges,
@@ -987,11 +1038,15 @@ function PreviewButton() {
 	);
 }
 
-function Palette({ open, setOpen, components, add, spotlight = () => null, spotlightLocked = () => true, setSpotlightLocked = () => {} }) {
+// The top-left corner: back to the Documents page, + for the command bar (where nodes are added),
+// the preview image, and the Spotlight's lock.
+function Palette({ openCommandBar, spotlight = () => null, spotlightLocked = () => true, setSpotlightLocked = () => {} }) {
 	return h(
 		"div.palette",
 		{ onPointerDown: (event) => event.stopPropagation() },
-		h("div.palette-buttons", h("button", { onClick: () => setOpen(!open()) }, () => (open() ? "×" : "+")),
+		h("div.palette-buttons",
+			h("a.icon-button.back-button", { href: "/", title: "Back to Documents", "aria-label": "Back to Documents" }, BACK()),
+			h("button.icon-button", { onClick: openCommandBar, title: "Add a node or run a command (⌘K)", "aria-label": "Open the command bar" }, PLUS()),
 			PreviewButton(),
 			// The Spotlight's lock, shown while a Frame is spotlit.
 			h(Show, { when: spotlight }, () =>
@@ -1005,14 +1060,6 @@ function Palette({ open, setOpen, components, add, spotlight = () => null, spotl
 					},
 					() => (spotlightLocked() ? LOCKED() : UNLOCKED())
 				)
-			)
-		),
-		h(Show, { when: open }, () =>
-			h(
-				"ul",
-				Object.keys(components)
-					.sort()
-					.map((component) => h("li", h("button", { onClick: () => add(component) }, component)))
 			)
 		)
 	);
@@ -1118,11 +1165,13 @@ function SpotlightView({ id, component, data, result, editor, windowSize, locked
 // The two ways a Display edits its node's data (see NodeView, and the Outline's Displays): `edit`
 // one field, `editFields` several in one gesture and one undo step. `extra` operations (a rename
 // moving the edges that leave the renamed output) join the same transaction; `name` names it in
-// the Log in place of the fields it sets.
+// the Log in place of the fields it sets. `edit.cancel()` ends a live `edit` with nothing committed.
 function fieldEdits({ id, gestures }) {
 	const one = gestures.node(id);
 	const many = gestures.node(id);
-	return { edit: (field, value, live) => one.field(field, value, live), editFields: many };
+	const edit = (field, value, live) => one.field(field, value, live);
+	edit.cancel = one.cancel; // drop a live edit uncommitted (see core/edit-gesture.js)
+	return { edit, editFields: many };
 }
 
 function NodeView({

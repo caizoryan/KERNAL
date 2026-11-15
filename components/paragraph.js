@@ -9,6 +9,7 @@ export const schema = {
 	height: { kind: "number", default: 300, group: "transform" },
 	fontFamily: { kind: "string", default: "Times New Roman", control: "font", group: "typography" },
 	fontSize: { kind: "number", default: 9, group: "typography" },
+	fontStyle: { kind: "choice", options: ["normal", "italic"], default: "normal", group: "typography" },
 };
 export const inputs = Object.fromEntries(Object.entries(schema).map(([key, field]) => [key, { kind: field.kind }]));
 export const outputs = { marks: { kind: "marks" } };
@@ -28,6 +29,7 @@ export function transform(props) {
 				fill: "black",
 				fontFamily: word.length > 4 ? "sans-serif" : props.fontFamily,
 				...(props.fontSize ? { fontSize: props.fontSize } : {}),
+				...(props.fontStyle === "italic" && { fontStyle: "italic" }),
 			});
 			x += paragraphWordWidth(word) + paragraphWordWidth(" ");
 		}

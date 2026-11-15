@@ -13,9 +13,16 @@ export function nodePosition({ node, pin, grid, view }) {
 	return { x: node?.x ?? 0, y: node?.y ?? 0 };
 }
 
+// A port row's height and where the first row starts below a node's top: its 1px outline, the
+// header (60px, or 24px on a Frame) and the 2px padding above the rows. Mirrors --row, --title
+// and .ports in app/style.css; the Board's minimum node height reads ROW from here.
+export const ROW = 24;
+const FIRST_ROW = 1 + 60 + 2;
+const FRAME_FIRST_ROW = 1 + 24 + 2;
+
 export function nodePort({ node, pin, grid, view, size, names, side, name, noPortNames }) {
 	const row = Math.max(0, names.indexOf(name));
-	const offset = { x: side === "output" ? size.width : 0, y: noPortNames ? 63 / 2 : (node?.component === "frame" ? 27 : 63) + row * 18 + 9 };
+	const offset = { x: side === "output" ? size.width : 0, y: noPortNames ? FIRST_ROW / 2 : (node?.component === "frame" ? FRAME_FIRST_ROW : FIRST_ROW) + row * ROW + ROW / 2 };
 	if (pin) return pinnedPort(pin, offset, view);
 	const { x, y } = nodePosition({ node, grid });
 	return { x: x + offset.x, y: y + offset.y };
@@ -112,6 +119,14 @@ export function listedOutline(groups, tune) {
 export const relativePoint = (point, rect) => ({ x: point.x - rect.left, y: point.y - rect.top });
 export const centrePoint = (rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
 export const roundedPoint = ({ x, y }) => ({ x: Math.round(x), y: Math.round(y) });
+
+// Where a node added into a Frame goes: under the lowest node already feeding it (`sources`: their
+// Board x, y and measured height), `gap` below, or with none, `lead` to the left of the Frame at its top.
+export function frameSourcePlacement(frame, sources, { width = 180, lead = 120, gap = 30 } = {}) {
+	if (!sources.length) return { x: frame.x - width - lead, y: frame.y };
+	const lowest = sources.reduce((low, source) => (source.y + source.height > low.y + low.height ? source : low));
+	return { x: lowest.x, y: lowest.y + lowest.height + gap };
+}
 export const titleParticipants = (selection, id) => selection.includes(id) ? selection : [id];
 export const limitedFocus = (focus, count) => Math.min(count - 1, focus);
 export const horizontalOrder = (ids, position) => [...ids].sort((a, b) => position(a).x - position(b).x);

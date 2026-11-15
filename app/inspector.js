@@ -23,10 +23,13 @@ import { typography } from "./typography.js";
 import { transform } from "./transform.js";
 import { documentReaders } from "./readers.js";
 import { ThemeSwitch } from "./theme.js";
+import { onEdgeResizeDown } from "./edge-resize.js";
+
+const MIN_WIDTH = 240; // as .inspector-body's min-width
 
 const LAYOUTS = { typography, transform };
 
-export function Inspector({ open, setOpen, document, components, results, selection, transact, preview, rename = () => null, reveal = () => {}, readers, edges }) {
+export function Inspector({ open, setOpen, width = () => null, setWidth = () => {}, document, components, results, selection, transact, preview, rename = () => null, reveal = () => {}, readers, edges }) {
 	const read = readers ?? documentReaders(document);
 	const entries = createMemo(() => inspect(document(), components, selection(), results(), edges?.()));
 	// Controls are kept across edits (rebuilding one mid-gesture would drop it), so the list is
@@ -51,9 +54,14 @@ export function Inspector({ open, setOpen, document, components, results, select
 	const lists = createMemo(() => connections(document(), components, selection(), results(), edges?.()));
 	const entry = (key) => entries().find((other) => key.endsWith(`\0${other.name}\0${other.kind}`));
 
+	// The body's left edge: dragged, it sets the width (view state), kept between the CSS min and max widths.
+	let body;
+	const onResizeDown = (event) => onEdgeResizeDown(event, { panel: () => body, side: "left", min: MIN_WIDTH, setWidth });
+
 	return h(
 		"div.inspector",
 		{ onPointerDown: (event) => event.stopPropagation(), onWheel: (event) => event.stopPropagation() },
+		h(Show, { when: open }, () => h("div.inspector-resize", { title: "Drag to resize the Inspector", onPointerDown: onResizeDown })),
 		// The theme swatches share the top-right corner, left of the toggle.
 		h(
 			"div.inspector-head",
@@ -63,6 +71,7 @@ export function Inspector({ open, setOpen, document, components, results, select
 		h(Show, { when: open }, () =>
 			h(
 				"div.inspector-body",
+				{ ref: (element) => (body = element), style: () => (width() ? { width: `${width()}px` } : {}) },
 				h(Show, { when: () => selection().length > 0, fallback: h("p.inspector-hint", "Select a node to edit its fields.") }, () => [
 					// A single selected node's name: its id, renamed here (or by double-clicking its header).
 					// In an element of its own: straight in this array, its coming and going (one node selected,
@@ -219,11 +228,11 @@ function Field({ entry, document, read, components, transact, preview, slot = {}
 					"div.inspector-row",
 					{ classList: () => ({ searching: !!search(), broken: !!row()?.broken }), onKeyDown: typed },
 					// A broken Reference gives the input back to its own value, so its red chip sits above the Control.
-					h(Show, { when: () => row()?.broken }, () => Chip({ row, read, transact, open, reveal })),
+					h(Show, { when: () => row()?.broken }, () => Chip({ row, document, read, transact, open, reveal })),
 					h(
 						Show,
 						{ when: () => row()?.wired, fallback: (slot.control ?? control)(entry().field, () => row()?.value, editRow(index)) },
-						() => Chip({ row, read, transact, open, reveal })
+						() => Chip({ row, document, read, transact, open, reveal })
 					),
 					h(
 						Show,
@@ -249,7 +258,7 @@ function Field({ entry, document, read, components, transact, preview, slot = {}
 
 // A wired row's source as an `@node.output` chip: clicking it selects the source node and brings it into view, ⌘/Ctrl-click opens the search, × cuts the edge (the field's own Control comes
 // back), and the toggle switches the edge between drawn and a Reference.
-function Chip({ row, read, transact, open, reveal }) {
+function Chip({ row, document, read, transact, open, reveal }) {
 	const click = (event) => {
 		const source = read.edge(row()?.edges?.[0])?.from?.node;
 		if (event.metaKey || event.ctrlKey || !source || !read.node(source)) open();
@@ -316,7 +325,7 @@ function Connections({ list, document, read, components, results, selection, tra
 			"div.inspector-row",
 			{ classList: () => ({ searching: searching() }) },
 			edge
-				? Chip({ row, read, transact, open, reveal })
+				? Chip({ row, document, read, transact, open, reveal })
 				: h("button.reference-button.reference-empty", { type: "button", title: `Add a source for ${list.input} (@)`, onClick: open }, "@"),
 			h(Show, { when: searching }, () =>
 				ReferenceSearch({ document, components, target, kind: list.kind, onPick: pick, onEscape: () => setSearching(false), onClose: () => setSearching(false) })

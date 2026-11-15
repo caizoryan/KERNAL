@@ -97,6 +97,21 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 	// the Frame's points; it is never part of what is drawn or exported.
 	const overlay = document.createElement("div");
 	overlay.className = "frame-handles";
+	// ⌥-press anywhere on a mounted Handle (box, grip or dot) duplicates its node instead of dragging,
+	// keeping its connections; ⌥⌘ duplicates it alone. Caught on the way down, before the Handle's own
+	// listeners or the stage's select.
+	overlay.addEventListener(
+		"pointerdown",
+		(event) => {
+			if (!event.altKey || event.button !== 0 || !editor?.duplicateBelow) return;
+			const node = event.target.closest?.("[data-handle-node]")?.dataset.handleNode;
+			if (!node) return;
+			event.preventDefault();
+			event.stopPropagation();
+			editor.duplicateBelow(node, { connections: !(event.metaKey || event.ctrlKey) });
+		},
+		{ capture: true },
+	);
 	const handles = createMemo(() => result()?.outputs?.handles ?? NO_MARKS);
 	// Client pixels to the Frame's points. `scale` is client pixels per point: the Board's zoom
 	// times the Frame's own (what the overlay's on-screen size against its size in points shows).
@@ -142,22 +157,22 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 			nodes.map((node) =>
 				createRoot((dispose) => {
 					const { handle } = handles().find((entry) => entry.node === node);
-					overlay.append(
-						handle.mount({
-							data: () => editor.data(node),
-							inputs: () => editor.results()[node]?.inputs ?? {},
-							wired: () => editor.results()[node]?.wired ?? [],
-							edit: editor.editFor(node),
-							moveSelection: editor.editMany && moveSelection,
-							point,
-							client,
-							scale,
-							frameZoom,
-							boardZoom,
-							cleanup: onCleanup,
-							track: (run) => createEffect(run),
-						}),
-					);
+					const root = handle.mount({
+						data: () => editor.data(node),
+						inputs: () => editor.results()[node]?.inputs ?? {},
+						wired: () => editor.results()[node]?.wired ?? [],
+						edit: editor.editFor(node),
+						moveSelection: editor.editMany && moveSelection,
+						point,
+						client,
+						scale,
+						frameZoom,
+						boardZoom,
+						cleanup: onCleanup,
+						track: (run) => createEffect(run),
+					});
+					root.dataset.handleNode = node;
+					overlay.append(root);
 					return dispose;
 				}),
 			),

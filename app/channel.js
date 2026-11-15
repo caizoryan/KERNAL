@@ -51,10 +51,25 @@ export function connect(name, viewer) {
 		}, 200);
 	}
 
-	const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
-	const send = (message) => socket.send(JSON.stringify(message));
+	// A dropped socket is reopened with backoff (0.5 s doubling to 5 s). On reconnect the server's
+	// Document replaces everything: pending Transactions and any gesture preview are dropped, not
+	// re-sent. This tab's View state is kept and sent back, since the server's copy may be behind it.
+	let socket = null;
+	let retryDelay = 500;
+	let reconnecting = false;
+	const send = (message) => {
+		if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+	};
 
-	socket.addEventListener("open", () => {
+	function open() {
+		socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+		socket.addEventListener("open", subscribe);
+		socket.addEventListener("message", receive);
+		socket.addEventListener("close", closed);
+	}
+
+	function subscribe() {
+		retryDelay = 500;
 		setConnected(true);
 		send({
 			type: "subscribe",
@@ -63,16 +78,18 @@ export function connect(name, viewer) {
 			headless: new URLSearchParams(location.search).has("headless"),
 			viewport: { width: innerWidth, height: innerHeight },
 		});
-	});
-	socket.addEventListener("message", async ({ data }) => {
+	}
+
+	async function receive({ data, target }) {
 		const message = JSON.parse(data);
 		if (message.type === "request") {
 			try {
 				if (!requestHandler) throw new Error("browser client is still starting");
 				const result = await requestHandler(message);
-				if (socket.readyState === WebSocket.OPEN) send({ type: "response", id: message.id, result });
+				// A reply belongs to the socket that asked; a newer one never saw the request.
+				if (target === socket) send({ type: "response", id: message.id, result });
 			} catch (error) {
-				if (socket.readyState === WebSocket.OPEN) send({ type: "response", id: message.id, error: error.message });
+				if (target === socket) send({ type: "response", id: message.id, error: error.message });
 			}
 			return;
 		}
@@ -81,7 +98,9 @@ export function connect(name, viewer) {
 			position = message.position ?? message.log?.at(-1)?.position ?? 0;
 			setRecent(message.log ?? []);
 		} else if (message.type === "view") {
-			setView(message.view);
+			if (reconnecting && view() !== undefined) send({ type: "view", view: view() });
+			else setView(message.view);
+			reconnecting = false;
 			settle();
 			return;
 		} else if (message.type === "transaction") {
@@ -110,15 +129,21 @@ export function connect(name, viewer) {
 		}
 		show();
 		settle();
-	});
-	socket.addEventListener("close", () => {
+	}
+
+	function closed() {
 		setConnected(false);
 		for (const waiter of waiting) {
 			clearTimeout(waiter.timer);
 			waiter.reject(new Error("Document channel disconnected"));
 		}
 		waiting.clear();
-	});
+		reconnecting = true;
+		setTimeout(open, retryDelay);
+		retryDelay = Math.min(retryDelay * 2, 5000);
+	}
+
+	open();
 
 	return {
 		onRequest(handler) {
@@ -147,7 +172,14 @@ export function connect(name, viewer) {
 
 		// Sends one transaction, ending any gesture preview. A `rename` ({ from, to }) moves this
 		// viewer's selection with the node at once; the server does the same for every viewer's view.
+		// While disconnected the transaction is refused (and any preview cleared): it would only be dropped on reconnect.
 		transact(transactionName, operations, { rename } = {}) {
+			if (!connected()) {
+				console.warn("transaction not sent, disconnected:", transactionName);
+				model.preview(null);
+				show();
+				return;
+			}
 			const transaction = { id: crypto.randomUUID(), name: transactionName, author, operations, ...(rename && { rename }) };
 			model.add(transaction);
 			batch(() => {

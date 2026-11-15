@@ -75,14 +75,16 @@ const draw = {
 	},
 };
 
-// Paints the current path, or `path` (a Path2D) when given.
-function paint(ctx, { fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle }, path) {
+// Paints the current path, or `path` (a Path2D) when given. `fillRule` "evenodd" fills by the
+// even-odd rule (holes where subpaths overlap); otherwise nonzero, as in SVG.
+function paint(ctx, { fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle, fillRule }, path) {
 	ctx.lineJoin = lineJoin ?? "miter";
 	ctx.lineCap = lineCap ?? "butt";
 	ctx.setLineDash(strokeStyle ?? []);
 	if (fill != null) {
 		ctx.fillStyle = colour(fill);
-		path ? ctx.fill(path) : ctx.fill();
+		const rule = fillRule === "evenodd" ? "evenodd" : "nonzero";
+		path ? ctx.fill(path, rule) : ctx.fill(rule);
 	}
 	if (stroke != null && strokeWeight > 0) {
 		ctx.strokeStyle = colour(stroke);

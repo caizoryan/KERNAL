@@ -18,6 +18,7 @@ export const schema = {
 	fill: { kind: "colour", default: "black", group: "style" },
 	weight: { kind: "number", default: null, min: 100, max: 900, step: 100, group: "typography" },
 	align: { kind: "choice", options: ["left", "center", "right"], default: "left", group: "typography" },
+	fontStyle: { kind: "choice", options: ["normal", "italic"], default: "normal", group: "typography" },
 };
 
 export const inputs = {
@@ -64,6 +65,7 @@ const graphicTransform = (inputs, data) => {
 				fontFamily: inputs.fontFamily,
 				fill: inputs.fill,
 				...(data.weight != null && { fontWeight: data.weight }),
+				...(data.fontStyle === "italic" && { fontStyle: "italic" }),
 				...(data.align && data.align !== "left" && { align: data.align }),
 			},
 		],

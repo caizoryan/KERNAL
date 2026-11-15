@@ -8,6 +8,41 @@ export function addNode(document, { id, component, x, y }) {
 	return { name: `add ${component}`, operations: [insert(["nodes", id], { component, x, y, data: {} })] };
 }
 
+// The components that can feed a Frame: those declaring an output of kind "marks", sorted by name.
+export function markComponents(components) {
+	return Object.keys(components)
+		.filter((name) => Object.values(components[name]?.outputs ?? {}).some((port) => port?.kind === "marks"))
+		.sort();
+}
+
+// The name of a port of `kind` among `ports`, preferring one called `preferred`; undefined if none.
+const portOfKind = (ports, kind, preferred) => {
+	const matching = Object.entries(typeof ports === "object" ? ports ?? {} : {}).filter(([, port]) => port?.kind === kind).map(([name]) => name);
+	return matching.includes(preferred) ? preferred : matching[0];
+};
+
+// Adds a node at (x, y) and wires it into `frame`: its marks output into the Frame's marks input and,
+// when both have one, its Handle into the Frame's handle input. Null when the component has no marks
+// output (or the Frame no marks input).
+export function addNodeIntoFrame(document, components, frame, { component, id, x, y, newId }) {
+	const outputs = components[component]?.outputs;
+	const inputs = components[document.nodes[frame]?.component]?.inputs;
+	const marksOut = portOfKind(outputs, "marks", "marks");
+	const marksIn = portOfKind(inputs, "marks", "marks");
+	if (!marksOut || !marksIn) return null;
+	const taken = { ...document.edges };
+	const edge = (output, input) => {
+		const edgeId = unused(taken, newId);
+		taken[edgeId] = true;
+		return insert(["edges", edgeId], { from: { node: id, output }, to: { node: frame, input } });
+	};
+	const operations = [...addNode(document, { id, component, x, y }).operations, edge(marksOut, marksIn)];
+	const handleOut = portOfKind(outputs, "handle", "handle");
+	const handleIn = portOfKind(inputs, "handle", "handle");
+	if (handleOut && handleIn) operations.push(edge(handleOut, handleIn));
+	return { name: `add ${component} into ${frame}`, operations };
+}
+
 // Adds a node in the middle of the selected connections. A connection is spliced when the new node
 // has an input that takes what it carries and an output of that kind the target input takes: A → B
 // becomes A → new → B. Any other connection is left as it is. With `each` false one node takes all
@@ -113,12 +148,13 @@ export function replaceNodes(document, components, ids, { component, newId }) {
 	return { transaction: { name: `replace with ${component}`, operations: [...rebuilt, ...emptiedTies(document, rebuilt)] }, ids: Object.values(renamed) };
 }
 
-// Swaps two nodes' connections: every connection into or out of one moves to the same port on the
-// other, and a connection between them turns around. It happens only when every connection fits:
-// the other node has a port of that name (an open-ended input takes any name, and an output may be
-// one only evaluation names, found in `results`) and, where both kinds are declared, of the same
-// kind. A connection naming no port always fits. Returns null when there is nothing to swap or a
-// connection would not fit.
+// Swaps two nodes: they trade places (x and y), and every connection into or out of one that fits
+// the other moves to the same port on it; a connection between them turns around when both its
+// ends fit. A connection fits when the other node has a port of that name (an open-ended input
+// takes any name, and an output may be one only evaluation names, found in `results`) and, where
+// both kinds are declared, of the same kind; one naming no port always fits. A connection that
+// does not fit stays with the node it is on. Returns null when no connection fits, so nothing
+// moves at all, places included.
 export function swapConnections(document, components, [a, b], results = {}) {
 	if (!a || !b || a === b || !document.nodes[a] || !document.nodes[b]) return null;
 	const other = { [a]: b, [b]: a };
@@ -136,10 +172,16 @@ export function swapConnections(document, components, [a, b], results = {}) {
 	for (const [id, edge] of Object.entries(document.edges)) {
 		const [from, to] = [other[edge.from.node], other[edge.to.node]];
 		if (!from && !to) continue;
-		if ((from && !fits(edge.from.node, "outputs", edge.from.output)) || (to && !fits(edge.to.node, "inputs", edge.to.input))) return null;
+		if ((from && !fits(edge.from.node, "outputs", edge.from.output)) || (to && !fits(edge.to.node, "inputs", edge.to.input))) continue;
 		operations.push(set(["edges", id], { ...structuredClone(edge), from: { ...edge.from, node: from ?? edge.from.node }, to: { ...edge.to, node: to ?? edge.to.node } }));
 	}
-	return operations.length ? { name: "swap connections", operations } : null;
+	if (!operations.length) return null;
+	const [first, second] = [document.nodes[a], document.nodes[b]];
+	for (const key of ["x", "y"]) {
+		if (first[key] === second[key] || first[key] === undefined || second[key] === undefined) continue;
+		operations.push(set(["nodes", a, key], second[key]), set(["nodes", b, key], first[key]));
+	}
+	return { name: "swap nodes", operations };
 }
 
 // Merges node `a` into node `b`, both of one component: every connection into or out of `a` moves to
@@ -523,7 +565,9 @@ export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newI
 // nodes joins the copies (through copied ties), and an edge to a node left behind is repeated to the
 // copy, staying on the original ties so the copy joins their bundle. A Reference belongs to the input
 // it fills, so one from a duplicated node into a node left behind is not repeated.
-export function duplicateNodes(document, ids, { dx, dy, newId }) {
+// With `connections: false` only the edges between duplicated nodes are copied: nothing joins a copy
+// to a node left behind, References included.
+export function duplicateNodes(document, ids, { dx, dy, newId, connections = true }) {
 	const duplicating = new Set(ids);
 	const renamed = {};
 	const operations = [];
@@ -532,8 +576,10 @@ export function duplicateNodes(document, ids, { dx, dy, newId }) {
 		renamed[old] = unused(document.nodes, newId);
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
 	}
-	const touching = Object.values(document.edges).filter((edge) => duplicating.has(edge.to.node) || (duplicating.has(edge.from.node) && !edge.reference));
 	const inside = (edge) => duplicating.has(edge.from.node) && duplicating.has(edge.to.node);
+	const touching = Object.values(document.edges).filter((edge) =>
+		connections ? duplicating.has(edge.to.node) || (duplicating.has(edge.from.node) && !edge.reference) : inside(edge),
+	);
 	const copying = {};
 	for (const edge of touching.filter(inside)) for (const tie of edge.ties ?? []) if (document.ties?.[tie]) copying[tie] = document.ties[tie];
 	const cloned = cloneTies(document, copying, { dx, dy, newId });

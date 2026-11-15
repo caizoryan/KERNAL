@@ -44,6 +44,7 @@
 	--red: #d46883; /* connected inputs, selection, errors, agents */
 	--spacing: #f24ea7; /* spacing handles, as in Figma */
 	--green: #4caf72; /* websocket connected */
+	--handle: #3d74f2; /* Handles over a Frame's paper; the themes leave it alone, unlike --blue */
 
 	/* colours: ground and ink */
 	--background: #9d9b9b; /* mid grey */
@@ -60,9 +61,7 @@
 	--field: #383838; /* Inspector fields: a filled, borderless box */
 	--field-hover: #444444;
 	--field-line: #ffffff1a; /* the faint outline round a field */
-	/* raised surfaces: a light edge top-left, a dark one bottom-right, and a soft shadow under */
-	--highlight: inset 1px 1px 0 #ffffff2e, inset -1px -1px 0 #00000026;
-	--field-shadow: var(--highlight), 0 1px 3px #00000066;
+	--field-shadow: 0 1px 3px #00000066; /* and the soft shadow under it */
 	--sunken: inset 1px 1px 2px #00000059; /* a slider's track, pressed into its panel */
 	--muted: #ffffff80; /* labels above fields */
 	--radius: 5px; /* fields and buttons */
@@ -71,15 +70,22 @@
 	--line: #161616; /* button, panel and connector borders */
 	--faint: #ffffff1f; /* unconnected inputs, rules */
 	--group: #ffff0022;
-	--shadow: var(--highlight), 0 4px 12px #00000059; /* nodes and panels */
-	--shadow-small: var(--highlight), 0 1px 3px #00000066;
-	--shadow-selected: var(--highlight), 0 6px 20px #00000073;
+	--shadow: 0 2px 8px #00000059; /* soft, under nodes and panels */
+	--shadow-small: 0 1px 3px #00000066;
+	--shadow-selected: 0 4px 16px #00000073;
 	--node-border: 1px; /* a node's outline; mirrored by TITLE in board.js */
 
-	/* themes: the swatches top right (theme.js). Black is the default above; blue tints the
-	   nodes, panels and fields from its one colour, below. */
+	/* themes: the swatches top right (theme.js). Black is the default above; blue and green tint
+	   the nodes, panels and fields from their one colour, below. */
 	--theme-black: #252525;
 	--theme-blue: #2f5cf0;
+	--theme-green: #112d1c; /* the nodes; the ground is --ground-green */
+	--ground-green: #79a98d; /* as far from the green nodes as the grey ground is from black ones */
+	--dot-green: #b5ccbe;
+	--theme-mustard: #dcbd6c; /* the swatch and the ground; the nodes are --ink-mustard */
+	--ink-mustard: #2b261d; /* the warm near-black of a brush edge on mustard paper */
+	--dot-mustard: #ecd89c;
+	--header-shade: #00000038; /* laid over a node's header, to darken it in any theme */
 
 	/* edges: grey curves with an X where they leave and an open arrow where they arrive */
 	--edge: #cfcfcf;
@@ -112,6 +118,8 @@
    slight tint toward the black theme's colour for it. Only :root counts (:where), so a theme's
    own overrides, if it needs any, win with a plain :root[data-theme="…"]. */
 :root[data-theme="blue"] { --theme: var(--theme-blue); }
+:root[data-theme="green"] { --theme: var(--theme-green); }
+:root[data-theme="mustard"] { --theme: var(--ink-mustard); }
 
 :root:where([data-theme]:not([data-theme="black"])) {
 	--node-marks: var(--theme);
@@ -126,4 +134,23 @@
 	--blue: #b9cdff;
 	--background: color-mix(in srgb, var(--theme) 35%, #9d9b9b); /* the ground, tinted */
 	--grid-dot: color-mix(in srgb, var(--theme) 20%, #e0e0e0);
+}
+
+/* Green sets its ground outright: a sage with the same contrast to the green nodes (and dots to
+   ground) as the black theme's grey, and fields that lift less toward white. */
+:root[data-theme="green"] {
+	--background: var(--ground-green);
+	--grid-dot: var(--dot-green);
+	--field: color-mix(in srgb, var(--theme) 88%, #ffffff);
+	--field-hover: color-mix(in srgb, var(--theme) 80%, #ffffff);
+}
+
+/* Mustard: an ochre ground with warm ink nodes and white paper. White text would not read on
+   mustard nodes, so the mustard is the ground and the swatch, and the surfaces mix from the ink. */
+:root[data-theme="mustard"] {
+	--background: var(--theme-mustard);
+	--grid-dot: var(--dot-mustard);
+	--field: color-mix(in srgb, var(--theme) 88%, #ffffff);
+	--field-hover: color-mix(in srgb, var(--theme) 80%, #ffffff);
+	--edge: #f6ecd0; /* a cream line, so edges sit on the ochre as they do on the grey */
 }

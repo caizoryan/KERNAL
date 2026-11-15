@@ -12,6 +12,7 @@
 //   editGesture({ document, preview, transact }) → {
 //     node(id)       → (fields, live, extra = [], name?) one node (a Control, Display or Handle)
 //     node(id).field → (field, value, live)              one field of that node
+//     node(id).cancel → ()                               end the gesture, commit nothing
 //     nodes(name?)   → (fieldsByNode, live)               a group move or nudge
 //     row(field)     → (nodes, value, live)               an Inspector row: one value on several nodes
 //   }
@@ -55,6 +56,11 @@ export function editGesture({ document, preview, transact }) {
 		const edit = (fields, live, extra = [], name = `set ${Object.keys(fields).join(" and ")}`) =>
 			run(state, [...state.operations({ [id]: fields }), ...extra], live, name);
 		edit.field = (field, value, live) => edit({ [field]: value }, live, [], `set ${field}`);
+		// Ends the gesture with nothing committed, its preview cleared (an Escape mid-edit).
+		edit.cancel = () => {
+			state.forget();
+			preview(null);
+		};
 		return edit;
 	};
 

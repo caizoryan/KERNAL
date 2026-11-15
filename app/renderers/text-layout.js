@@ -3,8 +3,8 @@
 // are dropped. Each line's y is the top of its em box. `align` ("left", "center" or "right") says
 // which part of each line sits on x.
 
-export const font = ({ fontSize = 12, fontFamily = "sans-serif", fontWeight }) =>
-	`${fontWeight ? `${fontWeight} ` : ""}${fontSize}px ${fontFamily}`;
+export const font = ({ fontSize = 12, fontFamily = "sans-serif", fontWeight, fontStyle }) =>
+	`${fontStyle === "italic" ? "italic " : ""}${fontWeight ? `${fontWeight} ` : ""}${fontSize}px ${fontFamily}`;
 
 // measure(text, font) -> width in points.
 export function layoutText(mark, measure) {

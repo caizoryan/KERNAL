@@ -78,7 +78,12 @@ export function pickIntent(selection, picked, { surface = "board", shiftKey = fa
  if (surface === "edge" && !modified) next.nodes = selection.nodes ?? [];
  const kind = Object.keys(picked)[0];
  const retained = defer && !modified && picked[kind]?.every((id) => selection[kind]?.includes(id));
- const action = surface === "title" && !shiftKey ? (metaKey || ctrlKey ? "pass-through" : altKey ? "duplicate" : null) : null;
+ // ⌥ duplicates; ⌥⌘ (⌥ Ctrl) duplicates without connections; ⌘ alone passes through.
+ const action =
+  surface !== "title" || shiftKey ? null
+  : altKey ? (metaKey || ctrlKey ? "duplicate-unconnected" : "duplicate")
+  : metaKey || ctrlKey ? "pass-through"
+  : null;
  const move = defer && !modified && !action;
  if (surface === "tie" && retained) return { press: selection, release: null, move, action };
  return { press: retained ? selection : next, release: retained ? next : null, move, action };

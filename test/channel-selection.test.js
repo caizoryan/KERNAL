@@ -8,7 +8,8 @@ const { connect } = await browserModule("app/channel.js");
 test("channel prunes remote node/Edge/Tie removals, preserves rename and local delete/undo", async () => {
  class Socket {
   static OPEN = 1;
-  constructor() { this.listeners = {}; this.sent = []; Socket.current = this; }
+  constructor() { this.listeners = {}; this.sent = []; this.readyState = 0; Socket.current = this; }
+  opened() { this.readyState = 1; for (const fn of this.listeners.open) fn(); }
   addEventListener(name, fn) { (this.listeners[name] ??= []).push(fn); }
   send(data) { this.sent.push(JSON.parse(data)); }
   async message(message) { for (const fn of this.listeners.message) await fn({ data: JSON.stringify(message) }); }
@@ -17,6 +18,7 @@ test("channel prunes remote node/Edge/Tie removals, preserves rename and local d
  Object.assign(globalThis, { WebSocket: Socket, location: { protocol: "http:", host: "localhost", search: "" }, innerWidth: 800, innerHeight: 600 });
  try {
   const channel = connect("fixture", "tab-local"), socket = Socket.current;
+  socket.opened();
   const document = { nodes: { a: { component: "number", data: {} }, b: { component: "number", data: {} } }, edges: { e: { from: { node: "a", output: "value" }, to: { node: "b", input: "value" } } }, ties: { t: { x: 0, y: 0 } } };
   await socket.message({ type: "document", document });
   await socket.message({ type: "view", view: { selection: { nodes: ["a", "b"], edges: ["e"], ties: ["t"] }, pinned: { a: { x: 1, y: 2 } }, spotlight: "a" } });
@@ -42,5 +44,48 @@ test("channel prunes remote node/Edge/Tie removals, preserves rename and local d
   assert.ok(channel.document().nodes.b);
   // Let the coalesced view send settle before restoring its global socket fixture.
   await new Promise((resolve) => setTimeout(resolve, 220));
+ } finally { Object.assign(globalThis, previous); }
+});
+
+test("channel reconnects after close, drops pending transactions, keeps and resends its view", async () => {
+ class Socket {
+  static OPEN = 1;
+  static all = [];
+  constructor() { this.listeners = {}; this.sent = []; this.readyState = 0; Socket.all.push(this); }
+  addEventListener(name, fn) { (this.listeners[name] ??= []).push(fn); }
+  send(data) { this.sent.push(JSON.parse(data)); }
+  opened() { this.readyState = 1; for (const fn of this.listeners.open) fn(); }
+  closed() { this.readyState = 3; for (const fn of this.listeners.close) fn(); }
+  async message(message) { for (const fn of this.listeners.message) await fn({ data: JSON.stringify(message), target: this }); }
+ }
+ const previous = { WebSocket: globalThis.WebSocket, location: globalThis.location, innerWidth: globalThis.innerWidth, innerHeight: globalThis.innerHeight };
+ Object.assign(globalThis, { WebSocket: Socket, location: { protocol: "http:", host: "localhost", search: "" }, innerWidth: 800, innerHeight: 600 });
+ try {
+  const channel = connect("fixture", "tab-local");
+  const first = Socket.all[0];
+  first.opened();
+  const document = { nodes: { a: { component: "number", data: {} } }, edges: {}, ties: {} };
+  await first.message({ type: "document", document });
+  await first.message({ type: "view", view: { selection: { nodes: ["a"], edges: [], ties: [] } } });
+  channel.transact("add b", [{ type: "insert", path: ["nodes", "b"], value: { component: "number", data: {} } }]);
+  assert.ok(channel.document().nodes.b, "shown optimistically");
+
+  first.closed();
+  assert.equal(channel.connected(), false);
+  channel.transact("add c", [{ type: "insert", path: ["nodes", "c"], value: { component: "number", data: {} } }]);
+  assert.equal(channel.document().nodes.c, undefined, "edits while disconnected are refused");
+
+  await new Promise((resolve) => setTimeout(resolve, 550));
+  assert.equal(Socket.all.length, 2, "a new socket is opened after the backoff");
+  const second = Socket.all[1];
+  second.opened();
+  assert.equal(channel.connected(), true);
+  assert.equal(second.sent[0].type, "subscribe");
+  assert.equal(second.sent[0].viewer, "tab-local");
+  await second.message({ type: "document", document });
+  assert.equal(channel.document().nodes.b, undefined, "pending transaction dropped");
+  await second.message({ type: "view", view: null });
+  assert.deepEqual(channel.view().selection.nodes, ["a"], "local view kept over the server's");
+  assert.deepEqual(second.sent.at(-1), { type: "view", view: channel.view() }, "and sent back");
  } finally { Object.assign(globalThis, previous); }
 });

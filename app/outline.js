@@ -10,6 +10,7 @@ import h from "solid-js/h";
 import { For, Show, createEffect, createMemo, on, onCleanup, untrack } from "solid-js";
 import { GROUP_BY, OUTLINE, SORT_BY, outline } from "/core/outline.js";
 import { Icon } from "./icon.js";
+import { onEdgeResizeDown } from "./edge-resize.js";
 
 const MIN_WIDTH = 180; // as .outline's min-width
 const GROUP_LABELS = { component: "component", steps: "steps from the Frame" };
@@ -43,24 +44,8 @@ export function Outline({ document, components, frame, settings, setSettings, se
 
 	// The right edge: dragged, it sets the width (view state), kept between the CSS min and max widths.
 	let panel;
-	const onResizeDown = (event) => {
-		if (event.button !== 0) return;
-		event.preventDefault();
-		const grip = event.currentTarget;
-		const start = { x: event.clientX, width: panel.offsetWidth };
-		grip.setPointerCapture(event.pointerId);
-		grip.classList.add("dragging");
-		const move = (e) => change({ width: Math.round(Math.max(MIN_WIDTH, start.width + e.clientX - start.x)) });
-		const end = () => {
-			grip.classList.remove("dragging");
-			grip.removeEventListener("pointermove", move);
-			grip.removeEventListener("pointerup", end);
-			grip.removeEventListener("pointercancel", end);
-		};
-		grip.addEventListener("pointermove", move);
-		grip.addEventListener("pointerup", end);
-		grip.addEventListener("pointercancel", end);
-	};
+	const onResizeDown = (event) =>
+		onEdgeResizeDown(event, { panel: () => panel, side: "right", min: MIN_WIDTH, setWidth: (width) => change({ width }) });
 
 	let body;
 	// A node selected elsewhere (a click on its marks in a Frame) is brought into sight, but only when the

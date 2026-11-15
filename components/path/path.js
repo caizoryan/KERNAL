@@ -1,6 +1,6 @@
 import { loadDisplay } from "../../core/display.js";
 import { drag, markBounds, mountBox, moveXY } from "../../core/handles.js";
-import { movePathPoint, pathHandles } from "../../core/path-edit.js";
+import { movePathPoint, pathHandles, scalePath } from "../../core/path-edit.js";
 // A path mark: an SVG path `d` (any of M L H V C S Q T A Z, absolute or relative), drawn moved by
 // (x, y). It fills, strokes, or both: arcs, curves and stepped outlines that circles, rects and
 // polygons cannot make.
@@ -49,8 +49,31 @@ export const transform = (inputs, data) => {
 	return { marks: [mark], handle: handle(mark) };
 };
 
+// Resizing from a grip of the box over the path's points: the held side(s) follow the drag and the
+// opposite side stays put, by scaling every point of `d` about that side (x and y are left alone).
+// ⇧ keeps the proportions, scaling both ways alike (about the middle of a side grip's other axis).
+// A side never comes nearer than one point to its opposite, so the path cannot collapse or flip.
+// Nothing changes while `d` is wired.
+export function resizedPath(origin, grip, dx, dy, wired, uniform = false) {
+	if (wired.includes("d")) return {};
+	const box = markBounds({ type: "path", ...origin });
+	if (!box) return {};
+	const h = grip.includes("e") ? 1 : grip.includes("w") ? -1 : 0;
+	const v = grip.includes("s") ? 1 : grip.includes("n") ? -1 : 0;
+	const [width, height] = [box.right - box.left, box.bottom - box.top];
+	const ratio = (size, side, d) => (side && size > 0 ? Math.max(1, size + side * d) / size : 1);
+	let [sx, sy] = [ratio(width, h, dx), ratio(height, v, dy)];
+	if (uniform) sx = sy = h && v ? (sx + sy) / 2 : h ? sx : sy;
+	if (sx === 1 && sy === 1) return {};
+	// The fixed point, in the path's own coordinates (the box is in the Frame's, moved by x, y).
+	const fixed = (side, low, high) => (side === 1 ? low : side === -1 ? high : (low + high) / 2);
+	const cx = fixed(h, box.left, box.right) - (origin.x ?? 0);
+	const cy = fixed(v, box.top, box.bottom) - (origin.y ?? 0);
+	return { d: scalePath(String(origin.d ?? ""), sx, sy, cx, cy) };
+}
+
 // The Handle (ADR 0008; movable, ADR 0012): a box over the path's points (endpoints and control points) that moves
-// `x`/`y`. A path has no single size to resize, so its grips do nothing. Double-clicking the box
+// `x`/`y` and resizes from its grips (resizedPath). Double-clicking the box
 // turns on point editing: a dot on each anchor (round) and curve control point (square) drags that
 // point, rewriting `d` absolute; double-click again, or Escape, to go back. Wired fields are left alone.
 // Movable (ADR 0012): the pure `move` always moves `x`/`y`; only the mounted box's body drag is
@@ -75,7 +98,7 @@ const handle = (mark) => ({
 				},
 				move: (origin, dx, dy) => moveXY(origin, dx, dy, wired()),
 				active: () => !editing,
-				resize: () => () => ({}),
+				resize: (grip) => (origin, dx, dy, event) => resizedPath(origin, grip, dx, dy, wired(), event?.shiftKey),
 			},
 		);
 		const dots = document.createElement("div");

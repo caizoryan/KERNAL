@@ -107,3 +107,16 @@ test("row edit with no nodes in the Document clears the preview and commits noth
 	assert.deepEqual(state.commits, []);
 	assert.deepEqual(state.previews, [null]);
 });
+
+test("cancel clears the preview, commits nothing, and forgets the gesture's decisions", () => {
+	const { state, gesture } = harness(sketch());
+	const edit = gesture.node("a");
+	edit({ y: 1 }, true);
+	edit.cancel();
+	assert.equal(state.previews.at(-1), null);
+	assert.equal(state.commits.length, 0);
+	// the next gesture decides afresh from the Document
+	state.doc = { nodes: { ...state.doc.nodes, a: { data: { x: 1, y: 1 } } } };
+	edit({ y: 2 });
+	assert.equal(state.commits[0].operations[0].type, "set");
+});

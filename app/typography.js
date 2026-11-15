@@ -1,6 +1,6 @@
 // The Typography group's layout in the Inspector: the family across the full width, weight and size
 // side by side, line height and letter spacing under small labels with an icon in the field, and
-// alignment as a row of icon buttons. Each slot names one field; the Inspector places that field's
+// alignment as a row of icon buttons, beside the style (normal or italic) as two buttons. Each slot names one field; the Inspector places that field's
 // rows (its Control, or its chip when wired) in the slot, and lists the group's other fields below as usual.
 // A slot's `control` replaces the field kind's Control; `text` says it takes typed text, so `@` typed in it opens the search.
 
@@ -48,8 +48,10 @@ function size(field, value, edit) {
 	);
 }
 
-// One icon button per option, the current one pressed.
-function align(field, value, edit) {
+// One button per option, the current one pressed (a field never set reads as its default), each
+// showing `face(option)` and titled `title(option)`.
+const segmented = (face, title) => (field, value, edit) => {
+	const current = () => value() ?? field.default;
 	return h(
 		"div.segmented",
 		{ role: "radiogroup" },
@@ -59,16 +61,25 @@ function align(field, value, edit) {
 				{
 					type: "button",
 					role: "radio",
-					title: `Align ${option}`,
-					"aria-checked": () => String(value() === option),
-					classList: () => ({ pressed: value() === option }),
-					onClick: () => value() !== option && edit(option),
+					title: title(option),
+					"aria-checked": () => String(current() === option),
+					classList: () => ({ pressed: current() === option }),
+					onClick: () => current() !== option && edit(option),
 				},
-				ALIGN[option]?.() ?? option
+				face(option)
 			)
 		)
 	);
-}
+};
+
+const align = segmented((option) => ALIGN[option]?.() ?? option, (option) => `Align ${option}`);
+
+// Normal or italic, each button set in its own style.
+const STYLES = { normal: "Normal", italic: "Italic" };
+const fontStyle = segmented(
+	(option) => h("span.font-style", { style: { "font-style": option } }, STYLES[option] ?? option),
+	(option) => STYLES[option] ?? option
+);
 
 export const typography = [
 	{ name: "text", wide: true, text: true },
@@ -78,4 +89,5 @@ export const typography = [
 	{ name: "leading", label: "Line height", control: prefixed(LINE_HEIGHT), text: true },
 	{ name: "letterSpacing", label: "Letter spacing", control: prefixed(LETTER_SPACING), text: true },
 	{ name: "align", label: "Alignment", control: align },
+	{ name: "fontStyle", label: "Style", control: fontStyle },
 ];

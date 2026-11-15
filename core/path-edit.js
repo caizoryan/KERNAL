@@ -78,3 +78,22 @@ export function movePathPoint(d, { segment, index }, dx, dy) {
 	}
 	return formatSegments(segments);
 }
+
+// d scaled by (sx, sy) about (cx, cy), written absolute: every point is carried, an arc's radii
+// stretch with it, and a flip on one axis (sx·sy < 0) reverses an arc's sweep so it bulges the
+// same way. An arc tilted by its own rotation is stretched along its axes, not the page's, so a
+// non-uniform scale of a tilted arc is only close.
+export function scalePath(d, sx, sy, cx = 0, cy = 0) {
+	const point = (x, y) => [cx + (x - cx) * sx, cy + (y - cy) * sy];
+	return formatSegments(
+		absoluteSegments(d).map(({ command, args }) => {
+			if (command === "A") {
+				const [rx, ry, rotation, large, sweep, x, y] = args;
+				return { command, args: [rx * Math.abs(sx), ry * Math.abs(sy), rotation, large, sx * sy < 0 ? 1 - sweep : sweep, ...point(x, y)] };
+			}
+			const out = [];
+			for (let i = 0; i < args.length; i += 2) out.push(...point(args[i], args[i + 1]));
+			return { command, args: out };
+		}),
+	);
+}

@@ -1,5 +1,5 @@
 {
-	"logPosition": 153,
+	"logPosition": 173,
 	"document": {
 		"nodes": {
 			"frame": {
@@ -302,8 +302,8 @@
 			},
 			"card-rect": {
 				"component": "rect",
-				"x": 500,
-				"y": 2000,
+				"x": 548.7478307657818,
+				"y": 2001.9773322376602,
 				"data": {
 					"x": 672,
 					"y": 322,
@@ -312,14 +312,6 @@
 					"cornerRadius": 20,
 					"strokeWeight": 0,
 					"fill": null
-				}
-			},
-			"headline-x": {
-				"component": "add",
-				"x": 500,
-				"y": 2250,
-				"data": {
-					"amount": 40
 				}
 			},
 			"headline-y": {
@@ -332,8 +324,8 @@
 			},
 			"headline": {
 				"component": "text",
-				"x": 750,
-				"y": 2250,
+				"x": 1266.0572445400278,
+				"y": 2210.8253279834994,
 				"data": {
 					"text": "Wilson Landing",
 					"x": 0,
@@ -451,8 +443,8 @@
 			},
 			"card-path": {
 				"component": "keyframes",
-				"x": -1190.7113564039078,
-				"y": 2431.6028189522053,
+				"x": -1471.6146645489089,
+				"y": 2683.7251380766406,
 				"width": 798.9682367151905,
 				"height": 342.2604104001074,
 				"data": {
@@ -552,6 +544,14 @@
 				"x": 5128.545351022408,
 				"y": 613.9620913179261,
 				"data": {}
+			},
+			"headline-x": {
+				"component": "add",
+				"x": 191.28064287717692,
+				"y": 2266.4452117350024,
+				"data": {
+					"amount": 40
+				}
 			}
 		},
 		"edges": {
@@ -1097,16 +1097,6 @@
 					"6638b2d2"
 				]
 			},
-			"e-card-dim-headline-x-17": {
-				"from": {
-					"node": "card-dim",
-					"output": "x"
-				},
-				"to": {
-					"node": "headline-x",
-					"input": "value"
-				}
-			},
 			"e-card-dim-headline-y-18": {
 				"from": {
 					"node": "card-dim",
@@ -1115,16 +1105,6 @@
 				"to": {
 					"node": "headline-y",
 					"input": "value"
-				}
-			},
-			"e-headline-x-headline-19": {
-				"from": {
-					"node": "headline-x",
-					"output": "value"
-				},
-				"to": {
-					"node": "headline",
-					"input": "x"
 				}
 			},
 			"e-headline-y-headline-20": {
@@ -1562,6 +1542,26 @@
 					"input": "scale"
 				},
 				"reference": true
+			},
+			"e-headline-x-headline-19": {
+				"from": {
+					"node": "headline-x",
+					"output": "value"
+				},
+				"to": {
+					"node": "headline",
+					"input": "x"
+				}
+			},
+			"e-card-dim-headline-x-17": {
+				"from": {
+					"node": "card-dim",
+					"output": "x"
+				},
+				"to": {
+					"node": "headline-x",
+					"input": "value"
+				}
 			}
 		},
 		"variables": {},

@@ -60,6 +60,11 @@ a {
 	color: var(--blue);
 }
 
+::placeholder {
+	color: var(--muted);
+	opacity: 1;
+}
+
 /* Number inputs: the browser's spinners are hidden, and controls.js's withSteppers puts a themed
    pair inside the field's right edge, shown while the field is hovered or focused. */
 input[type="number"] {
@@ -120,7 +125,7 @@ input[type="number"]::-webkit-outer-spin-button {
 	background: var(--field-hover);
 	border: none;
 	border-radius: 3px;
-	box-shadow: var(--highlight);
+	box-shadow: none;
 	transform: none;
 }
 
@@ -416,6 +421,10 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	align-items: center;
 	gap: var(--space-small);
 	border-bottom: var(--rule) solid var(--faint);
+	/* A shade over the node's own colour, so the header reads darker in every theme and category.
+	   Its top corners follow the node's, inside its outline. */
+	background: var(--header-shade);
+	border-radius: calc(var(--radius-large) - var(--node-border)) calc(var(--radius-large) - var(--node-border)) 0 0;
 	cursor: grab;
 }
 
@@ -729,28 +738,6 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	z-index: 1;
 }
 
-.palette ul {
-	margin: var(--space-small) 0 0;
-	padding: var(--space-small);
-	list-style: none;
-	background: var(--panel);
-	border: var(--rule) solid var(--field-line);
-	border-radius: var(--radius-large);
-	box-shadow: var(--shadow);
-}
-
-.palette li button {
-	width: 100%;
-	text-align: left;
-	border: none;
-}
-
-.palette li button:hover {
-	background: var(--line);
-	color: var(--background);
-	box-shadow: none;
-}
-
 /* Above the Clock (.transport), bottom left. */
 .activity {
 	position: fixed;
@@ -827,19 +814,19 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	font-variant-numeric: tabular-nums;
 }
 
-.to-documents {
-	position: fixed;
-	top: var(--space);
-	right: var(--space);
-	z-index: 1;
-}
-
 /* ---- the Documents page */
 
 .documents {
 	max-width: 960px;
 	margin: 48px auto;
 	padding: 0 16px;
+}
+/* The heading, with the theme swatches (theme.js) at its right. */
+.documents-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space);
 }
 
 /* The Documents page's top bar: search, sort, and a new Document. */
@@ -882,9 +869,10 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 .document-card {
 	display: flex;
 	flex-direction: column;
-	color: var(--paper-ink);
+	overflow: hidden; /* the picture's corners round with the card's */
+	color: var(--ink);
 	text-decoration: none;
-	background: var(--paper);
+	background: var(--node-marks);
 	border: var(--rule) solid var(--field-line);
 	border-radius: var(--radius-large);
 	box-shadow: var(--shadow-small);
@@ -899,7 +887,7 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	aspect-ratio: 1;
 	object-fit: cover;
 	object-position: center;
-	border-bottom: var(--border) solid var(--line);
+	border-bottom: var(--rule) solid var(--field-line);
 }
 .document-card span {
 	display: flex;
@@ -917,7 +905,7 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 }
 .document-card small {
 	font-size: var(--font-size-small);
-	opacity: 0.7;
+	color: var(--muted);
 }
 
 .documents-error {
@@ -1035,8 +1023,26 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	max-height: calc(100vh - 2 * var(--space));
 }
 
+/* The left edge, dragged, sets the body's width. Outside the body, so its scrolling doesn't clip it. */
+.inspector-resize {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -4px;
+	width: 8px;
+	cursor: ew-resize;
+	touch-action: none;
+	z-index: 1;
+}
+.inspector-resize:hover,
+.inspector-resize.dragging {
+	background: var(--blue);
+	opacity: 0.4;
+}
+
 .inspector-body {
 	width: 320px;
+	min-width: 240px;
 	max-width: calc(100vw - 2 * var(--space));
 	margin-top: var(--space-small);
 	overflow-x: hidden;
@@ -1135,9 +1141,9 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	opacity: 1;
 }
 
-.inspector-body input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])),
-.inspector-body select,
-.inspector-body textarea,
+:is(.inspector-body, .documents-bar) input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])),
+:is(.inspector-body, .documents-bar) select,
+:is(.inspector-body, .documents-bar) textarea,
 .inspector-body .layout-transform input {
 	padding: var(--space-small) var(--space);
 	background: var(--field);
@@ -1146,15 +1152,15 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	box-shadow: var(--field-shadow);
 }
 
-.inspector-body input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):hover,
-.inspector-body select:hover,
-.inspector-body textarea:hover {
+:is(.inspector-body, .documents-bar) input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])):hover,
+:is(.inspector-body, .documents-bar) select:hover,
+:is(.inspector-body, .documents-bar) textarea:hover {
 	border-color: var(--field-hover);
 }
 
-.inspector-body input:focus,
-.inspector-body select:focus,
-.inspector-body textarea:focus {
+:is(.inspector-body, .documents-bar) input:focus,
+:is(.inspector-body, .documents-bar) select:focus,
+:is(.inspector-body, .documents-bar) textarea:focus {
 	border-color: var(--blue);
 }
 
@@ -1197,7 +1203,11 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	border-left: var(--rule) solid var(--panel);
 }
 
-.inspector-body .segmented button.pressed {
+.inspector-body .segmented .font-style {
+	padding: 0 var(--space-small);
+}
+
+.segmented button.pressed {
 	background: var(--field-hover);
 	color: var(--ink);
 	box-shadow: none;
@@ -1496,6 +1506,7 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 /* A number with an icon inside it, before the value. */
 .prefixed .glyph {
 	position: absolute;
+	z-index: 1; /* above the field, which the steppers' wrapper positions after it */
 	left: var(--space-small);
 	opacity: 0.6;
 	pointer-events: none;
@@ -1947,6 +1958,109 @@ input[type="number"].scrubbing {
 	fill: var(--blue);
 }
 
+/* The kaleidoscope's Handle: its ring, a dot for the radius, a cross for the centre and the ⌃⌄
+   count button. --unit is one client pixel in the Frame's points, so the parts keep their size. */
+.kaleidoscope-handle {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.kaleidoscope-ring {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 1px;
+	height: 1px;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.kaleidoscope-ring circle,
+.kaleidoscope-ring path {
+	fill: none;
+	vector-effect: non-scaling-stroke;
+}
+
+.kaleidoscope-ring .kaleidoscope-ring-line,
+.kaleidoscope-ring .kaleidoscope-centre-line {
+	stroke: var(--handle);
+	stroke-width: var(--border-thin);
+}
+
+/* A wider, invisible ring over the line, so it is easy to grab. */
+.kaleidoscope-ring .kaleidoscope-ring-grip {
+	stroke: transparent;
+	stroke-width: 12;
+	pointer-events: stroke;
+	cursor: ew-resize;
+}
+
+.kaleidoscope-handle .handle-dot,
+.kaleidoscope-centre,
+.kaleidoscope-count {
+	pointer-events: auto;
+}
+
+.kaleidoscope-radius {
+	border-color: var(--handle);
+	width: calc(var(--unit) * 12);
+	height: calc(var(--unit) * 12);
+	margin: calc(var(--unit) * -6);
+	border-width: calc(var(--unit) * 2);
+	cursor: ew-resize;
+}
+
+.kaleidoscope-centre {
+	position: absolute;
+	width: calc(var(--unit) * 16);
+	height: calc(var(--unit) * 16);
+	margin: calc(var(--unit) * -8);
+	cursor: move;
+	touch-action: none;
+}
+
+.kaleidoscope-count {
+	position: absolute;
+	box-sizing: border-box;
+	width: calc(var(--unit) * 24);
+	height: calc(var(--unit) * 24);
+	margin: calc(var(--unit) * -12);
+	border: calc(var(--unit) * 2) solid var(--handle);
+	border-radius: 50%;
+	background: var(--paper);
+	color: var(--handle);
+	cursor: ns-resize;
+	touch-action: none;
+}
+
+.kaleidoscope-count svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* The count itself, beside the button. */
+.kaleidoscope-count-value {
+	position: absolute;
+	left: 100%;
+	top: 50%;
+	margin-left: calc(var(--unit) * 6);
+	transform: translateY(-50%);
+	color: var(--handle);
+	font: calc(var(--unit) * 12) / 1 sans-serif;
+	pointer-events: none;
+}
+
 .grain-handle {
 	position: absolute;
 	left: 0;
@@ -2380,7 +2494,9 @@ input[type="number"].scrubbing {
 	height: var(--icon-size, 32px);
 	box-sizing: content-box;
 	padding: 4px;
-	border: 2px solid var(--ink);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
 	background: var(--paper) var(--icon) center / contain no-repeat;
 	background-origin: content-box;
 	background-clip: border-box;
@@ -2564,6 +2680,19 @@ g.tie.focus-hidden {
 	align-items: center;
 	justify-content: center;
 	padding: 2px var(--space-small);
+}
+
+/* The back link, drawn as a button. */
+a.icon-button {
+	color: var(--ink);
+	background: var(--field);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
+}
+
+a.icon-button:hover {
+	background: var(--field-hover);
 }
 
 /* The preview button says how its save went by colour, for the moment it shows. */

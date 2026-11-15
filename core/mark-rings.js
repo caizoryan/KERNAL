@@ -12,7 +12,16 @@ export function markShapes(marks, step = 1) {
 	return out;
 }
 
-function collect(marks, apply, step, out) {
+// Every line the marks draw, in drawing order, as [{ points: [{ x, y }], closed }]: what
+// markShapes reads and, besides, line marks and open subpaths, down to a single segment. A closed
+// line does not repeat its first point. For components that run something along a line.
+export function markLines(marks, step = 1) {
+	const out = [];
+	collect((marks ?? []).flat(Infinity), (p) => p, Math.max(0.05, Number(step) || 1), out, true);
+	return out;
+}
+
+function collect(marks, apply, step, out, lines = false) {
 	for (const mark of marks) {
 		if (!mark || typeof mark !== "object") continue;
 		if (mark.type === "group") {
@@ -23,7 +32,14 @@ function collect(marks, apply, step, out) {
 				const sx = (px - originX) * scale * scaleX, sy = (py - originY) * scale * scaleY;
 				return apply({ x: x + originX + sx * cos - sy * sin, y: y + originY + sx * sin + sy * cos });
 			};
-			collect((mark.marks ?? []).flat(Infinity), local, step, out);
+			collect((mark.marks ?? []).flat(Infinity), local, step, out, lines);
+			continue;
+		}
+		if (lines) {
+			for (const line of markOwnLines(mark, step)) {
+				const points = line.points.map(apply);
+				if (points.length >= 2 && points.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))) out.push({ points, closed: line.closed });
+			}
 			continue;
 		}
 		const placed = [];
@@ -33,6 +49,13 @@ function collect(marks, apply, step, out) {
 		}
 		if (placed.length) out.push({ mark, rings: placed });
 	}
+}
+
+// A mark's lines, open and closed, in the mark's own coordinates.
+function markOwnLines(mark, step) {
+	if (mark.type === "line") return [{ points: mark.points ?? [], closed: false }];
+	if (mark.type === "path") return subpaths(mark.d ?? "", step).map(({ points, closed }) => ({ points: points.map(({ x, y }) => ({ x: x + (mark.x ?? 0), y: y + (mark.y ?? 0) })), closed }));
+	return rings(mark, step).map((points) => ({ points, closed: true }));
 }
 
 // A mark's outlines as lists of points, in the mark's own coordinates.
@@ -60,13 +83,16 @@ function arcPoints(cx, cy, r, from, to, step) {
 	});
 }
 
-// Each subpath as its points, curves and arcs cut into pieces at most `step` long.
-function pathRings(d, step) {
+// Each subpath with an outline (three points or more) as its points.
+const pathRings = (d, step) => subpaths(d, step).filter(({ points }) => points.length >= 3).map(({ points }) => points);
+
+// Each subpath as its points, curves and arcs cut into pieces at most `step` long, and whether a Z closed it.
+function subpaths(d, step) {
 	const out = [];
 	let ring = [];
 	let at = { x: 0, y: 0 };
-	const close = () => {
-		if (ring.length >= 3) out.push(ring);
+	const close = (closed = false) => {
+		if (ring.length >= 2) out.push({ points: ring, closed });
 		ring = [];
 	};
 	for (const { command, args } of absoluteSegments(d)) {
@@ -86,7 +112,7 @@ function pathRings(d, step) {
 			at = { x: args[5], y: args[6] };
 		} else if (command === "Z") {
 			const start = ring[0];
-			close();
+			close(true);
 			if (start) at = start;
 		}
 	}

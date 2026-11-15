@@ -66,4 +66,17 @@ test("repeat turns each copy a further step about its origin", async () => {
 	};
 	const { marks } = evaluate(document, { repeat, rect }).p.outputs;
 	assert.deepEqual(marks.map((mark) => [mark.rotation, mark.originX, mark.originY]), [[0, 10, 11], [30, 10, 11], [60, 10, 11]]);
+	assert.deepEqual(marks.map((mark) => mark.scale), [1, 1, 1], "scale defaults to 1");
+});
+
+test("repeat scales each copy a further step about its origin, compounding", async () => {
+	const { evaluate } = await import("../core/evaluate.js");
+	const repeat = await import("../components/repeat.js");
+	const rect = await import("../components/rect/rect.js");
+	const document = {
+		nodes: { r: { component: "rect", data: { x: 5, y: 6, width: 10, height: 10 } }, p: { component: "repeat", data: { count: 4, stepX: 0, stepY: 0, scale: 0.5, originX: 10, originY: 11 } } },
+		edges: { e: { from: { node: "r", output: "marks" }, to: { node: "p", input: "marks" } } },
+	};
+	const { marks } = evaluate(document, { repeat, rect }).p.outputs;
+	assert.deepEqual(marks.map((mark) => [mark.scale, mark.originX, mark.originY]), [[1, 10, 11], [0.5, 10, 11], [0.25, 10, 11], [0.125, 10, 11]]);
 });

@@ -33,3 +33,7 @@ export const UNLOCKED = glyph(`<rect x="3" y="7" width="10" height="7" rx="1"/><
 const pinHead = `M5.5 2h5M6.5 2l-.5 4.5L3.5 9h9L10 6.5 9.5 2`;
 export const PIN = glyph(`<path d="${pinHead}" stroke-linejoin="round"/><path d="M8 9v5"/>`);
 export const PINNED = glyph(`<path d="${pinHead}" fill="currentColor" stroke-linejoin="round"/><path d="M8 9v5"/>`);
+
+// The corner's other two: back to the Documents page, and + for the command bar.
+export const BACK = glyph(`<path d="M10 3.5 5.5 8l4.5 4.5"/>`);
+export const PLUS = glyph(`<path d="M8 3v10M3 8h10"/>`);

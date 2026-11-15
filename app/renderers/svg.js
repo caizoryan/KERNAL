@@ -44,6 +44,7 @@ const draw = {
 						"font-size": mark.fontSize ?? 12,
 						"font-family": mark.fontFamily ?? "sans-serif",
 						...(mark.fontWeight != null && { "font-weight": mark.fontWeight }),
+						...(mark.fontStyle === "italic" && { "font-style": "italic" }),
 						"dominant-baseline": "text-before-edge",
 						fill: colour(mark.fill) ?? "none",
 					},
@@ -77,10 +78,11 @@ function clipped(clip, children) {
 	return element("clipPath", { id }, shapes) + element("g", { "clip-path": `url(#${id})` }, children);
 }
 
-function paint({ fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle }) {
+function paint({ fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle, fillRule }) {
 	const hasStroke = stroke != null && strokeWeight > 0;
 	return {
 		fill: colour(fill) ?? "none",
+		...(fillRule === "evenodd" && fill != null && { "fill-rule": "evenodd" }),
 		stroke: hasStroke ? colour(stroke) : "none",
 		...(lineJoin && { "stroke-linejoin": lineJoin }),
 		...(lineCap && { "stroke-linecap": lineCap }),

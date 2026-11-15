@@ -1,6 +1,6 @@
 // Repeats the marks it receives `count` times, each copy moved a further (stepX, stepY) from the
-// last and turned a further `rotation` degrees about the point (originX, originY) in the marks'
-// own coordinates. The first copy stays where it is. Each copy is a group mark, so the marks
+// last, turned a further `rotation` degrees and scaled a further `scale` times (so the nth copy is
+// scale^n) about the point (originX, originY) in the marks' own coordinates. The first copy stays as it is. Each copy is a group mark, so the marks
 // inside keep their own coordinates.
 
 export const id = "repeat";
@@ -11,6 +11,7 @@ export const schema = {
 	stepX: { kind: "number", default: 50 },
 	stepY: { kind: "number", default: 0 },
 	rotation: { kind: "number", default: 0 },
+	scale: { kind: "number", default: 1, step: 0.05 },
 	originX: { kind: "number", default: 0 },
 	originY: { kind: "number", default: 0 },
 };
@@ -21,6 +22,7 @@ export const inputs = {
 	stepX: { kind: "number" },
 	stepY: { kind: "number" },
 	rotation: { kind: "number" },
+	scale: { kind: "number" },
 	originX: { kind: "number" },
 	originY: { kind: "number" },
 };
@@ -32,8 +34,8 @@ export const outputs = {
 export const transform = (inputs) => {
 	const marks = inputs.marks.flat();
 	const count = Math.max(0, Math.floor(inputs.count));
-	const { stepX, stepY, rotation = 0, originX = 0, originY = 0 } = inputs;
+	const { stepX, stepY, rotation = 0, scale = 1, originX = 0, originY = 0 } = inputs;
 	return {
-		marks: Array.from({ length: count }, (_, i) => ({ type: "group", x: i * stepX, y: i * stepY, rotation: i * rotation, scale: 1, originX, originY, marks })),
+		marks: Array.from({ length: count }, (_, i) => ({ type: "group", x: i * stepX, y: i * stepY, rotation: i * rotation, scale: scale ** i, originX, originY, marks })),
 	};
 };
