@@ -99,6 +99,20 @@ function card(entry) {
 			show();
 		});
 		item.append(rename);
+		if (me?.mode === "cloud") {
+			// Only the Owner deletes: into the trash, restorable for 30 days.
+			const trash = Object.assign(document.createElement("button"), { type: "button", className: "document-trash", textContent: "delete", title: "move to the trash" });
+			trash.addEventListener("click", async () => {
+				if (!confirm(`Move "${entry.name}" to the trash? You can restore it for 30 days.`)) return;
+				const response = await fetch(`/api/documents/${encodeURIComponent(id)}`, { method: "DELETE" });
+				if (!response.ok) return void (error.textContent = await response.text());
+				documents.splice(documents.indexOf(entry), 1);
+				items.delete(entry);
+				show();
+				showTrash();
+			});
+			item.append(trash);
+		}
 	}
 	return item;
 }
@@ -139,6 +153,28 @@ if (me?.mode === "cloud") {
 		list.hidden = document.querySelector(".documents-shared-title").hidden = false;
 	}
 }
+
+// The trash (cloud): what I deleted in the last 30 days, each restorable.
+async function showTrash() {
+	if (me?.mode !== "cloud") return;
+	const trashed = await fetch("/api/documents/trash", { cache: "no-store" }).then((response) => (response.ok ? response.json() : [])).catch(() => []);
+	const list = document.querySelector(".documents-trash");
+	list.replaceChildren(
+		...trashed.map((entry) => {
+			const restore = Object.assign(document.createElement("button"), { type: "button", textContent: "restore" });
+			restore.addEventListener("click", async () => {
+				const response = await fetch(`/api/documents/${encodeURIComponent(entry.id)}/restore`, { method: "POST" });
+				if (!response.ok) return void (error.textContent = await response.text());
+				location.reload();
+			});
+			const item = document.createElement("li");
+			item.append(Object.assign(document.createElement("strong"), { textContent: entry.name }), line(`gone ${day.format(new Date(entry.expires))}`, `deleted ${new Date(entry.deleted).toLocaleString()}`), restore);
+			return item;
+		})
+	);
+	list.hidden = document.querySelector(".documents-trash-title").hidden = trashed.length === 0;
+}
+showTrash();
 
 form.addEventListener("submit", async (event) => {
 	event.preventDefault();

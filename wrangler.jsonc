@@ -6,6 +6,8 @@
 	"main": "worker/index.js",
 	// The Worker cannot list directories: this writes the component list it serves (worker/generated/).
 	"build": { "command": "node scripts/component-manifest.js", "watch_dir": "components" },
+	// Nightly: Documents 30 days in the trash are removed for good (worker/trash.js).
+	"triggers": { "crons": ["17 3 * * *"] },
 	"compatibility_date": "2026-11-15",
 	// Better Auth uses node:async_hooks.
 	"compatibility_flags": ["nodejs_compat"],

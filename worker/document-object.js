@@ -124,6 +124,18 @@ export class DocumentObject extends DurableObject {
 			this.#roleChanged(account, role);
 			return new Response(null, { status: 204 });
 		}
+		// The Document was deleted (to the trash): every open connection closes.
+		if (pathname === "/deleted") {
+			for (const socket of this.#callers.keys()) socket.close(4404, "this Document was deleted");
+			return new Response(null, { status: 204 });
+		}
+		// The Document left the trash for good: its content goes too.
+		if (pathname === "/purge") {
+			for (const socket of this.#callers.keys()) socket.close(4404, "this Document was deleted");
+			await this.ctx.storage.deleteAlarm();
+			await this.ctx.storage.deleteAll();
+			return new Response(null, { status: 204 });
+		}
 		if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
 		const username = request.headers.get("x-account-username");
 		const { 0: client, 1: server } = new WebSocketPair();

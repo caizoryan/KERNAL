@@ -11,6 +11,7 @@
 //   /  /api/documents...                       the Documents page and previews (documents-page.js)
 //   /api/fonts  /fonts.css  /fonts...          the fixed font list (public)
 //   GET  /api/documents/shared, /api/documents/<id>/people...  sharing with Roles (sharing.js)
+//   DELETE /api/documents/<id>, GET /api/documents/trash, POST /api/documents/<id>/restore, POST /api/documents/<id>/hand-over  (trash.js)
 //   GET  /new                                 creates a Document and redirects to its Board
 //   GET  /d/<id>                               the Board
 //   GET  /ws?document=<id>                     the Document's websocket (protocol: server/main.js)
@@ -33,6 +34,7 @@ import { handleLibraryRoute } from "./library-object.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
 import { accessToOrLocal, sharingRoutes } from "./sharing.js";
+import { trashRoutes, purgeExpired } from "./trash.js";
 import { identify, isCloud } from "./identity.js";
 import { createAuth, chooseUsername, signInMethods } from "./auth.js";
 import { devLastLink } from "./email.js";
@@ -85,6 +87,8 @@ export default {
 
 			const shared = await sharingRoutes(request, env, account);
 			if (shared) return shared;
+			const trashed = await trashRoutes(request, env, account);
+			if (trashed) return trashed;
 			const page = await documentsPage(request, env, account);
 			if (page) return page;
 			if (pathname === "/") return asset(env, request, "/app/documents.html");
@@ -123,6 +127,10 @@ export default {
 		if (version) return version;
 		if (pathname.startsWith("/fs/")) return asset(env, request, `/app/assets/${pathname.slice(4)}`);
 		return new Response("not found", { status: 404 });
+	},
+	// Nightly (wrangler.jsonc triggers): what has been in the trash for 30 days goes for good.
+	async scheduled(_event, env) {
+		await purgeExpired(env);
 	},
 };
 

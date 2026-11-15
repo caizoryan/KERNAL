@@ -3262,3 +3262,28 @@ a.icon-button:hover {
 	display: flex;
 	gap: var(--space-small);
 }
+
+/* Trash (cloud): the delete button on a card and the list of what can be restored. */
+.document-trash {
+	position: absolute;
+	top: calc(var(--space-small) + 2rem);
+	right: var(--space-small);
+	opacity: 0;
+}
+.document-grid li:hover .document-trash,
+.document-trash:focus-visible {
+	opacity: 1;
+}
+.documents-trash-title {
+	font-size: var(--font-size-small);
+	color: var(--muted);
+}
+.documents-trash {
+	list-style: none;
+	padding: 0;
+}
+.documents-trash li {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+}

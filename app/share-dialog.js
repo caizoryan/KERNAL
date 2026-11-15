@@ -37,6 +37,16 @@ export async function shareDialog(id, name) {
 					refresh();
 				});
 				row.append(role, remove);
+				if (person.role === "edit") {
+					const hand = element("button", { type: "button", textContent: "make owner", title: "hand the Document over; you keep edit" });
+					hand.addEventListener("click", async () => {
+						if (!confirm(`Hand "${name}" to ${person.username}? They become its Owner and you keep edit.`)) return;
+						const handed = await send("POST", `/api/documents/${encodeURIComponent(id)}/hand-over`, { to: person.username });
+						error.textContent = handed.ok ? "" : await handed.text();
+						refresh();
+					});
+					row.append(hand);
+				}
 			} else row.append(element("small", { textContent: person.role }));
 			row.append(element("small", { textContent: `given by ${person.givenBy}` }));
 			rows.push(row);
