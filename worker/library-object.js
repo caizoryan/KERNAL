@@ -10,7 +10,7 @@ import { createLibrary } from "../library/library.js";
 import { zip } from "../library/zip.js";
 import { coreVersions, versionStore } from "./component-versions.js";
 
-const COMMANDS = ["ls", "find", "read", "write", "mkdir", "cp", "mv", "rm", "take", "versions", "reload", "download", "add", "duplicate", "relatives", "descendants", "siblings", "offers", "notNow", "update", "swap"];
+const COMMANDS = ["ls", "find", "read", "write", "mkdir", "cp", "mv", "rm", "take", "versions", "reload", "download", "add", "duplicate", "relatives", "descendants", "siblings", "offers", "notNow", "update", "swap", "drafts", "putDrafts"];
 
 export class LibraryObject extends DurableObject {
 	#libraries = new Map();
@@ -47,8 +47,20 @@ export function libraryFor(env, account) {
 
 // GET /api/library/<owner>/<name>/download: a component folder, as a zip of its Draft's files
 // (Core's newest version for `core/…`), from the caller's Library.
+//
+// And what a Local server syncs its Library with (ticket 20, library/library-sync.js), for any signed-in caller or API key:
+//   GET  /api/library/state                { components: { "owner/name": record } }  the caller's Library, Core aside
+//   POST /api/library/state                { set, expect } → { applied, stale, rejected }: putDrafts (a record is replaced
+//                                          only if it still fingerprints as `expect`, so a sync that raced another loses safely)
+//   GET  /api/library/versions/<id>        { record, files: { path: text } }  one version, to bring it over
+//   POST /api/library/versions             { record, files }  stores a version made elsewhere; refused (403) unless the caller
+//                                          is its author: an API key could otherwise pass off code as another Account's
+//                                          and get around Trust (ADR 0023)
 export async function handleLibraryRoute(request, env, account) {
-	const match = new URL(request.url).pathname.match(/^\/api\/library\/([^/]+)\/([^/]+)\/download$/);
+	const { pathname } = new URL(request.url);
+	const sync = pathname.match(/^\/api\/library\/(state|versions)(?:\/([0-9a-f]{64}))?$/);
+	if (sync) return syncRoute(request, env, account, sync[1], sync[2]);
+	const match = pathname.match(/^\/api\/library\/([^/]+)\/([^/]+)\/download$/);
 	if (!match || request.method !== "GET") return null;
 	try {
 		const { name, files } = await libraryFor(env, account).download(`${match[1]}/${match[2]}`);
@@ -56,4 +68,35 @@ export async function handleLibraryRoute(request, env, account) {
 	} catch (error) {
 		return new Response(error.message, { status: /no such|bad path/.test(error.message) ? 404 : 500 });
 	}
+}
+
+async function syncRoute(request, env, account, what, id) {
+	const text = (message, status) => new Response(message, { status, headers: { "content-type": "text/plain" } });
+	const json = (value) => Response.json(value, { headers: { "cache-control": "no-store" } });
+	const { method } = request;
+	if (what === "state" && !id) {
+		if (method === "GET") return json({ components: await libraryFor(env, account).drafts() });
+		if (method !== "POST") return text("method not allowed", 405);
+		const { set, expect } = await request.json().catch(() => ({}));
+		if (!set || typeof set !== "object" || !expect || typeof expect !== "object") return text("expected { set, expect }", 400);
+		return json(await libraryFor(env, account).putDrafts(set, expect));
+	}
+	if (what === "versions" && id && method === "GET") {
+		const store = versionStore(env);
+		const record = await store.version(id);
+		if (!record) return text("no such version", 404);
+		const files = {};
+		for (const path of Object.keys(record.files)) files[path] = await store.file(id, path);
+		return json({ record, files });
+	}
+	if (what === "versions" && !id && method === "POST") {
+		const { record, files } = await request.json().catch(() => ({}));
+		if (record?.author !== account.username) return text("a version can only be uploaded by its author", 403);
+		try {
+			return json(await versionStore(env).importVersion(record, files));
+		} catch (error) {
+			return text(error.message, 400);
+		}
+	}
+	return text("not found", 404);
 }

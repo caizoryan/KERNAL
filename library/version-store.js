@@ -35,6 +35,31 @@ export function createVersionStore({ blobs, now = Date.now }) {
 		return record;
 	}
 
+	// Brings in a version made elsewhere (ticket 20: the other side of a sync), as it was made: its record is kept
+	// exactly, `time` included. The file hashes and the id are worked out again from `files` (path to text), and a
+	// record that does not match them is refused, so what is stored is always what its id says. Idempotent.
+	async function importVersion(record, files) {
+		const bad = (why) => new Error(`not a version: ${why}`);
+		if (!record || typeof record !== "object" || typeof record.component !== "string" || typeof record.author !== "string") throw bad("component and author");
+		if (record.parent !== null && !/^[0-9a-f]{64}$/.test(record.parent ?? "")) throw bad("parent");
+		if (!Number.isFinite(record.time)) throw bad("time");
+		if (!record.files || typeof record.files !== "object" || !files || typeof files !== "object") throw bad("files");
+		const hashes = {};
+		for (const path of Object.keys(files).sort()) {
+			if (typeof files[path] !== "string") throw bad(`${path} is not text`);
+			hashes[path] = await sha256(files[path]);
+		}
+		if (JSON.stringify(Object.keys(record.files).sort()) !== JSON.stringify(Object.keys(hashes)) || Object.keys(hashes).some((path) => record.files[path] !== hashes[path])) throw bad("its files do not match");
+		const id = await sha256(JSON.stringify([record.component, record.parent, record.author, hashes]));
+		if (id !== record.id) throw bad("its id does not match its content");
+		const existing = await json(`versions/${id}`);
+		if (existing) return existing;
+		for (const path of Object.keys(hashes)) if ((await blobs.get(`files/${hashes[path]}`)) === null) await blobs.put(`files/${hashes[path]}`, files[path]);
+		const stored = { id, component: record.component, parent: record.parent, author: record.author, time: record.time, files: hashes };
+		await blobs.put(`versions/${id}`, JSON.stringify(stored));
+		return stored;
+	}
+
 	const version = (id) => (/^[0-9a-f]{64}$/.test(id) ? json(`versions/${id}`) : null);
 
 	async function file(id, path) {
@@ -69,5 +94,5 @@ export function createVersionStore({ blobs, now = Date.now }) {
 		return latest;
 	}
 
-	return { makeVersion, version, file, publishCore };
+	return { makeVersion, importVersion, version, file, publishCore };
 }

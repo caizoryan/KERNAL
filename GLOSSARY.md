@@ -38,6 +38,9 @@ _Avoid_: revision, release, v4 (versions are named by who and when, not numbered
 A component's files as they are now in one Library, freely written by its person and their agents. Never run by a Document; it becomes a Component version when a Document takes it. A file changed in two places while they were apart keeps both copies, side by side, for the person to resolve.
 _Avoid_: working copy, unsaved changes, head
 
+**Conflict copy**:
+The Local server's text of a Draft file that was changed in both places while they were apart, saved beside the file as `<name>.conflict-local-<date>-<time>.<ext>`; the file itself keeps the cloud's text. The person is told, and resolves it by writing the file and removing the copy.
+
 **Library**:
 A person's collection of components and their versions, from which components are added to Documents. Holds the components they made and others' components they have added, which keep their `owner/name`.
 _Avoid_: virtual file system, VFS, user library, workspace

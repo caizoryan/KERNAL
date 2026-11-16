@@ -45,7 +45,8 @@ async function showSync() {
 			await fetch(`/api/sync/notices/${notice.id}/dismiss`, { method: "POST" });
 			showSync();
 		});
-		note.append(`${notice.message} `, link, " ", dismiss);
+		// A conflict is in the Library, not a Document: its message names the copy beside the file, and there is nothing to open.
+		note.append(`${notice.message} `, ...(notice.kind === "conflict" ? [] : [link, " "]), dismiss);
 		syncNotes.append(note);
 	}
 }

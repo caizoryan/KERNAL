@@ -27,6 +27,8 @@
 //   GET  /api/component-versions, /api/versions/<id>, /modules/<version id>/components/<path>
 //                                              Component versions, and their modules at URLs that never change (worker/component-versions.js)
 //   GET  /api/library/<owner>/<name>/download  a component folder as a zip of its Draft's files (worker/library-object.js)
+//   GET/POST /api/library/state, GET /api/library/versions/<id>, POST /api/library/versions
+//                                              a Local server syncing its Library with this one (worker/library-object.js)
 //   /fs/<path>                                 alias for app/assets/<path>
 //   /api/dev/last-link?email=                  cloud with DEV_EMAIL=1 only: the sign-in link that would have been emailed
 //
@@ -55,7 +57,7 @@ export { AccountSync } from "./account-sync.js";
 
 const ID = /^[0-9a-f]{32}$/;
 // What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
-const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/(add|duplicate)|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/keys(\/.*)?|\/api\/account(\/username)?|\/settings|\/api\/trust(\/[^/]+)?)$/;
+const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/(add|duplicate|state|versions(\/[0-9a-f]{64})?)|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/keys(\/.*)?|\/api\/account(\/username)?|\/settings|\/api\/trust(\/[^/]+)?)$/;
 const PAGES = /^(\/(new|account)?|\/d\/[^/]+|\/settings)$/;
 
 export default {

@@ -4,9 +4,9 @@
 
 **Blocked by:** 17, 14
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Library tests: versions made on either side end up on both
-- [ ] Library tests: a Draft file changed on one side syncs; changed on both, both copies exist after sync
-- [ ] Agents can resolve a conflict with read, write and remove
-- [ ] A Local Worker and a cloud Worker sync a Library (Miniflare)
+- [x] Library tests: versions made on either side end up on both
+- [x] Library tests: a Draft file changed on one side syncs; changed on both, both copies exist after sync
+- [x] Agents can resolve a conflict with read, write and remove
+- [x] A Local Worker and a cloud Worker sync a Library (Miniflare)

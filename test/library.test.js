@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createLibrary } from "../library/library.js";
+import { createLibrary, fingerprint } from "../library/library.js";
 import { createVersionStore } from "../library/version-store.js";
 import { createMemoryBlobs } from "../library/memory-blobs.js";
 import { deepFreeze as freeze } from "./support/freeze.js";
@@ -410,4 +410,79 @@ test("update and swap give the operations that make the Document hold another ve
 	assert.deepEqual(await bob.update(held({ "alice/ribbon": v1 }), "alice/ribbon", v2), [{ type: "set", path: ["components", "alice/ribbon"], value: v2 }]);
 	await assert.rejects(bob.swap(doc, "alice/ribbon", v2), /already/);
 	await assert.rejects(bob.swap(doc, "alice/other", v2), /does not hold/);
+});
+
+// --- sync (ticket 20) ---
+
+test("drafts gives every component's record, and putDrafts replaces one only if it is still as it was read", async () => {
+	const { library, versions } = await setup();
+	await library.write("aaryan/ribbon/ribbon.js", "R");
+	await library.mkdir("aaryan/ribbon/media");
+	const made = (await library.take("aaryan/ribbon")).version;
+	const all = await library.drafts();
+	assert.deepEqual(Object.keys(all), ["aaryan/ribbon"]);
+	assert.deepEqual(all["aaryan/ribbon"], { draft: { "ribbon.js": "R" }, folders: ["media"], versions: [made], taken: made });
+
+	// Another Library (an empty one of the same Account) takes the record whose absence it fingerprinted.
+	const other = createLibrary({ account: "aaryan", storage: createMemoryBlobs(), versions, core: async () => ({}) });
+	assert.deepEqual(await other.putDrafts({ "aaryan/ribbon": all["aaryan/ribbon"] }, { "aaryan/ribbon": await fingerprint(null) }), { applied: ["aaryan/ribbon"], stale: [], rejected: {} });
+	assert.equal(await other.read("aaryan/ribbon/ribbon.js"), "R");
+	assert.deepEqual(await other.drafts(), all);
+	assert.deepEqual((await other.versions("aaryan/ribbon")).map((found) => found.id), [made]);
+
+	// Stale: the record changed after it was read.
+	const read = await fingerprint((await other.drafts())["aaryan/ribbon"]);
+	await other.write("aaryan/ribbon/ribbon.js", "changed meanwhile");
+	const attempt = await other.putDrafts({ "aaryan/ribbon": { ...all["aaryan/ribbon"], draft: { "ribbon.js": "mine" } } }, { "aaryan/ribbon": read });
+	assert.deepEqual(attempt, { applied: [], stale: ["aaryan/ribbon"], rejected: {} });
+	assert.equal(await other.read("aaryan/ribbon/ribbon.js"), "changed meanwhile");
+
+	// null removes it from the index; each component is dealt with on its own.
+	const now = await fingerprint((await other.drafts())["aaryan/ribbon"]);
+	const result = await other.putDrafts({ "aaryan/ribbon": null, "aaryan/fresh": { draft: { "fresh.js": "F" }, folders: [], versions: [], taken: null } }, { "aaryan/ribbon": now, "aaryan/fresh": "wrong" });
+	assert.deepEqual(result, { applied: ["aaryan/ribbon"], stale: ["aaryan/fresh"], rejected: {} });
+	assert.deepEqual(await other.drafts(), {});
+});
+
+test("putDrafts refuses what is not a record: bad paths, texts, unknown versions, someone else's component without versions", async () => {
+	const { library, versions } = await setup();
+	const none = await fingerprint(null);
+	const rec = (extra) => ({ draft: { "x.js": "x" }, folders: [], versions: [], taken: null, ...extra });
+	const put = async (component, value) => (await library.putDrafts({ [component]: value }, { [component]: none })).rejected[component];
+	assert.match(await put("aaryan/x", rec({ draft: { "../x.js": "x" } })), /bad path/);
+	assert.match(await put("aaryan/x", rec({ draft: { "x.js": 5 } })), /not text/);
+	assert.match(await put("aaryan/x", rec({ folders: ["a b"] })), /bad path/);
+	assert.match(await put("aaryan/x", rec({ draft: { a: "1", "a/b": "2" } })), /both a file and a folder/);
+	assert.match(await put("aaryan/x", rec({ versions: ["0".repeat(64)] })), /unknown version/);
+	assert.match(await put("core/add", rec()), /not a component/);
+	assert.match(await put("aaryan/x/more", rec()), /not a component/);
+	assert.match(await put("bea/x", rec()), /under your own name/);
+	// Someone else's component is accepted when it has versions (it was added from them).
+	const theirs = await versions.makeVersion({ component: "bea/x", parent: null, author: "bea", files: { "x.js": "x" } });
+	assert.equal(await put("bea/x", rec({ versions: [theirs.id], taken: theirs.id })), undefined);
+	assert.deepEqual(Object.keys(await library.drafts()), ["bea/x"]);
+	// A version of another component is not one of this.
+	assert.match(await put("aaryan/y", rec({ versions: [theirs.id] })), /unknown version/);
+});
+
+test("importVersion stores a version as it was made, refuses one that does not match its id, and is idempotent", async () => {
+	const { versions } = await setup();
+	let time = 5000;
+	const maker = createVersionStore({ blobs: createMemoryBlobs(), now: () => time });
+	const files = { "x/x.js": "X", "x/x.svg": "<svg/>" };
+	const record = await maker.makeVersion({ component: "bea/x", parent: null, author: "bea", files });
+
+	assert.deepEqual(await versions.importVersion(record, files), record);
+	assert.deepEqual(await versions.version(record.id), record, "the record keeps its time");
+	assert.equal(await versions.file(record.id, "x/x.js"), "X");
+	time = 9000;
+	assert.deepEqual(await versions.importVersion(record, files), record, "again changes nothing");
+	assert.equal((await versions.makeVersion({ component: "bea/x", parent: null, author: "bea", files })).time, 5000, "making the same version is making it once");
+
+	const { versions: fresh } = await setup();
+	await assert.rejects(fresh.importVersion(record, { ...files, "x/x.js": "tampered" }), /do not match/);
+	await assert.rejects(fresh.importVersion(record, { "x/x.js": "X" }), /do not match/);
+	await assert.rejects(fresh.importVersion({ ...record, author: "aaryan" }, files), /id does not match/);
+	await assert.rejects(fresh.importVersion({ ...record, parent: "nope" }, files), /parent/);
+	assert.equal(await fresh.version(record.id), null, "nothing was stored by the refused ones");
 });

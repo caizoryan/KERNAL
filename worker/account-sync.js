@@ -11,6 +11,14 @@
 //     changes the cloud never saw, saves the copy as a new Document named "<name> (offline copy)" first, rebuilds the original
 //     from the cloud (or drops it, if it was deleted), and leaves a notice for the person.
 //
+// After the Documents, the Library (ticket 20, library/library-sync.js): versions are collected both ways (the ones this
+// Account made are uploaded, parents first; the cloud's it lacks are fetched), then each component's Draft is merged file by
+// file against its files as of the last sync (kept here in `meta`, one row `library-base:<component>` each): a file changed
+// on one side takes that side; changed on both, the cloud's text stays and the local text is saved beside it as
+// `<name>.conflict-local-<when>.<ext>`, and a `conflict` notice says so. The cloud is written first, then this server, each
+// conditional on the record being as it was read; a component whose writes did not both land keeps its old base and is
+// merged again next round. One failing component never stops the rest or the Documents.
+//
 // A Document shared with the Account is synced only once opened here (open(), called when a tab asks for it), and dropped
 // the same way when access is removed. Names come from the cloud for Documents it knows.
 //
@@ -20,6 +28,10 @@
 import { DurableObject } from "cloudflare:workers";
 import { documentStore } from "./document-store.js";
 import { cloudConfigured, cloudFetch } from "./cloud-link.js";
+import { libraryFor } from "./library-object.js";
+import { versionStore } from "./component-versions.js";
+import { fingerprint } from "../library/library.js";
+import { mergeLibraries } from "../library/library-sync.js";
 
 const EVERY = 5_000; // ms between syncs of the lists
 const OPEN_WAIT = 10_000; // ms a tab waits for a shared Document to arrive
@@ -135,6 +147,116 @@ export class AccountSync extends DurableObject {
 		for (const { id, shared: isShared } of this.#sql.exec("SELECT id, shared FROM docs WHERE seen = 1").toArray()) {
 			if (isShared && !sharedIds.has(id)) continue;
 			await this.#follow(id);
+		}
+
+		const username = this.#get("username");
+		if (username && this.env.LIBRARY) {
+			try {
+				await this.#syncLibrary(username);
+				this.#set("library-error", null);
+			} catch (error) {
+				this.#set("library-error", error.message); // the Documents are synced; the Library is tried again next round
+			}
+		}
+	}
+
+	// --- the Library ---
+
+	#libraryBase() {
+		const base = {};
+		for (const { key, value } of this.#sql.exec("SELECT key, value FROM meta WHERE key LIKE 'library-base:%'").toArray()) base[key.slice("library-base:".length)] = JSON.parse(value);
+		return base;
+	}
+
+	async #descends(store, id, ancestor) {
+		for (let found = await store.version(id), steps = 0; found && steps < 100_000; found = found.parent ? await store.version(found.parent) : null, steps++) {
+			if (found.id === ancestor) return true;
+		}
+		return false;
+	}
+
+	// Uploads version `id` and the ancestors of it the cloud lacks that this Account made (the cloud refuses anyone else's), oldest first.
+	async #upload(store, username, id, known) {
+		const chain = [];
+		for (let at = id; at && !known.has(at); ) {
+			const record = await store.version(at);
+			if (!record || record.author !== username) break;
+			chain.unshift(record);
+			at = record.parent;
+		}
+		for (const record of chain) {
+			const files = {};
+			for (const path of Object.keys(record.files)) files[path] = await store.file(record.id, path);
+			const response = await cloudFetch(this.env, "/api/library/versions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ record, files }) });
+			if (!response.ok) throw new Error(`the cloud refused version ${record.id}: ${response.status}`);
+			known.add(record.id);
+		}
+	}
+
+	// Fetches version `id` and the ancestors of it this server lacks.
+	async #fetch(store, id) {
+		for (let at = id; at && !(await store.version(at)); ) {
+			const response = await cloudFetch(this.env, `/api/library/versions/${at}`);
+			if (!response.ok) throw new Error(`the cloud has no version ${at}: ${response.status}`);
+			const { record, files } = await response.json();
+			await store.importVersion(record, files);
+			at = record.parent;
+		}
+	}
+
+	async #syncLibrary(username) {
+		const library = libraryFor(this.env, { id: "local", username });
+		const store = versionStore(this.env);
+		const exported = await library.drafts();
+		// The Account's own components, and others' that were added from them (they have versions).
+		const local = Object.fromEntries(Object.entries(exported).filter(([component, rec]) => component.startsWith(`${username}/`) || rec.versions.length > 0));
+		const response = await cloudFetch(this.env, "/api/library/state");
+		if (!response.ok) throw new Error(`/api/library/state answered ${response.status}`);
+		const { components: cloud } = await response.json();
+
+		// Versions go both ways first, so a record is never written before the versions it lists are there.
+		const known = new Set(Object.values(cloud).flatMap((rec) => rec.versions));
+		for (const rec of Object.values(local)) for (const id of rec.versions) await this.#upload(store, username, id, known).catch(() => {});
+		for (const id of known) await this.#fetch(store, id).catch(() => {});
+
+		const base = this.#libraryBase();
+		const { merged, changed, base: next, conflicts } = await mergeLibraries({
+			local,
+			cloud,
+			base,
+			now: Date.now(),
+			descends: (id, ancestor) => this.#descends(store, id, ancestor),
+			timeOf: async (id) => (await store.version(id))?.time ?? 0,
+		});
+
+		// The cloud first, then here; each only if the record is still as it was read.
+		const write = async (components, put, current) => {
+			if (components.length === 0) return new Set();
+			const set = {};
+			const expect = {};
+			for (const component of components) {
+				set[component] = merged[component] ?? null;
+				expect[component] = await fingerprint(current[component] ?? null);
+			}
+			return new Set((await put(set, expect)).applied);
+		};
+		const onCloud = await write(changed.cloud, async (set, expect) => {
+			const posted = await cloudFetch(this.env, "/api/library/state", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ set, expect }) });
+			if (!posted.ok) throw new Error(`the cloud refused the Library: ${posted.status}`);
+			return posted.json();
+		}, cloud);
+		const onLocal = await write(changed.local.filter((component) => !changed.cloud.includes(component) || onCloud.has(component)), (set, expect) => library.putDrafts(set, expect), exported);
+
+		// A component is settled when everything it needed was written; only then does its base move on.
+		const settled = (component) => (!changed.cloud.includes(component) || onCloud.has(component)) && (!changed.local.includes(component) || onLocal.has(component));
+		for (const component of new Set([...Object.keys(next), ...Object.keys(base)])) {
+			if (!settled(component)) continue;
+			if (component in next) this.#set(`library-base:${component}`, JSON.stringify(next[component]));
+			else this.#sql.exec("DELETE FROM meta WHERE key = ?", `library-base:${component}`);
+		}
+		for (const { component, path, copy } of conflicts) {
+			if (!settled(component)) continue;
+			this.#notice("conflict", component, `${component}/${path}`, `${component}/${copy}`, `"${component}/${path}" was changed here and in the cloud while they were apart. The cloud's text was kept, and yours was saved beside it as "${component}/${copy}". Compare the two, then remove the one you do not want.`);
 		}
 	}
 

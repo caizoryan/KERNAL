@@ -38,6 +38,12 @@ const VERSION = /^[0-9a-f]{64}$/;
 const INDEX = "library/index";
 const DESCENT_LIMIT = 100_000;
 
+// What a sync checks a component's record against before writing it (putDrafts): the sha256 of its JSON, "null" when absent.
+export async function fingerprint(rec) {
+	const bytes = new TextEncoder().encode(JSON.stringify(rec ?? null));
+	return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function createLibrary({ account, storage, versions, core }) {
 	const json = async (key, fallback) => {
 		const text = await storage.get(key);
@@ -430,6 +436,66 @@ export function createLibrary({ account, storage, versions, core }) {
 		return { component: target.component };
 	}
 
+	// --- sync (ticket 20: library/library-sync.js merges, the Worker moves the records) ---
+
+	// Every component's record in the index, by name: what a sync reads. Core is not here.
+	async function drafts() {
+		const out = {};
+		for (const component of await names()) out[component] = await record(component);
+		return out;
+	}
+
+	// Throws why `rec` is not a record this Library may hold as `component`.
+	async function checkRecord(component, rec) {
+		const parsed = parse(component, { need: 2 });
+		if (parsed.rest.length || parsed.version || parsed.owner === "core") throw new Error(`not a component of an Account: ${component}`);
+		if (!rec || typeof rec !== "object" || !rec.draft || typeof rec.draft !== "object" || !Array.isArray(rec.folders) || !Array.isArray(rec.versions)) throw new Error(`${component}: not a component record`);
+		const paths = Object.keys(rec.draft);
+		for (const path of [...paths, ...rec.folders]) parse(`${component}/${path}`, { need: 3 });
+		for (const path of paths) if (typeof rec.draft[path] !== "string") throw new Error(`${component}: ${path} is not text`);
+		for (const path of paths) {
+			const parts = path.split("/");
+			for (let i = 1; i < parts.length; i++) if (parts.slice(0, i).join("/") in rec.draft) throw new Error(`${component}: ${parts.slice(0, i).join("/")} is both a file and a folder`);
+		}
+		for (const id of [...rec.versions, ...(rec.taken ? [rec.taken] : [])]) {
+			const found = await versions.version(id);
+			if (!found || found.component !== component) throw new Error(`${component}: unknown version ${id}`);
+		}
+		if (rec.taken !== null && rec.taken !== undefined && typeof rec.taken !== "string") throw new Error(`${component}: taken`);
+		if (parsed.owner !== account && rec.versions.length === 0) throw new Error(`a component can only be made under your own name "${account}", not "${parsed.owner}"`);
+	}
+
+	// Replaces components' records (null removes one from the index), each only if its record now still
+	// fingerprints as `expect[component]` (the one the caller merged from). Says which were { applied },
+	// which were { stale } (changed since: the caller merges again), and which were { rejected } (why).
+	async function putDrafts(set, expect = {}) {
+		const out = { applied: [], stale: [], rejected: {} };
+		for (const component of Object.keys(set).sort()) {
+			const rec = set[component];
+			try {
+				if (rec !== null) await checkRecord(component, rec);
+				else parse(component, { need: 2 });
+			} catch (error) {
+				out.rejected[component] = error.message;
+				continue;
+			}
+			// From here to the write nothing waits on anything but this object's own storage.
+			const index = await names();
+			const current = index.includes(component) ? await record(component) : null;
+			if ((await fingerprint(current)) !== expect[component]) {
+				out.stale.push(component);
+				continue;
+			}
+			if (rec === null) await storage.put(INDEX, JSON.stringify(index.filter((name) => name !== component)));
+			else {
+				if (!index.includes(component)) await storage.put(INDEX, JSON.stringify([...index, component].sort()));
+				await save(component, { draft: rec.draft, folders: rec.folders, versions: rec.versions, taken: rec.taken ?? null });
+			}
+			out.applied.push(component);
+		}
+		return out;
+	}
+
 	// --- update prompts ---
 
 	const dismissedKey = (document) => `library/notnow/${document}`;
@@ -484,5 +550,5 @@ export function createLibrary({ account, storage, versions, core }) {
 		return { name: parsed.name, files: { ...found.files } };
 	}
 
-	return { ls, find, read, write, mkdir, cp, mv, rm, take, versions: versionsOf, reload, download, add, duplicate, relatives, descendants, siblings, offers, notNow, update, swap };
+	return { ls, find, read, write, mkdir, cp, mv, rm, take, versions: versionsOf, reload, download, add, duplicate, relatives, descendants, siblings, offers, notNow, update, swap, drafts, putDrafts };
 }
