@@ -30,6 +30,11 @@ function d1Store(db) {
 		async touch(id) {
 			await run("UPDATE documents SET updated = ? WHERE id = ?", new Date().toISOString(), id);
 		},
+		// Registers a Document made elsewhere (a Local server's, offline) under the id it already has; false if the id is taken.
+		async register(id, owner, name) {
+			const now = new Date().toISOString();
+			return (await run("INSERT OR IGNORE INTO documents (id, owner, name, created, updated) VALUES (?, ?, ?, ?, ?)", id, owner, name, now, now)).meta.changes > 0;
+		},
 	};
 }
 
@@ -40,5 +45,7 @@ function indexStore(index) {
 		owns: (id) => index.has(id),
 		rename: (id, name) => index.rename(id, name),
 		touch: (id) => index.touch(id),
+		remove: (id) => index.remove(id),
+		adopt: (id, name) => index.adopt(id, name),
 	};
 }

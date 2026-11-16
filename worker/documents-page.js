@@ -2,7 +2,8 @@
 // in R2 and the fixed font list in R2. Called from worker/index.js; returns null for a request that
 // is not one of these.
 //
-//   POST  /api/documents               { name? } creates a Document: 201 { id }
+//   POST  /api/documents               { name? } creates a Document: 201 { id }. Cloud: { id, name? } registers a Document a
+//                                      Local server made offline (409 if the id is taken); its content then arrives by /sync
 //   GET   /api/documents               the ids
 //   GET   /api/documents/details       [{ id, name, created, updated }] (ISO dates), oldest first
 //   PATCH /api/documents/<id>          { name } changes the label (any text; labels may repeat)
@@ -13,6 +14,7 @@
 
 import { documentStore } from "./document-store.js";
 import { accessTo } from "./sharing.js";
+import { isCloud } from "./identity.js";
 
 const ID = /^[0-9a-f]{32}$/;
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -51,7 +53,14 @@ export async function documentsPage(request, env, account) {
 	const store = documentStore(env);
 
 	if (pathname === "/api/documents" && method === "POST") {
-		const given = (await body(request)).name;
+		const sent = await body(request);
+		const given = sent.name;
+		// A Local server registers a Document it made offline under its own id (ADR 0022). Only the row: the content arrives by sync.
+		if (sent.id !== undefined) {
+			if (!isCloud(env) || typeof sent.id !== "string" || !ID.test(sent.id)) return text("a Document id is 32 hex characters, in the cloud", 400);
+			if (!(await store.register(sent.id, account.id, label(given) ?? "Untitled"))) return text("that id is taken", 409);
+			return Response.json({ id: sent.id }, { status: 201 });
+		}
 		return Response.json({ id: await createDocument(env, account, label(given) ?? "Untitled") }, { status: 201 });
 	}
 	if (pathname === "/api/documents" && method === "GET") return Response.json((await store.list(account.id)).map((entry) => entry.id));

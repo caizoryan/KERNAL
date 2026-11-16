@@ -15,6 +15,7 @@
 //   GET  /account                             the account settings page: API keys (cloud; app/account.html)
 
 //   DELETE /api/documents/<id>, GET /api/documents/trash, POST /api/documents/<id>/restore, POST /api/documents/<id>/hand-over  (trash.js)
+//   GET  /api/sync, POST /api/sync, POST /api/sync/notices/<id>/dismiss   a Local server's sync with the cloud (Local; account-sync.js)
 //   GET  /new                                 creates a Document and redirects to its Board
 //   GET  /d/<id>                               the Board
 //   GET  /ws?document=<id>                     the Document's websocket (protocol: server/main.js)
@@ -36,16 +37,18 @@ import { handleVersionRoute } from "./component-versions.js";
 import { handleLibraryRoute } from "./library-object.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
-import { accessToOrLocal, sharingRoutes } from "./sharing.js";
+import { accessTo, accessToOrLocal, sharingRoutes } from "./sharing.js";
 import { trashRoutes, purgeExpired } from "./trash.js";
 import { identify, isCloud } from "./identity.js";
 import { createAuth, chooseUsername, signInMethods } from "./auth.js";
 import { devLastLink } from "./email.js";
 import { keyRoutes } from "./api-keys.js";
+import { syncOf, syncRoutes } from "./account-sync.js";
 
 export { DocumentObject } from "./document-object.js";
 export { DocumentIndex } from "./document-index.js";
 export { LibraryObject } from "./library-object.js";
+export { AccountSync } from "./account-sync.js";
 
 const ID = /^[0-9a-f]{32}$/;
 // What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
@@ -53,7 +56,7 @@ const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/
 const PAGES = /^(\/(new|account)?|\/d\/[^/]+)$/;
 
 export default {
-	async fetch(request, env) {
+	async fetch(request, env, ctx) {
 		const url = new URL(request.url);
 		const { pathname } = url;
 		const document = (id) => env.DOCUMENT.get(env.DOCUMENT.idFromName(id));
@@ -63,11 +66,28 @@ export default {
 		if (pathname === "/api/dev/last-link") return (isCloud(env) && devLastLink(env, request)) || new Response("not found", { status: 404 });
 		if (pathname === "/sign-in") return isCloud(env) ? asset(env, request, "/app/sign-in.html") : Response.redirect(new URL("/", url), 302);
 
-		// A peer Worker's sync socket for a Document. Not yet authenticated (ticket 08 adds API keys), so only a Local Worker takes one.
+		// A peer's sync socket for a Document. Local mode: a Local Worker's peer (no key to check). Cloud: a Local server
+		// syncing its Account, with `Authorization: Bearer lpk_...`; it syncs what its Account may see, and edits at its Role.
 		if (pathname === "/sync") {
 			const id = url.searchParams.get("document") ?? "";
-			if (isCloud(env)) return new Response("sync needs an API key", { status: 403 });
-			return ID.test(id) ? document(id).fetch(request) : new Response("unknown Document", { status: 404 });
+			if (!ID.test(id)) return new Response("unknown Document", { status: 404 });
+			if (!isCloud(env)) return document(id).fetch(request);
+			const { account, badKey } = await identify(request, env);
+			if (badKey || !account?.apiKey) return new Response("sync needs an API key: Authorization: Bearer lpk_...", { status: 401 });
+			const mine = await accessTo(env, id, account);
+			if (!mine) return new Response("unknown Document", { status: 404 });
+			const headers = new Headers(request.headers);
+			for (const name of ["x-account-username", "x-account-id", "x-role"]) headers.delete(name);
+			headers.set("x-account-id", account.id);
+			headers.set("x-role", mine.can.edit ? "edit" : "view");
+			return document(id).fetch(new Request(request, { headers }));
+		}
+
+		// A Local server with a cloud to sync with: the sync loop is started by use, and /api/sync reports on it.
+		if (!isCloud(env)) {
+			if (/^\/(d\/.*|api\/.*|ws|mcp)?$/.test(pathname)) ctx?.waitUntil(syncOf(env)?.start());
+			const synced = await syncRoutes(request, env);
+			if (synced) return synced;
 		}
 
 		const fonts = await fontsPage(request, env);
@@ -115,6 +135,8 @@ export default {
 
 			if (pathname === "/ws") {
 				const id = url.searchParams.get("document") ?? "";
+				// A Document shared with the Account and not yet here is fetched from the cloud when first opened.
+				if (!isCloud(env) && ID.test(id)) await syncOf(env)?.open(id);
 				const mine = ID.test(id) ? await accessToOrLocal(env, id, account) : null;
 				if (!mine) return new Response("unknown Document", { status: 404 });
 				// The room is told who this is and what they may do; whatever the client sent as that is dropped.

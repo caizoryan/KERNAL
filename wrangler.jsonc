@@ -25,19 +25,24 @@
 			// Labels and dates of every Document, until accounts bring D1 (ticket 07).
 			{ "name": "INDEX", "class_name": "DocumentIndex" },
 			// One Library per Account: Drafts and the versions the Account knows (library/library.js).
-			{ "name": "LIBRARY", "class_name": "LibraryObject" }
+			{ "name": "LIBRARY", "class_name": "LibraryObject" },
+			// A Local server's sync with the cloud (worker/account-sync.js): only used with CLOUD_URL and CLOUD_KEY set.
+			{ "name": "SYNC", "class_name": "AccountSync" }
 		]
 	},
 	"migrations": [
 		{ "tag": "v1", "new_sqlite_classes": ["DocumentObject"] },
 		{ "tag": "v2", "new_sqlite_classes": ["DocumentIndex"] },
-		{ "tag": "v3", "new_sqlite_classes": ["LibraryObject"] }
+		{ "tag": "v3", "new_sqlite_classes": ["LibraryObject"] },
+		{ "tag": "v8", "new_sqlite_classes": ["AccountSync"] }
 	],
 	// One config value selects the mode: "local" (no sign-in; one configured Account, LOCAL_USERNAME)
 	// or "cloud" (Better Auth over D1). Secrets (never here): BETTER_AUTH_SECRET, GITHUB_CLIENT_ID,
 	// GITHUB_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY. Other cloud vars:
 	// BASE_URL (the public origin), EMAIL_FROM. DEV_EMAIL=1 (never deployed) returns sign-in links
 	// instead of emailing them. `npm run worker:cloud` runs cloud mode locally with dev values.
+	// A Local server syncs an Account when it has CLOUD_URL (the cloud's origin) and CLOUD_KEY (one of the Account's API
+	// keys, from its /account page): put both in .dev.vars (gitignored), e.g. CLOUD_URL=https://... and CLOUD_KEY=lpk_...
 	"vars": { "MODE": "local" },
 	"d1_databases": [
 		// Accounts (Better Auth's tables) and the Documents each Account owns: migrations/. The id is a

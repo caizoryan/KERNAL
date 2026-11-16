@@ -30,6 +30,16 @@ export class DocumentIndex extends DurableObject {
 		return this.has(id) && (this.#sql.exec("UPDATE documents SET name = ? WHERE id = ?", name, id), true);
 	}
 
+	// Forgets a Document (the Local server dropped its copy).
+	remove(id) {
+		this.#sql.exec("DELETE FROM documents WHERE id = ?", id);
+	}
+
+	// A Document made elsewhere (the cloud) is known here under its id; does nothing if it already is.
+	adopt(id, name) {
+		if (!this.has(id)) this.create(id, name);
+	}
+
 	// The Document changed just now.
 	touch(id) {
 		this.#sql.exec("UPDATE documents SET updated = ? WHERE id = ?", new Date().toISOString(), id);

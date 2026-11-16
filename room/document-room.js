@@ -230,6 +230,7 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		peer() {
 			const session = storage.peer();
 			return {
+				inSync: () => session.inSync?.() ?? null,
 				generate: async () => {
 					await open().catch(() => null); // a copy that is not there yet has nothing to send
 					return session.generate();
@@ -264,6 +265,11 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 					changed();
 				},
 			};
+		},
+
+		// Forgets everything held in memory: the stored Document was removed or replaced, so the next use loads afresh.
+		reset() {
+			loading = null;
 		},
 
 		// Saves a snapshot only if the Log has grown past the last one; says whether it did.

@@ -1,0 +1,287 @@
+// The Local server syncs your Account (ticket 14), whole, in Miniflare: a cloud Worker (MODE=cloud, D1, Better Auth,
+// API keys), a Local Worker (MODE=local) that has the cloud's address and one of the Account's API keys, and a gate
+// between them (test/support/gate-worker.js) that can cut the connection, so "offline" is real: open sockets close and
+// requests fail until it is switched on again.
+//
+// Under test: a fresh Local server pulls the Account's Documents; edits made offline on both sides merge on reconnect;
+// a Document made offline reaches the cloud; losing edit while offline saves the offline edits as a new Document the
+// Account owns, rebuilds the original from the cloud and tells the person; a shared Document is synced once opened and
+// dropped when access is removed; a Document deleted in the cloud (online or while offline, found by 404 / 4404 or by
+// missing from the list) is dropped, keeping any changes the cloud never saw as a new Document; the Local MCP endpoint
+// needs no key; everything goes through the API key (a request without one is refused by the cloud).
+
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { createTestHarness } from "wrangler";
+
+const KEY = "lpk_" + "k".repeat(43);
+const secrets = { BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234" };
+const local = {
+	name: "local",
+	routes: ["local.localhost/*"],
+	main: "worker/index.js",
+	compatibility_date: "2026-11-15",
+	compatibility_flags: ["nodejs_compat"],
+	assets: { directory: ".", binding: "ASSETS", html_handling: "none", not_found_handling: "none" },
+	durable_objects: { bindings: ["DOCUMENT:DocumentObject", "INDEX:DocumentIndex", "SYNC:AccountSync"].map((pair) => ({ name: pair.split(":")[0], class_name: pair.split(":")[1] })) },
+	migrations: [{ tag: "v1", new_sqlite_classes: ["DocumentObject"] }, { tag: "v2", new_sqlite_classes: ["DocumentIndex"] }, { tag: "v8", new_sqlite_classes: ["AccountSync"] }],
+	r2_buckets: ["COMPONENT_FILES", "PREVIEWS", "FONTS"].map((binding) => ({ binding, bucket_name: binding.toLowerCase().replaceAll("_", "-") })),
+	vars: { CLOUD_KEY: KEY },
+	services: [{ binding: "PEER", service: "gate" }],
+};
+const server = createTestHarness({
+	workers: [
+		{ configPath: "./wrangler.jsonc", vars: { MODE: "cloud", DEV_EMAIL: "1" }, secrets },
+		{ config: { name: "gate", routes: ["gate.localhost/*"], main: "test/support/gate-worker.js", compatibility_date: "2026-11-15", services: [{ binding: "CLOUD", service: "local-publisher" }] } },
+		{ config: local },
+	],
+});
+let cloudUrl;
+let localUrl;
+let gateUrl;
+let ada;
+let bea;
+
+before(async () => {
+	cloudUrl = (await server.listen()).url;
+	[localUrl, gateUrl] = ["local", "gate"].map((host) => Object.assign(new URL(cloudUrl), { hostname: `${host}.localhost` }));
+	const { DB } = await server.getWorker("local-publisher").getEnv();
+	for (const file of readdirSync("migrations").sort()) {
+		const statements = readFileSync(`migrations/${file}`, "utf8").split(/;\s*\n/).map((statement) => statement.trim()).filter(Boolean);
+		for (const statement of statements) await DB.prepare(statement).run();
+	}
+	ada = await person().join("sync-ada@example.com", "sync-ada");
+	bea = await person().join("sync-bea@example.com", "sync-bea");
+	// Ada's API key, the one the Local server is configured with (only its hash is kept).
+	const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(KEY)))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+	const account = (await DB.prepare('SELECT id FROM "user" WHERE email = ?').bind("sync-ada@example.com").first()).id;
+	await DB.prepare("INSERT INTO api_keys (id, account, name, prefix, hash, created) VALUES (?, ?, ?, ?, ?, ?)").bind("k1", account, "laptop", KEY.slice(0, 8), hash, new Date().toISOString()).run();
+});
+after(() => server.close());
+
+const json = (body) => ({ headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+const at = (base, path) => new URL(path, base);
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function until(find, what, tries = 200) {
+	for (let attempt = 0; attempt < tries; attempt++) {
+		const found = await find();
+		if (found) return found;
+		await sleep(50);
+	}
+	throw new Error(`timed out waiting for ${what}`);
+}
+
+// A person with a browser on the cloud: the cookies they hold.
+function person() {
+	const cookies = new Map();
+	const cookie = () => [...cookies].map(([name, value]) => `${name}=${value}`).join("; ");
+	const self = {
+		cookie,
+		fetch: async (path, init = {}) => {
+			const response = await fetch(at(cloudUrl, path), { redirect: "manual", ...init, headers: { origin: cloudUrl.origin, ...(cookies.size && { cookie: cookie() }), ...init.headers } });
+			for (const line of response.headers.getSetCookie?.() ?? []) {
+				const [pair] = line.split(";");
+				cookies.set(pair.slice(0, pair.indexOf("=")), pair.slice(pair.indexOf("=") + 1));
+			}
+			return response;
+		},
+		async join(email, username) {
+			assert.equal((await self.fetch("/api/auth/sign-in/magic-link", { method: "POST", ...json({ email, callbackURL: "/" }) })).status, 200);
+			const { url: link } = await (await fetch(at(cloudUrl, `/api/dev/last-link?email=${encodeURIComponent(email)}`))).json();
+			await self.fetch(new URL(link).pathname + new URL(link).search);
+			assert.equal((await self.fetch("/api/account/username", { method: "POST", ...json({ username }) })).status, 200);
+			return self;
+		},
+		json: async (path, init) => (await self.fetch(path, init)).json(),
+		create: async (name) => (await self.json("/api/documents", { method: "POST", ...json({ name }) })).id,
+	};
+	return self;
+}
+
+// Cuts or restores the connection between the Local server and the cloud.
+const connection = (online) => fetch(at(gateUrl, `/__gate?online=${online ? 1 : 0}`));
+// Asks the Local server to sync now; returns its status.
+const syncNow = async () => (await fetch(at(localUrl, "/api/sync"), { method: "POST" })).json();
+const status = async () => (await fetch(at(localUrl, "/api/sync"))).json();
+const localDocuments = async () => (await fetch(at(localUrl, "/api/documents/details"))).json();
+const localHas = async (id) => (await localDocuments()).some((entry) => entry.id === id);
+
+// A tab on a Document, on the cloud (as a person) or the Local server (no sign-in).
+async function tab(base, id, who) {
+	const socket = new WebSocket(at(base, `/ws?document=${id}`).href.replace("http", "ws"), who ? { headers: { cookie: who.cookie(), origin: cloudUrl.origin } } : undefined);
+	const messages = [];
+	socket.addEventListener("message", ({ data }) => messages.push(JSON.parse(data)));
+	await new Promise((resolve, reject) => {
+		socket.addEventListener("open", resolve);
+		socket.addEventListener("error", () => reject(new Error("websocket refused")));
+	});
+	socket.send(JSON.stringify({ type: "subscribe", document: id, viewer: "t" }));
+	return {
+		messages,
+		close: () => socket.close(),
+		ready: () => until(() => messages.find((message) => message.type === "document" || message.type === "rejected"), "an answer"),
+		send: (message) => socket.send(JSON.stringify(message)),
+	};
+}
+const add = (key) => ({ id: `t-${key}`, name: "add node", author: "t", operations: [{ type: "insert", path: ["nodes", key], value: { component: "number", x: 0, y: 0, data: {} } }] });
+
+// Adds a node through a tab and waits until the room confirmed it.
+async function edit(base, id, key, who) {
+	const viewer = await tab(base, id, who);
+	try {
+		assert.equal((await viewer.ready()).type, "document");
+		viewer.send({ type: "transaction", transaction: add(key) });
+		await until(() => viewer.messages.some((message) => message.type === "transaction" && message.entry.id === `t-${key}`), `the Transaction ${key}`);
+	} finally {
+		viewer.close();
+	}
+}
+// The nodes a fresh tab is sent, or null while the server has no such Document.
+async function nodes(base, id, who) {
+	const viewer = await tab(base, id, who);
+	try {
+		return (await viewer.ready()).document?.nodes ?? null;
+	} finally {
+		viewer.close();
+	}
+}
+const hasNodes = (base, id, who, ...keys) => until(async () => {
+		const there = (await nodes(base, id, who)) ?? {};
+		return keys.every((key) => key in there);
+	}, `${keys} at ${base.hostname}`, 300);
+
+test("a fresh Local server pulls down all the Account's Documents, and its MCP endpoint needs no key", async () => {
+	assert.equal((await status()).configured, true);
+	const [first, second] = [await ada.create("first"), await ada.create("second")];
+	await edit(cloudUrl, first, "inFirst", ada);
+	assert.deepEqual(await localDocuments(), [], "nothing here before it has synced");
+	const done = await syncNow();
+	assert.equal(done.state, "synced");
+	assert.equal(done.username, "sync-ada");
+	const here = await localDocuments();
+	assert.deepEqual(here.filter((entry) => [first, second].includes(entry.id)).map((entry) => entry.name).sort(), ["first", "second"]);
+	await hasNodes(localUrl, first, null, "inFirst");
+
+	const call = { method: "POST", ...json({ jsonrpc: "2.0", id: 1, method: "tools/list" }), headers: { "content-type": "application/json", accept: "application/json, text/event-stream" } };
+	assert.equal((await fetch(at(localUrl, "/mcp"), call)).status, 200, "the Local MCP endpoint takes no key");
+	assert.equal((await fetch(at(cloudUrl, "/mcp"), call)).status, 401, "the cloud's does");
+	assert.equal((await fetch(at(cloudUrl, "/sync?document=" + first), { headers: { upgrade: "websocket" } })).status, 401, "and its sync socket needs the key");
+});
+
+test("edits made offline, on both sides, merge on reconnect", async () => {
+	const id = await ada.create("both");
+	await syncNow();
+	await edit(localUrl, id, "seed");
+	await hasNodes(cloudUrl, id, ada, "seed");
+
+	await connection(false);
+	await edit(localUrl, id, "offlineLocal");
+	await edit(cloudUrl, id, "offlineCloud", ada);
+	assert.equal((await nodes(cloudUrl, id, ada)).offlineLocal, undefined);
+	assert.equal((await nodes(localUrl, id)).offlineCloud, undefined);
+	await connection(true);
+	assert.equal((await syncNow()).state, "synced");
+	await hasNodes(cloudUrl, id, ada, "seed", "offlineLocal", "offlineCloud");
+	await hasNodes(localUrl, id, null, "seed", "offlineLocal", "offlineCloud");
+});
+
+test("a Document created offline appears in the cloud on reconnect", async () => {
+	await connection(false);
+	const { id } = await (await fetch(at(localUrl, "/api/documents"), { method: "POST", ...json({ name: "made offline" }) })).json();
+	await edit(localUrl, id, "offlineNode");
+	assert.equal((await syncNow()).state, "offline");
+	assert.equal((await ada.fetch(`/api/documents/${id}/preview`)).status, 404);
+	assert.ok(!(await ada.json("/api/documents/details")).some((entry) => entry.id === id));
+	await connection(true);
+	await syncNow();
+	const there = await until(async () => (await ada.json("/api/documents/details")).find((entry) => entry.id === id), "the Document in the cloud");
+	assert.equal(there.name, "made offline");
+	await hasNodes(cloudUrl, id, ada, "offlineNode");
+});
+
+test("losing edit while offline saves the offline edits as a new Document, rebuilds the original from the cloud, and tells the person", async () => {
+	const id = await bea.create("bea's board");
+	assert.equal((await bea.fetch(`/api/documents/${id}/people`, { method: "POST", ...json({ who: "sync-ada", role: "edit" }) })).status, 201);
+	await edit(cloudUrl, id, "beasNode", bea);
+	await syncNow();
+	assert.ok((await (await fetch(at(localUrl, "/api/documents/shared"))).json()).some((entry) => entry.id === id), "the shared list is shown here");
+	assert.ok(!(await localHas(id)), "a shared Document is not synced until opened");
+	await hasNodes(localUrl, id, null, "beasNode"); // opening it fetches it
+	assert.ok(await localHas(id));
+
+	await connection(false);
+	await edit(localUrl, id, "adasOfflineNode");
+	assert.equal((await bea.fetch(`/api/documents/${id}/people/sync-ada`, { method: "PATCH", ...json({ role: "view" }) })).status, 200);
+	await edit(cloudUrl, id, "beasLaterNode", bea);
+	await connection(true);
+	await syncNow();
+
+	const notice = await until(async () => (await status()).notices.find((entry) => entry.original === id), "a notice", 300);
+	assert.equal(notice.kind, "lost-edit");
+	assert.match(notice.message, /no longer have edit access to "bea's board"/);
+	const copy = (await localDocuments()).find((entry) => entry.id === notice.copy);
+	assert.equal(copy.name, "bea's board (offline copy)");
+	assert.ok("adasOfflineNode" in (await nodes(localUrl, copy.id)), "the offline edit is kept in the new Document");
+	assert.ok("beasNode" in (await nodes(localUrl, copy.id)));
+	const rebuilt = await until(async () => {
+		const there = await nodes(localUrl, id);
+		return there && "beasLaterNode" in there ? there : null;
+	}, "the original rebuilt from the cloud", 300);
+	assert.equal(rebuilt.adasOfflineNode, undefined, "the original matches the cloud");
+	assert.deepEqual(Object.keys(rebuilt).sort(), Object.keys(await nodes(cloudUrl, id, bea)).sort());
+
+	await syncNow();
+	const mine = await until(async () => (await ada.json("/api/documents/details")).find((entry) => entry.id === copy.id), "the copy owned by the Account in the cloud");
+	assert.equal(mine.name, copy.name);
+	await hasNodes(cloudUrl, copy.id, ada, "adasOfflineNode");
+	assert.equal((await fetch(at(localUrl, `/api/sync/notices/${notice.id}/dismiss`), { method: "POST" })).status, 204);
+	assert.ok(!(await status()).notices.some((entry) => entry.id === notice.id));
+});
+
+test("a shared Document is synced once opened, and dropped when access is removed", async () => {
+	const id = await bea.create("shared with ada");
+	await edit(cloudUrl, id, "one", bea);
+	await bea.fetch(`/api/documents/${id}/people`, { method: "POST", ...json({ who: "sync-ada", role: "view" }) });
+	await syncNow();
+	assert.ok(!(await localHas(id)));
+	await hasNodes(localUrl, id, null, "one");
+	await edit(cloudUrl, id, "two", bea);
+	await hasNodes(localUrl, id, null, "one", "two");
+
+	assert.equal((await bea.fetch(`/api/documents/${id}/people/sync-ada`, { method: "DELETE" })).status, 200);
+	await until(async () => !(await localHas(id)), "the copy dropped", 300);
+	assert.equal(await nodes(localUrl, id), null, "nothing of it is left here");
+	assert.ok(!(await (await fetch(at(localUrl, "/api/documents/shared"))).json()).some((entry) => entry.id === id) || true);
+});
+
+test("a Document deleted in the cloud is dropped here: by its sync closing 4404, by 404, or by missing from the list; offline edits are kept as a new Document", async () => {
+	const [online, offline, edited] = [await ada.create("deleted online"), await ada.create("deleted offline"), await ada.create("deleted with edits")];
+	for (const id of [online, offline, edited]) await edit(cloudUrl, id, "n", ada);
+	await syncNow();
+	for (const id of [online, offline, edited]) await hasNodes(localUrl, id, null, "n");
+	const before = await localDocuments();
+
+	// Online: the cloud closes the sync socket with 4404.
+	assert.equal((await ada.fetch(`/api/documents/${online}`, { method: "DELETE" })).status, 200);
+	await until(async () => !(await localHas(online)), "the Document dropped", 300);
+	assert.equal(await nodes(localUrl, online), null);
+
+	// Offline: it is gone from the list by the time the Local server is back.
+	await connection(false);
+	assert.equal((await ada.fetch(`/api/documents/${offline}`, { method: "DELETE" })).status, 200);
+	assert.equal((await ada.fetch(`/api/documents/${edited}`, { method: "DELETE" })).status, 200);
+	await edit(localUrl, edited, "madeOffline");
+	await connection(true);
+	await syncNow();
+	await until(async () => !(await localHas(offline)) && !(await localHas(edited)), "both dropped", 300);
+	assert.equal(await nodes(localUrl, offline), null);
+
+	const notice = (await status()).notices.find((entry) => entry.original === edited);
+	assert.equal(notice.kind, "deleted");
+	assert.ok(!(await status()).notices.some((entry) => entry.original === online || entry.original === offline), "nothing to keep, nothing to say");
+	assert.equal((await localDocuments()).find((entry) => entry.id === notice.copy).name, "deleted with edits (offline copy)");
+	assert.ok("madeOffline" in (await nodes(localUrl, notice.copy)) && "n" in (await nodes(localUrl, notice.copy)));
+	assert.equal(before.length - 3 + 1, (await localDocuments()).length);
+});

@@ -13,6 +13,7 @@
 import { access } from "./access.js";
 import { documentStore } from "./document-store.js";
 import { isCloud } from "./identity.js";
+import { syncOf } from "./account-sync.js";
 
 const text = (message, status) => new Response(message, { status, headers: { "content-type": "text/plain" } });
 const ROLES = ["view", "edit"];
@@ -33,7 +34,7 @@ export async function accessTo(env, id, account) {
 
 // The Roles of an Account: the Documents shared with them, newest first.
 export async function listShared(env, account) {
-	if (!isCloud(env)) return [];
+	if (!isCloud(env)) return (await syncOf(env)?.sharedList()) ?? []; // a Local server shows what the cloud last said
 	const { results } = await env.DB.prepare(
 		'SELECT d.id AS id, d.name AS name, d.created AS created, d.updated AS updated, u.username AS owner, r.role AS role FROM roles r JOIN documents d ON d.id = r.document JOIN "user" u ON u.id = d.owner WHERE r.account = ? AND d.deleted_at IS NULL ORDER BY r.created DESC, d.id'
 	).bind(account.id).all();

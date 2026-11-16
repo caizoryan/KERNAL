@@ -13,12 +13,20 @@
 //                           has authenticated it and says who in x-account-username; every Transaction,
 //                           undo and redo from that connection is then authored by that username.
 //   POST /reload-components asks every connected tab to reload components; { viewers: [...] }
-//   GET  /sync              websocket upgrade for a peer room: binary Automerge sync messages (the Worker takes one only in Local mode, until API keys)
+//   GET  /sync              websocket upgrade for a peer room: binary Automerge sync messages. The Worker takes one from
+//                           a Local Worker's peer (no key) and, in the cloud, from an API key (x-role says edit or view: a
+//                           view-only peer that sends changes is closed with 4403; a deleted Document or removed access, 4404)
+//   POST /follow            starts syncing with the cloud now (the Local server's account sync)
+//   POST /reset             forgets this copy and rebuilds it from the cloud (the Account lost edit); body keeps the id
+//   GET  /copy              the copy's bytes, and POST /adopt makes bytes this Document's copy (saving offline edits as a new Document)
+//   GET  /unsynced          { unsynced: boolean }: the copy holds changes the cloud has not been seen to have
 //
 // With a PEER var (the URL of another Worker) the object keeps a /sync websocket open to that
 // Worker's copy of the same Document and syncs both ways, reconnecting (by alarm) when it drops. It starts
 // when the object is next asked for something or its retry alarm fires, so a restarted Worker catches up when its Document
-// is next opened. No authentication yet.
+// is next opened. With CLOUD_KEY it sends `Authorization: Bearer <key>` (worker/cloud-link.js). When the cloud answers 404 or
+// closes with 4404 the Document is gone there, and 4403 means it refused this copy's changes: the account sync
+// (worker/account-sync.js) is told, and decides (drop, or save the copy as a new Document and rebuild).
 
 import { DurableObject } from "cloudflare:workers";
 import { createDocumentRoom } from "../room/document-room.js";
@@ -27,6 +35,8 @@ import { createDurableStorage } from "./do-storage.js";
 import { documentStore } from "./document-store.js";
 import { coreVersions } from "./component-versions.js";
 import { withHeldComponents } from "../core/component-versions.js";
+import { cloudFetch, cloudPeer, cloudConfigured } from "./cloud-link.js";
+import * as Automerge from "@automerge/automerge";
 
 const SNAPSHOT_EVERY = 10_000; // ms between snapshots of a changed Document
 const REQUEST_TIMEOUT = 10_000;
@@ -37,6 +47,7 @@ const DOCUMENT = "document"; // what the results service calls this object's one
 export class DocumentObject extends DurableObject {
 	#storage = createDurableStorage(this.ctx.storage.sql, { transactionSync: (run) => this.ctx.storage.transactionSync(run) });
 	#callers = new Map(); // socket → { account, canEdit }: who each open connection is, for Role changes
+	#syncs = new Map(); // socket → { account, canEdit }: the same for peers syncing over /sync (cloud)
 	#room = createDocumentRoom({ storage: this.#storage, send: send, accounts: this.env.MODE === "cloud" });
 	// Result requests to tabs; no headless fallback.
 	#results = createViewerResults({
@@ -108,8 +119,31 @@ export class DocumentObject extends DurableObject {
 			if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
 			const { 0: client, 1: server } = new WebSocketPair();
 			server.accept();
-			this.#syncOver(server);
+			// Cloud: the Worker has authenticated an API key and says who and whether they may edit; Local: no one asks.
+			const account = request.headers.get("x-account-id");
+			const caller = { account, canEdit: request.headers.get("x-role") !== "view" };
+			if (account) this.#syncs.set(server, caller);
+			this.#syncOver(server, { caller, closed: () => this.#syncs.delete(server) });
 			return new Response(null, { status: 101, webSocket: client });
+		}
+		if (pathname === "/follow") return new Response(null, { status: 204 });
+		if (pathname === "/unsynced") {
+			const heads = await this.#storage.heads();
+			return Response.json({ unsynced: Boolean(heads) && JSON.stringify(heads) !== this.ctx.storage.kv.get("cloudHeads") });
+		}
+		if (pathname === "/copy") {
+			const bytes = await this.#storage.save();
+			return bytes ? new Response(bytes) : new Response("no Document", { status: 404 });
+		}
+		if (pathname === "/adopt" && request.method === "POST") {
+			await this.#storage.adopt(new Uint8Array(await request.arrayBuffer()));
+			this.#room.reset();
+			return new Response(null, { status: 204 });
+		}
+		if (pathname === "/reset" && request.method === "POST") {
+			await this.#forgetCopy(1012, "this Document was rebuilt from the cloud");
+			if (this.#document) this.ctx.storage.kv.put("id", this.#document);
+			return new Response(null, { status: 204 });
 		}
 		if (pathname === "/create") {
 			await this.#storage.create();
@@ -127,14 +161,14 @@ export class DocumentObject extends DurableObject {
 		}
 		// The Document was deleted (to the trash): every open connection closes.
 		if (pathname === "/deleted") {
-			for (const socket of this.#callers.keys()) socket.close(4404, "this Document was deleted");
+			for (const socket of [...this.#callers.keys(), ...this.#syncs.keys()]) socket.close(4404, "this Document was deleted");
 			return new Response(null, { status: 204 });
 		}
 		// The Document left the trash for good: its content goes too.
 		if (pathname === "/purge") {
-			for (const socket of this.#callers.keys()) socket.close(4404, "this Document was deleted");
-			await this.ctx.storage.deleteAlarm();
-			await this.ctx.storage.deleteAll();
+			for (const socket of this.#syncs.keys()) socket.close(4404, "this Document was deleted");
+			await this.#forgetCopy(4404, "this Document was deleted");
+			this.#document = null;
 			return new Response(null, { status: 204 });
 		}
 		if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
@@ -181,26 +215,53 @@ export class DocumentObject extends DurableObject {
 		socket.addEventListener("error", close);
 	}
 
+	// Removes the stored copy and everything held in memory for it: open tabs are closed with `code`, the peer link is dropped.
+	async #forgetCopy(code, reason) {
+		for (const socket of this.#callers.keys()) socket.close(code, reason);
+		const peer = this.#peer;
+		this.#peer = null;
+		if (peer && peer !== "connecting") peer.close(1000, "reset");
+		await this.ctx.storage.deleteAlarm();
+		await this.ctx.storage.deleteAll();
+		this.#storage.forget();
+		this.#room.reset();
+	}
+
+	// Tells the account sync (Local mode with a CLOUD_KEY) that the cloud ended or refused this Document's sync.
+	#refused(code) {
+		if (!cloudConfigured(this.env) || !this.#document || !this.env.SYNC) return;
+		const account = this.env.SYNC.get(this.env.SYNC.idFromName("account"));
+		this.ctx.waitUntil(account.refused(this.#document, code).catch(() => {}));
+	}
+
 	// Opens the websocket to the peer Worker, if there is one to open and none is open.
 	async #followPeer() {
-		const peer = this.env.PEER;
+		const peer = cloudPeer(this.env);
 		if (!peer || !this.#document || this.#peer) return;
 		this.#peer = "connecting";
-		const retry = () => {
+		let link = null;
+		const retry = (event) => {
+			if (this.#peer !== link && this.#peer !== "connecting") return; // reset or dropped meanwhile
 			this.#peer = null;
+			if (event?.code === 4404 || event?.code === 4403) return this.#refused(event.code); // the cloud ended it for good: not to be retried blindly
 			// An alarm, not a timer: it also wakes an object that went idle, or was restarted, meanwhile.
 			this.ctx.storage.getAlarm().then((alarm) => (alarm === null || alarm > Date.now() + PEER_RETRY ? this.ctx.storage.setAlarm(Date.now() + PEER_RETRY) : undefined));
 		};
 		try {
-			// PEER is the other Worker's URL, or (in tests) a service binding to it.
-			const path = `/sync?document=${this.#document}`;
-			const init = { headers: { upgrade: "websocket" } };
-			const response = typeof peer === "string" ? await fetch(new URL(path, peer), init) : await peer.fetch(new URL(path, "http://peer"), init);
+			// The cloud's address, or (in tests) a service binding to it.
+			const response = await cloudFetch(this.env, `/sync?document=${this.#document}`, { headers: { upgrade: "websocket" } });
 			const socket = response.webSocket;
-			if (!socket) throw new Error(`peer refused: ${response.status}`);
+			if (!socket) {
+				if (response.status === 404 || response.status === 403) {
+					this.#peer = null;
+					return this.#refused(404); // no such Document there (any more) for this key
+				}
+				throw new Error(`peer refused: ${response.status}`);
+			}
 			socket.accept();
+			link = socket;
 			this.#peer = socket;
-			this.#syncOver(socket, retry);
+			this.#syncOver(socket, { closed: retry, remember: true });
 		} catch {
 			retry();
 		}
@@ -208,23 +269,29 @@ export class DocumentObject extends DurableObject {
 
 	// Runs the sync protocol with the room on the other end of `socket`: messages in are merged, and
 	// whatever the room has for the peer, now and after every later change, is sent.
-	#syncOver(socket, closed = () => {}) {
+	// `caller` (a peer calling in): with edit false, a message carrying changes is refused (4403) unmerged.
+	// `remember`: this socket is the link to the cloud: note the heads the cloud is known to share.
+	#syncOver(socket, { caller = null, closed = () => {}, remember = false } = {}) {
 		const peer = this.#room.peer();
 		let queue = Promise.resolve(); // one thing at a time, in order
 		const later = (run) => (queue = queue.then(run).catch(() => {}));
 		const pump = async () => {
 			for (let message = await peer.generate(); message; message = await peer.generate()) socket.send(message.slice().buffer);
+			const heads = remember ? peer.inSync() : null;
+			if (heads) this.ctx.storage.kv.put("cloudHeads", JSON.stringify(heads));
 		};
 		const stop = this.#room.onChange(() => later(pump));
 		socket.addEventListener("message", ({ data }) =>
 			later(async () => {
-				await peer.receive(new Uint8Array(typeof data.arrayBuffer === "function" ? await data.arrayBuffer() : data)); // a Blob or an ArrayBuffer
+				const bytes = new Uint8Array(typeof data.arrayBuffer === "function" ? await data.arrayBuffer() : data); // a Blob or an ArrayBuffer
+				if (caller && !caller.canEdit && Automerge.decodeSyncMessage(bytes).changes.length) return socket.close(4403, "you have view access to this Document, not edit");
+				await peer.receive(bytes);
 				await pump();
 			}),
 		);
-		const close = () => {
+		const close = (event) => {
 			stop();
-			closed();
+			closed(event);
 		};
 		socket.addEventListener("close", close);
 		socket.addEventListener("error", close);
@@ -234,10 +301,10 @@ export class DocumentObject extends DurableObject {
 	// Each open connection follows its Account's Role at once: removed closes it, view stops its edits,
 	// edit allows them. (The Owner never has a Role, so is never named here.)
 	#roleChanged(account, role) {
-		for (const [socket, caller] of this.#callers) {
+		for (const [socket, caller] of [...this.#callers, ...this.#syncs]) {
 			if (caller.account !== account) continue;
 			if (role === "view" || role === "edit") caller.canEdit = role === "edit";
-			else socket.close(4403, "your access to this Document was removed");
+			else socket.close(this.#syncs.has(socket) ? 4404 : 4403, "your access to this Document was removed");
 		}
 	}
 

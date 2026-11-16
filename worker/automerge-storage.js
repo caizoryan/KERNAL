@@ -73,6 +73,14 @@ export function createAutomergeStorage(persistence) {
 			let state = Automerge.initSyncState();
 			let empty = null;
 			return {
+				// The heads both copies are known to share when that is every head of this copy (the peer has everything
+				// here), else null.
+				inSync() {
+					if (!copy) return null;
+					const shared = Automerge.decodeSyncState(Automerge.encodeSyncState(state)).sharedHeads;
+					const heads = Automerge.getHeads(copy);
+					return shared.length === heads.length && heads.every((head) => shared.includes(head)) ? heads : null;
+				},
 				async generate() {
 					if (!copy && (await storage.exists())) copy = await loadCopy();
 					const [next, message] = Automerge.generateSyncMessage(copy ?? (empty ??= Automerge.init()), state); // with no copy yet, it says so, and the peer sends its own
@@ -102,6 +110,26 @@ export function createAutomergeStorage(persistence) {
 
 		// The Automerge document itself, for per-Account undo (ticket 09).
 		copy: () => copy,
+
+		// Forgets the in-memory copy (the stored one was removed or replaced behind this).
+		forget() {
+			copy = null;
+		},
+
+		// The whole copy as bytes (null when there is none), and the heads it is at.
+		async save() {
+			if (!copy && (await storage.exists())) copy = await loadCopy();
+			return copy ? Automerge.save(copy) : null;
+		},
+		async heads() {
+			if (!copy && (await storage.exists())) copy = await loadCopy();
+			return copy ? Automerge.getHeads(copy) : null;
+		},
+		// Makes saved bytes this Document's copy (a Document that has none yet).
+		async adopt(bytes) {
+			copy = Automerge.load(bytes);
+			await persistence.replace(Automerge.save(copy));
+		},
 	};
 	return storage;
 }
