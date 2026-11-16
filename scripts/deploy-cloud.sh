@@ -7,3 +7,5 @@ set -a; source .env.cloud; set +a
 # Tables first: the code being deployed may already expect the newest migration.
 npx wrangler d1 migrations apply DB --remote
 npx wrangler deploy --var MODE:cloud --var "BASE_URL:$BASE_URL" --var "EMAIL_FROM:$EMAIL_FROM" --secrets-file .env.cloud-secrets
+# Publish Core's versions with one request now, before anyone opens a Document (worker/component-versions.js).
+curl -fsS -o /dev/null "$BASE_URL/api/component-versions" && echo "Core versions published"

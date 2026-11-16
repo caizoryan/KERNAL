@@ -32,18 +32,18 @@ export function mainFile(component, files) {
 }
 
 // Publishes Core once per Worker start; resolves { latest: { "core/add": id }, offered: { "core/add": { id, main } } }.
-export function coreVersions(env) {
+// Only the finished result is shared between requests, never the promise: on Cloudflare a promise can
+// settle only in the request that made it, so a shared one whose request ended first (a browser
+// cancelling it on navigation) would hang every later request in the isolate. Requests that arrive
+// before the first publish finishes each publish themselves; that is cheap and idempotent once
+// heads/core matches (scripts/deploy-cloud.sh makes the first, expensive one right after deploying).
+export async function coreVersions(env) {
 	const held = state(env);
-	held.published ??= (async () => {
-		const latest = await held.store.publishCore(coreFiles);
-		const offered = {};
-		for (const [component, id] of Object.entries(latest)) offered[component] = { id, main: mainFile(component, (await held.store.version(id)).files) };
-		return { latest, offered };
-	})().catch((error) => {
-		held.published = null;
-		throw error;
-	});
-	return held.published;
+	if (held.published) return held.published;
+	const latest = await held.store.publishCore(coreFiles);
+	const offered = {};
+	for (const [component, id] of Object.entries(latest)) offered[component] = { id, main: mainFile(component, (await held.store.version(id)).files) };
+	return (held.published = { latest, offered });
 }
 
 const TYPES = { js: "text/javascript; charset=utf-8", svg: "image/svg+xml", json: "application/json" };
