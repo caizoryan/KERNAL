@@ -3306,4 +3306,48 @@ a.icon-button:hover {
 	display: flex;
 	align-items: center;
 	gap: var(--space-small);
+.link-banner {
+	position: fixed;
+	bottom: var(--space-small);
+	left: 50%;
+	transform: translateX(-50%);
+	padding: var(--space-small);
+	background: var(--background);
+	border: 1px solid var(--muted);
+	font-size: var(--font-size-small);
+	z-index: 10;
+/* The question asked before other people's component code runs (app/trust-prompt.js). */
+.trust-prompt {
+	max-width: 28rem;
+	padding: var(--space-large, 1.5rem);
+	border: 1px solid currentColor;
+	background: Canvas;
+	color: CanvasText;
+}
+
+.trust-prompt button {
+	margin-right: var(--space-small, 0.5rem);
+/* The update prompt: a Document offering a newer version of a component, top centre. */
+.update-offers {
+	position: fixed;
+	top: var(--space);
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+	margin: 0;
+	padding: var(--space-small) var(--space);
+	list-style: none;
+	background: var(--panel);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
+	box-shadow: var(--shadow);
+	font-size: var(--font-size-small);
+}
+
+.update-offers li {
+	display: flex;
+	align-items: center;
+	gap: var(--space);
 }

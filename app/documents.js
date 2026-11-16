@@ -19,7 +19,8 @@ if (me?.mode === "cloud") {
 		location.href = "/sign-in";
 	});
 	const who = Object.assign(document.createElement("span"), { className: "documents-account" });
-	who.append(Object.assign(document.createElement("a"), { href: "/account", textContent: me.username, title: "account settings: API keys" }), signOut);
+	const settings = Object.assign(document.createElement("a"), { href: "/settings", textContent: "trust" });
+	who.append(Object.assign(document.createElement("a"), { href: "/account", textContent: me.username, title: "account settings: API keys" }), settings, signOut);
 	document.querySelector(".documents-head").append(who);
 }
 

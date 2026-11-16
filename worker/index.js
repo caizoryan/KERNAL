@@ -8,12 +8,13 @@
 //   /sign-in  /api/auth/*  /api/auth-methods   sign in (Better Auth, worker/auth.js); the page is app/sign-in.html
 //   GET  /api/account                          the caller: { id, username, email?, mode } (401 signed out)
 //   POST /api/account/username                 { username } chosen once, at sign-up (worker/auth.js)
+//   GET  /settings                             account settings: the Accounts whose code you run (app/settings.html)
+//   /api/trust...                              Trust: who the caller has agreed to run code from (worker/trust.js)
 //   /  /api/documents...                       the Documents page and previews (documents-page.js)
 //   /api/fonts  /fonts.css  /fonts...          the fixed font list (public)
 //   GET  /api/documents/shared, /api/documents/<id>/people...  sharing with Roles (sharing.js)
 //   GET  /api/keys, POST /api/keys, DELETE /api/keys/<id>   API keys (cloud; signed in only; worker/api-keys.js)
 //   GET  /account                             the account settings page: API keys (cloud; app/account.html)
-
 //   DELETE /api/documents/<id>, GET /api/documents/trash, POST /api/documents/<id>/restore, POST /api/documents/<id>/hand-over  (trash.js)
 //   GET  /api/sync, POST /api/sync, POST /api/sync/notices/<id>/dismiss   a Local server's sync with the cloud (Local; account-sync.js)
 //   GET  /new                                 creates a Document and redirects to its Board
@@ -35,9 +36,11 @@
 import components from "./generated/components.json";
 import { handleVersionRoute } from "./component-versions.js";
 import { handleLibraryRoute } from "./library-object.js";
+import { handleTrust } from "./trust.js";
+import { versionTreeRoutes } from "./version-tree.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
-import { accessTo, accessToOrLocal, sharingRoutes } from "./sharing.js";
+import { accessTo, accessToOrLocal, accessSummary, sharingRoutes } from "./sharing.js";
 import { trashRoutes, purgeExpired } from "./trash.js";
 import { identify, isCloud } from "./identity.js";
 import { createAuth, chooseUsername, signInMethods } from "./auth.js";
@@ -52,8 +55,8 @@ export { AccountSync } from "./account-sync.js";
 
 const ID = /^[0-9a-f]{32}$/;
 // What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
-const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/keys(\/.*)?|\/api\/account(\/username)?)$/;
-const PAGES = /^(\/(new|account)?|\/d\/[^/]+)$/;
+const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/(add|duplicate)|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/keys(\/.*)?|\/api\/account(\/username)?|\/settings|\/api\/trust(\/[^/]+)?)$/;
+const PAGES = /^(\/(new|account)?|\/d\/[^/]+|\/settings)$/;
 
 export default {
 	async fetch(request, env, ctx) {
@@ -104,10 +107,40 @@ export default {
 				const chosen = await chooseUsername(env, user, username);
 				return chosen.status === 200 ? Response.json({ username }) : new Response(chosen.message, { status: chosen.status });
 			}
-			if (!account) return refuse(request, user);
-
 			// A Document is as if it did not exist for someone who may not view it (Access, worker/access.js).
-			
+			// Someone signed out may still view through a link: the Board, its websocket and its access summary.
+			const openSocket = async () => {
+				const id = url.searchParams.get("document") ?? "";
+				// A Document shared with the Account and not yet here is fetched from the cloud when first opened (Local).
+				if (!isCloud(env) && ID.test(id)) await syncOf(env)?.open(id);
+				const mine = ID.test(id) ? await accessToOrLocal(env, id, account) : null;
+				if (!mine) return new Response("unknown Document", { status: 404 });
+				// The room is told who this is and what they may do; whatever the client sent as that is dropped.
+				const headers = new Headers(request.headers);
+				for (const name of ["x-account-username", "x-account-id", "x-role", "x-owner", "x-link"]) headers.delete(name);
+				if (isCloud(env)) {
+					if (account) headers.set("x-account-username", account.username), headers.set("x-account-id", account.id);
+					headers.set("x-owner", mine.owner ? "1" : "0");
+					headers.set("x-role", (!mine.owner && mine.role) || "");
+					headers.set("x-link", mine.link);
+				}
+				return document(id).fetch(new Request(request, { headers }));
+			};
+			const summary = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/access$/);
+			if (!account) {
+				const board = pathname.match(/^\/d\/([^/]+)$/)?.[1];
+				const named = summary?.[1] ?? board ?? (pathname === "/ws" ? url.searchParams.get("document") : null);
+				const mine = isCloud(env) && ID.test(named ?? "") ? await accessToOrLocal(env, named, null) : null;
+				if (!mine) return refuse(request, user);
+				if (pathname === "/ws") return openSocket();
+				return summary ? Response.json(accessSummary(mine, null), { headers: { "cache-control": "no-store" } }) : asset(env, request, "/app/index.html");
+			}
+
+			if (summary) {
+				const mine = await accessToOrLocal(env, summary[1], account);
+				return mine ? Response.json(accessSummary(mine, account), { headers: { "cache-control": "no-store" } }) : new Response("no such Document", { status: 404 });
+			}
+
 			// Agents (API keys) never manage keys, and /mcp takes only a key in the cloud.
 			if (pathname === "/mcp" && isCloud(env) && !account.apiKey) return new Response("the MCP endpoint needs an API key: Authorization: Bearer lpk_...", { status: 401 });
 			const keys = await keyRoutes(request, env, account);
@@ -118,6 +151,10 @@ export default {
 			if (shared) return shared;
 			const trashed = await trashRoutes(request, env, account);
 			if (trashed) return trashed;
+			const trust = await handleTrust(request, env, account);
+			if (trust) return trust;
+			if (pathname === "/settings") return asset(env, request, "/app/settings.html");
+
 			const page = await documentsPage(request, env, account);
 			if (page) return page;
 			if (pathname === "/") return asset(env, request, "/app/documents.html");
@@ -130,25 +167,13 @@ export default {
 			const library = await handleLibraryRoute(request, env, account);
 			if (library) return library;
 
+			const tree = await versionTreeRoutes(request, env, account);
+			if (tree) return tree;
+
 			const reload = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/reload-components$/);
 			if (reload && request.method === "POST") return (await accessToOrLocal(env, reload[1], account))?.can.edit ? document(reload[1]).fetch("http://document/reload-components", { method: "POST" }) : new Response("no such Document", { status: 404 });
 
-			if (pathname === "/ws") {
-				const id = url.searchParams.get("document") ?? "";
-				// A Document shared with the Account and not yet here is fetched from the cloud when first opened.
-				if (!isCloud(env) && ID.test(id)) await syncOf(env)?.open(id);
-				const mine = ID.test(id) ? await accessToOrLocal(env, id, account) : null;
-				if (!mine) return new Response("unknown Document", { status: 404 });
-				// The room is told who this is and what they may do; whatever the client sent as that is dropped.
-				const headers = new Headers(request.headers);
-				for (const name of ["x-account-username", "x-account-id", "x-role"]) headers.delete(name);
-				if (isCloud(env)) {
-					headers.set("x-account-username", account.username);
-					headers.set("x-account-id", account.id);
-					headers.set("x-role", mine.can.edit ? "edit" : "view");
-				}
-				return document(id).fetch(new Request(request, { headers }));
-			}
+			if (pathname === "/ws") return openSocket();
 			const board = pathname.match(/^\/d\/([^/]+)$/)?.[1] ?? "";
 			if (ID.test(board)) return (await opens(board)) ? asset(env, request, "/app/index.html") : new Response("unknown Document", { status: 404 });
 		}

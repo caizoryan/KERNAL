@@ -352,6 +352,130 @@ export function createLibrary({ account, storage, versions, core }) {
 		return result;
 	}
 
+	// --- the version tree (ADR 0019) ---
+
+	// Every version of `component` this Library knows, by id: the ones taken or added, and all their
+	// ancestors (Core's are the chain back from its newest). Records, in no particular order.
+	async function known(component) {
+		const parsed = parse(component, { need: 2 });
+		const roots = [];
+		if (parsed.owner === "core") {
+			const id = (await core())[component];
+			if (id !== undefined) roots.push(id);
+		} else {
+			const rec = await record(component);
+			if (rec && (await names()).includes(component)) roots.push(...rec.versions);
+		}
+		const all = new Map();
+		for (const root of roots) for (const found of await chain(root)) all.set(found.id, found);
+		return all;
+	}
+
+	// Of the versions this Library knows, how each stands to `id`: `descendants` (made from it, however
+	// many steps), `siblings` (neither it, nor above it, nor below it: another branch, such as another
+	// Account's change to the same component). Newest first.
+	async function relatives(component, id) {
+		const all = await known(component);
+		if (!all.has(id)) throw new Error(`unknown version ${id} of ${component}`);
+		const above = new Set((await chain(id)).map((found) => found.id));
+		const out = { descendants: [], siblings: [] };
+		for (const found of all.values()) {
+			if (above.has(found.id)) continue;
+			(await descends(found.id, id) ? out.descendants : out.siblings).push(found);
+		}
+		for (const list of Object.values(out)) list.sort((a, b) => b.time - a.time || (a.id < b.id ? -1 : 1));
+		return out;
+	}
+	const descendants = async (component, id) => (await relatives(component, id)).descendants;
+	const siblings = async (component, id) => (await relatives(component, id)).siblings;
+
+	// Brings a component into this Library from a Document that holds `version` of it, keeping its
+	// `owner/name`, with the versions it came from. A component not here starts with that version's
+	// files as its Draft (so a reload makes no new version until someone writes). Anyone holding it
+	// can then make versions of it (they are authored by this Account). Core is always here.
+	async function add(component, version) {
+		const parsed = parse(component, { need: 2 });
+		if (parsed.rest.length || parsed.version) throw new Error(`add a component, not a path: ${component}`);
+		if (parsed.owner === "core") throw new Error("core components are in every Library already");
+		const found = await versions.version(version);
+		if (!found || found.component !== component) throw new Error(`${version} is not a version of ${component}`);
+		const ids = (await chain(version)).map((entry) => entry.id);
+		const existing = (await names()).includes(component) ? await record(component) : null;
+		const rec = existing ?? { draft: (await versionFiles(version)).files, folders: [], versions: [], taken: version };
+		for (const id of ids) if (!rec.versions.includes(id)) rec.versions.push(id);
+		await saveDraft(parsed, rec);
+		return { component, version, added: existing === null };
+	}
+
+	// A new component under this Account's name from another's code: `from` is a component (its Draft,
+	// or Core's newest) or one version of it (`owner/name@id`, even one this Library never added, as
+	// held by a Document). It has no versions, and no link back: updates to the original are never offered.
+	async function duplicate(from, name) {
+		const source = parse(from, { need: 2 });
+		if (source.rest.length) throw new Error(`duplicate a component, not a path: ${from}`);
+		if (!NAME.test(name ?? "")) throw new Error(`bad component name "${name}"`);
+		const target = parse(`${account}/${name}`, { need: 2 });
+		if ((await names()).includes(target.component)) throw new Error(`${target.component} already exists`);
+		let files;
+		if (source.version !== undefined) {
+			const found = await versions.version(source.version);
+			if (!found || found.component !== source.component) throw new Error(`unknown version in "${from}"`);
+			files = (await versionFiles(source.version)).files;
+		} else {
+			const found = await open(source);
+			if (!found.exists) throw new Error(`no such component ${source.component}`);
+			files = found.files;
+		}
+		await saveDraft(target, { draft: { ...files }, folders: [], versions: [], taken: null });
+		return { component: target.component };
+	}
+
+	// --- update prompts ---
+
+	const dismissedKey = (document) => `library/notnow/${document}`;
+
+	// The updates a Document is offered: for each component it holds, the newest version in this Library
+	// that descends from the held one. Only an editor is offered anything (`canEdit`), and a Document
+	// the person said "not now" to offers nothing (`document` is its id).
+	async function offers(document, { id, canEdit } = {}) {
+		if (!canEdit) return [];
+		const refused = await json(dismissedKey(id), []);
+		const out = [];
+		for (const [component, held] of Object.entries(document.components ?? {})) {
+			if (refused.includes(component)) continue;
+			let ahead;
+			try {
+				ahead = await descendants(component, held);
+			} catch {
+				continue; // a version this Library does not know, or a component it does not hold: nothing to offer
+			}
+			if (ahead.length) out.push({ component, from: held, to: ahead[0].id, author: ahead[0].author, time: ahead[0].time });
+		}
+		return out;
+	}
+
+	// "Not now": this Account is not asked again about `components` for the Document `id`.
+	async function notNow(id, components) {
+		const refused = await json(dismissedKey(id), []);
+		for (const component of components) if (!refused.includes(component)) refused.push(component);
+		await storage.put(dismissedKey(id), JSON.stringify(refused.sort()));
+	}
+
+	// The operations that make `document` hold `to` of `component`. Updating goes only to a version
+	// descending from the held one; swapping goes to any other version of it this Library knows (a
+	// sibling, say). Apply them as one Transaction so they undo.
+	async function move(document, component, to, { update }) {
+		const held = document.components?.[component];
+		if (held === undefined) throw new Error(`the Document does not hold ${component}`);
+		const all = await known(component);
+		if (!all.has(to)) throw new Error(`unknown version ${to} of ${component}`);
+		if (to === held) throw new Error(`the Document holds that version already`);
+		if (update && !(await descends(to, held))) throw new Error("an update goes to a version that descends from the one the Document holds: swap to move to a sibling");
+		return holdComponent(document, component, to);
+	}
+	const update = (document, component, to) => move(document, component, to, { update: true });
+	const swap = (document, component, to) => move(document, component, to, { update: false });
+
 	// A component's files for a person to download: its Draft (Core's newest version), keyed by path in its folder.
 	async function download(component) {
 		const parsed = parse(component, { need: 2 });
@@ -360,5 +484,5 @@ export function createLibrary({ account, storage, versions, core }) {
 		return { name: parsed.name, files: { ...found.files } };
 	}
 
-	return { ls, find, read, write, mkdir, cp, mv, rm, take, versions: versionsOf, reload, download };
+	return { ls, find, read, write, mkdir, cp, mv, rm, take, versions: versionsOf, reload, download, add, duplicate, relatives, descendants, siblings, offers, notNow, update, swap };
 }

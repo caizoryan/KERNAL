@@ -81,3 +81,9 @@ test("a version the server does not know is a failure, not a crash", async () =>
 	assert.deepEqual(components, {});
 	assert.match(failures["core/gone"], /core\/gone failed to load/);
 });
+
+test("who made each version is learned without importing any of their code", async () => {
+	const { loader, imported } = setup({ records: { [V1]: { id: V1, author: "bob", main: "ribbon.js" } } });
+	assert.deepEqual(await loader.makers([V1, "9".repeat(64)]), { [V1]: "bob" }, "a version the server does not know is left out");
+	assert.deepEqual(imported, []);
+});
