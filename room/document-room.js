@@ -181,6 +181,22 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 			announce(usernames.size > 0);
 		},
 
+		// After the host woke from hibernation: puts a connection back as it was (the Viewer, headless or not, the username it
+		// acts as) without sending anything, since its tab already has the Document. View states come back first (loadViews).
+		restore(connection, { viewer, headless = false, username } = {}) {
+			connections.set(connection, String(viewer ?? "anonymous"));
+			if (headless) headlessConnections.add(connection);
+			else headlessConnections.delete(connection);
+			if (username && !headless) usernames.set(connection, String(username));
+			else usernames.delete(connection);
+			announced = JSON.stringify(people());
+		},
+
+		// View states as kept before the host slept ({ viewer: view }); `views()` is what to keep.
+		loadViews(all) {
+			for (const [viewer, view] of Object.entries(all ?? {})) views.set(DOCUMENT, viewer, view);
+		},
+
 		disconnect(connection) {
 			relayCursor(connection, null);
 			connections.delete(connection);
@@ -293,8 +309,13 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		},
 
 		// Saves a snapshot only if the Log has grown past the last one; says whether it did.
-		async snapshotIfChanged() {
-			if (!loading) return false;
+		// `whenUnloaded`: a host that slept (nothing in memory) cannot tell, so it saves one anyway.
+		async snapshotIfChanged(whenUnloaded = false) {
+			if (!loading) {
+				if (!whenUnloaded) return false;
+				await snapshot();
+				return true;
+			}
 			const loaded = await loading.catch(() => null);
 			if (!loaded || loaded.log.length <= loaded.snapshotted) return false;
 			await snapshot();

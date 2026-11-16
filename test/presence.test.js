@@ -125,3 +125,23 @@ test("the Board draws each other person's selection in their colour, nothing for
 	];
 	assert.deepEqual(otherSelections(people, "me"), [{ username: "ada", colour: presenceColour("ada"), nodes: ["n1"], edges: ["e1"], ties: [] }]);
 });
+
+test("a room woken from hibernation puts its connections back from what was kept: nothing is sent, and they are still people here", async () => {
+	const { room, sent, join, presence, select } = setup();
+	await join("tab-a", { account: { username: "ada" } });
+	await select("tab-a", ["n1"]);
+	const kept = room.views();
+
+	// A new room, as after eviction: the view states come back first, then each connection from its attachment.
+	const woken = setup();
+	woken.sent.set("tab-a", []);
+	woken.sent.set("tab-b", []);
+	woken.room.loadViews(kept);
+	woken.room.restore("tab-a", { viewer: "tab-a", username: "ada" });
+	assert.deepEqual(woken.sent.get("tab-a"), [], "a restored connection is sent nothing");
+	await woken.join("tab-b", { account: { username: "bo" } });
+	assert.deepEqual(woken.presence("tab-b").map((person) => person.username), ["ada", "bo"]);
+	assert.deepEqual(woken.presence("tab-b")[0].selection.nodes, ["n1"], "ada's selection survived the sleep");
+	assert.deepEqual(woken.presence("tab-a").map((person) => person.username), ["ada", "bo"], "and she is told when others come");
+	assert.ok(sent.size && presence("tab-a"));
+});

@@ -14,6 +14,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { createTestHarness } from "wrangler";
+import * as Automerge from "@automerge/automerge";
 
 const KEY = "lpk_" + "k".repeat(43);
 const secrets = { BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret-1234" };
@@ -27,7 +28,7 @@ const local = {
 	durable_objects: { bindings: ["DOCUMENT:DocumentObject", "INDEX:DocumentIndex", "LIBRARY:LibraryObject", "SYNC:AccountSync"].map((pair) => ({ name: pair.split(":")[0], class_name: pair.split(":")[1] })) },
 	migrations: [{ tag: "v1", new_sqlite_classes: ["DocumentObject"] }, { tag: "v2", new_sqlite_classes: ["DocumentIndex"] }, { tag: "v3", new_sqlite_classes: ["LibraryObject"] }, { tag: "v8", new_sqlite_classes: ["AccountSync"] }],
 	r2_buckets: ["COMPONENT_FILES", "PREVIEWS", "FONTS"].map((binding) => ({ binding, bucket_name: binding.toLowerCase().replaceAll("_", "-") })),
-	vars: { CLOUD_KEY: KEY },
+	vars: { CLOUD_KEY: KEY, SYNC_GRACE_MS: "1500" },
 	services: [{ binding: "PEER", service: "gate" }],
 };
 const server = createTestHarness({
@@ -288,4 +289,112 @@ test("a Document deleted in the cloud is dropped here: by its sync closing 4404,
 	assert.ok("madeOffline" in (await nodes(localUrl, notice.copy)) && "n" in (await nodes(localUrl, notice.copy)));
 	const ids = (await localDocuments()).map((entry) => entry.id);
 	assert.ok(![online, offline, edited].some((id) => ids.includes(id)));
+});
+
+// What a Document object says about itself (its /status), on the cloud or the Local server.
+async function objectStatus(worker, id) {
+	const { DOCUMENT } = await server.getWorker(worker).getEnv();
+	return (await DOCUMENT.get(DOCUMENT.idFromName(id)).fetch(`http://document/status?document=${id}`)).json();
+}
+const cloudStatus = (id) => objectStatus("local-publisher", id);
+const localStatus = (id) => objectStatus("local", id);
+// The nodes of the Local server's stored copy, read without opening the Document (a tab would make it live).
+async function storedNodes(id) {
+	const { DOCUMENT } = await server.getWorker("local").getEnv();
+	const response = await DOCUMENT.get(DOCUMENT.idFromName(id)).fetch(`http://document/copy?document=${id}`);
+	return response.ok ? Automerge.toJS(Automerge.load(new Uint8Array(await response.arrayBuffer()))).nodes : null;
+}
+
+test("a Document not open here has no live socket to the cloud, and still syncs both ways on a round", async () => {
+	const id = await ada.create("not open here");
+	await edit(cloudUrl, id, "first", ada);
+	await syncNow();
+	await until(async () => (await storedNodes(id))?.first, "the first sync", 100);
+	assert.equal((await cloudStatus(id)).peers, 0, "the cloud object holds no connection after the round");
+	assert.equal((await localStatus(id)).linked, false);
+
+	// A cloud edit made while nobody has it open here arrives on the next round, over a one-shot sync.
+	await edit(cloudUrl, id, "fromCloud", ada);
+	assert.equal((await storedNodes(id)).fromCloud, undefined, "not pushed: there is no live link");
+	await syncNow();
+	await until(async () => (await storedNodes(id))?.fromCloud, "the cloud edit here", 100);
+	assert.equal((await cloudStatus(id)).peers, 0);
+
+	// A local agent edit reaches the cloud: the agent counts as working on it, so the link comes up for the edit, and goes after the grace.
+	const { DOCUMENT } = await server.getWorker("local").getEnv();
+	await DOCUMENT.get(DOCUMENT.idFromName(id)).fetch(`http://document/status?document=${id}`);
+	await DOCUMENT.get(DOCUMENT.idFromName(id)).apply(add("fromAgent"));
+	await hasNodes(cloudUrl, id, ada, "fromAgent");
+	await until(async () => (await cloudStatus(id)).peers === 0 && !(await localStatus(id)).linked, "the link dropped after the grace", 200);
+
+	// An edit made here with no link up is found by the next round: it is reported, and synced once.
+	await connection(false);
+	await DOCUMENT.get(DOCUMENT.idFromName(id)).apply(add("offlineAgent"));
+	await sleep(2000);
+	await connection(true);
+	await syncNow();
+	await hasNodes(cloudUrl, id, ada, "offlineAgent");
+});
+
+test("opening a Document in a tab makes it live, and closing the tab drops the socket after the grace", async () => {
+	const id = await ada.create("open in a tab");
+	await edit(cloudUrl, id, "seed", ada);
+	await syncNow();
+	await until(async () => (await storedNodes(id))?.seed, "the Document here", 100);
+	assert.equal((await cloudStatus(id)).peers, 0);
+
+	const here = await tab(localUrl, id);
+	await here.ready();
+	await until(async () => (await cloudStatus(id)).peers === 1, "the live socket", 100);
+	here.send({ type: "transaction", transaction: add("live") });
+	await hasNodes(cloudUrl, id, ada, "live"); // within a second or two, with no round
+	await edit(cloudUrl, id, "pushed", ada);
+	await until(() => here.messages.some((message) => message.type === "transaction" && message.entry.name === "merge"), "the cloud edit in the open tab", 100);
+
+	here.close();
+	await until(async () => (await cloudStatus(id)).peers === 0, "the socket dropped after the grace", 200);
+	assert.equal((await localStatus(id)).linked, false);
+});
+
+test("the cloud's Document object keeps who each socket is in its attachment, and answers after being evicted mid-session", async () => {
+	const id = await ada.create("hibernation");
+	await edit(cloudUrl, id, "seed", ada);
+	await syncNow();
+	await until(async () => (await storedNodes(id))?.seed, "the Document here", 100);
+	const mine = await tab(cloudUrl, id, ada);
+	await mine.ready();
+	const here = await tab(localUrl, id); // a live peer socket as well
+	await here.ready();
+	await until(async () => (await cloudStatus(id)).peers === 1, "the live socket", 100);
+	const before = await cloudStatus(id);
+	assert.equal(before.viewers, 1);
+
+	// Idle: no message, no request. The runtime evicts the object while both sockets stay open.
+	await sleep(26_000); // the snapshot alarm runs 10 s after the edit; the object then idles 10 s more
+
+	// The tab claims another author; the object knows who it is from the attachment, not from memory or the message.
+	mine.send({ type: "transaction", transaction: { ...add("afterWake"), author: "someone else" } });
+	const entry = (await until(() => mine.messages.find((message) => message.type === "transaction" && message.entry.id === "t-afterWake"), "the Transaction after the wake")).entry;
+	assert.equal(entry.author, "sync-ada");
+	const presence = mine.messages.filter((message) => message.type === "presence").at(-1).people;
+	assert.deepEqual(presence.map((person) => person.username), ["sync-ada"]);
+	assert.notEqual((await cloudStatus(id)).instance, before.instance, "it really was woken afresh");
+	// The peer socket still syncs: the room reloaded from storage, the peer started from a fresh sync state.
+	await until(() => here.messages.some((message) => message.type === "transaction" && message.entry.operations.some((operation) => operation.path[1] === "afterWake")), "the edit reaching the Local tab", 100);
+	await edit(localUrl, id, "afterWakeLocal");
+	await hasNodes(cloudUrl, id, ada, "afterWake", "afterWakeLocal");
+	mine.close();
+	here.close();
+});
+
+test("a tab moving its view (pan, zoom, selection) does not bump the Document's updated, nor wake the object for a snapshot", async () => {
+	const id = await ada.create("only looked at");
+	const updated = async () => (await ada.json("/api/documents/details")).find((entry) => entry.id === id).updated;
+	const before = await updated();
+	const mine = await tab(cloudUrl, id, ada);
+	await mine.ready();
+	for (const x of [1, 2, 3]) mine.send({ type: "view", view: { pan: { x, y: 0 }, selection: { nodes: [], edges: [], ties: [] } } });
+	await sleep(11_000); // longer than the snapshot alarm
+	assert.equal(await updated(), before);
+	mine.close();
 });

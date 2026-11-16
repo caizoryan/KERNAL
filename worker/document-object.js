@@ -1,7 +1,16 @@
 // The Document Durable Object: one per Document, a thin adapter over the platform-free Document
 // room (room/document-room.js) with the object's SQLite storage and its websockets as Viewers.
-// The websocket protocol is the one app/channel.js speaks. Plain (non-hibernating) websockets for now, so
-// the room's in-memory state lives as long as a tab is connected.
+// The websocket protocol is the one app/channel.js speaks.
+//
+// Incoming websockets (tabs on /ws, peers on /sync) hibernate (ADR 0026): the object accepts them with
+// ctx.acceptWebSocket and is woken only by a message, an alarm or a request, so an idle object, with tabs or
+// peers still connected, is evicted and costs nothing. Who a socket is lives in its attachment (serializeAttachment,
+// under 2 KB), not in memory: { kind: "ws" | "sync", account, username, owner, role, signedIn, canEdit, viewer, headless }.
+// A woken object (the constructor) puts each tab back into the room from its attachment (room.restore), gets its view
+// states back from storage, and starts each peer from a fresh Automerge sync state (heads are exchanged again: correct,
+// a little more traffic); the Document itself loads from storage when first needed. Nothing keeps a timer: debounced
+// work (snapshot + `updated`, saving view states, idle close of the peer link, its retry) is one alarm for the earliest
+// of the `dues` kept in storage.
 //
 // The agent tools reach a Document through this object's methods (Workers RPC): read, apply, undo, log,
 // view, views, viewers, getOutputs, screenshot, reloadComponents. Outputs and screenshots are
@@ -16,17 +25,22 @@
 //   GET  /sync              websocket upgrade for a peer room: binary Automerge sync messages. The Worker takes one from
 //                           a Local Worker's peer (no key) and, in the cloud, from an API key (x-role says edit or view: a
 //                           view-only peer that sends changes is closed with 4403; a deleted Document or removed access, 4404)
-//   POST /follow            starts syncing with the cloud now (the Local server's account sync)
+//   POST /sync-once         Local: syncs with the cloud's copy once (connect, exchange until both have the same heads or 15 s, close);
+//                           { state: "synced" | "live" | "offline" | "timeout" | "refused", code?, unsynced? }
 //   POST /reset             forgets this copy and rebuilds it from the cloud (the Account lost edit); body keeps the id
 //   GET  /copy              the copy's bytes, and POST /adopt makes bytes this Document's copy (saving offline edits as a new Document)
-//   GET  /unsynced          { unsynced: boolean }: the copy holds changes the cloud has not been seen to have
+//   GET  /unsynced          { unsynced: boolean }: the copy holds changes the cloud has not been seen to have (a flag in storage: cheap)
+//   GET  /status            { instance, viewers, peers, loaded }: for tests and diagnosis (instance changes when the object was evicted)
 //
-// With a PEER var (the URL of another Worker) the object keeps a /sync websocket open to that
-// Worker's copy of the same Document and syncs both ways, reconnecting (by alarm) when it drops. It starts
-// when the object is next asked for something or its retry alarm fires, so a restarted Worker catches up when its Document
-// is next opened. With CLOUD_KEY it sends `Authorization: Bearer <key>` (worker/cloud-link.js). When the cloud answers 404 or
-// closes with 4404 the Document is gone there, and 4403 means it refused this copy's changes: the account sync
-// (worker/account-sync.js) is told, and decides (drop, or save the copy as a new Document and rebuild).
+// On demand (ADR 0026): with a PEER var (the URL of another Worker; a Local server) the object keeps a /sync websocket
+// open to that Worker's copy of the same Document only while the Document is open here: a tab is connected, or an agent
+// used it in the last SYNC_GRACE_MS (30 s). Then it closes the link and stops retrying. A dropped link is retried by
+// alarm with exponential backoff (2 s doubling to 5 min), only while the Document is open. Every other Document is synced
+// by the account sync (worker/account-sync.js) with /sync-once when it needs it. With CLOUD_KEY the link sends
+// `Authorization: Bearer <key>` (worker/cloud-link.js). When the cloud answers 404 or closes with 4404 the Document is gone
+// there, and 4403 means it refused this copy's changes: the account sync is told (or, from /sync-once, answered), and
+// decides (drop, or save the copy as a new Document and rebuild). A change made here while the link is down is reported to
+// the account sync (`changed`), which syncs it soon.
 
 import { DurableObject } from "cloudflare:workers";
 import { createDocumentRoom } from "../room/document-room.js";
@@ -39,19 +53,22 @@ import { withHeldComponents, withOwnedCoreNames, repairBareCoreNames } from "../
 import { cloudFetch, cloudPeer, cloudConfigured } from "./cloud-link.js";
 import * as Automerge from "@automerge/automerge";
 
-const SNAPSHOT_EVERY = 10_000; // ms between snapshots of a changed Document
+const SNAPSHOT_EVERY = 10_000; // ms between snapshots (and bumps of `updated`) of a changed Document
+const VIEWS_EVERY = 3_000; // ms before view states are saved
 const REQUEST_TIMEOUT = 10_000;
-const CONNECT_WAIT = 5_000; // ms a short request waits for the link to the cloud to open
-const CONNECT_STALE = 15_000; // ms after which a link still "connecting" is taken to be lost
-const PEER_RETRY = 2_000; // ms before reconnecting to a peer that dropped
+const ONCE_TIMEOUT = 15_000; // ms a one-shot sync may take
+const RETRY_FIRST = 2_000; // ms before the first reconnect to a peer that dropped; doubles each time
+const RETRY_MAX = 300_000;
+const GRACE = 30_000; // ms the link to the cloud stays after the last tab left or the last agent call (env SYNC_GRACE_MS)
+const KEEP_VIEWS = 200;
 const VIEW_ONLY_MAY = new Set(["subscribe", "response", "view", "cursor"]);
 const DOCUMENT = "document"; // what the results service calls this object's one Document
 
 export class DocumentObject extends DurableObject {
 	#storage = createDurableStorage(this.ctx.storage.sql, { transactionSync: (run) => this.ctx.storage.transactionSync(run) });
-	#callers = new Map(); // socket → { account, owner, role, signedIn, canEdit }: who each open connection is, for Role and link changes
-	#syncs = new Map(); // socket → { account, canEdit }: peers syncing over /sync (cloud): API keys, never link access
-	#link = "off"; // the Document's link access, as the Worker last said
+	#sessions = new Map(); // incoming peer socket → its sync session (starts afresh when the object wakes)
+	#link = "off"; // the Document's link access, as the Worker last said (kept in storage)
+	#dues = {}; // name → when: "snap", "views", "grace", "retry"; one alarm serves the earliest (kept in storage)
 	#room = createDocumentRoom({ storage: this.#storage, send: send, accounts: this.env.MODE === "cloud" });
 	// Result requests to tabs; no headless fallback.
 	#results = createViewerResults({
@@ -59,12 +76,41 @@ export class DocumentObject extends DurableObject {
 		views: { get: (_name, viewer) => this.#room.view(viewer), all: () => this.#room.views() },
 		timeout: REQUEST_TIMEOUT,
 	});
+	#document = null; // this Document's id, learnt from the first request that names it
+	#peer = null; // the websocket to the peer Worker, or "connecting"
+	#connecting = 0; // when the link last started connecting
+	#failures = 0; // links that dropped without hearing from the peer, for the backoff
+	#holdUntil = 0; // an agent used the Document: it counts as open until then
+	#dirty = false; // mirrors storage "dirty": "1" when the copy may hold changes the cloud has not seen
+	#instance = null;
+
+	constructor(ctx, env) {
+		super(ctx, env);
+		const { kv } = ctx.storage;
+		this.#document = kv.get("id") ?? null;
+		this.#link = kv.get("link") ?? "off";
+		this.#dues = JSON.parse(kv.get("dues") ?? "{}");
+		this.#dirty = kv.get("dirty") === "1";
+		this.#room.onChange(() => {
+			this.#scheduleSnapshot();
+			this.#markDirty();
+		});
+		// Woken from hibernation: the sockets that survived are put back from their attachments.
+		this.#room.loadViews(JSON.parse(kv.get("views") ?? "{}"));
+		for (const socket of ctx.getWebSockets()) {
+			const who = socket.deserializeAttachment();
+			if (who?.kind === "sync") this.#openSession(socket);
+			else if (who?.kind === "ws" && who.viewer !== null && who.viewer !== undefined) this.#restore(socket, who);
+		}
+	}
 
 	// The agent tools' view of the Document (Workers RPC: methods on the class, not fields).
 	read() {
+		this.#wake();
 		return this.#room.read();
 	}
 	log() {
+		this.#wake();
 		return this.#room.log();
 	}
 	view(viewer) {
@@ -77,10 +123,11 @@ export class DocumentObject extends DurableObject {
 	// "core/rect"); the Document is made to hold the newest Core version of each (a tab does this
 	// itself, before sending).
 	async apply(transaction) {
+		this.#wake();
 		const { latest } = await coreVersions(this.env);
-		return this.#changed(await this.#room.apply(withHeldComponents(await this.#room.read(), withOwnedCoreNames(transaction, latest), latest)));
+		return this.#room.apply(withHeldComponents(await this.#room.read(), withOwnedCoreNames(transaction, latest), latest));
 	}
-	// Once per object: a Document whose nodes name Core components bare (made by an agent before
+	// Once per instance: a Document whose nodes name Core components bare (made by an agent before
 	// agents' names were owned, or brought from an older server) is repaired in one Transaction, so
 	// those nodes run instead of showing as unknown components. Only the finished state is kept.
 	#repaired = false;
@@ -88,11 +135,12 @@ export class DocumentObject extends DurableObject {
 		if (this.#repaired) return;
 		const { latest } = await coreVersions(this.env);
 		const operations = repairBareCoreNames(await this.#room.read(), latest);
-		if (operations.length) await this.#changed(await this.#room.apply({ name: "name components by owner", author: "core", operations }));
+		if (operations.length) await this.#room.apply({ name: "name components by owner", author: "core", operations });
 		this.#repaired = true;
 	}
 	async undo(author) {
-		return this.#changed(await this.#room.undo(author));
+		this.#wake();
+		return this.#room.undo(author);
 	}
 	// `account` (cloud): only tabs signed in as that Account answer or are listed.
 	viewers(account) {
@@ -107,52 +155,32 @@ export class DocumentObject extends DurableObject {
 	reloadComponents() {
 		return this.#results.reloadComponents(DOCUMENT);
 	}
-
-	#changed(entry) {
-		this.#scheduleSnapshot();
-		return entry;
-	}
-
-	#document = null; // this Document's id, learnt from the first request that names it
-	#connecting = 0; // when the link last started connecting
-	#peer = null; // the websocket to the peer Worker, or "connecting"
-
-	constructor(ctx, env) {
-		super(ctx, env);
-		this.#document = ctx.storage.kv.get("id") ?? null;
-		this.#room.onChange(() => this.#scheduleSnapshot());
+	// For tests and diagnosis: `instance` changes whenever the object was evicted and woke again.
+	status() {
+		this.#instance ??= crypto.randomUUID();
+		return { instance: this.#instance, viewers: this.ctx.getWebSockets("ws").length, peers: this.ctx.getWebSockets("sync").length, linked: Boolean(this.#peer) };
 	}
 
 	async fetch(request) {
 		const { pathname, searchParams } = new URL(request.url);
 		// The Worker says which Document this is, so a change can be reported to the index, and an alarm can reach the peer after a restart with no request.
 		const named = searchParams.get("document");
-		if (named) {
+		if (named && named !== this.#document) {
 			this.#document = named;
 			this.ctx.storage.kv.put("id", named);
 		}
-		const following = this.#followPeer();
-		// A connection to the cloud is only carried through while a request is open: short requests wait for it (a few seconds at most).
-		const upgrading = request.headers.get("upgrade") === "websocket";
-		if (!upgrading) await Promise.race([following, new Promise((resolve) => setTimeout(resolve, CONNECT_WAIT))]);
+		if (pathname === "/status") return Response.json(this.status());
 		if (pathname === "/sync") {
 			if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
 			const { 0: client, 1: server } = new WebSocketPair();
-			server.accept();
 			// Cloud: the Worker has authenticated an API key and says who and whether they may edit; Local: no one asks.
-			const account = request.headers.get("x-account-id");
-			const caller = { account, canEdit: request.headers.get("x-role") !== "view" };
-			if (account) this.#syncs.set(server, caller);
-			this.#syncOver(server, { caller, closed: () => this.#syncs.delete(server) });
+			this.ctx.acceptWebSocket(server, ["sync"]);
+			server.serializeAttachment({ kind: "sync", account: request.headers.get("x-account-id"), canEdit: request.headers.get("x-role") !== "view" });
+			this.#openSession(server).start();
 			return new Response(null, { status: 101, webSocket: client });
 		}
-		if (pathname === "/follow") {
-			return new Response(null, { status: 204 });
-		}
-		if (pathname === "/unsynced") {
-			const heads = await this.#storage.heads();
-			return Response.json({ unsynced: Boolean(heads) && JSON.stringify(heads) !== this.ctx.storage.kv.get("cloudHeads") });
-		}
+		if (pathname === "/sync-once") return Response.json(await this.#syncOnce());
+		if (pathname === "/unsynced") return Response.json({ unsynced: await this.#unsynced() });
 		if (pathname === "/copy") {
 			const bytes = await this.#storage.save();
 			return bytes ? new Response(bytes) : new Response("no Document", { status: 404 });
@@ -160,6 +188,7 @@ export class DocumentObject extends DurableObject {
 		if (pathname === "/adopt" && request.method === "POST") {
 			await this.#storage.adopt(new Uint8Array(await request.arrayBuffer()));
 			this.#room.reset();
+			this.#setDirty(true);
 			return new Response(null, { status: 204 });
 		}
 		if (pathname === "/reset" && request.method === "POST") {
@@ -183,12 +212,11 @@ export class DocumentObject extends DurableObject {
 		}
 		// The Document was deleted (to the trash): every open connection closes.
 		if (pathname === "/deleted") {
-			for (const socket of [...this.#callers.keys(), ...this.#syncs.keys()]) socket.close(4404, "this Document was deleted");
+			for (const socket of this.ctx.getWebSockets()) socket.close(4404, "this Document was deleted");
 			return new Response(null, { status: 204 });
 		}
 		// The Document left the trash for good: its content goes too.
 		if (pathname === "/purge") {
-			for (const socket of this.#syncs.keys()) socket.close(4404, "this Document was deleted");
 			await this.#forgetCopy(4404, "this Document was deleted");
 			this.#document = null;
 			return new Response(null, { status: 204 });
@@ -198,56 +226,137 @@ export class DocumentObject extends DurableObject {
 		const { 0: client, 1: server } = new WebSocketPair();
 		// Cloud: x-account-id (absent when signed out), x-owner, x-role (their own Role, or empty) and x-link say who
 		// this is; Access says what they may do, again whenever a Role or the link changes. Local mode sends none: all may.
-		const cloud = request.headers.has("x-link");
-		const caller = { account: request.headers.get("x-account-id"), owner: request.headers.get("x-owner") === "1", role: request.headers.get("x-role") || null, signedIn: Boolean(username), canEdit: true };
-		if (cloud) {
-			this.#link = request.headers.get("x-link");
-			caller.canEdit = this.#mayDo(caller).edit;
+		const who = { kind: "ws", account: request.headers.get("x-account-id"), username: username ?? null, owner: request.headers.get("x-owner") === "1", role: request.headers.get("x-role") || null, signedIn: Boolean(username), canEdit: true, viewer: null, headless: false };
+		if (request.headers.has("x-link")) {
+			this.#setLink(request.headers.get("x-link"));
+			who.canEdit = this.#mayDo(who).edit;
 		}
-		this.#accept(server, username, caller);
+		this.ctx.acceptWebSocket(server, ["ws"]);
+		server.serializeAttachment(who);
+		this.#wake();
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	// `username`: the Account this connection acts as (cloud), whose name every author becomes;
-	// null in local mode, where the tab's own author stands.
-	#accept(socket, username, caller) {
-		socket.accept();
-		this.#callers.set(socket, caller);
-		socket.addEventListener("message", async ({ data }) => {
-			let message = {};
-			try {
-				message = JSON.parse(data);
-				// A Viewer with view only looks around (subscribes, answers, moves its view) but changes nothing.
-				if (!caller.canEdit && !VIEW_ONLY_MAY.has(message.type)) throw new Error("you have view access to this Document, not edit");
-				if (message.type === "subscribe") {
-					await this.#room.ready();
-					await this.#repairBareNames().catch((error) => console.error("repairing bare component names", error));
-					const viewer = String(message.viewer ?? "anonymous");
-					this.#results.attach(socket, DOCUMENT, viewer, message.headless === true, caller.account ?? null);
-					await this.#room.connect(socket, { viewer, headless: message.headless === true, viewport: message.viewport, account: username ? { username } : undefined });
-				} else if (message.type === "response") {
-					this.#results.respond(socket, message);
-				} else {
-					if (message.type === "view") this.#results.touch(socket);
-					await this.#room.receive(socket, username ? authoredBy(username, message) : message);
-					if (message.type !== "cursor") this.#scheduleSnapshot(); // a cursor is relayed and nothing more
+	// --- tab and peer sockets (hibernating) ---
+
+	// A message from a socket, which is whoever its attachment says (the Worker authenticated it when it connected).
+	async webSocketMessage(socket, data) {
+		const who = socket.deserializeAttachment() ?? {};
+		if (who.kind === "sync") return (this.#sessions.get(socket) ?? this.#openSession(socket)).receive(data);
+		let message = {};
+		try {
+			message = JSON.parse(data);
+			// A Viewer with view only looks around (subscribes, answers, moves its view) but changes nothing.
+			if (!who.canEdit && !VIEW_ONLY_MAY.has(message.type)) throw new Error("you have view access to this Document, not edit");
+			if (message.type === "subscribe") {
+				await this.#room.ready();
+				await this.#repairBareNames().catch((error) => console.error("repairing bare component names", error));
+				const viewer = String(message.viewer ?? "anonymous").slice(0, 200);
+				const headless = message.headless === true;
+				socket.serializeAttachment({ ...who, viewer, headless });
+				this.#results.attach(socket, DOCUMENT, viewer, headless, who.account ?? null);
+				await this.#room.connect(socket, { viewer, headless, viewport: message.viewport, account: who.username ? { username: who.username } : undefined });
+			} else if (message.type === "response") {
+				this.#results.respond(socket, message);
+			} else {
+				if (message.type === "view") {
+					this.#results.touch(socket);
+					this.#due("views", VIEWS_EVERY, true);
 				}
-			} catch (error) {
-				send(socket, { type: "rejected", id: message.transaction?.id, message: error.message });
+				await this.#room.receive(socket, who.username ? authoredBy(who.username, message) : message);
 			}
-		});
-		const close = () => {
-			this.#callers.delete(socket);
-			this.#results.detach(socket);
-			this.#room.disconnect(socket);
-		};
-		socket.addEventListener("close", close);
-		socket.addEventListener("error", close);
+		} catch (error) {
+			send(socket, { type: "rejected", id: message.transaction?.id, message: error.message });
+		}
+	}
+
+	webSocketClose(socket, code, reason) {
+		this.#left(socket);
+		try {
+			socket.close(code >= 1000 && code <= 4999 && ![1004, 1005, 1006, 1015].includes(code) ? code : 1000, reason);
+		} catch {
+			// already closed
+		}
+	}
+
+	webSocketError(socket) {
+		this.#left(socket);
+	}
+
+	// A tab put back into the room after the object woke: it has its Document already, so nothing is sent.
+	#restore(socket, who) {
+		this.#results.attach(socket, DOCUMENT, who.viewer, who.headless, who.account ?? null);
+		this.#room.restore(socket, { viewer: who.viewer, headless: who.headless, username: who.username });
+	}
+
+	#left(socket) {
+		const session = this.#sessions.get(socket);
+		if (session) {
+			session.stop();
+			this.#sessions.delete(socket);
+			return;
+		}
+		this.#results.detach(socket);
+		this.#room.disconnect(socket);
+		this.#saveViews();
+		if (this.ctx.getWebSockets("ws").some((other) => other !== socket)) return;
+		// The last tab left: the link to the cloud stays a little while, then goes (alarm).
+		if (cloudPeer(this.env)) this.#hold();
+	}
+
+	// --- the object's timers: all one alarm ---
+
+	// Sets due time `name` to now + `after` (`ifAbsent`: keeps one already set); `after` null clears it.
+	#due(name, after, ifAbsent = false) {
+		if (after === null) delete this.#dues[name];
+		else if (!ifAbsent || this.#dues[name] === undefined) this.#dues[name] = Date.now() + after;
+		else return;
+		this.ctx.storage.kv.put("dues", JSON.stringify(this.#dues));
+		this.#rearm();
+	}
+	#rearm() {
+		const times = Object.values(this.#dues);
+		if (times.length) void this.ctx.storage.setAlarm(Math.min(...times));
+		else void this.ctx.storage.deleteAlarm();
+	}
+	#scheduleSnapshot() {
+		this.#due("snap", SNAPSHOT_EVERY, true);
+	}
+	#saveViews() {
+		this.#due("views", null);
+		this.ctx.storage.kv.put("views", JSON.stringify(Object.fromEntries(Object.entries(this.#room.views()).slice(-KEEP_VIEWS))));
+	}
+
+	async alarm() {
+		const now = Date.now();
+		const due = (name) => this.#dues[name] !== undefined && this.#dues[name] <= now;
+		if (due("views")) this.#saveViews();
+		if (due("snap")) {
+			// Only a change to the Document sets this (never a view or a cursor): save it, and bump `updated`, which a Local server compares.
+			this.#due("snap", null);
+			try {
+				await this.#room.snapshotIfChanged(true);
+				if (this.#document) await documentStore(this.env).touch(this.#document);
+			} catch (error) {
+				console.error("snapshot", error);
+			}
+		}
+		if (due("grace")) {
+			this.#due("grace", null);
+			if (this.#wanted()) {
+				if (this.ctx.getWebSockets("ws").length === 0) this.#due("grace", Math.max(0, this.#holdUntil - Date.now()));
+			} else this.#closePeer();
+		}
+		if (due("retry")) {
+			this.#due("retry", null);
+			await this.#followPeer();
+		}
+		this.#rearm();
 	}
 
 	// Removes the stored copy and everything held in memory for it: open tabs are closed with `code`, the peer link is dropped.
 	async #forgetCopy(code, reason) {
-		for (const socket of this.#callers.keys()) socket.close(code, reason);
+		for (const socket of this.ctx.getWebSockets()) socket.close(code, reason);
 		const peer = this.#peer;
 		this.#peer = null;
 		if (peer && peer !== "connecting") peer.close(1000, "reset");
@@ -256,8 +365,39 @@ export class DocumentObject extends DurableObject {
 		const { sql, kv } = this.ctx.storage;
 		for (const { name } of sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'").toArray()) sql.exec(`DELETE FROM "${name}"`);
 		for (const [key] of kv.list()) kv.delete(key);
+		this.#dues = {};
+		this.#dirty = false;
+		this.#failures = 0;
+		this.#holdUntil = 0;
 		this.#storage.forget();
 		this.#room.reset();
+	}
+
+	// --- the link to the cloud: only while the Document is open here ---
+
+	// Open here: a tab is connected, or an agent used it lately. On a keyless peer link (PEER without CLOUD_KEY) there is no
+	// account sync to push this copy's changes later, so a copy holding changes the peer has not seen keeps its link too.
+	#wanted() {
+		if (!cloudPeer(this.env) || !this.#document) return false;
+		return this.ctx.getWebSockets("ws").length > 0 || Date.now() < this.#holdUntil || (this.#dirty && !this.env.CLOUD_KEY);
+	}
+	#hold() {
+		this.#holdUntil = Math.max(this.#holdUntil, Date.now() + Number(this.env.SYNC_GRACE_MS ?? GRACE));
+		this.#due("grace", this.#holdUntil - Date.now());
+	}
+	// Someone is working on this Document here (a tab connected, an agent called): the link is up, and stays for the grace.
+	#wake() {
+		if (!cloudPeer(this.env) || !this.#document) return;
+		this.#hold();
+		this.ctx.waitUntil(this.#followPeer());
+	}
+	#closePeer() {
+		const peer = this.#peer;
+		this.#peer = null;
+		this.#failures = 0;
+		this.#due("retry", null);
+		if (peer && peer !== "connecting") peer.close(1000, "not open here");
+		if (this.#dirty) this.#report();
 	}
 
 	// Tells the account sync (Local mode with a CLOUD_KEY) that the cloud ended or refused this Document's sync.
@@ -266,22 +406,53 @@ export class DocumentObject extends DurableObject {
 		const account = this.env.SYNC.get(this.env.SYNC.idFromName("account"));
 		this.ctx.waitUntil(account.refused(this.#document, code).catch(() => {}));
 	}
+	// Tells it this copy holds changes the cloud has not seen, so the next round syncs it.
+	#report() {
+		if (!cloudConfigured(this.env) || !this.#document || !this.env.SYNC) return;
+		const account = this.env.SYNC.get(this.env.SYNC.idFromName("account"));
+		this.ctx.waitUntil(account.changed(this.#document).catch(() => {}));
+	}
 
-	// Opens the websocket to the peer Worker, if there is one to open and none is open.
+	#setDirty(value) {
+		if (this.#dirty === value && this.ctx.storage.kv.get("dirty") !== undefined) return;
+		this.#dirty = value;
+		this.ctx.storage.kv.put("dirty", value ? "1" : "0");
+	}
+	// The Document changed: the copy may now hold what the cloud has not seen. Said to the account sync only when no
+	// link is up to carry it (a live link settles it by itself).
+	#markDirty() {
+		const was = this.#dirty;
+		this.#setDirty(true);
+		if (!was && !(this.#peer && this.#peer !== "connecting")) this.#report();
+	}
+
+	// Whether this copy holds changes the cloud has not been seen to have. A copy known to be in step answers from a flag; otherwise
+	// its heads are compared with the heads last shared with the cloud (loading it), and the flag is set to the answer.
+	async #unsynced() {
+		if (this.ctx.storage.kv.get("dirty") === "0") return false;
+		const heads = await this.#storage.heads();
+		const unsynced = Boolean(heads) && JSON.stringify(heads) !== this.ctx.storage.kv.get("cloudHeads");
+		this.#setDirty(unsynced);
+		return unsynced;
+	}
+
+	// Opens the websocket to the peer Worker, if there is one to open, none is open, and the Document is open here.
 	async #followPeer() {
 		const peer = cloudPeer(this.env);
-		if (!peer || !this.#document) return;
-		if (this.#peer === "connecting" && Date.now() - this.#connecting > CONNECT_STALE) this.#peer = null;
+		if (!peer || !this.#document || !this.#wanted()) return;
+		if (this.#peer === "connecting" && Date.now() - this.#connecting > ONCE_TIMEOUT) this.#peer = null;
 		if (this.#peer) return;
 		this.#peer = "connecting";
 		this.#connecting = Date.now();
 		let link = null;
 		const retry = (event) => {
-			if (this.#peer !== (link ?? "connecting")) return; // reset, or replaced by a newer link, meanwhile
+			if (this.#peer !== (link ?? "connecting")) return; // reset, closed for idleness, or replaced by a newer link, meanwhile
 			this.#peer = null;
 			if (event?.code === 4404 || event?.code === 4403) return this.#refused(event.code); // the cloud ended it for good: not to be retried blindly
-			// An alarm, not a timer: it also wakes an object that went idle, or was restarted, meanwhile.
-			this.ctx.storage.getAlarm().then((alarm) => (alarm === null || alarm > Date.now() + PEER_RETRY ? this.ctx.storage.setAlarm(Date.now() + PEER_RETRY) : undefined));
+			if (!this.#wanted()) return this.#dirty && this.#report();
+			// An alarm, not a timer; backing off, so a cloud that refuses us (throttled, down) is not hammered.
+			this.#failures++;
+			this.#due("retry", Math.min(RETRY_MAX, RETRY_FIRST * 2 ** Math.min(this.#failures - 1, 8)));
 		};
 		try {
 			// The cloud's address, or (in tests) a service binding to it.
@@ -297,78 +468,141 @@ export class DocumentObject extends DurableObject {
 			socket.accept();
 			link = socket;
 			this.#peer = socket;
-			this.#syncOver(socket, { closed: retry, remember: true });
-		} catch (error) {
-						retry();
+			const session = this.#session(socket, { remember: true });
+			socket.addEventListener("message", ({ data }) => {
+				this.#failures = 0;
+				session.receive(data);
+			});
+			const end = (event) => {
+				session.stop();
+				retry(event);
+			};
+			socket.addEventListener("close", end);
+			socket.addEventListener("error", end);
+			session.start();
+		} catch {
+			retry();
 		}
 	}
 
-	// Runs the sync protocol with the room on the other end of `socket`: messages in are merged, and
-	// whatever the room has for the peer, now and after every later change, is sent.
-	// `caller` (a peer calling in): with edit false, a message carrying changes is refused (4403) unmerged.
-	// `remember`: this socket is the link to the cloud: note the heads the cloud is known to share.
-	#syncOver(socket, { caller = null, closed = () => {}, remember = false } = {}) {
+	// Syncs once with the cloud's copy, then lets go: connect, exchange messages until the other copy has the same heads
+	// as this one (or ONCE_TIMEOUT), close. The account sync does this for every Document that needs it and is not open here.
+	async #syncOnce() {
+		if (!cloudPeer(this.env) || !this.#document) return { state: "off" };
+		if (this.#peer && this.#peer !== "connecting") return { state: "live", unsynced: await this.#unsynced() };
+		let response;
+		try {
+			response = await cloudFetch(this.env, `/sync?document=${this.#document}`, { headers: { upgrade: "websocket" } });
+		} catch {
+			return { state: "offline" };
+		}
+		const socket = response.webSocket;
+		if (!socket) return response.status === 404 || response.status === 403 ? { state: "refused", code: 404 } : { state: "offline", status: response.status };
+		socket.accept();
+		return new Promise((resolve) => {
+			let session = null;
+			let timer = null;
+			let finished = false;
+			const finish = (result) => {
+				if (finished) return;
+				finished = true;
+				clearTimeout(timer);
+				session?.stop();
+				try {
+					socket.close(1000, "synced once");
+				} catch {
+					// already closed
+				}
+				resolve(result);
+			};
+			timer = setTimeout(() => finish({ state: "timeout" }), ONCE_TIMEOUT);
+			session = this.#session(socket, {
+				remember: true,
+				// Both copies hold the same heads: nothing more to say either way.
+				after: async (bytes) => {
+					const theirs = Automerge.decodeSyncMessage(bytes).heads;
+					const mine = (await this.#storage.heads()) ?? [];
+					if (theirs.length !== mine.length || !theirs.every((head) => mine.includes(head))) return;
+					if (mine.length) this.ctx.storage.kv.put("cloudHeads", JSON.stringify(mine));
+					this.#setDirty(false);
+					finish({ state: "synced", unsynced: false });
+				},
+			});
+			socket.addEventListener("message", ({ data }) => session.receive(data));
+			const end = (event) => finish(event?.code === 4403 || event?.code === 4404 ? { state: "refused", code: event.code } : { state: "offline" });
+			socket.addEventListener("close", end);
+			socket.addEventListener("error", end);
+			session.start();
+		});
+	}
+
+	// A sync session with the room on the other end of `socket`: messages in are merged, and whatever the room has for the peer,
+	// now and after every later change, is sent (`start` sends the first). It starts from a fresh Automerge sync state.
+	// `canEdit()` (a peer calling in): false, and a message carrying changes is refused (4403) unmerged.
+	// `remember`: this socket is the link to the cloud: note the heads the cloud is known to share. `after(bytes)` runs once a message is handled.
+	#session(socket, { canEdit = () => true, remember = false, after = null } = {}) {
 		const peer = this.#room.peer();
 		let queue = Promise.resolve(); // one thing at a time, in order
 		const later = (run) => (queue = queue.then(run).catch(() => {}));
 		const pump = async () => {
 			for (let message = await peer.generate(); message; message = await peer.generate()) socket.send(message.slice().buffer);
 			const heads = remember ? peer.inSync() : null;
-			if (heads) this.ctx.storage.kv.put("cloudHeads", JSON.stringify(heads));
+			if (heads) {
+				this.ctx.storage.kv.put("cloudHeads", JSON.stringify(heads));
+				this.#setDirty(false);
+			}
 		};
 		const stop = this.#room.onChange(() => later(pump));
-		socket.addEventListener("message", ({ data }) =>
-			later(async () => {
-				const bytes = new Uint8Array(typeof data.arrayBuffer === "function" ? await data.arrayBuffer() : data); // a Blob or an ArrayBuffer
-				if (caller && !caller.canEdit && Automerge.decodeSyncMessage(bytes).changes.length) return socket.close(4403, "you have view access to this Document, not edit");
-				await peer.receive(bytes);
-				await pump();
-			}),
-		);
-		const close = (event) => {
-			stop();
-			closed(event);
+		return {
+			start: () => later(pump),
+			stop,
+			receive: (data) =>
+				later(async () => {
+					const bytes = new Uint8Array(typeof data.arrayBuffer === "function" ? await data.arrayBuffer() : data); // a Blob or an ArrayBuffer
+					if (!canEdit() && Automerge.decodeSyncMessage(bytes).changes.length) return socket.close(4403, "you have view access to this Document, not edit");
+					await peer.receive(bytes);
+					await pump();
+					await after?.(bytes);
+				}),
 		};
-		socket.addEventListener("close", close);
-		socket.addEventListener("error", close);
-		later(pump);
+	}
+
+	// A session for an incoming peer socket (cloud: an API key; Local: no one asks), who may edit being read from its attachment each time.
+	#openSession(socket) {
+		const session = this.#session(socket, { canEdit: () => socket.deserializeAttachment()?.canEdit !== false });
+		this.#sessions.set(socket, session);
+		return session;
 	}
 
 	#mayDo({ owner, role, signedIn }) {
 		return access({ owner, role, link: this.#link, signedIn });
+	}
+	#setLink(link) {
+		if (link === this.#link && this.ctx.storage.kv.get("link") !== undefined) return;
+		this.#link = link;
+		this.ctx.storage.kv.put("link", link);
 	}
 
 	// Each open connection follows Access at once: one that may no longer view is closed, one that may
 	// no longer edit stops its edits, one that may now edit is allowed them. Link access reaches signed-out
 	// visitors as well as Accounts without a Role. (The Owner never has a Role, so is never named by one.)
 	#accessChanged({ account, role, link }) {
-		if (link) this.#link = link;
-		for (const [socket, caller] of this.#callers) {
-			if (role !== undefined && caller.account === account) caller.role = role;
-			else if (role !== undefined) continue;
-			const may = this.#mayDo(caller);
-			if (!may.view) socket.close(4403, "your access to this Document was removed");
-			else caller.canEdit = may.edit;
-		}
-		// Peers syncing with a key: removed closes the sync, view or edit sets whether their changes are taken.
-		if (role !== undefined) {
-			for (const [socket, caller] of this.#syncs) {
-				if (caller.account !== account) continue;
-				if (role === "view" || role === "edit") caller.canEdit = role === "edit";
+		if (link) this.#setLink(link);
+		for (const socket of this.ctx.getWebSockets()) {
+			const who = socket.deserializeAttachment();
+			if (!who) continue;
+			if (who.kind === "ws") {
+				if (role !== undefined && who.account === account) who.role = role;
+				else if (role !== undefined) continue;
+				const may = this.#mayDo(who);
+				if (!may.view) socket.close(4403, "your access to this Document was removed");
+				else socket.serializeAttachment({ ...who, canEdit: may.edit });
+			} else if (role !== undefined && who.account === account) {
+				// Peers syncing with a key: removed closes the sync, view or edit sets whether their changes are taken.
+				if (role === "view" || role === "edit") socket.serializeAttachment({ ...who, canEdit: role === "edit" });
 				else socket.close(4404, "your access to this Document was removed");
 			}
 		}
-	}
-
-	#scheduleSnapshot() {
-		this.ctx.storage.getAlarm().then((alarm) => alarm ?? this.ctx.storage.setAlarm(Date.now() + SNAPSHOT_EVERY));
-	}
-
-	async alarm() {
-		await this.#room.snapshotIfChanged();
-		const id = this.ctx.storage.kv.get("id");
-		if (id) await documentStore(this.env).touch(id);
-		await this.#followPeer(); // reconnects a peer that dropped (this alarm may be the retry)
 	}
 }
 
