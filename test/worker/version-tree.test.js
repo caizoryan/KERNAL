@@ -188,3 +188,48 @@ test("add, Duplicate, update offers and swap across three Accounts", async () =>
 	assert.equal((await carol.fetch(`/api/documents/${other}/component-offers`)).status, 404);
 	doc.close();
 });
+
+test("a real API key changes versions only at its Account's Role: edit Role yes, view Role no, link access never", async () => {
+	const alice = await person().join("vk-a@example.com", "vk-alice");
+	const bob = await person().join("vk-b@example.com", "vk-bob");
+	const carol = await person().join("vk-c@example.com", "vk-carol");
+	const dave = await person().join("vk-d@example.com", "vk-dave");
+	const id = await alice.create("Keyed");
+	await alice.fetch(`/api/documents/${id}/people`, ADD("vk-bob", "edit"));
+	await alice.fetch(`/api/documents/${id}/people`, ADD("vk-carol", "view"));
+	assert.equal((await alice.fetch(`/api/documents/${id}/link`, { method: "PUT", ...json({ link: "edit" }) })).status, 200);
+
+	const aliceLib = await libraryOf(alice, "vk-alice");
+	await aliceLib.write("vk-alice/ribbon/ribbon.js", "ONE");
+	const v1 = (await aliceLib.take("vk-alice/ribbon")).version;
+	const doc = await documentOf(id, alice);
+	await doc.apply([{ type: "insert", path: ["components", "vk-alice/ribbon"], value: v1 }], "hold");
+	await aliceLib.write("vk-alice/ribbon/ribbon.js", "TWO");
+	const v2 = (await aliceLib.take("vk-alice/ribbon")).version;
+
+	const keyOf = async (who) => (await (await who.fetch("/api/keys", { method: "POST", ...json({ name: "agent" }) })).json()).key;
+	const [bobKey, carolKey, daveKey] = [await keyOf(bob), await keyOf(carol), await keyOf(dave)];
+	const asKey = (key, path, init = {}) => fetch(at(path), { ...init, headers: { authorization: `Bearer ${key}`, ...init.headers } });
+	const change = (key, version, mode) => asKey(key, `/api/documents/${id}/components/vk-alice/ribbon`, post({ version, mode }));
+	const held = async () => (await doc.read()).components["vk-alice/ribbon"];
+
+	// Dave has no Role, only the edit link: his browser edits, his key does not even see the Document.
+	assert.equal((await dave.fetch(`/api/documents/${id}/access`)).status, 200);
+	assert.equal((await change(daveKey, v2, "update")).status, 404);
+	assert.equal((await asKey(daveKey, `/api/documents/${id}/component-offers`)).status, 404);
+	assert.equal((await asKey(daveKey, "/api/library/add", post({ document: id, component: "vk-alice/ribbon" }))).status, 404);
+	// Carol has view: her key reads and adds to her Library, but the edit link gives it no edit.
+	assert.equal((await asKey(carolKey, `/api/documents/${id}/component-offers`)).status, 200);
+	assert.equal((await change(carolKey, v2, "update")).status, 403);
+	assert.equal((await asKey(carolKey, `/api/documents/${id}/component-offers/not-now`, post({ components: ["vk-alice/ribbon"] }))).status, 403);
+	assert.equal(await held(), v1);
+	// Bob has edit: his key may swap or update once the version is in his Library.
+	const bobLib = await libraryOf(bob, "vk-bob");
+	assert.equal((await asKey(bobKey, "/api/library/add", post({ document: id, component: "vk-alice/ribbon" }))).status, 200);
+	await bobLib.write("vk-alice/ribbon/ribbon.js", "BOBS");
+	const b1 = (await bobLib.take("vk-alice/ribbon")).version;
+	assert.equal((await change(bobKey, b1, "update")).status, 200);
+	assert.equal(await held(), b1);
+	doc.close();
+	void v2;
+});
