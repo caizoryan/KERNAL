@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyTransaction } from "../core/operations.js";
-import { holdComponent, withHeldComponents, findComponent, componentName } from "../core/component-versions.js";
+import { holdComponent, withHeldComponents, withOwnedCoreNames, repairBareCoreNames, findComponent, componentName } from "../core/component-versions.js";
 import { addNode } from "../core/edits.js";
 import { deepFreeze } from "./support/freeze.js";
 
@@ -53,4 +53,38 @@ test("findComponent looks a component up by its bare name when the owner is core
 	assert.equal(findComponent({}, "frame"), undefined);
 	assert.equal(componentName("core/frame"), "frame");
 	assert.equal(componentName("frame"), "frame");
+});
+
+// Agents and Node-server Documents name components bare ("rect"); where components are versions that
+// matches nothing, so the node showed as an unknown component.
+const coreLatest = { "core/rect": "r1", "core/frame": "f1" };
+
+test("an agent placing a node by a bare Core name places it by its owner, and the Document holds it", () => {
+	const document = deepFreeze({ nodes: {}, edges: {} });
+	const transaction = withOwnedCoreNames(addNode(document, { id: "box", component: "rect", x: 0, y: 0 }), coreLatest);
+	const held = withHeldComponents(document, transaction, coreLatest);
+	const after = applyTransaction(document, held);
+	assert.equal(after.nodes.box.component, "core/rect");
+	assert.deepEqual(after.components, { "core/rect": "r1" });
+});
+
+test("owned names, names Core does not have, and other edits pass through untouched", () => {
+	const transaction = deepFreeze({
+		name: "t",
+		operations: [
+			{ type: "insert", path: ["nodes", "a"], value: { component: "aaryan/rect", x: 0, y: 0 } },
+			{ type: "insert", path: ["nodes", "b"], value: { component: "sparkle", x: 0, y: 0 } },
+			{ type: "set", path: ["nodes", "a", "x"], value: 4 },
+		],
+	});
+	assert.equal(withOwnedCoreNames(transaction, coreLatest), transaction);
+	assert.deepEqual(withOwnedCoreNames({ operations: [{ type: "set", path: ["nodes", "a", "component"], value: "frame" }] }, coreLatest).operations[0].value, "core/frame");
+});
+
+test("a Document with bare Core names is repaired: owned names, and the versions held", () => {
+	const document = deepFreeze({ nodes: { a: { component: "rect" }, b: { component: "frame" }, c: { component: "core/rect" }, d: { component: "sparkle" } }, edges: {} });
+	const after = applyTransaction(document, { operations: repairBareCoreNames(document, coreLatest) });
+	assert.deepEqual(Object.fromEntries(Object.entries(after.nodes).map(([id, node]) => [id, node.component])), { a: "core/rect", b: "core/frame", c: "core/rect", d: "sparkle" });
+	assert.deepEqual(after.components, { "core/rect": "r1", "core/frame": "f1" });
+	assert.deepEqual(repairBareCoreNames(after, coreLatest), []);
 });

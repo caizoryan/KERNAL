@@ -64,7 +64,7 @@ async function tab(id, name) {
 
 async function until(find, what) {
 	for (let tries = 0; tries < 100; tries++) {
-		const found = find();
+		const found = await find();
 		if (found) return found;
 		await new Promise((resolve) => setTimeout(resolve, 50));
 	}
@@ -144,6 +144,34 @@ test("an agent placing a Core node makes the Document hold the newest version of
 	await mcp.close();
 });
 
+test("an agent placing a node by a bare Core name gets that Core component, held, not an unknown one", async () => {
+	const id = await create();
+	const mcp = await agent();
+	await mcp.call("apply_transaction", { document: id, edit: "addNode", args: [{ id: "box", component: "rect", x: 0, y: 0 }] });
+	const document = (await mcp.call("get_document", { document: id })).value;
+	const offered = await (await fetch(new URL("/api/component-versions", url))).json();
+	assert.equal(document.nodes.box.component, "core/rect");
+	assert.deepEqual(document.components, { "core/rect": offered["core/rect"].id });
+	await mcp.close();
+});
+
+test("a Document whose nodes name Core components bare is repaired when a tab opens it", async () => {
+	const id = await create();
+	const mcp = await agent();
+	// Replacing the whole nodes map is how such a Document looked before agents' names were owned.
+	await mcp.call("apply_transaction", { document: id, operations: [{ type: "set", path: ["nodes"], value: { box: { component: "rect", x: 0, y: 0, data: {} } } }] });
+	assert.equal((await mcp.call("get_document", { document: id })).value.nodes.box.component, "rect");
+	const watcher = await tab(id, "tab-repair");
+	await watcher.next("document");
+	const repaired = await until(async () => {
+		const document = (await mcp.call("get_document", { document: id })).value;
+		return document.nodes.box.component === "core/rect" && document.components["core/rect"] ? document : null;
+	}, "the repair");
+	assert.ok(repaired);
+	await mcp.close();
+	watcher.close();
+});
+
 test("an agent reads view state and lists the connected viewers with the tab's view", async () => {
 	const id = await create();
 	const watcher = await tab(id, "tab-a");
@@ -163,8 +191,9 @@ test("an agent reads view state and lists the connected viewers with the tab's v
 test("an agent lists the components with their schemas, inputs and outputs", async () => {
 	const mcp = await agent();
 	const { components } = (await mcp.call("list_components", {})).value;
-	assert.deepEqual(components.find((component) => component.id === "number"), {
-		id: "number",
+	// Named by owner, as the Board places them: an agent copying the name gets a node that runs.
+	assert.deepEqual(components.find((component) => component.id === "core/number"), {
+		id: "core/number",
 		schema: { value: { kind: "number", default: 1 } },
 		inputs: { value: { kind: "number" } },
 		outputs: { value: { kind: "number" } },

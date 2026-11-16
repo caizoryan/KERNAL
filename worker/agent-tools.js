@@ -52,5 +52,10 @@ export function createAgentTools(env, account) {
 	// The caller's own Library (in local mode, the one configured Account's).
 	// Making a Document is allowed with a key (the caller owns it).
 	const createDocument = async (name) => ({ id: await newDocument(env, account, typeof name === "string" && name.trim() ? name.trim().slice(0, 100) : "Untitled") });
-	return createTools({ createDocument, documents, views, results, listComponents: async () => catalog, library: libraryFor(env, account) });
+	// Named as a Board places them: by owner ("core/rect"), so an agent copying a name gets a node that runs.
+	const ownedCatalog = {
+		components: catalog.components.map((component) => ({ ...component, id: `core/${component.id}` })),
+		failures: Object.fromEntries(Object.entries(catalog.failures ?? {}).map(([name, failure]) => [`core/${name}`, failure])),
+	};
+	return createTools({ createDocument, documents, views, results, listComponents: async () => ownedCatalog, library: libraryFor(env, account) });
 }

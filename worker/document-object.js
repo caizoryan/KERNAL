@@ -35,7 +35,7 @@ import { createDurableStorage } from "./do-storage.js";
 import { access } from "./access.js";
 import { documentStore } from "./document-store.js";
 import { coreVersions } from "./component-versions.js";
-import { withHeldComponents } from "../core/component-versions.js";
+import { withHeldComponents, withOwnedCoreNames, repairBareCoreNames } from "../core/component-versions.js";
 import { cloudFetch, cloudPeer, cloudConfigured } from "./cloud-link.js";
 import * as Automerge from "@automerge/automerge";
 
@@ -73,11 +73,23 @@ export class DocumentObject extends DurableObject {
 	views() {
 		return this.#room.views();
 	}
-	// An agent's Transaction places nodes by `owner/name`; the Document is made to hold the newest
-	// Core version of each (a tab does this itself, before sending).
+	// An agent's Transaction places nodes by `owner/name` (a bare Core name, "rect", is taken as
+	// "core/rect"); the Document is made to hold the newest Core version of each (a tab does this
+	// itself, before sending).
 	async apply(transaction) {
 		const { latest } = await coreVersions(this.env);
-		return this.#changed(await this.#room.apply(withHeldComponents(await this.#room.read(), transaction, latest)));
+		return this.#changed(await this.#room.apply(withHeldComponents(await this.#room.read(), withOwnedCoreNames(transaction, latest), latest)));
+	}
+	// Once per object: a Document whose nodes name Core components bare (made by an agent before
+	// agents' names were owned, or brought from the Node server) is repaired in one Transaction, so
+	// those nodes run instead of showing as unknown components. Only the finished state is kept.
+	#repaired = false;
+	async #repairBareNames() {
+		if (this.#repaired) return;
+		const { latest } = await coreVersions(this.env);
+		const operations = repairBareCoreNames(await this.#room.read(), latest);
+		if (operations.length) await this.#changed(await this.#room.apply({ name: "name components by owner", author: "core", operations }));
+		this.#repaired = true;
 	}
 	async undo(author) {
 		return this.#changed(await this.#room.undo(author));
@@ -209,6 +221,7 @@ export class DocumentObject extends DurableObject {
 				if (!caller.canEdit && !VIEW_ONLY_MAY.has(message.type)) throw new Error("you have view access to this Document, not edit");
 				if (message.type === "subscribe") {
 					await this.#room.ready();
+					await this.#repairBareNames().catch((error) => console.error("repairing bare component names", error));
 					const viewer = String(message.viewer ?? "anonymous");
 					this.#results.attach(socket, DOCUMENT, viewer, message.headless === true, caller.account ?? null);
 					await this.#room.connect(socket, { viewer, headless: message.headless === true, viewport: message.viewport, account: username ? { username } : undefined });

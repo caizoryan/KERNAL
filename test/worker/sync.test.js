@@ -51,7 +51,7 @@ async function until(find, what) {
 	throw new Error(`timed out waiting for ${what}`);
 }
 
-const add = (id, key) => ({ id, name: "add node", author: "t", operations: [{ type: "insert", path: ["nodes", key], value: { component: "number", x: 0, y: 0, data: {} } }] });
+const add = (id, key) => ({ id, name: "add node", author: "t", operations: [{ type: "insert", path: ["nodes", key], value: { component: "core/number", x: 0, y: 0, data: {} } }] });
 
 // A Document's nodes as a fresh tab on `url` sees them, or null if it has no such Document there.
 async function nodes(url, id) {

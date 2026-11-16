@@ -41,28 +41,32 @@ const versionLoader = createVersionedComponents({
 	importModule: (url) => import(url),
 	decorate: (module, url) => withIcon(module, new URL(url, location.origin)),
 });
+// Asked for at once, alongside the versions below, rather than one after another.
+const accountAnswer = fetch("/api/account")
+	.then((response) => (response.ok ? response.json() : null))
+	.catch(() => null);
+const trustAnswer = fetch("/api/trust")
+	.then((response) => (response.ok ? response.json() : { trusted: [], canChange: false }))
+	.catch(() => ({ trusted: [], canChange: false }));
 // { "core/add": id }, or null under the Node server, which has no versions (404). Any other failure is
 // a real one: it shows, rather than passing for the Node server.
 const offered = await loading.run("finding component versions", () =>
 	versionLoader.latest().catch((error) => (/: 404$/.test(error.message) ? null : Promise.reject(error))),
 );
 const versioned = offered !== null;
-const { components, failures } = await loading.run("loading components", () => (versioned ? versionLoader.load(offered) : loadComponents()));
+// Versioned, nothing is imported yet: the Board loads what the Document uses once it arrives (a
+// handful), shows, then fills in the rest of Core for the add menu in the background. The Node
+// server loads every component at once, as before.
+const { components, failures } = versioned ? { components: {}, failures: {} } : await loading.run("loading components", () => loadComponents());
 loading.step("opening the Document");
 // With accounts (the cloud) the server authors this tab's edits as its Account's username.
-const account = await fetch("/api/account")
-	.then((response) => (response.ok ? response.json() : null))
-	.catch(() => null);
+const account = await accountAnswer;
 linkBanner(name);
 const username = account?.mode === "cloud" ? account.username : null;
 // Trust (ADR 0023): before other people's component code is imported the person is asked. Signed-in
 // answers are saved in the cloud; a signed-out visitor's (or the Local server's, where Trust cannot be
 // changed) last for this tab. Core and the person's own versions never ask; the Node server has no versions.
-const trust = versioned
-	? await fetch("/api/trust")
-			.then((response) => (response.ok ? response.json() : { trusted: [], canChange: false }))
-			.catch(() => ({ trusted: [], canChange: false }))
-	: null;
+const trust = versioned ? await trustAnswer : null;
 const trustGate = versioned
 	? createTrustGate({
 			me: account?.username ?? null,
@@ -105,15 +109,23 @@ render(() => {
 	let reloading = null;
 	// Versioned (Worker): `components` holds, for each owner/name, the version the Document holds,
 	// else the newest on offer (so it can be added). Loaded by version URL, so nothing is re-imported
-	// unless the Document swaps or updates a version.
+	// unless the Document swaps or updates a version. What the Document uses loads first; the rest of
+	// what is on offer follows once the Board shows (fillOffered).
 	const [versionsReady, setVersionsReady] = createSignal(!versioned);
-	let loadedIds = { ...offered };
+	let loadedIds = {};
+	// The versions the Document needs now: those it holds, and the newest on offer for a node whose
+	// component it does not hold (yet).
+	const needed = () => {
+		const held = { ...document()?.components };
+		for (const node of Object.values(document()?.nodes ?? {})) if (!(node.component in held) && offered[node.component]) held[node.component] = offered[node.component];
+		return held;
+	};
 	let syncing = Promise.resolve();
 	const syncVersions = () =>
 		// One failed sync must not stop every later one: the chain carries on from a rejection.
 		(syncing = syncing.catch(() => {}).then(async () => {
 			try {
-				const wanted = { ...offered, ...document()?.components };
+				const wanted = needed();
 				const changed = Object.fromEntries(Object.entries(wanted).filter(([name, id]) => loadedIds[name] !== id));
 				if (Object.keys(changed).length > 0) {
 					// Nothing is imported until the person has answered for every maker not yet trusted.
@@ -139,11 +151,28 @@ render(() => {
 				else loading.fail("loading the Document's components", error);
 			}
 		}));
+	// The rest of Core, for the add menu, once the Board shows. No node uses these, so they join
+	// `components` in place without redrawing the Board (the command bar reads it when it opens). Core
+	// is trusted, so nothing is asked. On the same chain as syncVersions, so the two never race.
+	let filled = false;
+	const fillOffered = () =>
+		(syncing = syncing.catch(() => {}).then(async () => {
+			const rest = Object.fromEntries(Object.entries(offered).filter(([name]) => !(name in loadedIds)));
+			if (!Object.keys(rest).length) return;
+			const loaded = await versionLoader.load(rest);
+			for (const name of Object.keys(rest)) if (name in loadedIds) delete rest[name]; // a sync got there first
+			for (const name of Object.keys(rest)) {
+				if (name in loaded.components) components[name] = loaded.components[name];
+				if (name in loaded.failures) failures[name] = loaded.failures[name];
+			}
+			loadedIds = { ...rest, ...loadedIds };
+		}).catch((error) => console.error("loading the rest of the components", error)));
 	const reload = () =>
 		(reloading ??= (async () => {
 			if (versioned) {
 				Object.assign(offered, await versionLoader.latest());
 				await syncVersions();
+				await fillOffered();
 				return { components: Object.keys(components), failures: { ...failures } };
 			}
 			const loaded = await loadComponents(`${Date.now()}-${crypto.randomUUID()}`);
@@ -166,7 +195,13 @@ render(() => {
 	const ready = () => document() && view() !== undefined && versionsReady();
 	createEffect(() => {
 		window.__publisherReady = Boolean(ready());
-		if (ready()) loading.done();
+		if (!ready()) return;
+		loading.done();
+		if (!performance.getEntriesByName("board-ready").length) performance.mark("board-ready"); // for profiling first paint of the Board
+		if (versioned && !filled) {
+			filled = true;
+			fillOffered(); // the add menu's components, once the Board shows rather than before
+		}
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
 		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username }),

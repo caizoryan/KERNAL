@@ -41,8 +41,10 @@ export async function coreVersions(env) {
 	const held = state(env);
 	if (held.published) return held.published;
 	const latest = await held.store.publishCore(coreFiles);
+	// Each newest Core version is the files in hand (that is what was just published or matched), so its
+	// main file is found there: no read per component (a fresh isolate used to make one for each, seconds).
 	const offered = {};
-	for (const [component, id] of Object.entries(latest)) offered[component] = { id, main: mainFile(component, (await held.store.version(id)).files) };
+	for (const [component, id] of Object.entries(latest)) offered[component] = { id, main: mainFile(component, coreFiles[component.slice("core/".length)] ?? (await held.store.version(id)).files) };
 	return (held.published = { latest, offered });
 }
 
