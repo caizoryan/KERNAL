@@ -76,6 +76,12 @@ export function createAgentTools({ documents, views, listComponents, results, li
 			if (target === "frame" && !node) throw new Error("a Frame node id is required");
 			return results.screenshot(name, { target, node, viewer });
 		},
+		exportFrame: (name, { node, format = "svg", dpi, viewer } = {}) => {
+			if (typeof node !== "string" || !node) throw new Error("a Frame node id is required");
+			if (!["svg", "png", "jpeg"].includes(format)) throw new Error("format must be svg, png or jpeg");
+			if (dpi !== undefined && !(typeof dpi === "number" && dpi > 0 && dpi <= 2400)) throw new Error("dpi must be a number from 1 to 2400");
+			return results.exportFrame(name, { node, format, dpi, viewer });
+		},
 		reloadComponents: library ? reloadWithLibrary : (name) => results.reloadComponents(name),
 
 		// The Library's file commands, over paths `owner/name/…` (Drafts writable, `owner/name@<version>/…` read-only).

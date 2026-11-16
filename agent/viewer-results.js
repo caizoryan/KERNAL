@@ -121,6 +121,7 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 		},
 		getOutputs: (name, params, account) => query(name, "get_outputs", params, account),
 		screenshot: (name, params, account) => query(name, "screenshot", params, account),
+		exportFrame: (name, params, account) => query(name, "export_frame", params, account),
 		async reloadComponents(name) {
 			await documents.read(name);
 			checkOpen();

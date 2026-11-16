@@ -228,11 +228,43 @@ test("outputs and screenshots are asked of the tab that has the Document open", 
 	watcher.close();
 });
 
+test("a Frame is exported as SVG text or a PNG image by the tab that has the Document open", async () => {
+	const id = await create();
+	const watcher = await tab(id, "tab-a");
+	await watcher.next("document");
+	const requests = [];
+	watcher.answerRequests((request) => {
+		requests.push(request);
+		if (request.method !== "export_frame") throw new Error(`unexpected ${request.method}`);
+		if (request.params.format === "svg") return { format: "svg", mimeType: "image/svg+xml", text: "<svg/>", width: 10, height: 20 };
+		return { format: "png", mimeType: "image/png", data: "iVBORw0KGgo=", width: 10, height: 20, dpi: 144, pixelWidth: 20, pixelHeight: 40 };
+	});
+	const mcp = await agent();
+
+	const svg = await mcp.client.callTool({ name: "export_frame", arguments: { document: id, node: "f1" } });
+	assert.ok(!svg.isError);
+	assert.deepEqual(svg.content[0], { type: "text", text: "<svg/>" });
+	assert.deepEqual(JSON.parse(svg.content[1].text), { format: "svg", mimeType: "image/svg+xml", width: 10, height: 20, viewer: "tab-a", source: "browser" });
+	assert.equal(requests[0].params.node, "f1");
+	assert.equal(requests[0].params.format, "svg");
+
+	const png = await mcp.client.callTool({ name: "export_frame", arguments: { document: id, node: "f1", format: "png", dpi: 144 } });
+	assert.ok(!png.isError);
+	assert.deepEqual(png.content[0], { type: "image", data: "iVBORw0KGgo=", mimeType: "image/png" });
+	assert.equal(JSON.parse(png.content[1].text).pixelWidth, 20);
+	assert.equal(requests[1].params.dpi, 144);
+
+	await assert.rejects(mcp.call("export_frame", { document: id, node: "f1", format: "gif" }), /format must be svg, png or jpeg/);
+	await mcp.close();
+	watcher.close();
+});
+
 test("with no tab open, outputs, screenshots and reload answer no viewer connected, and nothing is launched", async () => {
 	const id = await create();
 	const mcp = await agent();
 	await assert.rejects(mcp.call("get_outputs", { document: id, node: "n1" }), /no viewer connected/);
 	await assert.rejects(mcp.call("screenshot", { document: id }), /no viewer connected/);
+	await assert.rejects(mcp.call("export_frame", { document: id, node: "f1" }), /no viewer connected/);
 	await assert.rejects(mcp.call("reload_components", { document: id }), /no viewer connected/);
 	// a tab that closed is no viewer
 	const gone = await tab(id, "tab-gone");

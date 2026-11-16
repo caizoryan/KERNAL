@@ -42,6 +42,7 @@ export function createAgentTools(env, account) {
 		},
 		getOutputs: async (id, params) => (await mine(id)).getOutputs(params, own),
 		screenshot: async (id, params) => (await mine(id)).screenshot(params, own),
+		exportFrame: async (id, params) => (await mine(id)).exportFrame(params, own),
 		async reloadComponents(id) {
 			const { viewers } = await (await mine(id, "edit")).reloadComponents();
 			return { viewers: viewers.map((viewer) => ({ ...viewer, document: id })) };

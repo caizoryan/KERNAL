@@ -142,6 +142,26 @@ const TOOLS = [
 		image: true,
 	},
 	{
+		name: "export_frame",
+		description:
+			"Export a Frame's artwork as a file, the same file its SVG, PNG and JPEG buttons download: drawn from the Frame's evaluated marks, whole whatever the zoom or scroll. `format` is svg (the default; the markup as text), png or jpeg (an image at `dpi`, default the Frame's own; JPEG has a white background). Bitmap marks (a shader's or a ribbon's output) are embedded as PNG data in an SVG. Needs an open browser tab; otherwise a headless client.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				document: documentName,
+				node: { type: "string", description: "The Frame's node id." },
+				format: { type: "string", enum: ["svg", "png", "jpeg"], default: "svg" },
+				dpi: { type: "number", description: "PNG and JPEG only: dots per inch, 72 being one pixel per point. Default the Frame's `dpi`." },
+				viewer,
+			},
+			required: ["document", "node"],
+		},
+		noHeadless:
+			"Export a Frame's artwork as a file, the same file its SVG, PNG and JPEG buttons download: drawn from the Frame's evaluated marks, whole whatever the zoom or scroll. `format` is svg (the default; the markup as text), png or jpeg (an image at `dpi`, default the Frame's own; JPEG has a white background). Bitmap marks (a shader's or a ribbon's output) are embedded as PNG data in an SVG. Needs a browser tab that has the Document open: answers \"no viewer connected\" otherwise.",
+		call: (tools, { document, node, format, dpi, viewer }) => tools.exportFrame(document, { node, format, dpi, viewer }),
+		file: true,
+	},
+	{
 		name: "reload_components",
 		description:
 			"Reload component modules from disk in connected app clients without reloading their Documents. Rebuilds controls and re-evaluates nodes, including newly added components. Starts a headless client if the requested Document has no viewer.",
@@ -203,7 +223,16 @@ export function createMcpServer(tools, { headless = true } = {}) {
 		try {
 			if (!tool) throw new Error(`unknown tool "${params.name}"`);
 			const result = await tool.call(tools, params.arguments ?? {});
-			if (tool.image) {
+			if (tool.file && "text" in result) {
+				const { text, ...metadata } = result;
+				return {
+					content: [
+						{ type: "text", text },
+						{ type: "text", text: JSON.stringify(metadata) },
+					],
+				};
+			}
+			if (tool.image || tool.file) {
 				const { data, mimeType, ...metadata } = result;
 				return {
 					content: [

@@ -13,7 +13,7 @@
 // of the `dues` kept in storage.
 //
 // The agent tools reach a Document through this object's methods (Workers RPC): read, apply, undo, log,
-// view, views, viewers, getOutputs, screenshot, reloadComponents. Outputs and screenshots are
+// view, views, viewers, getOutputs, screenshot, exportFrame, reloadComponents. Outputs and screenshots are
 // asked of a connected tab only (ADR 0014): with none, "no viewer connected".
 //
 // Requests from the Worker:
@@ -151,6 +151,9 @@ export class DocumentObject extends DurableObject {
 	}
 	screenshot(params, account) {
 		return this.#results.screenshot(DOCUMENT, params, account);
+	}
+	exportFrame(params, account) {
+		return this.#results.exportFrame(DOCUMENT, params, account);
 	}
 	reloadComponents() {
 		return this.#results.reloadComponents(DOCUMENT);
