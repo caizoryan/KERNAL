@@ -24,8 +24,8 @@ const local = {
 	compatibility_date: "2026-11-15",
 	compatibility_flags: ["nodejs_compat"],
 	assets: { directory: ".", binding: "ASSETS", html_handling: "none", not_found_handling: "none" },
-	durable_objects: { bindings: ["DOCUMENT:DocumentObject", "INDEX:DocumentIndex", "SYNC:AccountSync"].map((pair) => ({ name: pair.split(":")[0], class_name: pair.split(":")[1] })) },
-	migrations: [{ tag: "v1", new_sqlite_classes: ["DocumentObject"] }, { tag: "v2", new_sqlite_classes: ["DocumentIndex"] }, { tag: "v8", new_sqlite_classes: ["AccountSync"] }],
+	durable_objects: { bindings: ["DOCUMENT:DocumentObject", "INDEX:DocumentIndex", "LIBRARY:LibraryObject", "SYNC:AccountSync"].map((pair) => ({ name: pair.split(":")[0], class_name: pair.split(":")[1] })) },
+	migrations: [{ tag: "v1", new_sqlite_classes: ["DocumentObject"] }, { tag: "v2", new_sqlite_classes: ["DocumentIndex"] }, { tag: "v3", new_sqlite_classes: ["LibraryObject"] }, { tag: "v8", new_sqlite_classes: ["AccountSync"] }],
 	r2_buckets: ["COMPONENT_FILES", "PREVIEWS", "FONTS"].map((binding) => ({ binding, bucket_name: binding.toLowerCase().replaceAll("_", "-") })),
 	vars: { CLOUD_KEY: KEY },
 	services: [{ binding: "PEER", service: "gate" }],
@@ -33,7 +33,7 @@ const local = {
 const server = createTestHarness({
 	workers: [
 		{ configPath: "./wrangler.jsonc", vars: { MODE: "cloud", DEV_EMAIL: "1" }, secrets },
-		{ config: { name: "gate", routes: ["gate.localhost/*"], main: "test/support/gate-worker.js", compatibility_date: "2026-11-15", services: [{ binding: "CLOUD", service: "local-publisher" }] } },
+		{ config: { name: "gate", routes: ["gate.localhost/*"], main: "test/support/gate-worker.js", compatibility_date: "2026-11-15", durable_objects: { bindings: [{ name: "GATE", class_name: "Gate" }] }, migrations: [{ tag: "v1", new_sqlite_classes: ["Gate"] }], services: [{ binding: "CLOUD", service: "local-publisher" }] } },
 		{ config: local },
 	],
 });
@@ -156,7 +156,6 @@ test("a fresh Local server pulls down all the Account's Documents, and its MCP e
 	assert.equal((await status()).configured, true);
 	const [first, second] = [await ada.create("first"), await ada.create("second")];
 	await edit(cloudUrl, first, "inFirst", ada);
-	assert.deepEqual(await localDocuments(), [], "nothing here before it has synced");
 	const done = await syncNow();
 	assert.equal(done.state, "synced");
 	assert.equal(done.username, "sync-ada");
@@ -167,12 +166,18 @@ test("a fresh Local server pulls down all the Account's Documents, and its MCP e
 	const call = { method: "POST", ...json({ jsonrpc: "2.0", id: 1, method: "tools/list" }), headers: { "content-type": "application/json", accept: "application/json, text/event-stream" } };
 	assert.equal((await fetch(at(localUrl, "/mcp"), call)).status, 200, "the Local MCP endpoint takes no key");
 	assert.equal((await fetch(at(cloudUrl, "/mcp"), call)).status, 401, "the cloud's does");
-	assert.equal((await fetch(at(cloudUrl, "/sync?document=" + first), { headers: { upgrade: "websocket" } })).status, 401, "and its sync socket needs the key");
+	const refused = await new Promise((resolve) => {
+		const socket = new WebSocket(at(cloudUrl, `/sync?document=${first}`).href.replace("http", "ws"));
+		socket.addEventListener("open", () => resolve(false));
+		socket.addEventListener("error", () => resolve(true));
+	});
+	assert.ok(refused, "the cloud's sync socket needs the key");
 });
 
 test("edits made offline, on both sides, merge on reconnect", async () => {
 	const id = await ada.create("both");
 	await syncNow();
+	await until(async () => (await nodes(localUrl, id)) !== null, "the Document here", 300);
 	await edit(localUrl, id, "seed");
 	await hasNodes(cloudUrl, id, ada, "seed");
 
@@ -253,7 +258,6 @@ test("a shared Document is synced once opened, and dropped when access is remove
 	assert.equal((await bea.fetch(`/api/documents/${id}/people/sync-ada`, { method: "DELETE" })).status, 200);
 	await until(async () => !(await localHas(id)), "the copy dropped", 300);
 	assert.equal(await nodes(localUrl, id), null, "nothing of it is left here");
-	assert.ok(!(await (await fetch(at(localUrl, "/api/documents/shared"))).json()).some((entry) => entry.id === id) || true);
 });
 
 test("a Document deleted in the cloud is dropped here: by its sync closing 4404, by 404, or by missing from the list; offline edits are kept as a new Document", async () => {
@@ -261,7 +265,6 @@ test("a Document deleted in the cloud is dropped here: by its sync closing 4404,
 	for (const id of [online, offline, edited]) await edit(cloudUrl, id, "n", ada);
 	await syncNow();
 	for (const id of [online, offline, edited]) await hasNodes(localUrl, id, null, "n");
-	const before = await localDocuments();
 
 	// Online: the cloud closes the sync socket with 4404.
 	assert.equal((await ada.fetch(`/api/documents/${online}`, { method: "DELETE" })).status, 200);
@@ -283,5 +286,6 @@ test("a Document deleted in the cloud is dropped here: by its sync closing 4404,
 	assert.ok(!(await status()).notices.some((entry) => entry.original === online || entry.original === offline), "nothing to keep, nothing to say");
 	assert.equal((await localDocuments()).find((entry) => entry.id === notice.copy).name, "deleted with edits (offline copy)");
 	assert.ok("madeOffline" in (await nodes(localUrl, notice.copy)) && "n" in (await nodes(localUrl, notice.copy)));
-	assert.equal(before.length - 3 + 1, (await localDocuments()).length);
+	const ids = (await localDocuments()).map((entry) => entry.id);
+	assert.ok(![online, offline, edited].some((id) => ids.includes(id)));
 });

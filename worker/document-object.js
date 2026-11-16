@@ -41,6 +41,8 @@ import * as Automerge from "@automerge/automerge";
 
 const SNAPSHOT_EVERY = 10_000; // ms between snapshots of a changed Document
 const REQUEST_TIMEOUT = 10_000;
+const CONNECT_WAIT = 5_000; // ms a short request waits for the link to the cloud to open
+const CONNECT_STALE = 15_000; // ms after which a link still "connecting" is taken to be lost
 const PEER_RETRY = 2_000; // ms before reconnecting to a peer that dropped
 const VIEW_ONLY_MAY = new Set(["subscribe", "response", "view"]);
 const DOCUMENT = "document"; // what the results service calls this object's one Document
@@ -100,6 +102,7 @@ export class DocumentObject extends DurableObject {
 	}
 
 	#document = null; // this Document's id, learnt from the first request that names it
+	#connecting = 0; // when the link last started connecting
 	#peer = null; // the websocket to the peer Worker, or "connecting"
 
 	constructor(ctx, env) {
@@ -116,7 +119,10 @@ export class DocumentObject extends DurableObject {
 			this.#document = named;
 			this.ctx.storage.kv.put("id", named);
 		}
-		this.#followPeer();
+		const following = this.#followPeer();
+		// A connection to the cloud is only carried through while a request is open: short requests wait for it (a few seconds at most).
+		const upgrading = request.headers.get("upgrade") === "websocket";
+		if (!upgrading) await Promise.race([following, new Promise((resolve) => setTimeout(resolve, CONNECT_WAIT))]);
 		if (pathname === "/sync") {
 			if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
 			const { 0: client, 1: server } = new WebSocketPair();
@@ -128,7 +134,9 @@ export class DocumentObject extends DurableObject {
 			this.#syncOver(server, { caller, closed: () => this.#syncs.delete(server) });
 			return new Response(null, { status: 101, webSocket: client });
 		}
-		if (pathname === "/follow") return new Response(null, { status: 204 });
+		if (pathname === "/follow") {
+			return new Response(null, { status: 204 });
+		}
 		if (pathname === "/unsynced") {
 			const heads = await this.#storage.heads();
 			return Response.json({ unsynced: Boolean(heads) && JSON.stringify(heads) !== this.ctx.storage.kv.get("cloudHeads") });
@@ -231,7 +239,10 @@ export class DocumentObject extends DurableObject {
 		this.#peer = null;
 		if (peer && peer !== "connecting") peer.close(1000, "reset");
 		await this.ctx.storage.deleteAlarm();
-		await this.ctx.storage.deleteAll();
+		// Emptied, not deleteAll: the tables stay, so this object can hold a Document again (one shared again, or rebuilt).
+		const { sql, kv } = this.ctx.storage;
+		for (const { name } of sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\' AND name NOT LIKE 'sqlite\\_%' ESCAPE '\\'").toArray()) sql.exec(`DELETE FROM "${name}"`);
+		for (const [key] of kv.list()) kv.delete(key);
 		this.#storage.forget();
 		this.#room.reset();
 	}
@@ -246,11 +257,14 @@ export class DocumentObject extends DurableObject {
 	// Opens the websocket to the peer Worker, if there is one to open and none is open.
 	async #followPeer() {
 		const peer = cloudPeer(this.env);
-		if (!peer || !this.#document || this.#peer) return;
+		if (!peer || !this.#document) return;
+		if (this.#peer === "connecting" && Date.now() - this.#connecting > CONNECT_STALE) this.#peer = null;
+		if (this.#peer) return;
 		this.#peer = "connecting";
+		this.#connecting = Date.now();
 		let link = null;
 		const retry = (event) => {
-			if (this.#peer !== link && this.#peer !== "connecting") return; // reset or dropped meanwhile
+			if (this.#peer !== (link ?? "connecting")) return; // reset, or replaced by a newer link, meanwhile
 			this.#peer = null;
 			if (event?.code === 4404 || event?.code === 4403) return this.#refused(event.code); // the cloud ended it for good: not to be retried blindly
 			// An alarm, not a timer: it also wakes an object that went idle, or was restarted, meanwhile.
@@ -271,8 +285,8 @@ export class DocumentObject extends DurableObject {
 			link = socket;
 			this.#peer = socket;
 			this.#syncOver(socket, { closed: retry, remember: true });
-		} catch {
-			retry();
+		} catch (error) {
+						retry();
 		}
 	}
 
@@ -341,7 +355,7 @@ export class DocumentObject extends DurableObject {
 		await this.#room.snapshotIfChanged();
 		const id = this.ctx.storage.kv.get("id");
 		if (id) await documentStore(this.env).touch(id);
-		this.#followPeer(); // reconnects a peer that dropped (this alarm may be the retry)
+		await this.#followPeer(); // reconnects a peer that dropped (this alarm may be the retry)
 	}
 }
 

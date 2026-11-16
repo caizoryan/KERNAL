@@ -24,6 +24,34 @@ if (me?.mode === "cloud") {
 	document.querySelector(".documents-head").append(who);
 }
 
+// A Local server with a cloud to sync with (ADR 0022): how it is doing, and what it did that the person should know
+// (a Document saved as a new one because the cloud refused its changes). Nothing is shown when it has no cloud.
+const syncNotes = document.createElement("div");
+syncNotes.className = "sync-notes";
+document.querySelector(".documents-head").after(syncNotes);
+async function showSync() {
+	const sync = await fetch("/api/sync").then((response) => (response.ok ? response.json() : null)).catch(() => null);
+	syncNotes.replaceChildren();
+	if (!sync?.configured) return;
+	const line = (text, className = "") => syncNotes.append(Object.assign(document.createElement("p"), { textContent: text, className: `sync-note ${className}` }));
+	if (sync.state === "key refused") line("The cloud refused this server's API key: make a new one on the cloud's account page and put it in .dev.vars.", "sync-warning");
+	else if (sync.state === "offline") line("Offline: changes sync when the cloud can be reached.");
+	else if (sync.username) line(`Synced with the cloud as ${sync.username}.`);
+	for (const notice of sync.notices) {
+		const note = Object.assign(document.createElement("p"), { className: "sync-note sync-warning" });
+		const link = Object.assign(document.createElement("a"), { href: `/d/${notice.copy}`, textContent: "open the copy" });
+		const dismiss = Object.assign(document.createElement("button"), { type: "button", textContent: "dismiss" });
+		dismiss.addEventListener("click", async () => {
+			await fetch(`/api/sync/notices/${notice.id}/dismiss`, { method: "POST" });
+			showSync();
+		});
+		note.append(`${notice.message} `, link, " ", dismiss);
+		syncNotes.append(note);
+	}
+}
+showSync();
+setInterval(showSync, 10_000);
+
 const grid = document.querySelector(".document-grid");
 const form = document.querySelector(".documents-new");
 const search = document.querySelector(".documents-search");

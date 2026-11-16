@@ -956,6 +956,15 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	color: var(--red);
 }
 
+/* A Local server's sync with the cloud: status and notices on the Documents page. */
+.sync-note {
+	margin: var(--space-small) 0;
+}
+
+.sync-warning {
+	color: var(--red);
+}
+
 /* Resize handles stay outside the scrolling content, and preserve the port rows. */
 .node-title,
 .node > .ports {
