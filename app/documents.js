@@ -8,35 +8,57 @@
 import { ThemeSwitch } from "./theme.js"; // also opens the list in the chosen colour theme
 import { shareDialog } from "./share-dialog.js";
 
-document.querySelector(".documents-head").append(ThemeSwitch());
+const head = document.querySelector(".documents-head");
+const switcher = ThemeSwitch();
+head.append(switcher);
 
 // In the cloud: who is signed in, and a way out. (The local Worker has no sign-in.)
 const me = await fetch("/api/account").then((response) => (response.ok ? response.json() : null)).catch(() => null);
 if (me?.mode === "cloud") {
-	const signOut = Object.assign(document.createElement("button"), { type: "button", textContent: "sign out" });
+	const signOut = Object.assign(document.createElement("button"), { type: "button", className: "button", textContent: "sign out" });
 	signOut.addEventListener("click", async () => {
 		await fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
 		location.href = "/sign-in";
 	});
 	const who = Object.assign(document.createElement("span"), { className: "documents-account" });
-	const settings = Object.assign(document.createElement("a"), { href: "/settings", textContent: "trust" });
-	who.append(Object.assign(document.createElement("a"), { href: "/account", textContent: me.username, title: "account settings: API keys" }), settings, signOut);
-	document.querySelector(".documents-head").append(who);
+	const settings = Object.assign(document.createElement("a"), { href: "/settings", className: "button", textContent: "trust" });
+	who.append(Object.assign(document.createElement("a"), { href: "/account", className: "button", textContent: me.username, title: "account settings: API keys" }), settings, signOut);
+	switcher.before(who);
 }
 
 // A Local server with a cloud to sync with (ADR 0022): how it is doing, and what it did that the person should know
 // (a Document saved as a new one because the cloud refused its changes). Nothing is shown when it has no cloud.
 const syncNotes = document.createElement("div");
 syncNotes.className = "sync-notes";
-document.querySelector(".documents-head").after(syncNotes);
+head.after(syncNotes);
+let syncing = false;
+async function syncNow() {
+	syncing = true;
+	await showSync();
+	const response = await fetch("/api/sync", { method: "POST" }).catch(() => null);
+	syncing = false;
+	if (!response?.ok) {
+		await showSync();
+		syncNotes.prepend(Object.assign(document.createElement("p"), { textContent: "Sync failed: the Local server could not be reached.", className: "sync-note sync-warning" }));
+		return;
+	}
+	await Promise.all([showSync(), loadDocuments()]);
+}
 async function showSync() {
 	const sync = await fetch("/api/sync").then((response) => (response.ok ? response.json() : null)).catch(() => null);
 	syncNotes.replaceChildren();
 	if (!sync?.configured) return;
-	const line = (text, className = "") => syncNotes.append(Object.assign(document.createElement("p"), { textContent: text, className: `sync-note ${className}` }));
-	if (sync.state === "key refused") line("The cloud refused this server's API key: make a new one on the cloud's account page and put it in .cloud-link.env.", "sync-warning");
-	else if (sync.state === "offline") line("Offline: changes sync when the cloud can be reached.");
-	else if (sync.username) line(`Synced with the cloud as ${sync.username}.`);
+	const status = Object.assign(document.createElement("p"), { className: "sync-note sync-status" });
+	const syncButton = Object.assign(document.createElement("button"), { type: "button", className: "button sync-now", textContent: syncing ? "syncing…" : "Sync now", disabled: syncing });
+	syncButton.addEventListener("click", syncNow);
+	if (sync.state === "key refused") {
+		status.textContent = "The cloud refused this server's API key: make a new one on the cloud's account page and put it in .cloud-link.env.";
+		status.classList.add("sync-warning");
+	} else if (sync.state === "offline") status.textContent = "Offline: changes sync when the cloud can be reached.";
+	else if (sync.username) status.textContent = `Synced with the cloud as ${sync.username}.`;
+	else status.textContent = "Cloud sync is set up.";
+	status.append(" ", syncButton);
+	syncNotes.append(status);
 	for (const notice of sync.notices) {
 		const note = Object.assign(document.createElement("p"), { className: "sync-note sync-warning" });
 		const link = Object.assign(document.createElement("a"), { href: `/d/${notice.copy}`, textContent: "open the copy" });
@@ -147,16 +169,23 @@ function card(entry) {
 	return item;
 }
 
-// A failed list (a server error is plain text) says so on the page instead of throwing on parse.
-const listed = await fetch("/api/documents/details");
-if (!listed.ok) {
-	const message = document.createElement("p");
-	message.className = "documents-error";
-	message.textContent = `Could not list your Documents (${listed.status}): ${(await listed.text()).slice(0, 200)}`;
-	document.body.append(message);
+// The list, loaded again after a sync: a failed list (a server error is plain text) says so on the page instead of throwing on parse.
+const documents = [];
+const items = new Map();
+let listError;
+async function loadDocuments() {
+	const listed = await fetch("/api/documents/details", { cache: "no-store" }).catch(() => null);
+	listError?.remove();
+	if (!listed?.ok) {
+		listError = Object.assign(document.createElement("p"), { className: "documents-error", textContent: `Could not list your Documents (${listed?.status ?? "offline"}): ${listed ? (await listed.text()).slice(0, 200) : "the server did not answer"}` });
+		document.body.append(listError);
+		return;
+	}
+	documents.splice(0, documents.length, ...(await listed.json()));
+	items.clear();
+	for (const entry of documents) items.set(entry, card(entry));
+	show();
 }
-const documents = listed.ok ? await listed.json() : [];
-const items = new Map(documents.map((entry) => [entry, card(entry)]));
 const orders = {
 	updated: (a, b) => b.updated.localeCompare(a.updated),
 	created: (a, b) => b.created.localeCompare(a.created),
@@ -180,7 +209,7 @@ sort.addEventListener("change", () => {
 	show();
 });
 search.addEventListener("input", show);
-show();
+await loadDocuments();
 
 // Documents shared with me (cloud): listed apart, newest first, opening like my own.
 if (me?.mode === "cloud") {

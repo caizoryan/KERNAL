@@ -854,8 +854,43 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 .documents-head {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
 	gap: var(--space);
+}
+.documents-head h1 {
+	margin: 0;
+	font-size: inherit;
+	font-weight: normal;
+}
+.documents-head .theme-switch {
+	margin-left: auto;
+}
+
+/* The house button as a link (or any element): the same face as a <button>, for navigation. */
+a.button,
+button.button {
+	display: inline-flex;
+	align-items: center;
+	box-sizing: border-box;
+	padding: 2px var(--space);
+	color: var(--ink);
+	text-decoration: none;
+	background: var(--field);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
+	cursor: pointer;
+}
+a.button:hover {
+	background: var(--field-hover);
+}
+a.button:active {
+	transform: translateY(1px);
+	background: var(--pressed);
+	box-shadow: none;
+}
+button.button:disabled {
+	opacity: 0.6;
+	cursor: progress;
 }
 
 /* The Documents page's top bar: search, sort, and a new Document. */
@@ -958,7 +993,11 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 
 /* A Local server's sync with the cloud: status and notices on the Documents page. */
 .sync-note {
+	display: flex;
+	align-items: center;
+	gap: var(--space);
 	margin: var(--space-small) 0;
+	color: var(--ink);
 }
 
 .sync-warning {
@@ -3237,7 +3276,7 @@ a.icon-button:hover {
 .documents-account {
 	display: flex;
 	align-items: center;
-	gap: var(--space-small);
+	gap: var(--space);
 }
 
 /* Sharing (cloud only): the share button on a card, the dialog, and the Documents shared with me. */
@@ -3251,25 +3290,80 @@ a.icon-button:hover {
 .document-share:focus-visible {
 	opacity: 1;
 }
-.documents-shared-title {
+.documents-shared-title,
+.documents-trash-title {
 	font-size: var(--font-size-small);
-	color: var(--muted);
+	color: var(--ink);
 }
 .share-dialog {
-	min-width: min(28rem, 90vw);
+	box-sizing: border-box;
+	width: min(32rem, calc(100vw - 2 * var(--space)));
+	padding: var(--space) calc(2 * var(--space));
+	color: var(--ink);
+	color-scheme: dark; /* the browser's own select lists and scrollbars, to match */
+	background: var(--panel);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
+	box-shadow: var(--shadow-selected);
+}
+.share-dialog::backdrop {
+	background: var(--scrim);
+}
+.share-dialog select option {
+	color: var(--ink);
+	background: var(--panel);
+}
+.share-dialog-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space);
+}
+.share-dialog-head h2 {
+	margin: 0;
+	font-size: var(--font-size);
+	font-weight: normal;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.share-dialog > * + * {
+	margin-top: var(--space);
+}
+.share-dialog select {
+	background: var(--field);
+	border-radius: var(--radius);
+}
+.share-dialog input {
+	border-color: var(--field-line);
+	border-radius: var(--radius);
+}
+.share-dialog button {
+	padding: 2px var(--space);
+}
+.share-dialog small {
+	color: var(--muted);
 }
 .share-people {
 	list-style: none;
+	margin: 0;
 	padding: 0;
+	display: grid;
+	gap: var(--space-small);
 }
 .share-people li {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--space-small);
+	gap: var(--space-small) var(--space);
 }
 .share-add {
 	display: flex;
 	gap: var(--space-small);
+}
+.share-add input {
+	flex: 1;
+	min-width: 0;
 }
 
 /* Account settings (cloud): API keys. */
@@ -3303,10 +3397,6 @@ a.icon-button:hover {
 .document-trash:focus-visible {
 	opacity: 1;
 }
-.documents-trash-title {
-	font-size: var(--font-size-small);
-	color: var(--muted);
-}
 .documents-trash {
 	list-style: none;
 	padding: 0;
@@ -3321,9 +3411,12 @@ a.icon-button:hover {
 	bottom: var(--space-small);
 	left: 50%;
 	transform: translateX(-50%);
-	padding: var(--space-small);
-	background: var(--background);
-	border: 1px solid var(--muted);
+	padding: var(--space-small) var(--space);
+	color: var(--ink);
+	background: var(--panel);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
+	box-shadow: var(--shadow);
 	font-size: var(--font-size-small);
 	z-index: 10;
 }
@@ -3331,9 +3424,11 @@ a.icon-button:hover {
 .trust-prompt {
 	max-width: 28rem;
 	padding: var(--space-large, 1.5rem);
-	border: 1px solid currentColor;
-	background: Canvas;
-	color: CanvasText;
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
+	box-shadow: var(--shadow-selected);
+	background: var(--panel);
+	color: var(--ink);
 }
 
 .trust-prompt button {

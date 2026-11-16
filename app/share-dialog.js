@@ -74,11 +74,11 @@ export async function shareDialog(id, name) {
 		if (added.ok) who.value = "";
 		refresh();
 	});
-	const close = element("button", { type: "button", textContent: "close" });
+	const close = element("button", { type: "button", textContent: "close", ariaLabel: "Close" });
 	close.addEventListener("click", () => dialog.close());
 	dialog.addEventListener("close", () => dialog.remove());
 
-	dialog.append(element("h2", { textContent: `Share "${name}"` }), linkAccess, form, error, list, close);
+	dialog.append(element("div", { className: "share-dialog-head" }, element("h2", { textContent: `Share "${name}"`, title: name }), close), linkAccess, form, error, list);
 	document.body.append(dialog);
 	dialog.showModal();
 	await refresh();

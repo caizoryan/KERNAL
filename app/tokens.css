@@ -86,6 +86,7 @@
 	--ink-mustard: #2b261d; /* the warm near-black of a brush edge on mustard paper */
 	--dot-mustard: #ecd89c;
 	--header-shade: #00000038; /* laid over a node's header, to darken it in any theme */
+	--scrim: #00000099; /* behind a modal dialog */
 
 	/* edges: grey curves with an X where they leave and an open arrow where they arrive */
 	--edge: #cfcfcf;
