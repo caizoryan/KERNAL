@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { evaluate } from "../core/evaluate.js";
-import { componentFiles, componentName } from "../server/component-files.js";
+import { componentFiles, componentName } from "../scripts/component-files.js";
 
 const components = {};
 for (const file of await componentFiles(new URL("../components", import.meta.url).pathname)) {
@@ -32,7 +32,8 @@ function legacy(document, port) {
 // Handles are closures; comparing what survives JSON keeps the values and drops them.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
-const saved = async (name) => JSON.parse(await readFile(new URL(`../documents/${name}/document.json`, import.meta.url))).document;
+// Two converted Documents, kept as fixtures of their own (test/fixtures/).
+const saved = async (name) => JSON.parse(await readFile(new URL(`./fixtures/${name}.json`, import.meta.url)));
 
 for (const [name, port] of [
 	["wilson-lockup-landscape", "colour"],

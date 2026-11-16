@@ -1,5 +1,5 @@
 // The Worker: `wrangler dev` / Cloudflare entry. Static files (app/, core/, vendor/, components/) are
-// served by the assets binding at the same URLs the Node server uses; this code routes the rest.
+// served by the assets binding at the URLs the browser uses; this code routes the rest.
 // Documents are known by a random id; the Board for one is at /d/<id>.
 //
 // Local mode (MODE unset or "local"): no authentication; every caller is the one configured Account.
@@ -19,11 +19,11 @@
 //   GET  /api/sync, POST /api/sync, POST /api/sync/notices/<id>/dismiss   a Local server's sync with the cloud (Local; account-sync.js)
 //   GET  /new                                 creates a Document and redirects to its Board
 //   GET  /d/<id>                               the Board
-//   GET  /ws?document=<id>                     the Document's websocket (protocol: server/main.js)
+//   GET  /ws?document=<id>                     the Document's websocket (protocol: worker/document-object.js)
 //   GET  /sync?document=<id>                   the Document's sync websocket for a peer Worker (worker/document-object.js)
 //   POST /mcp                                 the MCP endpoint (agent tools over Document ids; worker/mcp.js)
 //   POST /api/documents/<id>/reload-components asks every tab on the Document to reload components
-//   GET  /api/components                       the component files, as the Node server lists them
+//   GET  /api/components                       the component files (listed by the build)
 //   GET  /api/component-versions, /api/versions/<id>, /modules/<version id>/components/<path>
 //                                              Component versions, and their modules at URLs that never change (worker/component-versions.js)
 //   GET  /api/library/<owner>/<name>/download  a component folder as a zip of its Draft's files (worker/library-object.js)
@@ -208,7 +208,7 @@ function refuse(request, user) {
 	return user ? new Response("choose a username first", { status: 403 }) : new Response("sign in first", { status: 401 });
 }
 
-// An asset fetched under another path, never cached by the browser (as the Node server does).
+// An asset fetched under another path, never cached by the browser.
 async function asset(env, request, path) {
 	const response = await env.ASSETS.fetch(new Request(new URL(path, request.url), request));
 	const headers = new Headers(response.headers);

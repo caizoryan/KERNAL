@@ -2,8 +2,8 @@
 // version of each component the Document uses. A node's `component` is an `owner/name`. Changing the
 // section is an ordinary Transaction, so it undoes and merges like any other edit. DOM-free.
 //
-// Documents on the Node server still use bare names (no owner) and have no section; nothing here
-// touches them.
+// A Document with no section (one made before components had owners) still uses bare names; nothing here
+// touches it.
 
 const SECTION = "components";
 
@@ -13,7 +13,7 @@ export const isOwned = (component) => typeof component === "string" && component
 export const componentName = (component) => component.slice(component.lastIndexOf("/") + 1);
 
 // Looks a component up by name for code that needs one particular Core component (the Frame):
-// "core/<name>" when components carry owners, the bare name on the Node server.
+// "core/<name>" when components carry owners, the bare name for a Document without owners.
 export const findComponent = (components, name) => components[`core/${name}`] ?? components[name];
 
 // True when `component` is the Core component `name`, however the Document names it.
@@ -34,7 +34,7 @@ const ownedCoreName = (component, latest) =>
 	typeof component === "string" && !isOwned(component) && latest?.[`core/${component}`] !== undefined ? `core/${component}` : component;
 
 // `transaction` with every node it places or re-points by a bare Core name ("rect") named by its owner
-// ("core/rect"). Agents, and Documents from the Node server, name components bare; where components are
+// ("core/rect"). Agents, and older Documents, name components bare; where components are
 // versions an unowned name matches nothing and the node shows as an unknown component.
 export function withOwnedCoreNames(transaction, latest) {
 	let changed = false;

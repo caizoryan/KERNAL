@@ -2,7 +2,7 @@
 
 ## Goal
 
-A local, browser-based node-graph tool that is both:
+A browser-based node-graph tool, run in the cloud or on your own machine, that is both:
 
 - a **graphics engine**: one render-agnostic graphic language (marks) that renders to canvas, SVG, PDF, PNG, JPEG, MP4 and more;
 - a **relational engine**: components interoperate inside a constrained environment that already decides how state is held, how values flow, and how edits happen, so a new component is small and adding one is mostly declaring data.
@@ -24,16 +24,16 @@ The server holds the Document and is its source of truth. Browsers and agents ar
 
 ## Agents
 
-An agent connects through an MCP server built into the server process. It can read everything a user can see and edit only the way a user does:
+An agent connects through the MCP endpoint of the Worker (`/mcp`; tools in `agent/`, served by `worker/mcp.js`). It can read everything a user can see and edit only the way a user does:
 
-- **Read**: the Document, the Log, a viewer's view state, the component list (schemas, inputs, outputs), a node's evaluated outputs (computed by a browser client, headless if none is open), screenshots of a view or a frame.
+- **Read**: the Document, the Log, a viewer's view state, the component list (schemas, inputs, outputs), a node's evaluated outputs and screenshots of a view or a frame (both computed by an open browser tab; with none open, the answer is "no viewer connected", ADR 0014).
 - **Write**: apply a transaction, undo, tell clients to reload components.
-- **Components** are written as files directly on disk, not through MCP, so they stay visible to git.
+- **Components** are files in the Library's virtual file system, changed through MCP file tools (`list_files`, `read_file`, `write_file`, `make_folder`, `copy_file`, `move_file`, `remove_file`, `find_files`), not on disk. (ADR 0017)
 
 ## Scope of the first implementation
 
 - Old documents: migrated once into the new format. The migration and its reference documents have since been removed; Documents now use strict, named ports only.
 - Components: the old components were ported as they were needed. The loosely-wired ones (`Object*`, `keyed-*`, `LOG`, `floor`, `null`) have since been removed.
 - Renderers: Canvas (including PNG/JPEG export) and SVG only. PDF and MP4 come later. (ADR 0006)
-- Server: Node with built-in `http` for static files; dependencies limited to `ws` (websocket), `@modelcontextprotocol/sdk` (MCP) and Playwright (headless client). No Express, no build step on the server either.
+- Server: one Cloudflare Worker with a Durable Object per Document, run locally by `wrangler dev` (`npm start`) and deployed as is. No Node server, no headless browser. Dependencies are `@automerge/automerge`, `@modelcontextprotocol/sdk` (MCP) and `better-auth`. No Express, no build step on the server either (the one generated file is the component list, `scripts/component-manifest.js`).
 - Out of scope: Are.na integration. If it returns, it is an ordinary component (a content source), needing no environment change.

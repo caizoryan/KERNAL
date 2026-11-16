@@ -1,6 +1,6 @@
 // Agent tools: what an agent can read and do, as plain functions over a Document service (or, in the
-// Worker, Document Durable Objects), view state and viewer results. Platform-free: the Node server
-// (server/agent-tools.js) and the Worker (worker/agent-tools.js) each hand in what they have.
+// Worker, Document Durable Objects), view state and viewer results. Platform-free: the Worker
+// (worker/agent-tools.js) hands in what it has.
 // The MCP server (mcp-server.js) exposes each one as a tool; every tool takes a Document name (an id in the Worker).
 //
 // Agents edit exactly the way a browser does: through the Document room, which broadcasts each transaction to every viewer.
@@ -14,7 +14,7 @@ export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, gr
 
 // `listComponents(name)` answers { components, failures }. `views.get` and `views.all`, and
 // `results.viewers`, may answer directly or with a promise.
-// `library` (the cloud Worker only; the Node server keeps components on disk) is the Account's
+// `library` (optional) is the Account's
 // Library (library/library.js, or a Durable Object stub of it): it adds the file commands, and makes
 // reloading components also take the Drafts a Document uses.
 export function createAgentTools({ documents, views, listComponents, results, library, createDocument }) {

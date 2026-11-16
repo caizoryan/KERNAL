@@ -31,7 +31,7 @@ test("only the app, core, vendor and component files are served", async () => {
 	for (const path of ["/app/main.js", "/core/operations.js", `/components/${component}`]) {
 		assert.equal((await fetch(new URL(path, url))).status, 200, path);
 	}
-	for (const path of ["/package.json", "/wrangler.jsonc", "/server/main.js", "/documents/", "/GLOSSARY.md", "/.git/HEAD"]) {
+	for (const path of ["/package.json", "/wrangler.jsonc", "/worker/index.js", "/documents/", "/GLOSSARY.md", "/.git/HEAD"]) {
 		assert.equal((await fetch(new URL(path, url))).status, 404, path);
 	}
 });

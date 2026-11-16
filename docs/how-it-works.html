@@ -36,7 +36,7 @@
 <main>
 
 <h1>How local-publisher works</h1>
-<p class="small">A walk through <code>core/</code>, <code>app/</code>, <code>server/</code> and <code>components/</code>. Every snippet is taken from the real files.</p>
+<p class="small">A walk through <code>core/</code>, <code>app/</code>, <code>room/</code>, <code>worker/</code> and <code>components/</code>. Every snippet is taken from the real files.</p>
 
 <blockquote>In short: <b>one JSON object</b> (the Document) says which nodes exist and how they are wired. The server keeps it, and every browser gets a copy. The browser runs each node's function in order and passes the outputs along the wires. Nothing else holds state.</blockquote>
 
@@ -107,7 +107,7 @@ export const transform = (inputs) =>
 	<text x="570" y="150" text-anchor="middle">NODE, NOT SAVED</text>
 </svg>
 
-<p>There are three layers. The server owns the Document, as an append-only log of changes plus a snapshot (<code>server/document-service.js</code>). Each browser tab holds a copy as a Solid signal, <code>document()</code>, in <code>app/channel.js</code>. The evaluator turns that copy into <code>results()</code>, which are the outputs of every node, in <code>core/evaluate.js</code>. Pan, zoom and selection are kept separately as view state, per viewer, and can't be undone.</p>
+<p>There are three layers. The server owns the Document, as an append-only log of changes plus a snapshot (<code>room/document-room.js</code>). Each browser tab holds a copy as a Solid signal, <code>document()</code>, in <code>app/channel.js</code>. The evaluator turns that copy into <code>results()</code>, which are the outputs of every node, in <code>core/evaluate.js</code>. Pan, zoom and selection are kept separately as view state, per viewer, and can't be undone.</p>
 
 <!-- ───────────────────────────── 3 ───────────────────────────── -->
 <h2>3. How state changes: one loop</h2>
@@ -160,10 +160,10 @@ export const transform = (inputs) =>
   [...pending, ...(preview ? [{ operations: preview }] : [])]
     .reduce((doc, tx) => applyTransaction(doc, tx), confirmed));</code></pre>
 
-<p><b>2. Server: put it in order.</b> Transactions are applied one at a time. Each is written to <code>log.jsonl</code> together with its <b>inverse</b>, which is how undo works (<code>server/document-service.js</code>):</p>
+<p><b>2. Server: put it in order.</b> Transactions are applied one at a time. Each is appended to the Log together with its <b>inverse</b>, which is how undo works (<code>room/document-room.js</code>):</p>
 <pre><code class="language-javascript">const { document, inverse } = applyWithInverse(loaded.document, transaction.operations);
 const entry = { position: loaded.log.length + 1, ...transaction, inverse };
-await appendFile(join(folder(name), "log.jsonl"), line + "\n");</code></pre>
+await storage.appendLog(entry);</code></pre>
 <p>A real log line: <code>{"position":2,"name":"move nodes","operations":[{"type":"set","path":["nodes","swirl-3ee3a7db","x"],"value":472.3}],"inverse":[{"type":"set",…,"value":643}]}</code></p>
 
 <p><b>3. Every tab: confirm it.</b> The server sends the entry to every connected tab. Each tab applies it to <code>confirmed</code> and drops the matching pending item:</p>

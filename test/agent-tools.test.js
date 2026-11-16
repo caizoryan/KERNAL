@@ -1,19 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createDocumentService } from "../server/document-service.js";
-import { createAgentTools } from "../server/agent-tools.js";
+import { createAgentTools as createTools } from "../agent/tools.js";
+import { readComponents } from "../scripts/component-files.js";
+import { createMemoryDocuments } from "./support/memory-documents.js";
 
 const componentsDir = fileURLToPath(new URL("../components", import.meta.url));
+const createAgentTools = ({ documents, views, results }) => createTools({ documents, views, results, listComponents: () => readComponents(componentsDir) });
 
 // A Viewer "watcher" is connected to the sketch Document and sees what the room broadcasts.
 async function setup() {
 	const broadcasts = [];
-	const documents = createDocumentService({
-		dir: await mkdtemp(join(tmpdir(), "documents-")),
+	const documents = createMemoryDocuments({
 		send: (connection, message) => {
 			if (connection === "watcher" && message.type === "transaction") broadcasts.push(["sketch", message.entry]);
 		},
@@ -29,7 +27,7 @@ async function setup() {
 			await documents.room(name).receive(`conn-${viewer}`, { type: "view", view });
 		},
 	};
-	const tools = createAgentTools({ documents, views, components: componentsDir });
+	const tools = createAgentTools({ documents, views });
 	return { documents, views, tools, broadcasts };
 }
 
@@ -150,7 +148,7 @@ test("an agent lists Documents and connected viewers, marking the active browser
 		],
 	};
 	await views.set("sketch", "tab-a", { selection: ["n1"] });
-	const tools = createAgentTools({ documents, views, components: componentsDir, results });
+	const tools = createAgentTools({ documents, views, results });
 
 	assert.deepEqual(await tools.listDocuments(), await documents.list());
 	const all = await tools.listViewers();

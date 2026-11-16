@@ -92,7 +92,7 @@ test("a renamed node moves other people's selections with it", async () => {
 
 test("Viewers with no Account, and headless ones, are not people; with none, nothing is sent", async () => {
 	const { join, sent, presence, select } = setup();
-	await join("tab-x"); // the Node server: no Accounts
+	await join("tab-x"); // no Accounts
 	await select("tab-x", ["n1"]);
 	assert.equal(sent.get("tab-x").some((message) => message.type === "presence"), false);
 

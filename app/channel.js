@@ -67,7 +67,7 @@ export function connect(name, viewer, username = null) {
 	};
 
 	function open() {
-		socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?document=${encodeURIComponent(name)}`); // the Worker routes the socket by the id in the query; the Node server ignores it
+		socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?document=${encodeURIComponent(name)}`); // the Worker routes the socket by the id in the query
 		socket.addEventListener("open", subscribe);
 		socket.addEventListener("message", receive);
 		socket.addEventListener("close", closed);

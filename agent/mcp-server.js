@@ -1,5 +1,5 @@
 // The MCP server, platform-free: names, descriptions and input schemas for the agent tools
-// (tools.js), whose behaviour lives there. Each host (server/mcp.js, worker/mcp.js) gives a request
+// (tools.js), whose behaviour lives there. The host (worker/mcp.js) gives a request
 // a fresh server over its tools, and a transport for its kind of request.
 
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
@@ -90,7 +90,7 @@ const TOOLS = [
 	},
 	{
 		name: "list_documents",
-		description: "List all Documents: under the Node server their names; under the Worker each Document's id, name (a label, not unique), created and updated.",
+		description: "List all Documents: each Document's id, name (a label, not unique), created and updated.",
 		inputSchema: { type: "object", properties: {} },
 		call: (tools) => tools.listDocuments(),
 	},

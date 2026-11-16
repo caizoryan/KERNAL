@@ -1,6 +1,6 @@
 {
 	// The Cloudflare Worker: serves the app and hosts one Durable Object per Document.
-	// Local mode only for now: `npm run worker`. The Node server (`npm start`) is unchanged.
+	// Run locally with `npm start` (wrangler dev, port 4173); deploy with `npm run deploy`.
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "local-publisher",
 	"main": "worker/index.js",

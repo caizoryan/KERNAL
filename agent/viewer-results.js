@@ -1,6 +1,6 @@
 // Routes derived results to a viewer, never into Document storage. Each reply belongs to
 // the socket that received the request; closing a viewer rejects its outstanding requests.
-// Platform-free. `headless` is optional: the Node server hands one in as a fallback when no
+// Platform-free. `headless` is optional: a host may hand one in as a fallback when no
 // browser answers; without one (the Worker, ADR 0014) the answer is "no viewer connected".
 const randomUUID = () => globalThis.crypto.randomUUID();
 
