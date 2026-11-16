@@ -1,6 +1,9 @@
 // Capture the current browser view without requesting screen-sharing permissions. A clone
 // keeps computed styles, form values and live canvas pixels; the browser rasterizes it.
 
+import { isCore } from "/core/component-versions.js";
+import { xmlSafe } from "/core/xml-safe.js";
+
 const asDataURL = (blob) =>
 	new Promise((resolve, reject) => {
 		const reader = new FileReader();
@@ -21,7 +24,7 @@ const png = async (blob, width, height) => {
 };
 
 export async function screenshotFrame(id, node, components, result) {
-	if (node.component !== "frame") throw new Error("requested node is not a Frame");
+	if (!isCore(node.component, "frame")) throw new Error("requested node is not a Frame");
 	if (result?.error) throw new Error(result.error);
 	await document.fonts.ready;
 	const surface = document.querySelector(`[data-id="${CSS.escape(id)}"] .frame-stage > div:first-child`);
@@ -38,7 +41,7 @@ export async function screenshotFrame(id, node, components, result) {
 		const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
 		style.textContent = `@font-face{font-family:Hermit;src:url('${await fontData()}')}`;
 		clone.prepend(style);
-		const svg = new XMLSerializer().serializeToString(clone);
+		const svg = xmlSafe(new XMLSerializer().serializeToString(clone));
 		canvas
 			.getContext("2d")
 			.drawImage(await image(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`), 0, 0, canvas.width, canvas.height);
@@ -55,7 +58,7 @@ export async function screenshotView() {
 	const font = await fontData();
 	const width = innerWidth,
 		height = innerHeight;
-	const html = new XMLSerializer().serializeToString(clone);
+	const html = xmlSafe(new XMLSerializer().serializeToString(clone));
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>@font-face{font-family:Hermit;src:url('${font}')}</style>${html}</div></foreignObject></svg>`;
 	const rendered = await image(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
 	const canvas = document.createElement("canvas");

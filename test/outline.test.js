@@ -130,3 +130,9 @@ test("grouped by steps from the Frame", () => {
 test("an unknown grouping or sort falls back to the defaults", () => {
 	assert.deepEqual(outline(simple, kit, "page", { groupBy: "nope", sortBy: "nope" }), outline(simple, kit, "page"));
 });
+
+test("a Frame named with its owner (core/frame) has an Outline", () => {
+	const owned = Object.fromEntries(Object.entries(kit).map(([name, component]) => [`core/${name}`, component]));
+	const document = doc({ f: node("core/frame"), c: node("core/circle") }, { e: edge("c", "f") });
+	assert.deepEqual(ids(outline(document, owned, "f")).sort(), ["c", "f"]);
+});

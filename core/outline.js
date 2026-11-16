@@ -4,6 +4,7 @@
 // broken Reference. How it is grouped and sorted is view state (`view.outline`), never the Document.
 
 import { evaluationEdges } from "./evaluate.js";
+import { isCore } from "./component-versions.js";
 
 export const GROUP_BY = ["component", "steps"];
 export const SORT_BY = ["fields", "name", "steps"];
@@ -52,7 +53,7 @@ const GROUP = {
 // orders the rows of a group and the groups themselves, each by its first row; ties go by name.
 // Empty when `frame` is no Frame of the Document.
 export function outline(document, components, frame, { groupBy = OUTLINE.groupBy, sortBy = OUTLINE.sortBy } = {}) {
-	if (document?.nodes?.[frame]?.component !== "frame") return [];
+	if (!isCore(document?.nodes?.[frame]?.component, "frame")) return [];
 	const order = ORDER[sortBy] ?? ORDER[OUTLINE.sortBy];
 	const compare = (a, b) => order(a, b) || byName(a, b);
 	const rows = [...feeding(document, components, frame)]
