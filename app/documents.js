@@ -146,7 +146,15 @@ function card(entry) {
 	return item;
 }
 
-const documents = await (await fetch("/api/documents/details")).json();
+// A failed list (a server error is plain text) says so on the page instead of throwing on parse.
+const listed = await fetch("/api/documents/details");
+if (!listed.ok) {
+	const message = document.createElement("p");
+	message.className = "documents-error";
+	message.textContent = `Could not list your Documents (${listed.status}): ${(await listed.text()).slice(0, 200)}`;
+	document.body.append(message);
+}
+const documents = listed.ok ? await listed.json() : [];
 const items = new Map(documents.map((entry) => [entry, card(entry)]));
 const orders = {
 	updated: (a, b) => b.updated.localeCompare(a.updated),

@@ -19,6 +19,10 @@ import { clock } from "./clock.js";
 import { Transport } from "./transport.js";
 import { inspectBrowser } from "./agent.js";
 import { linkBanner } from "./link-banner.js";
+import { createLoading } from "./loading.js";
+
+// Shown until the Board is ready; a startup step that fails says so here instead of a blank page.
+const loading = createLoading();
 
 const name = decodeURIComponent(location.pathname.split("/")[2]);
 // One viewer per tab: the id lives in sessionStorage, so a reload keeps it (and its view state).
@@ -37,9 +41,14 @@ const versionLoader = createVersionedComponents({
 	importModule: (url) => import(url),
 	decorate: (module, url) => withIcon(module, new URL(url, location.origin)),
 });
-const offered = await versionLoader.latest().catch(() => null); // { "core/add": id } or null
+// { "core/add": id }, or null under the Node server, which has no versions (404). Any other failure is
+// a real one: it shows, rather than passing for the Node server.
+const offered = await loading.run("finding component versions", () =>
+	versionLoader.latest().catch((error) => (/: 404$/.test(error.message) ? null : Promise.reject(error))),
+);
 const versioned = offered !== null;
-const { components, failures } = versioned ? await versionLoader.load(offered) : await loadComponents();
+const { components, failures } = await loading.run("loading components", () => (versioned ? versionLoader.load(offered) : loadComponents()));
+loading.step("opening the Document");
 // With accounts (the cloud) the server authors this tab's edits as its Account's username.
 const account = await fetch("/api/account")
 	.then((response) => (response.ok ? response.json() : null))
@@ -101,28 +110,34 @@ render(() => {
 	let loadedIds = { ...offered };
 	let syncing = Promise.resolve();
 	const syncVersions = () =>
-		(syncing = syncing.then(async () => {
-			const wanted = { ...offered, ...document()?.components };
-			const changed = Object.fromEntries(Object.entries(wanted).filter(([name, id]) => loadedIds[name] !== id));
-			if (Object.keys(changed).length > 0) {
-				// Nothing is imported until the person has answered for every maker not yet trusted.
-				const coreIds = new Set(Object.values(offered));
-				const unknown = [...new Set(Object.values(changed))].filter((id) => !coreIds.has(id));
-				const authors = { ...Object.fromEntries([...coreIds].map((id) => [id, "core"])), ...(await versionLoader.makers(unknown)) };
-				const { run, declined } = await trustGate.decide({ held: changed, authors });
-				const loaded = await versionLoader.load(run);
-				preview(null);
-				for (const name of Object.keys(changed)) {
-					delete components[name];
-					delete failures[name];
+		// One failed sync must not stop every later one: the chain carries on from a rejection.
+		(syncing = syncing.catch(() => {}).then(async () => {
+			try {
+				const wanted = { ...offered, ...document()?.components };
+				const changed = Object.fromEntries(Object.entries(wanted).filter(([name, id]) => loadedIds[name] !== id));
+				if (Object.keys(changed).length > 0) {
+					// Nothing is imported until the person has answered for every maker not yet trusted.
+					const coreIds = new Set(Object.values(offered));
+					const unknown = [...new Set(Object.values(changed))].filter((id) => !coreIds.has(id));
+					const authors = { ...Object.fromEntries([...coreIds].map((id) => [id, "core"])), ...(await versionLoader.makers(unknown)) };
+					const { run, declined } = await trustGate.decide({ held: changed, authors });
+					const loaded = await versionLoader.load(run);
+					preview(null);
+					for (const name of Object.keys(changed)) {
+						delete components[name];
+						delete failures[name];
+					}
+					Object.assign(components, loaded.components);
+					Object.assign(failures, loaded.failures, notRunFailures(declined));
+					loadedIds = { ...loadedIds, ...changed };
+					evaluator.reload(components, failures);
+					setGeneration((value) => value + 1);
 				}
-				Object.assign(components, loaded.components);
-				Object.assign(failures, loaded.failures, notRunFailures(declined));
-				loadedIds = { ...loadedIds, ...changed };
-				evaluator.reload(components, failures);
-				setGeneration((value) => value + 1);
+				if (document()) setVersionsReady(true); // not before the Document is here: its held versions are what it runs
+			} catch (error) {
+				if (versionsReady()) console.error("loading component versions", error);
+				else loading.fail("loading the Document's components", error);
 			}
-			if (document()) setVersionsReady(true); // not before the Document is here: its held versions are what it runs
 		}));
 	const reload = () =>
 		(reloading ??= (async () => {
@@ -151,6 +166,7 @@ render(() => {
 	const ready = () => document() && view() !== undefined && versionsReady();
 	createEffect(() => {
 		window.__publisherReady = Boolean(ready());
+		if (ready()) loading.done();
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
 		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username }),
