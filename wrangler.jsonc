@@ -43,7 +43,8 @@
 	// instead of emailing them. `npm run worker:cloud` runs cloud mode locally with dev values.
 	// Deploy with `npm run deploy`, never a bare `wrangler deploy`: that ships MODE "local" (no sign-in) to the cloud.
 	// A Local server syncs an Account when it has CLOUD_URL (the cloud's origin) and CLOUD_KEY (one of the Account's API
-	// keys, from its /account page): put both in .dev.vars (gitignored), e.g. CLOUD_URL=https://... and CLOUD_KEY=lpk_...
+	// keys, from its /account page): put both in .cloud-link.env (gitignored; `npm start` loads it), e.g. CLOUD_URL=https://... and CLOUD_KEY=lpk_...
+	// Not .dev.vars: wrangler loads that into every Worker it runs from this folder, tests included, and a real key there breaks them.
 	"vars": { "MODE": "local" },
 	"d1_databases": [
 		// Accounts (Better Auth's tables) and the Documents each Account owns: migrations/. The id is a

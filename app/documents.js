@@ -34,7 +34,7 @@ async function showSync() {
 	syncNotes.replaceChildren();
 	if (!sync?.configured) return;
 	const line = (text, className = "") => syncNotes.append(Object.assign(document.createElement("p"), { textContent: text, className: `sync-note ${className}` }));
-	if (sync.state === "key refused") line("The cloud refused this server's API key: make a new one on the cloud's account page and put it in .dev.vars.", "sync-warning");
+	if (sync.state === "key refused") line("The cloud refused this server's API key: make a new one on the cloud's account page and put it in .cloud-link.env.", "sync-warning");
 	else if (sync.state === "offline") line("Offline: changes sync when the cloud can be reached.");
 	else if (sync.username) line(`Synced with the cloud as ${sync.username}.`);
 	for (const notice of sync.notices) {

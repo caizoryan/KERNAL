@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node scripts/seed-fonts.js .local-state && wrangler dev --port 4173 --persist-to .local-state",
+    "start": "node scripts/seed-fonts.js .local-state && wrangler dev --port 4173 --persist-to .local-state --env-file .cloud-link.env",
     "worker": "npm start",
     "test:worker": "node --test test/worker/*.test.js",
     "test": "node --test \"test/**/*.test.js\"",

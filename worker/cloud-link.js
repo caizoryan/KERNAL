@@ -1,7 +1,7 @@
 // How a Local server reaches the cloud: the cloud's address and one of the Account's API keys (ADR 0022).
 //
-//   CLOUD_URL  the cloud's origin, e.g. https://publisher.example.com   (a var, in .dev.vars or --var)
-//   CLOUD_KEY  an API key from the cloud's /account page, `lpk_...`     (a secret, in .dev.vars)
+//   CLOUD_URL  the cloud's origin, e.g. https://publisher.example.com   (a var, in .cloud-link.env or --var)
+//   CLOUD_KEY  an API key from the cloud's /account page, `lpk_...`     (a secret, in .cloud-link.env, which `npm start` loads)
 //   PEER       what CLOUD_URL is called in tests (a service binding), and the older keyless link to another
 //              Local Worker (worker/document-object.js); CLOUD_URL wins nothing over it, PEER is used if set.
 //

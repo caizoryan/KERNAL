@@ -10,3 +10,4 @@ worker/generated
 .env.cloud
 .env.cloud-secrets
 .dev.vars
+.cloud-link.env
