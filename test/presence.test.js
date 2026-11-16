@@ -145,3 +145,36 @@ test("a room woken from hibernation puts its connections back from what was kept
 	assert.deepEqual(woken.presence("tab-a").map((person) => person.username), ["ada", "bo"], "and she is told when others come");
 	assert.ok(sent.size && presence("tab-a"));
 });
+
+test("a follower is sent the followed Account's camera on follow and as it changes, never the others", async () => {
+	const { join, sent, select, room } = setup();
+	await join("tab-a", { account: { username: "ada" } });
+	await join("tab-b", { account: { username: "bo" } });
+	await join("tab-c", { account: { username: "cy" } });
+	const cameras = (connection) => sent.get(connection).filter((message) => message.type === "camera");
+	await select("tab-a", [], { pan: { x: 1, y: 2 }, zoom: 1.5 });
+
+	await room.receive("tab-b", { type: "follow", username: "ada" });
+	assert.deepEqual(cameras("tab-b"), [{ type: "camera", username: "ada", camera: { pan: { x: 1, y: 2 }, zoom: 1.5 } }]);
+
+	await select("tab-a", [], { pan: { x: 5, y: 6 }, zoom: 2 });
+	assert.equal(cameras("tab-b").at(-1).camera.zoom, 2);
+	assert.equal(cameras("tab-c").length, 0);
+
+	await room.receive("tab-b", { type: "follow", username: null });
+	await select("tab-a", [], { pan: { x: 0, y: 0 }, zoom: 3 });
+	assert.equal(cameras("tab-b").length, 2);
+});
+
+test("following logic: same camera, still here, took over", async () => {
+	const { cameraOf, sameCamera, stillHere, tookOver } = await import("../core/follow.js");
+	const a = cameraOf({ pan: { x: 1, y: 2 }, zoom: 2, selection: {} });
+	assert.equal(cameraOf({}), null);
+	assert.ok(sameCamera(a, { pan: { x: 1, y: 2 }, zoom: 2 }));
+	assert.ok(!sameCamera(a, { pan: { x: 1, y: 3 }, zoom: 2 }));
+	assert.ok(stillHere("ada", [{ username: "ada" }]));
+	assert.ok(!stillHere("ada", []));
+	assert.ok(!tookOver(null, a));
+	assert.ok(!tookOver(a, { ...a }));
+	assert.ok(tookOver(a, { pan: { x: 9, y: 2 }, zoom: 2 }));
+});

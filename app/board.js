@@ -60,6 +60,7 @@ import { outline } from "/core/outline.js";
 import { sameList } from "/core/stable-list.js";
 import { otherSelections, presenceColour } from "/core/presence.js";
 import { CURSOR_INTERVAL, otherCursors } from "/core/cursors.js";
+import { cameraOf, sameCamera, tookOver } from "/core/follow.js";
 import { documentReaders } from "./readers.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
@@ -87,7 +88,7 @@ const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 // `people`/`username`: who else has the Document open, and who I am (accounts only): their selections are drawn in their colours.
 // `cursors`/`cursor`/`viewer`: other people's pointers to draw, a way to tell the room where mine is, and this tab's id (to hide my own).
-export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, people = () => [], username = null, cursors = () => ({}), cursor = () => {}, viewer = null }) {
+export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, people = () => [], username = null, cursors = () => ({}), cursor = () => {}, viewer = null, followed = () => null, camera = () => null, stopFollowing = () => {} }) {
 	const others = createMemo(() => otherSelections(people(), username));
 	const pointers = createMemo(() => otherCursors(cursors(), { viewer, username }));
 	const pointerIds = createMemo(() => pointers().map((pointer) => pointer.viewer), [], { equals: (a, b) => a.length === b.length && a.every((id, i) => id === b[i]) });
@@ -99,6 +100,24 @@ export function Board({ document, components, results, transact, preview, view, 
 	const { selection, pan, zoom, panels, pins, nodeViews, rawSpotlight, lock, viewLevel, viewMode, viewFocus, outlineSettings, selectedNodes, selectedEdges, selectedTies, indexedEdges } = boardModel({ view, read, results });
 	const current = () => viewWithDefaults(view());
 	const changeView = (step, ...args) => setView(step(current(), ...args));
+	// Following: the followed person's camera becomes mine (pan and zoom only). `applied` is what was last
+	// set that way; any other camera of mine means I moved myself, which stops following. Setting the view
+	// goes through the usual throttled send, and an unchanged camera is not set, so two followers never loop.
+	let applied = null;
+	createEffect(() => {
+		const next = camera();
+		const who = untrack(followed);
+		if (!who || next?.username !== who) return;
+		untrack(() => {
+			applied = next.camera;
+			if (!sameCamera(next.camera, cameraOf(current()))) setView({ ...current(), pan: next.camera.pan, zoom: next.camera.zoom });
+		});
+	});
+	createEffect(() => {
+		const mine = cameraOf({ pan: pan(), zoom: zoom() });
+		if (!untrack(followed)) applied = null;
+		else if (tookOver(applied, mine)) stopFollowing();
+	});
 	const geometry = () => ({ pan: pan(), zoom: zoom() });
 	const select = (nodes, edges = [], ties = []) => changeView(selectView, { nodes, edges, ties });
 	const intent = (picked, options) => pickIntent(selection(), picked, options);
@@ -714,6 +733,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			changeView(levelView, stepLevel(level(), event.key, FULL));
 		else if (mode() === "view" && !command && (event.key === "ArrowUp" || event.key === "ArrowDown"))
 			changeView(focusView, stepFocus(focus(), event.key, FOCUS.length));
+		else if (event.key === "Escape" && followed()) stopFollowing();
 		else if (event.key === "Escape") setView(panelsView(selectView(current(), { nodes: [] }), { palette: false }));
 		else if (command && event.key === "a") select(read.nodeIds().filter(shown));
 		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && actionNodes().length > 0) ungroup();

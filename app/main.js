@@ -14,6 +14,7 @@ import { connect } from "./channel.js";
 import { Board } from "./board.js";
 import { Activity } from "./activity.js";
 import { Presence } from "./presence.js";
+import { stillHere } from "/core/follow.js";
 import { UpdateOffers } from "./update-offers.js";
 import { clock } from "./clock.js";
 import { Transport } from "./transport.js";
@@ -192,6 +193,12 @@ render(() => {
 	if (versioned) createEffect(() => (document()?.components, syncVersions()));
 	createEffect(() => document() && versionsReady() && evaluator.update(document()));
 	createEffect(() => evaluator.setTime(clock.time()));
+	const [following, setFollowing] = createSignal(null); // the username whose camera this tab follows
+	createEffect(() => {
+		const who = following();
+		if (who && !stillHere(who, channel.people())) setFollowing(null);
+	});
+	createEffect(() => channel.follow(following()));
 	const ready = () => document() && view() !== undefined && versionsReady();
 	createEffect(() => {
 		window.__publisherReady = Boolean(ready());
@@ -204,8 +211,8 @@ render(() => {
 		}
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
-		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username, cursors: channel.cursors, cursor: channel.cursor, viewer }),
-		Presence({ people: channel.people, username }),
+		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username, cursors: channel.cursors, cursor: channel.cursor, viewer, followed: following, camera: channel.camera, stopFollowing: () => setFollowing(null) }),
+		Presence({ people: channel.people, username, following, setFollowing }),
 		versioned ? UpdateOffers({ documentId: name }) : null,
 		Activity({ recent, connected, refused: channel.refused, author: viewer, username }),
 		Transport(),

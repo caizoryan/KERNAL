@@ -13,12 +13,15 @@
 //   { type: "cursor", viewer, username, at }        another Viewer's pointer, `at` in Board coordinates ({ x, y }) or null when
 //                                                    it left; relayed to every other connection, never kept (not in the Log, not View state).
 //                                                    `username` is null for a Viewer without an Account. Headless Viewers have none.
+//   { type: "camera", username, camera }            only to a connection that sent `follow`: the pan and zoom ({ pan, zoom }) of the
+//                                                    followed Account's latest view, on follow and as it changes. Never kept.
 //   { type: "transaction", entry }                   every applied Transaction (undo and redo too), to every connection
 //   { type: "rejected", id, message }                to the sender of a message that failed
-// Messages `receive` understands: transaction, undo, redo, view, snapshot, cursor.
+// Messages `receive` understands: transaction, undo, redo, view, snapshot, cursor, follow ({ username }, or null to stop).
 
 import { applyTransaction, applyWithInverse } from "../core/operations.js";
 import { createViewStates } from "./view-states.js";
+import { cameraOf } from "../core/follow.js";
 import { diff } from "./diff.js";
 
 const DOCUMENT = "document"; // the single key view states are held under: a room holds one Document
@@ -32,6 +35,8 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 	const changed = () => listeners.forEach((listener) => listener());
 	const headlessConnections = new Set(); // connections of headless Viewers: no cursors
 	const usernames = new Map(); // connection → the username it acts as, for those that count as people here
+	const following = new Map(); // connection → the username whose camera it follows
+	const cameras = new Map(); // username → the camera of their latest view
 	let announced = "[]"; // the presence last sent, so only a change is sent again
 	let loading = null; // promise of { document, log, stacks, applying, snapshotted }
 
@@ -106,6 +111,10 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		if (viewer === undefined || headlessConnections.has(connection)) return;
 		const message = { type: "cursor", viewer, username: usernames.get(connection) ?? null, at };
 		for (const other of connections.keys()) if (other !== connection && !headlessConnections.has(other)) send(other, message);
+	}
+
+	function relayCamera(connection, username, camera) {
+		for (const [follower, target] of following) if (target === username && follower !== connection) send(follower, { type: "camera", username, camera });
 	}
 
 	const stackKey = (author) => (accounts ? String(author ?? "") : "");
@@ -201,6 +210,7 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 			relayCursor(connection, null);
 			connections.delete(connection);
 			headlessConnections.delete(connection);
+			following.delete(connection);
 			if (usernames.delete(connection)) announce();
 		},
 
@@ -213,6 +223,18 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 				else if (message.type === "view") {
 					views.set(DOCUMENT, connections.get(connection) ?? "anonymous", message.view);
 					announce();
+					const username = usernames.get(connection);
+					const camera = cameraOf(message.view);
+					if (username && camera) {
+						cameras.set(username, camera);
+						relayCamera(connection, username, camera);
+					}
+				}
+				else if (message.type === "follow") {
+					if (typeof message.username === "string" && message.username) {
+						following.set(connection, message.username);
+						if (cameras.has(message.username)) send(connection, { type: "camera", username: message.username, camera: cameras.get(message.username) });
+					} else following.delete(connection);
 				}
 				else if (message.type === "cursor") {
 					const { at } = message;

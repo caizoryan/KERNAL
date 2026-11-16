@@ -742,9 +742,11 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 .presence {
 	position: fixed;
 	top: var(--space);
-	right: var(--space);
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 1;
 	display: flex;
-	gap: var(--space);
+	gap: var(--space-small);
 	margin: 0;
 	padding: var(--space-small) var(--space);
 	list-style: none;
@@ -753,7 +755,31 @@ input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
 	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 	font-size: var(--font-size-small);
-	pointer-events: none;
+}
+
+.presence-person {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+	padding: 2px var(--space-small);
+	border: var(--rule) solid transparent;
+	border-radius: var(--radius);
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.presence-person:hover {
+	border-color: var(--field-line);
+}
+
+.presence-person.following {
+	border-color: var(--ink);
+}
+
+.presence-following {
+	opacity: 0.6;
 }
 
 .presence li {

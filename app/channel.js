@@ -24,6 +24,8 @@ export function connect(name, viewer, username = null) {
 	const [connected, setConnected] = createSignal(false);
 	const [people, setPeople] = createSignal([]); // who has the Document open, with their selections; read only, never applied to this view
 	const [cursors, setCursors] = createSignal({}); // other Viewers' pointers: viewer → { username, at } in Board coordinates; read only, ephemeral
+	const [camera, setCamera] = createSignal(null); // the followed person's { username, camera }; read only, ephemeral
+	let followed = null; // who this tab follows, asked again on every (re)subscribe
 	const [view, setView] = createSignal(undefined); // undefined until the server answers; null if it has none
 	let sendViewTimer = null;
 	let requestHandler = null;
@@ -102,6 +104,7 @@ export function connect(name, viewer, username = null) {
 			headless: new URLSearchParams(location.search).has("headless"),
 			viewport: { width: innerWidth, height: innerHeight },
 		});
+		if (followed) send({ type: "follow", username: followed });
 	}
 
 	async function receive({ data, target }) {
@@ -119,6 +122,10 @@ export function connect(name, viewer, username = null) {
 		}
 		if (message.type === "cursor") {
 			setCursors(applyCursor(cursors(), message));
+			return;
+		}
+		if (message.type === "camera") {
+			if (message.username === followed) setCamera({ username: message.username, camera: message.camera });
 			return;
 		}
 		if (message.type === "presence") {
@@ -234,6 +241,14 @@ export function connect(name, viewer, username = null) {
 		refused,
 		people,
 		cursors,
+		camera,
+
+		// Follow this person's pan and zoom (null stops): the room then relays their camera here.
+		follow(username) {
+			followed = username || null;
+			setCamera(null);
+			send({ type: "follow", username: followed });
+		},
 
 		// The pointer is at `at` on the Board ({ x, y }, Board coordinates), or has left it (null).
 		cursor: (at) => (at ? pointer.move(at) : pointer.leave()),
