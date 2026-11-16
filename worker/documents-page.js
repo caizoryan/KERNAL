@@ -7,19 +7,29 @@
 //   GET   /api/documents               the ids
 //   GET   /api/documents/details       [{ id, name, created, updated }] (ISO dates), oldest first
 //   PATCH /api/documents/<id>          { name } changes the label (any text; labels may repeat)
-//   GET   /api/documents/<id>/preview  the preview PNG (404 if none);  POST a PNG body replaces it
+//   GET   /api/documents/previews      { "<id>": time } for the Documents the caller can see (owned, and shared with them) that
+//                                      have a preview: the time it was made (ms since epoch), by head, no bodies
+//   GET   /api/documents/<id>/preview  the preview PNG (404 if none), its time in x-preview-time;  POST a PNG body replaces it
+//                                      (x-preview-time, a number of ms, says when it was made: for copying a preview between
+//                                      servers, ADR 0022; default now). The time is kept in the object's customMetadata
 //   GET   /api/fonts                   the families of the fixed list, sorted
 //   GET   /fonts.css                   an @font-face per listed font, loading from /fonts/<file>
 //   GET   /fonts/<file>                a listed font file, from R2
 
 import { documentStore } from "./document-store.js";
-import { accessTo } from "./sharing.js";
+import { accessTo, listShared } from "./sharing.js";
 import { isCloud } from "./identity.js";
 
 const ID = /^[0-9a-f]{32}$/;
 const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const MAX_NAME = 200;
 const MAX_PREVIEW = 10 * 1024 * 1024;
+
+// When a preview was made: its kept time, else (saved before times were kept) when it was uploaded.
+export const previewTime = (object) => {
+	const kept = Number(object.customMetadata?.time);
+	return Number.isFinite(kept) && kept > 0 ? kept : object.uploaded.getTime();
+};
 
 const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 const text = (message, status) => new Response(message, { status, headers: { "content-type": "text/plain" } });
@@ -65,6 +75,16 @@ export async function documentsPage(request, env, account) {
 	}
 	if (pathname === "/api/documents" && method === "GET") return Response.json((await store.list(account.id)).map((entry) => entry.id));
 	if (pathname === "/api/documents/details" && method === "GET") return Response.json(await store.list(account.id), { headers: { "cache-control": "no-store" } });
+	if (pathname === "/api/documents/previews" && method === "GET") {
+		const visible = new Set((await store.list(account.id)).map((entry) => entry.id));
+		if (isCloud(env)) for (const { id } of await listShared(env, account)) visible.add(id);
+		const times = {};
+		for (const id of visible) {
+			const head = await env.PREVIEWS.head(id);
+			if (head) times[id] = previewTime(head);
+		}
+		return Response.json(times, { headers: { "cache-control": "no-store" } });
+	}
 
 	const one = pathname.match(/^\/api\/documents\/([0-9a-f]{32})(\/preview)?$/);
 	if (one && ID.test(one[1])) {
@@ -82,13 +102,16 @@ export async function documentsPage(request, env, account) {
 			const bytes = new Uint8Array(await request.arrayBuffer());
 			if (bytes.length > MAX_PREVIEW) return text("preview too large", 413);
 			if (!PNG_MAGIC.every((byte, at) => bytes[at] === byte)) return text("a preview must be a PNG", 400);
-			await env.PREVIEWS.put(id, bytes, { httpMetadata: { contentType: "image/png" } });
+			const given = request.headers.get("x-preview-time");
+			const time = given === null ? Date.now() : Number(given);
+			if (!Number.isFinite(time) || time <= 0) return text("x-preview-time is a number of milliseconds", 400);
+			await env.PREVIEWS.put(id, bytes, { httpMetadata: { contentType: "image/png" }, customMetadata: { time: String(Math.round(time)) } });
 			return new Response(null, { status: 204 });
 		}
 		if (preview && method === "GET") {
 			const object = await env.PREVIEWS.get(id);
 			if (!object) return text("no preview", 404);
-			return new Response(object.body, { headers: { "content-type": "image/png", "cache-control": "no-cache" } });
+			return new Response(object.body, { headers: { "content-type": "image/png", "cache-control": "no-cache", "x-preview-time": String(previewTime(object)) } });
 		}
 	}
 

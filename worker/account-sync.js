@@ -19,6 +19,11 @@
 // conditional on the record being as it was read; a component whose writes did not both land keeps its old base and is
 // merged again next round. One failing component never stops the rest or the Documents.
 //
+// And the previews (the PNG each Document shows on the Documents page), at most once a minute, and on a manual sync: for each
+// Document both sides know, one missing on a side gets the other's, and when both have one the newer wins. A preview keeps the
+// time it was made (R2 customMetadata, sent as x-preview-time) when copied. A view-only shared Document's preview is not pushed
+// (the cloud answers 403, skipped); one failing preview never stops the others.
+//
 // A Document shared with the Account is synced only once opened here (open(), called when a tab asks for it), and dropped
 // the same way when access is removed. Names come from the cloud for Documents it knows.
 //
@@ -31,15 +36,18 @@ import { cloudConfigured, cloudFetch } from "./cloud-link.js";
 import { libraryFor } from "./library-object.js";
 import { versionStore } from "./component-versions.js";
 import { fingerprint } from "../library/library.js";
+import { previewTime } from "./documents-page.js";
 import { mergeLibraries } from "../library/library-sync.js";
 
 const EVERY = 5_000; // ms between syncs of the lists
+const PREVIEWS_EVERY = 60_000; // ms between preview syncs (one R2 head per Document)
 const OPEN_WAIT = 10_000; // ms a tab waits for a shared Document to arrive
 const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 export class AccountSync extends DurableObject {
 	#sql = this.ctx.storage.sql;
 	#running = null;
+	#previewsNow = false; // a manual sync was asked for: sync the previews this round
 
 	constructor(ctx, env) {
 		super(ctx, env);
@@ -71,8 +79,12 @@ export class AccountSync extends DurableObject {
 	}
 
 	// One round of syncing; returns the status. Never throws: the cloud being unreachable is a state.
-	tick() {
+	tick(manual = false) {
 		if (!cloudConfigured(this.env)) return this.status();
+		if (manual) {
+			if (this.#running) return this.#running.then(() => this.tick(true)); // a round under way may be past its previews
+			this.#previewsNow = true;
+		}
 		this.#running ??= this.#round().finally(() => (this.#running = null));
 		return this.#running;
 	}
@@ -149,6 +161,12 @@ export class AccountSync extends DurableObject {
 			await this.#follow(id);
 		}
 
+		try {
+			await this.#syncPreviews(new Set([...ownedIds, ...sharedIds]));
+		} catch {
+			// previews are tried again next round
+		}
+
 		const username = this.#get("username");
 		if (username && this.env.LIBRARY) {
 			try {
@@ -158,6 +176,40 @@ export class AccountSync extends DurableObject {
 				this.#set("library-error", error.message); // the Documents are synced; the Library is tried again next round
 			}
 		}
+	}
+
+	// --- previews ---
+
+	// Each Document both sides know: the newer preview wins; a missing one gets the other's.
+	async #syncPreviews(known) {
+		const now = Date.now();
+		if (!this.#previewsNow && now - Number(this.#get("previews-synced") ?? 0) < PREVIEWS_EVERY) return;
+		this.#previewsNow = false;
+		const response = await cloudFetch(this.env, "/api/documents/previews");
+		if (!response.ok) throw new Error("/api/documents/previews answered " + response.status);
+		const cloud = await response.json();
+		const store = documentStore(this.env);
+		for (const { id } of await store.list()) {
+			if (!known.has(id)) continue;
+			try {
+				const head = await this.env.PREVIEWS.head(id);
+				const here = head ? previewTime(head) : null;
+				const there = cloud[id] ?? null;
+				if (there !== null && (here === null || there > here)) {
+					const got = await cloudFetch(this.env, `/api/documents/${id}/preview`);
+					if (!got.ok) continue;
+					const time = Number(got.headers.get("x-preview-time")) || there;
+					await this.env.PREVIEWS.put(id, await got.arrayBuffer(), { httpMetadata: { contentType: "image/png" }, customMetadata: { time: String(time) } });
+				} else if (here !== null && (there === null || here > there)) {
+					const object = await this.env.PREVIEWS.get(id);
+					if (!object) continue;
+					await cloudFetch(this.env, `/api/documents/${id}/preview`, { method: "POST", headers: { "x-preview-time": String(here) }, body: await object.arrayBuffer() }); // 403: view only, skipped
+				}
+			} catch {
+				// this one is tried again next time; the rest go on
+			}
+		}
+		this.#set("previews-synced", String(now));
 	}
 
 	// --- the Library ---
@@ -345,7 +397,7 @@ export async function syncRoutes(request, env) {
 	const sync = syncOf(env);
 	if (!sync) return Response.json({ configured: false, state: "off", username: null, notices: [] });
 	if (pathname === "/api/sync" && request.method === "GET") return Response.json(await sync.status(), { headers: { "cache-control": "no-store" } });
-	if (pathname === "/api/sync" && request.method === "POST") return Response.json(await sync.tick(), { headers: { "cache-control": "no-store" } });
+	if (pathname === "/api/sync" && request.method === "POST") return Response.json(await sync.tick(true), { headers: { "cache-control": "no-store" } });
 	const dismiss = pathname.match(/^\/api\/sync\/notices\/(\d+)\/dismiss$/);
 	if (dismiss && request.method === "POST") {
 		await sync.dismiss(Number(dismiss[1]));
