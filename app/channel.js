@@ -9,6 +9,7 @@
 
 import { batch, createSignal } from "solid-js";
 import { createOptimisticDocument } from "/core/optimistic-document.js";
+import { applyCursor, createCursorSender } from "/core/cursors.js";
 import { renameInView, receiveView } from "/core/view-state.js";
 
 const RECENT = 20;
@@ -22,6 +23,7 @@ export function connect(name, viewer, username = null) {
 	const [recent, setRecent] = createSignal([]); // latest Log entries, newest last
 	const [connected, setConnected] = createSignal(false);
 	const [people, setPeople] = createSignal([]); // who has the Document open, with their selections; read only, never applied to this view
+	const [cursors, setCursors] = createSignal({}); // other Viewers' pointers: viewer → { username, at } in Board coordinates; read only, ephemeral
 	const [view, setView] = createSignal(undefined); // undefined until the server answers; null if it has none
 	let sendViewTimer = null;
 	let requestHandler = null;
@@ -96,6 +98,10 @@ export function connect(name, viewer, username = null) {
 			}
 			return;
 		}
+		if (message.type === "cursor") {
+			setCursors(applyCursor(cursors(), message));
+			return;
+		}
 		if (message.type === "presence") {
 			setPeople(message.people ?? []);
 			return;
@@ -142,6 +148,7 @@ export function connect(name, viewer, username = null) {
 	function closed() {
 		setConnected(false);
 		setPeople([]);
+		setCursors({});
 		for (const waiter of waiting) {
 			clearTimeout(waiter.timer);
 			waiter.reject(new Error("Document channel disconnected"));
@@ -151,6 +158,9 @@ export function connect(name, viewer, username = null) {
 		setTimeout(open, retryDelay);
 		retryDelay = Math.min(retryDelay * 2, 5000);
 	}
+
+	// This tab's pointer, at most 8 times a second; nothing is sent while disconnected (send checks the socket).
+	const pointer = createCursorSender({ send });
 
 	open();
 
@@ -173,6 +183,10 @@ export function connect(name, viewer, username = null) {
 		recent,
 		connected,
 		people,
+		cursors,
+
+		// The pointer is at `at` on the Board ({ x, y }, Board coordinates), or has left it (null).
+		cursor: (at) => (at ? pointer.move(at) : pointer.leave()),
 
 		// Shows a gesture's operations locally without sending them; null clears it.
 		preview(operations) {

@@ -204,7 +204,7 @@ render(() => {
 		}
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
-		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username }),
+		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username, cursors: channel.cursors, cursor: channel.cursor, viewer }),
 		Presence({ people: channel.people, username }),
 		versioned ? UpdateOffers({ documentId: name }) : null,
 		Activity({ recent, connected, author: viewer, username }),

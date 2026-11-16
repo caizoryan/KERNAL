@@ -10,9 +10,12 @@
 //   { type: "presence", people }                    who has the Document open, as { username, selection } (one per Account,
 //                                                    selections of its tabs joined), whenever that changes and on connect.
 //                                                    Only Viewers connected with an `account` count; with none, none is sent.
+//   { type: "cursor", viewer, username, at }        another Viewer's pointer, `at` in Board coordinates ({ x, y }) or null when
+//                                                    it left; relayed to every other connection, never kept (not in the Log, not View state).
+//                                                    `username` is null for a Viewer without an Account. Headless Viewers have none.
 //   { type: "transaction", entry }                   every applied Transaction (undo and redo too), to every connection
 //   { type: "rejected", id, message }                to the sender of a message that failed
-// Messages `receive` understands: transaction, undo, redo, view, snapshot.
+// Messages `receive` understands: transaction, undo, redo, view, snapshot, cursor.
 
 import { applyTransaction, applyWithInverse } from "../core/operations.js";
 import { createViewStates } from "./view-states.js";
@@ -27,6 +30,7 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 	const connections = new Map(); // connection → the Viewer it is
 	const listeners = new Set(); // called after every change to the Document, by a Transaction or a merge
 	const changed = () => listeners.forEach((listener) => listener());
+	const headlessConnections = new Set(); // connections of headless Viewers: no cursors
 	const usernames = new Map(); // connection → the username it acts as, for those that count as people here
 	let announced = "[]"; // the presence last sent, so only a change is sent again
 	let loading = null; // promise of { document, log, stacks, applying, snapshotted }
@@ -96,6 +100,14 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		for (const connection of connections.keys()) send(connection, { type: "presence", people: present });
 	}
 
+	// Tells every other connection where this one's pointer is (`at` null: gone). Held nowhere.
+	function relayCursor(connection, at) {
+		const viewer = connections.get(connection);
+		if (viewer === undefined || headlessConnections.has(connection)) return;
+		const message = { type: "cursor", viewer, username: usernames.get(connection) ?? null, at };
+		for (const other of connections.keys()) if (other !== connection && !headlessConnections.has(other)) send(other, message);
+	}
+
 	const stackKey = (author) => (accounts ? String(author ?? "") : "");
 	const stacksFor = (loaded, author) => {
 		const key = stackKey(author);
@@ -162,13 +174,17 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 				views.set(DOCUMENT, viewer, { ...views.get(DOCUMENT, viewer), viewport });
 			}
 			send(connection, { type: "view", view: views.get(DOCUMENT, viewer) });
+			if (headless) headlessConnections.add(connection);
+			else headlessConnections.delete(connection);
 			if (account?.username && !headless) usernames.set(connection, String(account.username));
 			else usernames.delete(connection);
 			announce(usernames.size > 0);
 		},
 
 		disconnect(connection) {
+			relayCursor(connection, null);
 			connections.delete(connection);
+			headlessConnections.delete(connection);
 			if (usernames.delete(connection)) announce();
 		},
 
@@ -181,6 +197,10 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 				else if (message.type === "view") {
 					views.set(DOCUMENT, connections.get(connection) ?? "anonymous", message.view);
 					announce();
+				}
+				else if (message.type === "cursor") {
+					const { at } = message;
+					relayCursor(connection, at && Number.isFinite(at.x) && Number.isFinite(at.y) ? { x: at.x, y: at.y } : null);
 				}
 				else if (message.type === "snapshot") await snapshot();
 			} catch (error) {

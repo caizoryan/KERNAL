@@ -236,3 +236,28 @@ test("a real API key never reaches a Document through a link: not over MCP, the 
 	assert.equal(summary.link, "off", "the link is invisible to a key");
 	assert.equal((await (await agent(await keyFor(owner)))("get_document")).isError ?? false, false);
 });
+
+test("a view-only Viewer's cursor is relayed to the others, named by its Account, and a signed-out visitor's as no one", async () => {
+	const { owner, other, id } = await trio("cu");
+	await owner.fetch(`/api/documents/${id}/people`, ADD("cu-pal", "view"));
+	await owner.fetch(`/api/documents/${id}/link`, LINK("view"));
+	const watcher = await open(owner, id, "tab-w");
+	const viewer = await open(other, id, "tab-v");
+	const visitor = await open(stranger(), id, "tab-g");
+	await ready(watcher);
+	await ready(viewer);
+	await ready(visitor);
+	const cursors = (tab) => tab.messages.filter((message) => message.type === "cursor");
+
+	viewer.send({ type: "cursor", at: { x: 12, y: -7 } });
+	await until(() => cursors(watcher).length === 1, "the view-only cursor");
+	assert.deepEqual(cursors(watcher)[0], { type: "cursor", viewer: "tab-v", username: "cu-pal", at: { x: 12, y: -7 } });
+	assert.equal(count(viewer, "rejected"), 0, "a cursor is not refused to a view-only Viewer");
+	assert.equal(cursors(viewer).length, 0, "and does not come back to its sender");
+
+	visitor.send({ type: "cursor", at: { x: 1, y: 2 } });
+	await until(() => cursors(watcher).length === 2, "the visitor's cursor");
+	assert.deepEqual(cursors(watcher)[1], { type: "cursor", viewer: "tab-g", username: null, at: { x: 1, y: 2 } });
+	assert.equal(count(visitor, "rejected"), 0);
+	for (const tab of [watcher, viewer, visitor]) tab.socket.close();
+});

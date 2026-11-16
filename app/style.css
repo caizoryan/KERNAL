@@ -3415,3 +3415,33 @@ a.icon-button:hover {
 	font: inherit;
 	cursor: pointer;
 }
+
+/* Live cursors: other people's pointers, inside the panned, zoomed layer at Board coordinates. */
+.live-cursor {
+	position: absolute;
+	left: 0;
+	top: 0;
+	z-index: 50;
+	pointer-events: none;
+	transition: transform var(--cursor-interval, 125ms) linear;
+	will-change: transform;
+}
+.live-cursor-body {
+	transform-origin: 0 0;
+	display: flex;
+	align-items: flex-start;
+}
+.live-cursor-arrow { display: block; fill: var(--cursor-colour); stroke: var(--panel); stroke-width: 1; }
+.live-cursor-name {
+	margin: 10px 0 0 -2px;
+	padding: 1px 6px;
+	border-radius: var(--radius);
+	background: var(--cursor-colour);
+	color: var(--paper);
+	font-size: 11px;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+	.live-cursor { transition: none; }
+}

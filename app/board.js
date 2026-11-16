@@ -58,7 +58,8 @@ import { boardRoutes } from "./board-routes.js";
 import { tieTokens } from "./tie-tokens.js";
 import { outline } from "/core/outline.js";
 import { sameList } from "/core/stable-list.js";
-import { otherSelections } from "/core/presence.js";
+import { otherSelections, presenceColour } from "/core/presence.js";
+import { CURSOR_INTERVAL, otherCursors } from "/core/cursors.js";
 import { documentReaders } from "./readers.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
@@ -85,8 +86,14 @@ const CLUSTER_PADDING = 16;
 const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 // `people`/`username`: who else has the Document open, and who I am (accounts only): their selections are drawn in their colours.
-export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, people = () => [], username = null }) {
+// `cursors`/`cursor`/`viewer`: other people's pointers to draw, a way to tell the room where mine is, and this tab's id (to hide my own).
+export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, people = () => [], username = null, cursors = () => ({}), cursor = () => {}, viewer = null }) {
 	const others = createMemo(() => otherSelections(people(), username));
+	const pointers = createMemo(() => otherCursors(cursors(), { viewer, username }));
+	const pointerIds = createMemo(() => pointers().map((pointer) => pointer.viewer), [], { equals: (a, b) => a.length === b.length && a.every((id, i) => id === b[i]) });
+	const hideOnHidden = () => globalThis.document.visibilityState === "hidden" && cursor(null); // `document` here is the Document signal
+	globalThis.document.addEventListener("visibilitychange", hideOnHidden);
+	onCleanup(() => globalThis.document.removeEventListener("visibilitychange", hideOnHidden));
 	const heldBy = (kind, id) => others().filter((person) => person[kind].includes(id)).map((person) => person.colour);
 	const read = documentReaders(document);
 	const { selection, pan, zoom, panels, pins, nodeViews, rawSpotlight, lock, viewLevel, viewMode, viewFocus, outlineSettings, selectedNodes, selectedEdges, selectedTies, indexedEdges } = boardModel({ view, read, results });
@@ -822,6 +829,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		"div.board",
 		{
 			onPointerDown: onBackgroundDown,
+			onPointerMove: (event) => cursor(toBoard(event.clientX, event.clientY)),
+			onPointerLeave: () => cursor(null),
 			onWheel,
 			classList: () => ({
 				"dim-edges": flags().dimEdges,
@@ -848,7 +857,9 @@ export function Board({ document, components, results, transact, preview, view, 
 		),
 		h(
 			"div.board-content",
-			{ style: () => ({ transform: `translate(${pan().x}px, ${pan().y}px) scale(${zoom()})` }) },
+			{ style: () => ({ transform: `translate(${pan().x}px, ${pan().y}px) scale(${zoom()})`, "--cursor-interval": `${CURSOR_INTERVAL}ms` }) },
+			// Other people's pointers: placed at Board coordinates, counter-scaled to a constant screen size.
+			h(For, { each: pointerIds }, (id) => CursorView({ pointer: () => pointers().find((one) => one.viewer === id) ?? { name: "", at: { x: 0, y: 0 } }, zoom })),
 			h(For, { each: clusterIds }, (id) =>
 				ClusterView({
 					id,
@@ -1330,6 +1341,22 @@ function NodeView({
 	observer.observe(element);
 	onCleanup(() => observer.unobserve(element));
 	return element;
+}
+
+// One other person's pointer: an arrow and their name in their presence colour, at its Board position.
+// The outer layer moves (and eases over one cursor interval); the inner one undoes the Board's zoom.
+function CursorView({ pointer, zoom }) {
+	const colour = () => presenceColour(pointer().name);
+	return h(
+		"div.live-cursor",
+		{ style: () => ({ transform: `translate(${pointer().at.x}px, ${pointer().at.y}px)`, "--cursor-colour": colour() }) },
+		h(
+			"div.live-cursor-body",
+			{ style: () => ({ transform: `scale(${1 / zoom()})` }) },
+			h("svg.live-cursor-arrow", { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true" }, h("path", { d: "M1 1 L1 13 L4.5 9.8 L7.2 15 L9.4 14 L6.8 8.9 L11.5 8.9 Z" })),
+			h("span.live-cursor-name", () => pointer().name),
+		),
+	);
 }
 
 // Follows one pointer from pointerdown to pointerup, reporting movement in screen pixels.

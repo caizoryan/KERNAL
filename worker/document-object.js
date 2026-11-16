@@ -44,7 +44,7 @@ const REQUEST_TIMEOUT = 10_000;
 const CONNECT_WAIT = 5_000; // ms a short request waits for the link to the cloud to open
 const CONNECT_STALE = 15_000; // ms after which a link still "connecting" is taken to be lost
 const PEER_RETRY = 2_000; // ms before reconnecting to a peer that dropped
-const VIEW_ONLY_MAY = new Set(["subscribe", "response", "view"]);
+const VIEW_ONLY_MAY = new Set(["subscribe", "response", "view", "cursor"]);
 const DOCUMENT = "document"; // what the results service calls this object's one Document
 
 export class DocumentObject extends DurableObject {
@@ -230,7 +230,7 @@ export class DocumentObject extends DurableObject {
 				} else {
 					if (message.type === "view") this.#results.touch(socket);
 					await this.#room.receive(socket, username ? authoredBy(username, message) : message);
-					this.#scheduleSnapshot();
+					if (message.type !== "cursor") this.#scheduleSnapshot(); // a cursor is relayed and nothing more
 				}
 			} catch (error) {
 				send(socket, { type: "rejected", id: message.transaction?.id, message: error.message });
