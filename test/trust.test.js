@@ -76,6 +76,6 @@ for (const { name, held, authors, me, trusted, expect } of cases) {
 	test(name, () => assert.deepEqual(whoNeedsAsking({ held, authors, me, trusted }), expect));
 }
 
-test("a Document with no section (the Node server) asks nobody", () => {
+test("a Document with no section (older Documents) asks nobody", () => {
 	assert.deepEqual(whoNeedsAsking({ held: undefined, authors: {}, me: null, trusted: [] }), []);
 });

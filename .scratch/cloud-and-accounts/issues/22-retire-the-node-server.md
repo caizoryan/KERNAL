@@ -4,9 +4,9 @@
 
 **Blocked by:** 21, 03, 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] No Node server code, Playwright or `ws` remain; `npm start` runs `wrangler dev`
-- [ ] `npm test` passes
-- [ ] `docs/principles.md`, `docs/mcp.md` and ADR 0002 describe the new setup
-- [ ] The app works end to end locally and in the cloud
+- [x] No Node server code, Playwright or `ws` remain; `npm start` runs `wrangler dev`
+- [x] `npm test` passes
+- [x] `docs/principles.md`, `docs/mcp.md` and ADR 0002 describe the new setup
+- [x] The app works end to end locally (checked with `npm start`); the cloud runs the same Worker, not re-deployed here

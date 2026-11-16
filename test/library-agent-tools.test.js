@@ -3,10 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { createDocumentService } from "../server/document-service.js";
+import { createMemoryDocuments } from "./support/memory-documents.js";
 import { createAgentTools } from "../agent/tools.js";
 import { createMcpServer } from "../agent/mcp-server.js";
 import { createLibrary } from "../library/library.js";
@@ -14,7 +11,7 @@ import { createVersionStore } from "../library/version-store.js";
 import { createMemoryBlobs } from "../library/memory-blobs.js";
 
 async function setup({ withLibrary = true, viewers = true } = {}) {
-	const documents = createDocumentService({ dir: await mkdtemp(join(tmpdir(), "documents-")), send: () => {} });
+	const documents = createMemoryDocuments();
 	await documents.create("sketch");
 	const versions = createVersionStore({ blobs: createMemoryBlobs() });
 	const latest = await versions.publishCore({ add: { "add/add.js": "A" } });
@@ -97,7 +94,7 @@ test("the Document is still updated when no viewer is connected", async () => {
 	assert.ok((await documents.read("sketch")).components["aaryan/ribbon"]);
 });
 
-test("without a Library (the Node server) reloading components only reloads viewers and the file commands are not offered", async () => {
+test("without a Library reloading components only reloads viewers and the file commands are not offered", async () => {
 	const { tools, reloaded } = await setup({ withLibrary: false });
 	assert.deepEqual(await tools.reloadComponents("sketch"), { viewers: [{ viewer: "tab-1" }] });
 	assert.deepEqual(reloaded, ["sketch"]);

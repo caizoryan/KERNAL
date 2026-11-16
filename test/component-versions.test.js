@@ -40,7 +40,7 @@ test("a Document that already holds a version keeps it when a node of that compo
 	assert.equal(applyTransaction(document, transaction).components["core/add"], V1);
 });
 
-test("components with no owner (the Node server's bare names) are left alone", () => {
+test("components with no owner (bare names) are left alone", () => {
 	const document = empty();
 	const placed = addNode(document, { id: "n1", component: "add", x: 0, y: 0 });
 	assert.deepEqual(withHeldComponents(document, placed, { "core/add": V1 }), placed);
@@ -55,7 +55,7 @@ test("findComponent looks a component up by its bare name when the owner is core
 	assert.equal(componentName("frame"), "frame");
 });
 
-// Agents and Node-server Documents name components bare ("rect"); where components are versions that
+// Agents and older Documents name components bare ("rect"); where components are versions that
 // matches nothing, so the node showed as an unknown component.
 const coreLatest = { "core/rect": "r1", "core/frame": "f1" };
 

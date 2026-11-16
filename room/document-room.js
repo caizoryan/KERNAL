@@ -1,7 +1,7 @@
 // The Document room: one Document's server-side life, with no Node, file system or socket code.
 // It is given storage (see memory-storage.js) and a way to send to Viewers, and it answers Viewers
-// connecting, Transactions, undo and redo, View state, snapshots and the recent Log. The Node
-// server (server/main.js) and, later, a Durable Object are thin adapters over it.
+// connecting, Transactions, undo and redo, View state, snapshots and the recent Log. The Document
+// Durable Object (worker/document-object.js) is a thin adapter over it.
 //
 // A connection is any opaque value the host chooses (a socket, a connection id); the room only
 // passes it back to `send(connection, message)`. Messages sent, as in the websocket protocol:

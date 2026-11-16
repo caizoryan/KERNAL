@@ -75,7 +75,7 @@ test("publishing the same Core again changes nothing, and a component brought ba
 
 test("the repo's own components publish as Core, each version holding its folder", async () => {
 	const { store } = setup();
-	const { readCoreFiles } = await import("../server/core-files.js");
+	const { readCoreFiles } = await import("../scripts/component-files.js");
 	const core = await readCoreFiles(new URL("../components/", import.meta.url).pathname);
 	const latest = await store.publishCore(core);
 	assert.ok(latest["core/add"]);

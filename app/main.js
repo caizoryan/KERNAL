@@ -31,7 +31,7 @@ const viewer =
 sessionStorage.setItem("viewer", viewer);
 
 // Under the Worker, components are versions: `owner/name` keyed, each Document running the version it
-// holds (ADR 0018). The Node server has no versions (404): components keep their bare names.
+// holds (ADR 0018). Without versions (404): components keep their bare names.
 const versionLoader = createVersionedComponents({
 	fetchJson: async (url) => {
 		const response = await fetch(url);
@@ -48,8 +48,8 @@ const accountAnswer = fetch("/api/account")
 const trustAnswer = fetch("/api/trust")
 	.then((response) => (response.ok ? response.json() : { trusted: [], canChange: false }))
 	.catch(() => ({ trusted: [], canChange: false }));
-// { "core/add": id }, or null under the Node server, which has no versions (404). Any other failure is
-// a real one: it shows, rather than passing for the Node server.
+// { "core/add": id }, or null where there are no versions (404). Any other failure is
+// a real one: it shows, rather than passing for that.
 const offered = await loading.run("finding component versions", () =>
 	versionLoader.latest().catch((error) => (/: 404$/.test(error.message) ? null : Promise.reject(error))),
 );
@@ -65,7 +65,7 @@ linkBanner(name);
 const username = account?.mode === "cloud" ? account.username : null;
 // Trust (ADR 0023): before other people's component code is imported the person is asked. Signed-in
 // answers are saved in the cloud; a signed-out visitor's (or the Local server's, where Trust cannot be
-// changed) last for this tab. Core and the person's own versions never ask; the Node server has no versions.
+// changed) last for this tab. Core and the person's own versions never ask; with no versions there is nothing to ask.
 const trust = versioned ? await trustAnswer : null;
 const trustGate = versioned
 	? createTrustGate({

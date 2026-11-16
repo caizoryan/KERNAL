@@ -1,6 +1,6 @@
 // The Document Durable Object: one per Document, a thin adapter over the platform-free Document
 // room (room/document-room.js) with the object's SQLite storage and its websockets as Viewers.
-// The same websocket protocol as server/main.js. Plain (non-hibernating) websockets for now, so
+// The websocket protocol is the one app/channel.js speaks. Plain (non-hibernating) websockets for now, so
 // the room's in-memory state lives as long as a tab is connected.
 //
 // The agent tools reach a Document through this object's methods (Workers RPC): read, apply, undo, log,
@@ -81,7 +81,7 @@ export class DocumentObject extends DurableObject {
 		return this.#changed(await this.#room.apply(withHeldComponents(await this.#room.read(), withOwnedCoreNames(transaction, latest), latest)));
 	}
 	// Once per object: a Document whose nodes name Core components bare (made by an agent before
-	// agents' names were owned, or brought from the Node server) is repaired in one Transaction, so
+	// agents' names were owned, or brought from an older server) is repaired in one Transaction, so
 	// those nodes run instead of showing as unknown components. Only the finished state is kept.
 	#repaired = false;
 	async #repairBareNames() {

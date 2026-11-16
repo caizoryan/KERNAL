@@ -10,7 +10,7 @@ import { shareDialog } from "./share-dialog.js";
 
 document.querySelector(".documents-head").append(ThemeSwitch());
 
-// In the cloud: who is signed in, and a way out. (The Node server and the local Worker have no sign-in.)
+// In the cloud: who is signed in, and a way out. (The local Worker has no sign-in.)
 const me = await fetch("/api/account").then((response) => (response.ok ? response.json() : null)).catch(() => null);
 if (me?.mode === "cloud") {
 	const signOut = Object.assign(document.createElement("button"), { type: "button", textContent: "sign out" });
@@ -223,7 +223,7 @@ form.addEventListener("submit", async (event) => {
 		body: JSON.stringify({ name }),
 	});
 	if (!response.ok) return void (error.textContent = await response.text());
-	// The Node server answers with the name, the Worker with { id }.
+	// The Worker answers with { id }.
 	const created = await response.json();
 	open(typeof created === "string" ? created : created.id);
 });

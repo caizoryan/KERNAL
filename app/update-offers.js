@@ -1,7 +1,7 @@
 // The update prompt (ticket 18): when an editor opens a Document and their Library holds a version
 // descending from one the Document holds, a small panel offers the update. "Not now" is remembered
 // for the Document (on the server, per Account). People with view are never offered anything: the
-// server answers an empty list. Only under the Worker (the Node server has no versions: 404).
+// server answers an empty list. Where there are no versions the answer is 404.
 
 import h from "solid-js/h";
 import { For, Show, createResource, createSignal } from "solid-js";
