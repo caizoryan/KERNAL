@@ -72,8 +72,21 @@ async function showSync() {
 		syncNotes.append(note);
 	}
 }
-showSync();
-setInterval(showSync, 10_000);
+// The cloud has no sync of its own (/api/sync is a Local server's), so only a Local server asks, and only
+// while the tab is visible: every 30 s, and once more as the person comes back to it.
+if (me?.mode !== "cloud") {
+	showSync();
+	let poll = null;
+	const watch = () => {
+		if (document.hidden) return void (poll !== null && (clearInterval(poll), (poll = null)));
+		if (poll === null) {
+			showSync();
+			poll = setInterval(showSync, 30_000);
+		}
+	};
+	document.addEventListener("visibilitychange", watch);
+	if (!document.hidden) poll = setInterval(showSync, 30_000);
+}
 
 const grid = document.querySelector(".document-grid");
 const form = document.querySelector(".documents-new");
@@ -115,14 +128,39 @@ function ago(iso) {
 }
 const line = (text, title) => Object.assign(document.createElement("small"), { textContent: text, title });
 
+// Calls `then` once, when `element` is within 300px of the screen.
+const near = new IntersectionObserver(
+	(seen) =>
+		seen.forEach(({ isIntersecting, target }) => {
+			if (!isIntersecting) return;
+			near.unobserve(target);
+			waiting.get(target)?.();
+			waiting.delete(target);
+		}),
+	{ rootMargin: "300px" }
+);
+const waiting = new Map();
+function nearScreen(element, then) {
+	waiting.set(element, then);
+	near.observe(element);
+}
+
 // One square: the preview image once it loads, a mosaic until then (or for good).
 function card(entry) {
 	const { id, name, created, updated } = entry;
 	const key = id ?? name;
 	const card = Object.assign(document.createElement("a"), { className: "document-card", href: `/d/${encodeURIComponent(key)}` });
 	const picture = mosaic(key);
-	const image = Object.assign(new Image(), { alt: "", src: `/api/documents/${encodeURIComponent(key)}/preview` });
-	image.addEventListener("load", () => picture.replaceWith(image));
+	// Asked for only where one exists, at a URL that names its time (the Worker lets a browser keep that for good),
+	// and only once the card is near the screen (`loading="lazy"` does not work for an image that is not on the page
+	// yet). `previewTimes` is null when the times could not be had: then ask anyway.
+	const made = previewTimes?.[key];
+	if (!previewTimes || made !== undefined) {
+		const src = `/api/documents/${encodeURIComponent(key)}/preview${made === undefined ? "" : `?v=${made}`}`;
+		const image = Object.assign(new Image(), { alt: "" });
+		image.addEventListener("load", () => picture.replaceWith(image));
+		nearScreen(card, () => (image.src = src));
+	}
 	const label = document.createElement("span");
 	const title = Object.assign(document.createElement("strong"), { textContent: name });
 	label.append(
@@ -173,8 +211,14 @@ function card(entry) {
 const documents = [];
 const items = new Map();
 let listError;
+// { "<id>": time } of the previews that exist, for the cards' image URLs (one request, instead of one per card that has none).
+let previewTimes = null;
 async function loadDocuments() {
-	const listed = await fetch("/api/documents/details", { cache: "no-store" }).catch(() => null);
+	const [listed, times] = await Promise.all([
+		fetch("/api/documents/details", { cache: "no-store" }).catch(() => null),
+		fetch("/api/documents/previews", { cache: "no-store" }).then((response) => (response.ok ? response.json() : null)).catch(() => null),
+	]);
+	previewTimes = times;
 	listError?.remove();
 	if (!listed?.ok) {
 		listError = Object.assign(document.createElement("p"), { className: "documents-error", textContent: `Could not list your Documents (${listed?.status ?? "offline"}): ${listed ? (await listed.text()).slice(0, 200) : "the server did not answer"}` });

@@ -111,7 +111,16 @@ export async function documentsPage(request, env, account) {
 		if (preview && method === "GET") {
 			const object = await env.PREVIEWS.get(id);
 			if (!object) return text("no preview", 404);
-			return new Response(object.body, { headers: { "content-type": "image/png", "cache-control": "no-cache", "x-preview-time": String(previewTime(object)) } });
+			// Asked for with ?v=<its time> (the Documents page, from /api/documents/previews), the picture at that URL
+			// is the picture of that time: a browser keeps it, privately (it is behind sign-in), and never asks again.
+			// Without, it may have changed: the browser asks each time, and gets a 304 while the ETag matches.
+			const headers = { "content-type": "image/png", "x-preview-time": String(previewTime(object)), etag: object.httpEtag };
+			if (new URL(request.url).searchParams.has("v")) headers["cache-control"] = "private, max-age=31536000, immutable";
+			else {
+				headers["cache-control"] = "private, no-cache";
+				if (request.headers.get("if-none-match") === object.httpEtag) return new Response(null, { status: 304, headers });
+			}
+			return new Response(object.body, { headers });
 		}
 	}
 
@@ -130,7 +139,7 @@ export async function fontsPage(request, env) {
 		const css = (await fontList(env))
 			.map((font) => `@font-face { font-family: "${font.family}"; src: url("/fonts/${encodeURIComponent(font.file)}"); font-weight: ${font.weight}; font-style: ${font.style}; font-display: swap; }`)
 			.join("\n");
-		return new Response(css, { headers: { "content-type": "text/css", "cache-control": "no-cache" } });
+		return new Response(css, { headers: { "content-type": "text/css", "cache-control": "public, max-age=3600" } });
 	}
 	const file = pathname.match(/^\/fonts\/([^/]+)$/);
 	if (file && method === "GET") {
@@ -138,13 +147,22 @@ export async function fontsPage(request, env) {
 		if (!(await fontList(env)).some((font) => font.file === name)) return text("not found", 404);
 		const object = await env.FONTS.get(name);
 		if (!object) return text("not found", 404);
-		return new Response(object.body, { headers: { "content-type": object.httpMetadata?.contentType ?? "application/octet-stream", "cache-control": "public, max-age=3600" } });
+		return new Response(object.body, { headers: { "content-type": object.httpMetadata?.contentType ?? "application/octet-stream", "cache-control": FONT_FILE } });
 	}
 	return null;
 }
 
-// The seeded list (scripts/seed-fonts.js); empty until seeded.
+// A font file is named by what it is (scripts/seed-fonts.js); a day, then asked about again.
+const FONT_FILE = "public, max-age=86400";
+// The seeded list (scripts/seed-fonts.js); empty until seeded. Read once in a while per isolate, not
+// per request: it changes only when the fonts are seeded, which shows within MANIFEST_MEMORY.
+const MANIFEST_MEMORY = 10 * 60_000;
+const manifests = new WeakMap(); // R2 bucket → { at, list }
 async function fontList(env) {
+	const held = manifests.get(env.FONTS);
+	if (held && Date.now() - held.at < MANIFEST_MEMORY) return held.list;
 	const object = await env.FONTS.get("manifest.json");
-	return object ? await object.json() : [];
+	const list = object ? await object.json() : [];
+	if (list.length) manifests.set(env.FONTS, { at: Date.now(), list });
+	return list;
 }

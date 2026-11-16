@@ -13,6 +13,7 @@
 // the previous one; an unchanged one makes none.
 
 import coreFiles from "./generated/core-files.json";
+import coreBundle from "./generated/core-bundle.json";
 import { createVersionStore } from "../library/version-store.js";
 import { createR2Blobs } from "./r2-blobs.js";
 
@@ -40,7 +41,7 @@ export function mainFile(component, files) {
 export async function coreVersions(env) {
 	const held = state(env);
 	if (held.published) return held.published;
-	const latest = await held.store.publishCore(coreFiles);
+	const latest = await held.store.publishCore(coreFiles, coreBundle);
 	// Each newest Core version is the files in hand (that is what was just published or matched), so its
 	// main file is found there: no read per component (a fresh isolate used to make one for each, seconds).
 	const offered = {};
@@ -50,6 +51,12 @@ export async function coreVersions(env) {
 
 const TYPES = { js: "text/javascript; charset=utf-8", svg: "image/svg+xml", json: "application/json" };
 const IMMUTABLE = "public, max-age=31536000, immutable";
+// The helpers a version's modules import (/core, /app, ...) are the app's own files, the same whatever the
+// version id in the URL, and they change only when the Worker is deployed. A deploy does not change the
+// URL, so they are not immutable: a browser keeps one 5 minutes without asking, then asks with the
+// assets' ETag (If-None-Match is passed on to them), which costs a 304 and no body. Not longer, so a
+// deploy that changes a helper reaches a returning browser within minutes.
+const HELPER = "public, max-age=300, must-revalidate";
 
 // Answers the version routes, or null when the path is not one. `asset(path)` fetches the app's own file.
 export async function handleVersionRoute(request, env, asset) {
@@ -68,11 +75,19 @@ export async function handleVersionRoute(request, env, asset) {
 	}
 	const module = pathname.match(/^\/modules\/([0-9a-f]{64})(\/.*)$/);
 	if (module) {
-		await coreVersions(env);
 		const [, id, rest] = module;
+		if (!rest.startsWith("/components/")) {
+			// An app file: no version to look up (it is the same for every id), so no R2 read and no Core publish.
+			const response = await asset(rest);
+			if (response.status !== 200 && response.status !== 304) return response;
+			const headers = new Headers(response.headers);
+			headers.set("cache-control", HELPER);
+			return new Response(response.body, { status: response.status, headers });
+		}
+		await coreVersions(env);
 		const store = versionStore(env);
 		if (!(await store.version(id))) return new Response("unknown version", { status: 404 });
-		const text = rest.startsWith("/components/") ? await store.file(id, rest.slice("/components/".length)) : null;
+		const text = await store.file(id, rest.slice("/components/".length));
 		if (text !== null) return new Response(text, { headers: { "content-type": TYPES[rest.split(".").pop()] ?? "text/plain", "cache-control": IMMUTABLE } });
 		return asset(rest);
 	}

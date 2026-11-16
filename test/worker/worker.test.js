@@ -58,12 +58,19 @@ test("a version's module is the repo's file, served under a URL that never chang
 	assert.match(icon.headers.get("content-type"), /svg/);
 });
 
-test("what a version does not hold (the app and core files its modules import) comes from the app, not cached for good", async () => {
+test("what a version does not hold (the app and core files its modules import) comes from the app, kept briefly and revalidated", async () => {
 	const { id } = (await versions())["core/add"];
 	const helper = await fetch(new URL(`/modules/${id}/core/display.js`, url));
 	assert.equal(helper.status, 200);
-	assert.equal(helper.headers.get("cache-control"), "no-store");
+	assert.equal(helper.headers.get("cache-control"), "public, max-age=300, must-revalidate");
 	assert.equal(await helper.text(), await (await fetch(new URL("/core/display.js", url))).text());
+	// Any version id gets the same file: nothing is looked up for it.
+	const other = await fetch(new URL(`/modules/${"0".repeat(64)}/core/display.js`, url));
+	assert.equal(other.status, 200);
+	assert.equal(other.headers.get("cache-control"), "public, max-age=300, must-revalidate");
+	// A conditional request is answered 304 when the ETag the app sent still matches.
+	const etag = helper.headers.get("etag");
+	if (etag) assert.equal((await fetch(new URL(`/modules/${id}/core/display.js`, url), { headers: { "if-none-match": etag } })).status, 304);
 });
 
 test("a version's record says where it came from, and unknown versions are not found", async () => {

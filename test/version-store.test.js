@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createVersionStore } from "../library/version-store.js";
+import { createVersionStore, coreHashes } from "../library/version-store.js";
 import { createMemoryBlobs } from "../library/memory-blobs.js";
 
 const setup = () => {
@@ -84,4 +84,66 @@ test("the repo's own components publish as Core, each version holding its folder
 	assert.equal(await store.file(latest["core/add"], "add/add.js"), await readFile(new URL("../components/add/add.js", import.meta.url), "utf8"));
 	assert.deepEqual(Object.keys((await store.version(latest["core/clamp"])).files), ["clamp.js"]);
 	assert.equal(latest["core/preview"], undefined, "a folder of shared helpers is not a component");
+});
+
+// A version and a file are immutable, so a second read of either costs no blob get.
+const counting = () => {
+	const blobs = createMemoryBlobs();
+	const gets = [];
+	return { gets, blobs: { ...blobs, get: async (key) => (gets.push(key), blobs.get(key)), put: blobs.put, keys: blobs.keys } };
+};
+
+test("a version record and a file are read from the blob store once, then remembered", async () => {
+	const { gets, blobs } = counting();
+	const writer = createVersionStore({ blobs, now: () => 1000 });
+	const made = await writer.makeVersion({ component: "core/add", parent: null, author: "core", files: { "add.js": "A" } });
+	const reader = createVersionStore({ blobs, now: () => 1000 }); // another isolate: nothing remembered yet
+	gets.length = 0;
+	assert.deepEqual(await reader.version(made.id), made);
+	assert.equal(await reader.file(made.id, "add.js"), "A");
+	assert.equal(gets.length, 2, "one for the record, one for the file");
+	for (let again = 0; again < 5; again++) {
+		await reader.version(made.id);
+		assert.equal(await reader.file(made.id, "add.js"), "A");
+	}
+	assert.equal(gets.length, 2, "repeat reads do no blob get");
+});
+
+test("a version that is not there yet is not remembered as missing", async () => {
+	const { blobs } = counting();
+	const reader = createVersionStore({ blobs, now: () => 1000 });
+	const writer = createVersionStore({ blobs, now: () => 1000 });
+	const made = await writer.makeVersion({ component: "core/add", parent: null, author: "core", files: { "add.js": "A" } });
+	const other = createMemoryBlobs();
+	const early = createVersionStore({ blobs: { get: (key) => other.get(key), put: (key, text) => other.put(key, text) } });
+	assert.equal(await early.version(made.id), null);
+	await other.put(`versions/${made.id}`, JSON.stringify(made));
+	assert.deepEqual(await early.version(made.id), made, "found once it is there");
+	assert.deepEqual(await reader.version(made.id), made);
+});
+
+test("publishCore given the hashes made at build time reads only heads/core when nothing changed", async () => {
+	const { gets, blobs } = counting();
+	const store = createVersionStore({ blobs, now: () => 1000 });
+	const core = { add: { "add/add.js": "A" }, clamp: { "clamp.js": "C" } };
+	const known = await coreHashes(core);
+	const latest = await store.publishCore(core, known);
+	gets.length = 0;
+	assert.deepEqual(await store.publishCore(core, known), latest);
+	assert.deepEqual(gets, ["heads/core"]);
+	assert.deepEqual(await createVersionStore({ blobs, now: () => 1000 }).publishCore(core), latest, "hashing it here gives the same bundle");
+});
+
+test("a publish that stopped part-way is resumed: the components already made are not made again", async () => {
+	const blobs = createMemoryBlobs();
+	let failAfter = 3;
+	const flaky = { ...blobs, put: async (key, text) => { if (key.startsWith("versions/") && failAfter-- <= 0) throw new Error("CPU limit"); return blobs.put(key, text); } };
+	const core = { a: { "a.js": "A" }, b: { "b.js": "B" }, c: { "c.js": "C" }, d: { "d.js": "D" }, e: { "e.js": "E" } };
+	await assert.rejects(createVersionStore({ blobs: flaky, now: () => 1000 }).publishCore(core), /CPU limit/);
+	assert.equal(blobs.keys().filter((key) => key.startsWith("heads/core/")).length, 3, "three heads written before it stopped");
+	assert.equal(await blobs.get("heads/core"), null);
+	const versionsBefore = blobs.keys().filter((key) => key.startsWith("versions/")).length;
+	const latest = await createVersionStore({ blobs, now: () => 1000 }).publishCore(core);
+	assert.equal(Object.keys(latest).length, 5);
+	assert.equal(blobs.keys().filter((key) => key.startsWith("versions/")).length, versionsBefore + 2, "only the missing two were made");
 });

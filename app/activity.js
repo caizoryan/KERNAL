@@ -19,7 +19,7 @@ const remembered = () => {
 };
 
 // `username`: the signed-in Account's, when there are accounts (the cloud); authors are then usernames.
-export function Activity({ recent, connected, author, username }) {
+export function Activity({ recent, connected, refused = () => false, author, username }) {
 	const shown = () => recent().slice(-SHOWN).reverse();
 	const [folded, setFolded] = createSignal(remembered());
 	const toggle = () => {
@@ -38,7 +38,7 @@ export function Activity({ recent, connected, author, username }) {
 				h(
 					"button.activity-toggle",
 					{ onClick: toggle, title: () => (folded() ? "Show recent edits" : "Hide recent edits") },
-					h("span.activity-connection", { classList: () => ({ connected: connected() }), title: () => (connected() ? "Connected" : "Disconnected") }),
+					h("span.activity-connection", { classList: () => ({ connected: connected() }), title: () => (connected() ? "Connected" : refused() ? "Disconnected: this Document is gone, or you no longer have access to it" : "Disconnected") }),
 					() => (folded() ? "log ▸" : "log ▾"),
 				),
 				h(

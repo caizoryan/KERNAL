@@ -89,3 +89,94 @@ test("channel reconnects after close, drops pending transactions, keeps and rese
   assert.deepEqual(second.sent.at(-1), { type: "view", view: channel.view() }, "and sent back");
  } finally { Object.assign(globalThis, previous); }
 });
+
+// A socket whose close the test can drive, with the WebSocket, location and fetch globals of a page.
+function pageWith({ fetch: fetchStub } = {}) {
+ class Socket {
+  static OPEN = 1;
+  static all = [];
+  constructor() { this.listeners = {}; this.sent = []; this.readyState = 0; Socket.all.push(this); }
+  addEventListener(name, fn) { (this.listeners[name] ??= []).push(fn); }
+  send() {}
+  opened() { this.readyState = 1; for (const fn of this.listeners.open) fn(); }
+  closed(code) { this.readyState = 3; for (const fn of this.listeners.close) fn({ code }); }
+ }
+ const names = ["WebSocket", "location", "innerWidth", "innerHeight", "fetch", "document"];
+ const previous = Object.fromEntries(names.map((name) => [name, globalThis[name]]));
+ const visibility = [];
+ const fakeDocument = { hidden: false, addEventListener: (type, fn) => type === "visibilitychange" && visibility.push(fn) };
+ Object.assign(globalThis, { WebSocket: Socket, location: { protocol: "http:", host: "localhost", search: "" }, innerWidth: 800, innerHeight: 600, document: fakeDocument, ...(fetchStub && { fetch: fetchStub }) });
+ return { Socket, fakeDocument, show: () => visibility.forEach((fn) => fn()), restore: () => Object.assign(globalThis, previous) };
+}
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test("channel stops retrying when the server closes with 4404 or 4403, and says it was refused", async () => {
+ for (const code of [4404, 4403]) {
+  const page = pageWith();
+  try {
+   const channel = connect("fixture", "tab-local");
+   page.Socket.all[0].opened();
+   page.Socket.all[0].closed(code);
+   assert.equal(channel.connected(), false);
+   assert.equal(channel.refused(), true);
+   await wait(700);
+   assert.equal(page.Socket.all.length, 1, `no new socket after ${code}`);
+  } finally { page.restore(); }
+ }
+});
+
+test("channel stops when a socket never opened and the Document answers 404, and keeps trying when it answers 200", async () => {
+ const asked = [];
+ let status = 404;
+ const page = pageWith({ fetch: async (url) => (asked.push(url), { status }) });
+ try {
+  const channel = connect("fixture", "tab-local");
+  page.Socket.all[0].closed(1006);
+  await wait(30);
+  assert.deepEqual(asked, ["/api/documents/fixture/access"]);
+  assert.equal(channel.refused(), true);
+  await wait(700);
+  assert.equal(page.Socket.all.length, 1);
+ } finally { page.restore(); }
+ status = 200;
+ const again = pageWith({ fetch: async () => ({ status }) });
+ try {
+  const channel = connect("fixture", "tab-local");
+  again.Socket.all[0].closed(1006);
+  await wait(650);
+  assert.equal(channel.refused(), false);
+  assert.equal(again.Socket.all.length, 2, "an upgrade that failed for another reason is tried again");
+ } finally { again.restore(); }
+});
+
+test("channel waits while the tab is hidden and tries at once when it is shown", async () => {
+ const page = pageWith();
+ try {
+  const channel = connect("fixture", "tab-local");
+  page.Socket.all[0].opened();
+  page.fakeDocument.hidden = true;
+  page.Socket.all[0].closed(1006);
+  await wait(650);
+  assert.equal(page.Socket.all.length, 1, "no retry while hidden");
+  page.fakeDocument.hidden = false;
+  page.show();
+  assert.equal(page.Socket.all.length, 2, "tried at once when the tab is shown");
+  assert.equal(channel.refused(), false);
+ } finally { page.restore(); }
+});
+
+test("channel doubles its delay for each failed attempt, well past the old 5 s cap", async () => {
+ const page = pageWith({ fetch: async () => ({ status: 200 }) });
+ const timeouts = [];
+ const real = globalThis.setTimeout;
+ globalThis.setTimeout = (fn, ms, ...rest) => (timeouts.push(ms), real(fn, 0, ...rest));
+ try {
+  connect("fixture", "tab-local");
+  for (let attempt = 0; attempt < 10; attempt++) {
+   page.Socket.all.at(-1).closed(1006);
+   await new Promise((resolve) => real(resolve, 5));
+  }
+  const delays = timeouts.filter((ms) => ms >= 500);
+  assert.deepEqual(delays.slice(0, 9), [500, 1000, 2000, 4000, 8000, 16000, 32000, 60000, 60000]);
+ } finally { globalThis.setTimeout = real; page.restore(); }
+});

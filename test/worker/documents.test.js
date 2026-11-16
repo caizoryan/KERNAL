@@ -73,6 +73,17 @@ test("a preview is stored by Document id and replaced by the next", async () => 
 	assert.deepEqual(new Uint8Array(await (await fetch(at(`/api/documents/${id}/preview`))).arrayBuffer()), next);
 });
 
+test("a preview asked for at its time's URL is kept by the browser for good; without, it is asked about and answered 304 while unchanged", async () => {
+	const id = await create();
+	await fetch(at(`/api/documents/${id}/preview`), { method: "POST", body: PNG });
+	const versioned = await fetch(at(`/api/documents/${id}/preview?v=123`));
+	assert.equal(versioned.headers.get("cache-control"), "private, max-age=31536000, immutable");
+	const plain = await fetch(at(`/api/documents/${id}/preview`));
+	assert.equal(plain.headers.get("cache-control"), "private, no-cache");
+	const again = await fetch(at(`/api/documents/${id}/preview`), { headers: { "if-none-match": plain.headers.get("etag") } });
+	assert.equal(again.status, 304);
+});
+
 test("a preview must be a PNG of a Document that exists", async () => {
 	const id = await create("Bad");
 	assert.equal((await fetch(at(`/api/documents/${id}/preview`), { method: "POST", body: "not a png" })).status, 400);

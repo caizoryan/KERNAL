@@ -17,6 +17,7 @@
 // does not depend on; the table and checks here are small and give the same behaviour.
 
 import { isCloud } from "./identity.js";
+import { createShortMemory } from "./short-memory.js";
 
 export const KEY_PREFIX = "lpk_";
 const MAX_KEYS = 20;
@@ -41,8 +42,23 @@ export function keyOf(request) {
 
 // The Account a key acts as ({ id, username }), or null for one that is unknown, revoked, or whose
 // Account has no username yet.
+//
+// Answers are remembered for KEY_MEMORY ms in this isolate (by the key's hash), so an agent's burst of
+// calls reads D1 once. Revoking a key through this Worker forgets it at once on that isolate; on any
+// other, a revoked key still works for up to KEY_MEMORY (60 s) at most. Unknown keys are not remembered.
+const KEY_MEMORY = 60_000;
+const remembered = createShortMemory({ ttl: KEY_MEMORY }); // key hash → Account
+
 export async function accountForKey(env, key) {
 	const hash = await hashKey(key);
+	const seen = remembered.get(hash);
+	if (seen) return seen;
+	const account = await lookUpKey(env, hash);
+	if (account) remembered.set(hash, account);
+	return account;
+}
+
+async function lookUpKey(env, hash) {
 	const row = await env.DB.prepare('SELECT k.id AS id, k.last_used AS lastUsed, u.id AS account, u.username AS username FROM api_keys k JOIN "user" u ON u.id = k.account WHERE k.hash = ?').bind(hash).first();
 	if (!row?.username) return null;
 	if (!row.lastUsed || Date.now() - Date.parse(row.lastUsed) > TOUCH_EVERY) {
@@ -78,6 +94,7 @@ export async function keyRoutes(request, env, account) {
 	}
 	if (id && method === "DELETE") {
 		const result = await env.DB.prepare("DELETE FROM api_keys WHERE id = ? AND account = ?").bind(id, account.id).run();
+		remembered.clear();
 		return result.meta.changes ? Response.json({ revoked: id }) : text("no such key", 404);
 	}
 	return text("method not allowed", 405);

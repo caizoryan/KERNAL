@@ -56,22 +56,41 @@ export function connect(name, viewer, username = null) {
 		}, 200);
 	}
 
-	// A dropped socket is reopened with backoff (0.5 s doubling to 5 s). On reconnect the server's
+	// A dropped socket is reopened with backoff (0.5 s doubling to 1 minute), not while the tab is hidden
+	// (it tries at once when the tab is shown again), and never once the server has said the Document is gone
+	// or this viewer may not have it: a close of 4403 or 4404, or a refused upgrade (the page cannot see the
+	// status of a refused upgrade, so a socket that never opened is followed by one ask of /access, and a
+	// 401, 403 or 404 there ends it too). `refused` then says so. On reconnect the server's
 	// Document replaces everything: pending Transactions and any gesture preview are dropped, not
 	// re-sent. This tab's View state is kept and sent back, since the server's copy may be behind it.
 	let socket = null;
 	let retryDelay = 500;
+	let retryTimer = null;
+	let waitingForTab = false;
+	const [refused, setRefused] = createSignal(false);
+	const MAX_RETRY = 60_000;
 	let reconnecting = false;
 	const send = (message) => {
 		if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
 	};
 
+	const tabHidden = () => globalThis.document?.hidden === true;
+
 	function open() {
+		retryTimer = null;
+		waitingForTab = false;
+		let opened = false;
 		socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?document=${encodeURIComponent(name)}`); // the Worker routes the socket by the id in the query
-		socket.addEventListener("open", subscribe);
+		socket.addEventListener("open", () => ((opened = true), subscribe()));
 		socket.addEventListener("message", receive);
-		socket.addEventListener("close", closed);
+		socket.addEventListener("close", (event) => closed(event, opened));
 	}
+
+	globalThis.document?.addEventListener?.("visibilitychange", () => {
+		if (tabHidden() || !waitingForTab || refused()) return;
+		retryDelay = 500;
+		open();
+	});
 
 	function subscribe() {
 		retryDelay = 500;
@@ -145,7 +164,25 @@ export function connect(name, viewer, username = null) {
 		settle();
 	}
 
-	function closed() {
+	// Whether the server's answer means retrying is pointless: the Document is gone (4404) or this viewer lost it (4403).
+	const final = (code) => code === 4403 || code === 4404;
+
+	async function giveUp() {
+		setRefused(true);
+		console.warn("the Document channel is closed for good: the Document is gone, or you no longer have access to it");
+	}
+
+	// A socket that never opened was probably refused at the upgrade: ask whether the Document is there for this viewer.
+	async function refusedUpgrade() {
+		try {
+			const status = (await fetch(`/api/documents/${encodeURIComponent(name)}/access`, { cache: "no-store" })).status;
+			return status === 401 || status === 403 || status === 404;
+		} catch {
+			return false;
+		}
+	}
+
+	function closed(event, opened = true) {
 		setConnected(false);
 		setPeople([]);
 		setCursors({});
@@ -155,8 +192,20 @@ export function connect(name, viewer, username = null) {
 		}
 		waiting.clear();
 		reconnecting = true;
-		setTimeout(open, retryDelay);
-		retryDelay = Math.min(retryDelay * 2, 5000);
+		if (final(event?.code)) return void giveUp();
+		const delay = retryDelay;
+		retryDelay = Math.min(retryDelay * 2, MAX_RETRY);
+		const retry = () => {
+			retryTimer = null;
+			if (tabHidden()) waitingForTab = true;
+			else open();
+		};
+		if (opened) retryTimer = setTimeout(retry, delay);
+		else
+			refusedUpgrade().then((over) => {
+				if (over) giveUp();
+				else retryTimer = setTimeout(retry, delay);
+			});
 	}
 
 	// This tab's pointer, at most 8 times a second; nothing is sent while disconnected (send checks the socket).
@@ -182,6 +231,7 @@ export function connect(name, viewer, username = null) {
 		document,
 		recent,
 		connected,
+		refused,
 		people,
 		cursors,
 

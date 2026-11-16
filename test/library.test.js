@@ -486,3 +486,25 @@ test("importVersion stores a version as it was made, refuses one that does not m
 	await assert.rejects(fresh.importVersion({ ...record, parent: "nope" }, files), /parent/);
 	assert.equal(await fresh.version(record.id), null, "nothing was stored by the refused ones");
 });
+
+test("offers walk the version chain once: asking again does no blob get", async () => {
+	const blobs = createMemoryBlobs();
+	const gets = [];
+	const counted = { get: async (key) => (gets.push(key), blobs.get(key)), put: blobs.put, keys: blobs.keys };
+	const writer = createVersionStore({ blobs, now: () => 1000 });
+	const first = await writer.makeVersion({ component: "aaryan/mine", parent: null, author: "aaryan", files: { "mine.js": "1" } });
+	const second = await writer.makeVersion({ component: "aaryan/mine", parent: first.id, author: "aaryan", files: { "mine.js": "2" } });
+	const third = await writer.makeVersion({ component: "aaryan/mine", parent: second.id, author: "aaryan", files: { "mine.js": "3" } });
+	const storage = createMemoryBlobs();
+	await storage.put("library/c/aaryan/mine", JSON.stringify({ versions: [first.id, third.id], draft: {}, taken: third.id }));
+	await storage.put("library/index", JSON.stringify(["aaryan/mine"]));
+	const library = createLibrary({ account: "aaryan", storage, versions: createVersionStore({ blobs: counted, now: () => 1000 }), core: async () => ({}) });
+	const document = { components: { "aaryan/mine": first.id } };
+	const offered = await library.offers(document, { id: "d", canEdit: true });
+	assert.equal(offered.length, 1, "the newest version that descends from the held one");
+	assert.equal(offered[0].to, third.id);
+	assert.ok(gets.length > 0);
+	gets.length = 0;
+	assert.deepEqual(await library.offers(document, { id: "d", canEdit: true }), offered);
+	assert.deepEqual(gets, [], "the second walk read nothing from R2");
+});

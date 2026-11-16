@@ -13,7 +13,50 @@
 const sha256 = async (text) =>
 	[...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
+// A bounded memory of what was read: a version record and a file are immutable (the id and the hash
+// are of their content), so a hit is always right and a repeat read costs no blob get. Misses are
+// never remembered (a version may be imported a moment later). Oldest entries go first.
+function remember(limit, sizeOf = () => 1) {
+	const held = new Map();
+	let size = 0;
+	return {
+		get: (key) => held.get(key),
+		set(key, value) {
+			if (held.has(key)) return;
+			held.set(key, value);
+			size += sizeOf(value);
+			for (const [oldest, old] of held) {
+				if (size <= limit) break;
+				held.delete(oldest);
+				size -= sizeOf(old);
+			}
+		},
+	};
+}
+
+// The hash of every file of Core, per component, and of the whole: what publishCore compares with
+// heads/core. scripts/component-manifest.js works it out at build time, so an isolate need not hash
+// 640 KB of text to find that nothing changed.
+export async function coreHashes(core) {
+	const names = Object.keys(core).sort();
+	const hashed = {};
+	for (const name of names) {
+		hashed[name] = {};
+		for (const path of Object.keys(core[name]).sort()) hashed[name][path] = await sha256(core[name][path]);
+	}
+	return { hashed, bundle: await sha256(JSON.stringify(hashed)) };
+}
+
 export function createVersionStore({ blobs, now = Date.now }) {
+	const versionsSeen = remember(2000);
+	const filesSeen = remember(4_000_000, (text) => text.length + 64);
+	const fileText = async (hash) => {
+		const seen = filesSeen.get(hash);
+		if (seen !== undefined) return seen;
+		const text = await blobs.get(`files/${hash}`);
+		if (text !== null) filesSeen.set(hash, text);
+		return text;
+	};
 	const json = async (key) => {
 		const text = await blobs.get(key);
 		return text === null ? null : JSON.parse(text);
@@ -60,24 +103,29 @@ export function createVersionStore({ blobs, now = Date.now }) {
 		return stored;
 	}
 
-	const version = (id) => (/^[0-9a-f]{64}$/.test(id) ? json(`versions/${id}`) : null);
+	const version = async (id) => {
+		if (!/^[0-9a-f]{64}$/.test(id)) return null;
+		const seen = versionsSeen.get(id);
+		if (seen !== undefined) return seen;
+		const record = await json(`versions/${id}`);
+		if (record) versionsSeen.set(id, record);
+		return record;
+	};
 
 	async function file(id, path) {
 		const hash = (await version(id))?.files[path];
-		return hash === undefined ? null : blobs.get(`files/${hash}`);
+		return hash === undefined ? null : fileText(hash);
 	}
 
 	// Turns the Core components found in the repo (`{ name: { path: text } }`) into versions of
 	// `core/<name>`: one whose parent is the component's previous Core version when its files
 	// changed, none when they did not. Resolves `{ "core/<name>": id }`, the newest of each.
-	async function publishCore(core) {
+	// `known` is coreHashes(core) made earlier (at build time), to skip hashing here. A publish that dies
+	// part-way (a CPU limit) is resumable: each component's head is written as it is done, so the next
+	// one finds those unchanged and only makes the rest; heads/core is written last.
+	async function publishCore(core, known) {
 		const names = Object.keys(core).sort();
-		const hashed = {};
-		for (const name of names) {
-			hashed[name] = {};
-			for (const path of Object.keys(core[name]).sort()) hashed[name][path] = await sha256(core[name][path]);
-		}
-		const bundle = await sha256(JSON.stringify(hashed));
+		const { hashed, bundle } = known ?? (await coreHashes(core));
 		const head = await json("heads/core");
 		if (head?.bundle === bundle) return head.latest;
 
