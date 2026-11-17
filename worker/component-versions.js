@@ -3,9 +3,11 @@
 //
 //   GET /api/component-versions            { "core/add": { id, main }, ... }: the newest version of each Core component
 //   GET /api/versions/<id>                 one version's record, with its `main` file
-//   GET /modules/<id>/components/<path>    a file of that version, cached for good (it can never change);
-//                                          any other path under /modules/<id>/ is the app's own file
-//                                          (what the modules import: /core, /app, helper folders), not cached
+//   GET /versions/<id>/components/<path>   a file of that version, cached for good (it can never change);
+//                                          its imports of the app's own files (/core, /app, helper folders)
+//                                          rewritten to their one URL (shared-imports.js). Any other path
+//                                          under /versions/<id>/ is the app's own file, not cached
+//   GET /modules/<id>/...                  the same: the URLs before /versions/, still served
 //
 // Core's files come from worker/generated/core-files.json (scripts/component-manifest.js, run by
 // wrangler at start and whenever components/ changes). The first request in a Worker after a start
@@ -16,6 +18,7 @@ import coreFiles from "./generated/core-files.json";
 import coreBundle from "./generated/core-bundle.json";
 import { createVersionStore } from "../library/version-store.js";
 import { createR2Blobs } from "./r2-blobs.js";
+import { sharedImports } from "./shared-imports.js";
 
 const stores = new WeakMap(); // R2 bucket → { store, published }
 
@@ -73,9 +76,10 @@ export async function handleVersionRoute(request, env, asset) {
 		if (!version) return new Response("unknown version", { status: 404 });
 		return Response.json({ ...version, main: mainFile(version.component, version.files) }, { headers: { "cache-control": IMMUTABLE } });
 	}
-	const module = pathname.match(/^\/modules\/([0-9a-f]{64})(\/.*)$/);
+	// /versions/ is what the Board asks for; /modules/ was, and stays served (a browser may hold its files for good).
+	const module = pathname.match(/^\/(modules|versions)\/([0-9a-f]{64})(\/.*)$/);
 	if (module) {
-		const [, id, rest] = module;
+		const [, prefix, id, rest] = module;
 		if (!rest.startsWith("/components/")) {
 			// An app file: no version to look up (it is the same for every id), so no R2 read and no Core publish.
 			const response = await asset(rest);
@@ -86,9 +90,14 @@ export async function handleVersionRoute(request, env, asset) {
 		}
 		await coreVersions(env);
 		const store = versionStore(env);
-		if (!(await store.version(id))) return new Response("unknown version", { status: 404 });
-		const text = await store.file(id, rest.slice("/components/".length));
-		if (text !== null) return new Response(text, { headers: { "content-type": TYPES[rest.split(".").pop()] ?? "text/plain", "cache-control": IMMUTABLE } });
+		const version = await store.version(id);
+		if (!version) return new Response("unknown version", { status: 404 });
+		const path = rest.slice("/components/".length);
+		const extension = path.split(".").pop();
+		let text = await store.file(id, path);
+		// Its helpers imported from the app's one URL for each, shared by every version (shared-imports.js).
+		if (text !== null && extension === "js") text = sharedImports(text, { base: `/${prefix}/${id}`, path, files: version.files });
+		if (text !== null) return new Response(text, { headers: { "content-type": TYPES[extension] ?? "text/plain", "cache-control": IMMUTABLE } });
 		return asset(rest);
 	}
 	return null;

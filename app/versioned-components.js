@@ -7,7 +7,7 @@
 // it can offer) and `/api/versions/<id>` ({ id, main, ... }) for any version.
 
 // Where a version's file is served: its path is as the module imports its neighbours.
-export const moduleUrl = (version, path) => `/modules/${version}/components/${path}`;
+export const moduleUrl = (version, path) => `/versions/${version}/components/${path}`;
 
 // `decorate(module, url)` may wrap each imported module (the page adds the icon's URL).
 export function createVersionedComponents({ fetchJson, importModule, decorate = (module) => module }) {

@@ -29,7 +29,7 @@ function setup({ latest = { "core/add": { id: V2, main: "add/add.js" } }, record
 }
 
 test("module URLs carry the version id and the file's path, so they never change", () => {
-	assert.equal(moduleUrl(V1, "add/add.js"), `/modules/${V1}/components/add/add.js`);
+	assert.equal(moduleUrl(V1, "add/add.js"), `/versions/${V1}/components/add/add.js`);
 });
 
 test("the latest versions are what a Document can add", async () => {

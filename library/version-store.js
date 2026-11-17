@@ -8,7 +8,7 @@
 //
 // A version's id is a hash of its component, parent, author and files (not the time), so making the
 // same version twice is making it once: two servers publishing the same Core at once agree.
-// The paths of `files` are what a browser asks for under /modules/<id>/components/<path>.
+// The paths of `files` are what a browser asks for under /versions/<id>/components/<path>.
 
 const sha256 = async (text) =>
 	[...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, "0")).join("");

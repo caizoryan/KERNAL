@@ -47,14 +47,18 @@ test("the Core components are offered as versions of core/<name>, each with its 
 	assert.equal(offered["core/preview"], undefined, "a folder of shared helpers is not a component");
 });
 
-test("a version's module is the repo's file, served under a URL that never changes and is cached for good", async () => {
+test("a version's module is the repo's file, its helpers imported from their one URL, served under a URL that never changes and is cached for good", async () => {
 	const { id } = (await versions())["core/add"];
-	const served = await fetch(new URL(`/modules/${id}/components/add/add.js`, url));
-	assert.equal(served.status, 200);
-	assert.match(served.headers.get("content-type"), /javascript/);
-	assert.match(served.headers.get("cache-control"), /immutable/);
-	assert.equal(await served.text(), await (await fetch(new URL("/components/add/add.js", url))).text());
-	const icon = await fetch(new URL(`/modules/${id}/components/add/add.svg`, url));
+	const repo = await (await fetch(new URL("/components/add/add.js", url))).text();
+	assert.match(repo, /from "(\.\.\/)+core\//, "the repo's file imports a helper by relative path");
+	for (const prefix of ["versions", "modules"]) {
+		const served = await fetch(new URL(`/${prefix}/${id}/components/add/add.js`, url));
+		assert.equal(served.status, 200);
+		assert.match(served.headers.get("content-type"), /javascript/);
+		assert.match(served.headers.get("cache-control"), /immutable/);
+		assert.equal(await served.text(), repo.replace(/from "(\.\.\/)+core\//g, 'from "/core/'));
+	}
+	const icon = await fetch(new URL(`/versions/${id}/components/add/add.svg`, url));
 	assert.match(icon.headers.get("content-type"), /svg/);
 });
 
