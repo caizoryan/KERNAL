@@ -154,8 +154,8 @@ input[type="number"]::-webkit-outer-spin-button {
 }
 
 /* Range sliders: a sunken track and a raised thumb, both in the theme's field colours. The colour
-   Display's sliders keep their own, which show the colours they run through. */
-input[type="range"]:not(.colour-display-slider input) {
+   picker draws its own (colour-picker.js), which show the colours they run through. */
+input[type="range"] {
 	appearance: none;
 	height: 16px;
 	padding: 0;
@@ -164,14 +164,14 @@ input[type="range"]:not(.colour-display-slider input) {
 	box-shadow: none;
 }
 
-input[type="range"]:not(.colour-display-slider input)::-webkit-slider-runnable-track {
+input[type="range"]::-webkit-slider-runnable-track {
 	height: 6px;
 	background: var(--pressed);
 	border-radius: 3px;
 	box-shadow: var(--sunken);
 }
 
-input[type="range"]:not(.colour-display-slider input)::-webkit-slider-thumb {
+input[type="range"]::-webkit-slider-thumb {
 	appearance: none;
 	width: 14px;
 	height: 14px;
@@ -182,19 +182,19 @@ input[type="range"]:not(.colour-display-slider input)::-webkit-slider-thumb {
 	box-shadow: var(--field-shadow);
 }
 
-input[type="range"]:not(.colour-display-slider input)::-moz-range-track {
+input[type="range"]::-moz-range-track {
 	height: 6px;
 	background: var(--pressed);
 	border-radius: 3px;
 }
 
-input[type="range"]:not(.colour-display-slider input)::-moz-range-progress {
+input[type="range"]::-moz-range-progress {
 	height: 6px;
 	background: var(--blue);
 	border-radius: 3px;
 }
 
-input[type="range"]:not(.colour-display-slider input)::-moz-range-thumb {
+input[type="range"]::-moz-range-thumb {
 	width: 12px;
 	height: 12px;
 	background: var(--field-hover);
@@ -203,11 +203,11 @@ input[type="range"]:not(.colour-display-slider input)::-moz-range-thumb {
 	box-shadow: var(--field-shadow);
 }
 
-input[type="range"]:not(.colour-display-slider input):hover::-webkit-slider-thumb {
+input[type="range"]:hover::-webkit-slider-thumb {
 	background: var(--ink);
 }
 
-input[type="range"]:not(.colour-display-slider input):hover::-moz-range-thumb {
+input[type="range"]:hover::-moz-range-thumb {
 	background: var(--ink);
 }
 
@@ -1907,22 +1907,87 @@ input[type="number"].scrubbing {
 	opacity: 0.6;
 }
 
+/* The Inspector's colour Control (colour-picker.js), as in Figma: a swatch, the hex and the alpha in one field. */
+.colour-control {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+	min-width: 0;
+	padding: 3px;
+	background: var(--field);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius);
+	box-shadow: var(--field-shadow);
+}
+
 .swatch {
-	width: 3em;
+	flex: none;
+	width: 1.5em;
 	height: 1.5em;
 	padding: 0;
-	border: var(--border-thin) solid var(--line);
+	border: var(--rule) solid var(--field-line);
+	border-radius: 3px;
 	cursor: pointer;
+}
+
+.inspector-body .colour-control .swatch {
+	border: var(--rule) solid var(--field-line);
+	border-radius: 3px;
+	box-shadow: none;
 }
 
 .swatch-none {
 	background-image: linear-gradient(135deg, transparent 45%, var(--red) 45%, var(--red) 55%, transparent 55%) !important;
 }
 
+.colour-control input,
+.colour-control input:focus {
+	min-width: 0;
+	padding: 0 2px;
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	color: var(--ink);
+}
+
+.colour-control-hex {
+	flex: 1;
+	text-transform: uppercase;
+}
+
+.colour-control-hex::placeholder {
+	text-transform: none;
+	color: var(--muted);
+}
+
+.colour-control-alpha-box,
+.colour-picker-alpha-box {
+	display: flex;
+	align-items: center;
+	flex: none;
+	padding-left: var(--space-small);
+	border-left: var(--rule) solid var(--field-line);
+}
+
+.colour-control .colour-control-alpha {
+	width: 3.5ch;
+	padding: 0;
+	text-align: right;
+}
+
+.colour-control-alpha:disabled {
+	opacity: 0.4;
+}
+
+.colour-picker-unit {
+	color: var(--muted);
+}
+
+/* The floating picker, under the swatch it opened from. */
 .colour-picker {
 	position: fixed;
 	z-index: 20;
-	width: 220px;
+	width: 240px;
 	box-sizing: border-box;
 	padding: var(--space);
 	background: var(--panel);
@@ -1931,74 +1996,127 @@ input[type="number"].scrubbing {
 	box-shadow: var(--shadow);
 }
 
-.colour-tabs {
-	display: flex;
-	gap: var(--space-small);
-	margin-bottom: var(--space);
-}
-
-.colour-tabs button.active {
-	background: var(--line);
-	color: var(--background);
-}
-
-.colour-none {
-	margin-left: auto;
-}
-
-.colour-pane {
+/* The picker itself (colourPicker), in the popover and in the colour component's Display. */
+.colour-picker-body {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space);
+	gap: 10px;
 }
 
-.colour-row {
+/* Saturation across, value up, at the hue (--hue, set by colour-picker.js). */
+.colour-picker-square {
+	position: relative;
+	aspect-ratio: 1;
+	border-radius: var(--radius);
+	background: var(--picker-shade), linear-gradient(to right, var(--picker-light), var(--hue, var(--picker-light)));
+	cursor: crosshair;
+	touch-action: none;
+}
+
+.colour-picker-knob {
+	position: absolute;
+	width: 12px;
+	height: 12px;
+	margin: -8px 0 0 -8px;
+	border: 2px solid var(--picker-light);
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px var(--picker-outline), inset 0 0 0 1px var(--picker-outline);
+	pointer-events: none;
+}
+
+.colour-picker-tools {
 	display: flex;
 	align-items: center;
 	gap: var(--space);
 }
 
-.colour-row input[type="range"],
-.colour-lightness {
+.colour-picker-eyedropper {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border-radius: var(--radius);
+}
+
+.colour-picker-sliders {
+	display: flex;
 	flex: 1;
+	flex-direction: column;
+	gap: var(--space);
 	min-width: 0;
 }
 
-.colour-row output {
-	min-width: 3ch;
-	text-align: right;
-}
-
-.colour-preview {
-	width: 3em;
-	height: 1.8em;
-	border: var(--border-thin) solid var(--line);
-}
-
-.colour-hex {
-	flex: 1;
-	min-width: 0;
-	cursor: text;
-}
-
-.colour-square {
+.colour-picker-track {
 	position: relative;
-	height: 150px;
-	border: var(--border-thin) solid var(--line);
-	cursor: crosshair;
+	height: 12px;
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 1px var(--picker-track-line);
+	cursor: pointer;
 	touch-action: none;
 }
 
-.colour-cursor {
+.colour-picker-hue {
+	background: var(--picker-hues);
+}
+
+.colour-picker-alpha {
+	background: var(--checker);
+}
+
+.colour-picker-alpha-fill {
 	position: absolute;
-	width: 14px;
-	height: 14px;
-	margin: -7px 0 0 -7px;
+	inset: 0;
+	border-radius: inherit;
+}
+
+/* Kept inside the track: its centre runs from 6px in to 6px short of the end (colour-picker.js). */
+.colour-picker-thumb {
+	position: absolute;
+	top: 50%;
+	width: 12px;
+	height: 12px;
+	margin-left: -6px;
 	box-sizing: border-box;
-	border: var(--border-thin) solid var(--paper);
+	border: 3px solid var(--picker-light);
 	border-radius: 50%;
-	box-shadow: 0 0 0 1px var(--line);
+	box-shadow: var(--picker-thumb-shadow);
+	transform: translateY(-50%);
 	pointer-events: none;
+}
+
+.colour-picker-readout {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+}
+
+.colour-picker-format {
+	flex: none;
+	width: auto;
+}
+
+.colour-picker-readout .colour-picker-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.colour-picker-readout .colour-picker-alpha-box {
+	padding: 0 var(--space-small);
+	background: var(--field);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius);
+}
+
+.colour-picker-alpha-box .colour-picker-alpha-input,
+.colour-picker-alpha-box .colour-picker-alpha-input:focus {
+	width: 3.5ch;
+	padding: 0;
+	text-align: right;
+	background: transparent;
+	border: none;
+	box-shadow: none;
 }
 
 .command-hint {
@@ -2270,71 +2388,7 @@ input[type="number"].scrubbing {
 .colour-display {
 	display: flex;
 	flex-direction: column;
-	gap: var(--space-small);
-}
-
-.colour-display .colour-display-square {
-	width: 100%;
-	box-sizing: border-box;
-}
-
-.colour-display-readout {
-	display: flex;
-	align-items: center;
-	gap: var(--space-small);
-}
-
-/* The preview sits flush under the square: as wide, a third as tall. */
-.colour-display-picker {
-	display: flex;
-	flex-direction: column;
-}
-
-.colour-display-preview {
-	height: 50px;
-	border: var(--border-thin) solid var(--line);
-	border-top: none;
-}
-
-.colour-display-slider {
-	display: flex;
-	align-items: center;
-	gap: var(--space-small);
-}
-
-/* Bare tracks, so each shows the colours it runs through. */
-.colour-display-slider input {
-	flex: 1;
-	min-width: 0;
-	height: 12px;
-	margin: 0;
-	appearance: none;
-	border: var(--border-thin) solid var(--line);
-}
-
-.colour-display-slider input::-webkit-slider-thumb {
-	width: 6px;
-	height: 16px;
-	appearance: none;
-	background: var(--paper);
-	border: var(--border-thin) solid var(--line);
-}
-
-.colour-display-slider input::-moz-range-thumb {
-	width: 6px;
-	height: 16px;
-	background: var(--paper);
-	border: var(--border-thin) solid var(--line);
-	border-radius: 0;
-}
-
-.colour-display-slider input:disabled {
-	opacity: 0.5;
-}
-
-.colour-display-slider output {
-	min-width: 3ch;
-	text-align: right;
+	gap: var(--space);
 }
 
 .colour-swatches {
@@ -2371,10 +2425,6 @@ input[type="number"].scrubbing {
 	cursor: default;
 }
 
-.colour-display-readout .colour-hex {
-	flex: 1;
-	min-width: 0;
-}
 
 .dither-handle {
 	position: absolute;

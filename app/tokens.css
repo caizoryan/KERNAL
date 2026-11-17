@@ -87,6 +87,14 @@
 	--dot-mustard: #ecd89c;
 	--header-shade: #00000038; /* laid over a node's header, to darken it in any theme */
 	--scrim: #00000099; /* behind a modal dialog */
+	/* the colour picker (colour-picker.js): fixed, since they draw colour itself, not the theme */
+	--picker-hues: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+	--picker-shade: linear-gradient(to top, #000, transparent); /* value, down the square */
+	--picker-light: #fff; /* saturation's left edge, and the knob and thumbs */
+	--picker-outline: #0000004d; /* round the knob, so it shows on white */
+	--picker-track-line: #0000001a;
+	--picker-thumb-shadow: 0 0 0 1px #00000040, 0 1px 3px #00000040;
+	--checker: repeating-conic-gradient(#d6d6d6 0% 25%, #ffffff 0% 50%) 0 0 / 8px 8px; /* under a colour that is not opaque */
 
 	/* edges: grey curves with an X where they leave and an open arrow where they arrive */
 	--edge: #cfcfcf;
@@ -146,12 +154,23 @@
 	--field-hover: color-mix(in srgb, var(--theme) 80%, #ffffff);
 }
 
-/* Mustard: an ochre ground with warm ink nodes and white paper. White text would not read on
-   mustard nodes, so the mustard is the ground and the swatch, and the surfaces mix from the ink. */
+/* Mustard: an ochre ground with the black theme inverted: white nodes, panels and fields, set in
+   the warm ink. The surfaces mix from white, and fields sink toward the ink instead of lifting. */
 :root[data-theme="mustard"] {
+	--theme: #ffffff;
 	--background: var(--theme-mustard);
 	--grid-dot: var(--dot-mustard);
-	--field: color-mix(in srgb, var(--theme) 88%, #ffffff);
-	--field-hover: color-mix(in srgb, var(--theme) 80%, #ffffff);
+	--panel: #fbf8f1;
+	--pressed: color-mix(in srgb, var(--ink-mustard) 14%, #ffffff);
+	--field: color-mix(in srgb, var(--ink-mustard) 7%, #ffffff);
+	--field-hover: color-mix(in srgb, var(--ink-mustard) 12%, #ffffff);
+	--field-line: #2b261d1f;
+	--field-shadow: 0 1px 2px #2b261d26;
+	--sunken: inset 1px 1px 2px #2b261d33;
+	--ink: var(--ink-mustard);
+	--muted: #2b261d99;
+	--faint: #2b261d24;
+	--header-shade: #2b261d0f;
+	--blue: #2f5cb0; /* outputs: the dark blue reads on white, the pale one does not */
 	--edge: #f6ecd0; /* a cream line, so edges sit on the ochre as they do on the grey */
 }
