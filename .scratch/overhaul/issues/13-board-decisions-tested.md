@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (the nudge run commits through the edit gesture), 08, 11
 
-**Status:** ready-for-human
+**Status:** done (hand checks approved 2026-11-10)
 
 - [x] Region select: a Node test per kind caught, including that pinned and hidden nodes are never caught
 - [x] Paste placement: tests for an unmoved view, a moved view, and three pastes in a row
@@ -12,7 +12,7 @@
 - [x] `spotlightScale` has tests for a Frame smaller and larger than the window
 - [x] The two unrelated `drag` helpers (`app/board.js:1430` and `core/handles.js:220`) have distinct names
 - [x] `Board()` holds no geometry or selection arithmetic of its own; what remains is listed under Comments, with a line count before and after
-- [ ] Checked by hand: region select with ⇧, copy and paste after panning, a nudge run, the Spotlight
+- [x] Checked by hand: region select with ⇧, copy and paste after panning, a nudge run, the Spotlight
 
 ## Comments
 

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done (hand checks approved 2026-11-10)
 
 - [x] Set or insert is decided once per gesture and per field, from the Document as it was before the gesture's own previews, and forgotten when the gesture ends
 - [x] One node or many: a group move or a nudge over several nodes previews together and commits as one Transaction (ADR 0012)
@@ -14,7 +14,7 @@
 - [x] The Inspector's rule holds: editing a row changes every selected node holding that row's value, judged from the Document as it was when the gesture began
 - [x] Node tests drive the module with fake `preview` and `transact` and cover each point above
 - [x] The five copies are gone; `operationsFor` and `setField` are removed or become private to the module, with their tests moved to its interface
-- [ ] Checked by hand in the Board: a Control scrub, a Display drag, a Handle drag in a Frame, a group move, a nudge run and an Inspector row over several nodes each give one undo step
+- [x] Checked by hand in the Board: a Control scrub, a Display drag, a Handle drag in a Frame, a group move, a nudge run and an Inspector row over several nodes each give one undo step
 
 ## Comments
 

@@ -12,11 +12,11 @@ Phase 2 implemented selection transitions, action visibility and lifecycle handl
 
 | Order | Ticket | Scope | Effort | State |
 |---|---|---|---|---|
-| 1 | [14](issues/14-outline-reactive-lifetime.md) | Fix Outline list lifetime; regression-test repeated Frame/regroup/fold changes; inspect similar constructions | S–M | ready-for-agent |
-| 2 | [15](issues/15-outline-scroll-intent.md) | Scroll only for a changed selected node, not group/layout changes | S | ready-for-agent; land after 14 |
-| 3 | [16](issues/16-reuse-frame-canvas.md) | Reuse each Frame Display's canvas and keep asynchronous redraws current | S–M | ready-for-agent |
-| 4 | [17](issues/17-duotone-colour-context.md) | Reuse the browser colour-parsing context | S | ready-for-agent |
-| 5 | [18](issues/18-tiny-stroke-output-sharing.md) | Remove per-evaluation clone only after verifying immutable-output ownership | S | ready-for-agent, with explicit safety gate |
+| 1 | [14](issues/14-outline-reactive-lifetime.md) | Fix Outline list lifetime; regression-test repeated Frame/regroup/fold changes; inspect similar constructions | S–M | done |
+| 2 | [15](issues/15-outline-scroll-intent.md) | Scroll only for a changed selected node, not group/layout changes | S | done |
+| 3 | [16](issues/16-reuse-frame-canvas.md) | Reuse each Frame Display's canvas and keep asynchronous redraws current | S–M | done |
+| 4 | [17](issues/17-duotone-colour-context.md) | Reuse the browser colour-parsing context | S | done |
+| 5 | [18](issues/18-tiny-stroke-output-sharing.md) | Remove per-evaluation clone only after verifying immutable-output ownership | S | done |
 | 6 | [19](issues/19-bound-shader-raster.md) | Bound GL raster dimensions and pixels without changing logical geometry | M | needs-info: budget/oversize policy |
 | 7 | [20](issues/20-bound-copy-counts.md) | Define finite count handling and copy limits for repeat/kaleidoscope | S–M | needs-info: count/error policy |
 | 8 | [21](issues/21-lens-blur-quality-budget.md) | Measure blur quality/cost and choose a lower-cost policy | M | needs-info: quality/export policy |

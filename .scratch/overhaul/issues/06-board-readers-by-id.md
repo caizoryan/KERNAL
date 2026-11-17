@@ -4,12 +4,12 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-human
+**Status:** done (hand checks approved 2026-11-10)
 
 - [x] During a node drag, only the dragged node's view and the Edge layer re-run; other nodes' views do not (check with a computation count, or a counter in a dev build)
 - [x] The id lists keep their identity when no node, Edge, Tie or Cluster was added, removed or reordered
 - [x] `app/inspector.js` and `app/outline.js` read through the same memos where they read single nodes
-- [ ] Nothing visible changes: selection, Focus, view levels, pinned nodes, tune mode, Spotlight, Ties and Clusters behave as before (checked by hand on `wg-third-doorway` and one small document)
+- [x] Nothing visible changes: selection, Focus, view levels, pinned nodes, tune mode, Spotlight, Ties and Clusters behave as before (checked by hand on `wg-third-doorway` and one small document)
 - [x] Solid computations per drag move on `wg-third-doorway` are recorded under Comments, against the baseline from 01
 
 ## Comments

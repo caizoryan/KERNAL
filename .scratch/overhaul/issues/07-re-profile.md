@@ -4,7 +4,7 @@
 
 **Blocked by:** 01, 02, 03, 04, 05, 06
 
-**Status:** ready-for-human
+**Status:** done (hand checks approved 2026-11-10)
 
 - [x] Before and after, per document: per-mouse-move cost for node drag, Inspector scrub and pan, and Solid computations per drag move, saved as `.scratch/overhaul/after-phase-1.md`
 - [x] Exit test judged: a node drag on `wg-third-doorway` costs about what it does on `wg-chain` (baseline 26–31 ms against 3.8 ms)

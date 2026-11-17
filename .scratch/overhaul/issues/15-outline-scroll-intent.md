@@ -1,6 +1,6 @@
 # 15: Scroll the Outline only when the selected node changes
 
-Status: ready-for-human
+Status: done (hand checks approved 2026-11-10)
 
 **Blocked by:** 14 for final browser acceptance. **Effort:** S.
 
@@ -12,11 +12,11 @@ Derive the last selected ID as a primitive equality-checked memo. Auto-reveal on
 
 ## Acceptance
 
-- [ ] Spy/count actual scroll calls: changing the selected node reveals its row after DOM update.
-- [ ] Keeping the same last selected ID does not scroll during pan/zoom, width resize, folding, regrouping, sorting, unrelated document edits or results updates.
-- [ ] Manual scrolling stays put through those changes, including long Outlines.
-- [ ] Empty/deleted selections, rapid selection changes and Outline disposal do not cause exceptions or stale queued reveals.
-- [ ] No auto-unfolding or ownership regression from ticket 14; full Node/browser checks pass.
+- [x] Spy/count actual scroll calls: changing the selected node reveals its row after DOM update.
+- [x] Keeping the same last selected ID does not scroll during pan/zoom, width resize, folding, regrouping, sorting, unrelated document edits or results updates.
+- [x] Manual scrolling stays put through those changes, including long Outlines.
+- [x] Empty/deleted selections, rapid selection changes and Outline disposal do not cause exceptions or stale queued reveals.
+- [x] No auto-unfolding or ownership regression from ticket 14; full Node/browser checks pass.
 
 ## Comments
 

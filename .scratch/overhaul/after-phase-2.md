@@ -4,7 +4,7 @@ Branch: `woodgreen`, uncommitted working tree based on `02ccdbd`. No commits or 
 
 ## Verdict
 
-**The Phase 2 implementation and automated checks are complete; independent review and human visual/gesture acceptance remain open.** Tickets [08](issues/08-view-state-in-parts.md)–[13](issues/13-board-decisions-tested.md) are `ready-for-human`, with manual boxes deliberately unchecked.
+**The Phase 2 implementation, automated checks and human visual/gesture acceptance are complete** (hand checks approved 2026-11-10). Tickets [08](issues/08-view-state-in-parts.md)–[13](issues/13-board-decisions-tested.md) are done.
 
 The Phase 2 pan exit target is demonstrated in the retained runs: on `wg-third-doorway`, median pan cost is **6.7 ms** versus **13.1 ms** on a fresh `02ccdbd` archive, with **21 versus 3,789 Solid computations per move**. This is below the spec's earlier 9–10 ms reference, not a guarantee that every pan sample is below 10 ms: the measured maximum is 20.8 ms.
 

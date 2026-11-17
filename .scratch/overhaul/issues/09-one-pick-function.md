@@ -4,7 +4,7 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-human
+**Status:** done (hand checks approved 2026-11-10)
 
 Decided by the maintainer, 2026-11-09:
 
@@ -16,7 +16,7 @@ Decided by the maintainer, 2026-11-09:
 - [x] One function; the four handlers hold no shift or toggle logic of their own
 - [x] The decided behaviours above, each with a Node test
 - [x] Everything not listed behaves as today: a plain click selects one, ⇧ toggles, a click on empty Board clears, a click on a group's name in the Outline selects its nodes
-- [ ] Checked by hand on the Board, in the Outline (tune mode) and in a Frame with Handles wired in
+- [x] Checked by hand on the Board, in the Outline (tune mode) and in a Frame with Handles wired in
 - [x] `GLOSSARY.md` (Frame, Outline) is updated where a decided behaviour differs from what it says
 
 ## Comments

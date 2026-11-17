@@ -4,7 +4,7 @@
 
 **Blocked by:** 08, 11
 
-**Status:** ready-for-human
+**Status:** done (hand checks approved 2026-11-10)
 
 Decided by the maintainer, 2026-11-09:
 
@@ -15,7 +15,7 @@ Decided by the maintainer, 2026-11-09:
 - [x] A rename still carries the selection (ADR 0002), and deleting then undoing your own selection behaves as today
 - [x] Delete, group, ungroup, copy, duplicate, pin, nudge and pass-through all take their nodes from one definition
 - [x] The decided tune-mode behaviour, with a Node test
-- [ ] Checked by hand with two tabs: delete in one, undo, look at the other's selection
+- [x] Checked by hand with two tabs: delete in one, undo, look at the other's selection
 
 ## Comments
 

@@ -90,7 +90,7 @@ Selection behaviours were decided on 2026-11-09 and are recorded in `issues/09` 
 
 Tickets 08–13 now have their implementation and automated evidence in the uncommitted `woodgreen` working tree based on `02ccdbd`; independent review and manual acceptance remain open. See [after-phase-2.md](after-phase-2.md) for the current module map, **608 passing Node tests**, real Chrome/two-tab integration checks, retained profiling artifacts and remaining limitations. Earlier partial-extraction comments are historical, not the current status.
 
-The big-Document pan checkpoint is **6.7 ms median / 21 Solid computations per move**, versus **13.1 ms / 3,789** in a fresh same-session `02ccdbd` archive run. Median pan is below the Phase 2 reference target, but the 20.8 ms maximum and 18.4 ms local-release sample remain. The stronger Phase 1 equal-small/large drag aspiration is not fully met (6.6 versus 5.3 ms, 425 versus 153 computations). No human visual/gesture acceptance is claimed.
+The big-Document pan checkpoint is **6.7 ms median / 21 Solid computations per move**, versus **13.1 ms / 3,789** in a fresh same-session `02ccdbd` archive run. Median pan is below the Phase 2 reference target, but the 20.8 ms maximum and 18.4 ms local-release sample remain. The stronger Phase 1 equal-small/large drag aspiration is not fully met (6.6 versus 5.3 ms, 425 versus 153 computations). Human visual/gesture acceptance was approved on 2026-11-10.
 
 ## Phase 3: shared modules under Components (three independent parts, M each)
 

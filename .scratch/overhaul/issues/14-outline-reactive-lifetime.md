@@ -1,6 +1,6 @@
 # 14: Keep Outline lists reactive across topology changes
 
-Status: ready-for-human
+Status: done (hand checks approved 2026-11-10)
 
 **Priority:** first Phase 5 delivery. **Blocked by:** none.
 
@@ -16,12 +16,12 @@ Extend `scripts/check-board-model.mjs` or a dedicated browser regression. Compar
 
 ## Acceptance
 
-- [ ] Regression fails before the fix for Frame changes with different group membership and component→steps→component regrouping.
-- [ ] Repeated Frame/regroup/sort/fold cycles, row additions/removals, rename/delete/undo and empty→nonempty transitions keep rendered IDs equal to model IDs.
-- [ ] After each cycle, current row clicks update Board selection, Outline highlight and Inspector consistently; Shift/Command semantics remain correct.
-- [ ] Embedded Display edits stay live; unaffected rows/Displays do not remount on selection-only changes; removal/unmount cleans up.
-- [ ] Both list levels fixed; similar constructions inspected and results documented.
-- [ ] Full Node suite and browser checks pass; manual repeated-Frame and regroup checks recorded separately.
+- [x] Regression fails before the fix for Frame changes with different group membership and component→steps→component regrouping.
+- [x] Repeated Frame/regroup/sort/fold cycles, row additions/removals, rename/delete/undo and empty→nonempty transitions keep rendered IDs equal to model IDs.
+- [x] After each cycle, current row clicks update Board selection, Outline highlight and Inspector consistently; Shift/Command semantics remain correct.
+- [x] Embedded Display edits stay live; unaffected rows/Displays do not remount on selection-only changes; removal/unmount cleans up.
+- [x] Both list levels fixed; similar constructions inspected and results documented.
+- [x] Full Node suite and browser checks pass; manual repeated-Frame and regroup checks recorded separately.
 
 ## Comments
 

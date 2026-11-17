@@ -4,14 +4,14 @@
 
 **Blocked by:** 07 (its profile says how much of the per-move cost is the Edge layout, which sets how far to go here), 08, 10
 
-**Status:** ready-for-human
+**Status:** done (hand checks approved 2026-11-10)
 
 - [x] `shown`, `position` and `port` are pure functions with Node tests: pinned nodes, the Frames grid, tune mode, each Focus step, hidden port names
 - [x] A pan step recomputes no Edge route unless an end is on a pinned node
 - [x] Moving one node recomputes the routes of its own Edges, and of Edges sharing a Tie with them, and no others
 - [x] A results change that alters no node's ports recomputes no route
 - [x] `tokenNumber` (`app/board.js:1196`) is not called per layout run: design tokens are read once and again only when they can change
-- [ ] Ties look and behave as before: slots, order, chains, the ⌥ gestures (`test/ties.test.js` passes unchanged; checked by hand)
+- [x] Ties look and behave as before: slots, order, chains, the ⌥ gestures (`test/ties.test.js` passes unchanged; checked by hand)
 - [x] Per-move cost for a node drag and a pan on `wg-third-doorway` is recorded under Comments
 
 ## Comments

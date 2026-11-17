@@ -4,7 +4,7 @@
 
 **Blocked by:** 06
 
-**Status:** ready-for-human
+**Status:** done (hand checks approved 2026-11-10)
 
 - [x] Pan, zoom, mode, level, Focus, panels, pinned, Spotlight, Spotlight lock and the three selection lists are each their own memo; a list keeps its identity when its items are equal
 - [x] A pan step does not re-run node views, the Inspector or the Outline (check with a computation count)

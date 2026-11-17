@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (so the index can be kept while `document.edges` keeps its identity)
 
-**Status:** ready-for-human
+**Status:** done (hand checks approved 2026-11-10)
 
 - [x] Building the index is one pass over the Edges; a lookup does not scan
 - [x] The honoured-Edge rule is stated once, and agrees with Evaluation for muted Edges, broken References (missing, kind) and Edge order (`test/broken-references.test.js`, `test/reference-edges.test.js`, `test/evaluation-semantics.test.js` pass unchanged)
