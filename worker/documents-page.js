@@ -78,11 +78,9 @@ export async function documentsPage(request, env, account) {
 	if (pathname === "/api/documents/previews" && method === "GET") {
 		const visible = new Set((await store.list(account.id)).map((entry) => entry.id));
 		if (isCloud(env)) for (const { id } of await listShared(env, account)) visible.add(id);
-		const times = {};
-		for (const id of visible) {
-			const head = await env.PREVIEWS.head(id);
-			if (head) times[id] = previewTime(head);
-		}
+		// All at once: one after another, each a round trip to R2, this took seconds for a few dozen Documents.
+		const heads = await Promise.all([...visible].map(async (id) => [id, await env.PREVIEWS.head(id)]));
+		const times = Object.fromEntries(heads.filter(([, head]) => head).map(([id, head]) => [id, previewTime(head)]));
 		return Response.json(times, { headers: { "cache-control": "no-store" } });
 	}
 

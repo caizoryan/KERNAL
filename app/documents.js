@@ -12,6 +12,15 @@ const head = document.querySelector(".documents-head");
 const switcher = ThemeSwitch();
 head.append(switcher);
 
+// The list is asked for at once, alongside who is signed in, not after: each is a round trip to the cloud.
+// `previews` is { "<id>": time } of the previews that exist, for the cards' image URLs (one request, instead of one
+// per card that has none), or null when the times could not be had. The cards do not wait for it.
+const askDocuments = () => ({
+	listed: fetch("/api/documents/details", { cache: "no-store" }).catch(() => null),
+	previews: fetch("/api/documents/previews", { cache: "no-store" }).then((response) => (response.ok ? response.json() : null)).catch(() => null),
+});
+const firstAsk = askDocuments();
+
 // In the cloud: who is signed in, and a way out. (The local Worker has no sign-in.)
 const me = await fetch("/api/account").then((response) => (response.ok ? response.json() : null)).catch(() => null);
 if (me?.mode === "cloud") {
@@ -153,14 +162,15 @@ function card(entry) {
 	const picture = mosaic(key);
 	// Asked for only where one exists, at a URL that names its time (the Worker lets a browser keep that for good),
 	// and only once the card is near the screen (`loading="lazy"` does not work for an image that is not on the page
-	// yet). `previewTimes` is null when the times could not be had: then ask anyway.
-	const made = previewTimes?.[key];
-	if (!previewTimes || made !== undefined) {
+	// yet). The times arrive after the card is shown; null when they could not be had: then ask anyway.
+	previewTimes.then((times) => {
+		const made = times?.[key];
+		if (times && made === undefined) return;
 		const src = `/api/documents/${encodeURIComponent(key)}/preview${made === undefined ? "" : `?v=${made}`}`;
 		const image = Object.assign(new Image(), { alt: "" });
 		image.addEventListener("load", () => picture.replaceWith(image));
 		nearScreen(card, () => (image.src = src));
-	}
+	});
 	const label = document.createElement("span");
 	const title = Object.assign(document.createElement("strong"), { textContent: name });
 	label.append(
@@ -211,14 +221,11 @@ function card(entry) {
 const documents = [];
 const items = new Map();
 let listError;
-// { "<id>": time } of the previews that exist, for the cards' image URLs (one request, instead of one per card that has none).
-let previewTimes = null;
-async function loadDocuments() {
-	const [listed, times] = await Promise.all([
-		fetch("/api/documents/details", { cache: "no-store" }).catch(() => null),
-		fetch("/api/documents/previews", { cache: "no-store" }).then((response) => (response.ok ? response.json() : null)).catch(() => null),
-	]);
-	previewTimes = times;
+// The preview times of the latest ask: a card made now attaches its image when they arrive.
+let previewTimes = firstAsk.previews;
+async function loadDocuments({ listed, previews } = askDocuments()) {
+	previewTimes = previews;
+	listed = await listed;
 	listError?.remove();
 	if (!listed?.ok) {
 		listError = Object.assign(document.createElement("p"), { className: "documents-error", textContent: `Could not list your Documents (${listed?.status ?? "offline"}): ${listed ? (await listed.text()).slice(0, 200) : "the server did not answer"}` });
@@ -253,11 +260,14 @@ sort.addEventListener("change", () => {
 	show();
 });
 search.addEventListener("input", show);
-await loadDocuments();
+// Shared with me and the trash are asked for now too, not after my own Documents are drawn.
+const sharedAsked = me?.mode === "cloud" ? fetch("/api/documents/shared").then((response) => (response.ok ? response.json() : [])).catch(() => []) : null;
+showTrash();
+await loadDocuments(firstAsk);
 
 // Documents shared with me (cloud): listed apart, newest first, opening like my own.
-if (me?.mode === "cloud") {
-	const shared = await fetch("/api/documents/shared").then((response) => (response.ok ? response.json() : [])).catch(() => []);
+if (sharedAsked) {
+	const shared = await sharedAsked;
 	if (shared.length) {
 		const list = document.querySelector(".documents-shared");
 		list.append(...shared.map((entry) => card(entry)));
@@ -285,7 +295,6 @@ async function showTrash() {
 	);
 	list.hidden = document.querySelector(".documents-trash-title").hidden = trashed.length === 0;
 }
-showTrash();
 
 form.addEventListener("submit", async (event) => {
 	event.preventDefault();
