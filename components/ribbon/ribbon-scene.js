@@ -2,9 +2,9 @@
 // show the same picture: the strip with its marks painted along it, two lights, and a
 // camera aimed by `yaw`, `pitch` and `zoom` at the frame's shape (`frameWidth` × `frameHeight`).
 //
-// The ribbon's shape arrives as a mesh (ribbon.js, ribbonMesh): a coil, or a strip stood up along
-// a plan. One tile of marks is painted onto a canvas and repeated along the ribbon by the texture,
-// so a long ribbon keeps its marks sharp; `offset` slides the texture along without repainting.
+// The ribbon's shape arrives as a mesh (ribbon.js, ribbonMesh): a strip stood up along a plan. One
+// tile of marks is painted onto a canvas and repeated along the ribbon by the texture, so a long
+// ribbon keeps its marks sharp; `offset` slides the texture along without repainting.
 //
 // createRibbonRuntime is the output's renderer (one per node, kept in its resource slot): it draws
 // the scene onto an offscreen canvas the node outputs as a bitmap mark. The Display makes its own
@@ -51,9 +51,9 @@ export function createRibbonScene(renderer) {
 	const sun = new THREE.DirectionalLight(0xffffff, 1.5);
 	sun.position.set(-0.6, 0.8, 1);
 	scene.add(sun);
-	// The ribbon; a coil is leaned `tilt` degrees in the picture plane.
-	const coil = new THREE.Group();
-	scene.add(coil);
+	// The ribbon.
+	const ribbon = new THREE.Group();
+	scene.add(ribbon);
 
 	const texCanvas = document.createElement("canvas");
 	const texture = new THREE.CanvasTexture(texCanvas);
@@ -101,7 +101,7 @@ export function createRibbonScene(renderer) {
 	const build = (next) => {
 		if (next === built && mesh) return;
 		built = next;
-		for (const child of [...coil.children]) coil.remove(child);
+		for (const child of [...ribbon.children]) ribbon.remove(child);
 		mesh?.geometry.dispose();
 		const geometry = new THREE.BufferGeometry();
 		geometry.setAttribute("position", new THREE.Float32BufferAttribute(next.position, 3));
@@ -111,17 +111,17 @@ export function createRibbonScene(renderer) {
 		mesh = { geometry, front: new THREE.Mesh(geometry), plain: new THREE.Mesh(geometry), print: new THREE.Mesh(geometry) };
 		// The back's print is drawn after its plain colour, over it.
 		mesh.print.renderOrder = 1;
-		coil.add(mesh.front, mesh.plain, mesh.print);
+		ribbon.add(mesh.front, mesh.plain, mesh.print);
 	};
 
 	return {
 		scene,
 		camera,
-		coil,
+		ribbon,
 		// `inputs` are the node's resolved inputs, `mesh` its shape (ribbonMesh) and `marks` the
 		// marks for one tile. `redraw` is called when an image the marks need arrives late.
 		update({ inputs, mesh: shape, marks, redraw }) {
-			const { width, paper, back, background, shadow, showThrough, offset = 0, tilt = 0 } = inputs;
+			const { width, paper, back, background, shadow, showThrough, offset = 0 } = inputs;
 			const { length } = shape;
 			const tile = tileLength(inputs, length);
 			paint({ marks, tile, width, paper }, redraw);
@@ -142,8 +142,6 @@ export function createRibbonScene(renderer) {
 			// slid `offset` points along.
 			texture.repeat.set(Math.max(length, 1e-6) / tile, 1);
 			texture.offset.set(-(offset || 0) / tile, 0);
-			// A plan stands on its floor, so only a coil leans.
-			coil.rotation.z = inputs.shape === "plan" ? 0 : (tilt || 0) * DEG;
 			scene.background = isNone(background) ? null : css(background, "#f4f2ee");
 		},
 		aim(inputs, { aspect = inputs.frameWidth / inputs.frameHeight, fov = FOV } = {}) {

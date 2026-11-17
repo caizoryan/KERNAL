@@ -185,7 +185,7 @@ export function RibbonDisplay({ data, result, editFields }) {
 		"div.accordion",
 		stage,
 		h("div.accordion-bar", [
-			h("span", () => `${inputs().shape === "plan" ? "plan" : `${inputs().turns ?? 0} turns`} · ${Math.round(result()?.outputs?.length ?? 0)} pt long`),
+			h("span", () => `${Math.round(result()?.outputs?.length ?? 0)} pt long`),
 			h("button", { onClick: reset }, "Reset view"),
 		]),
 	);
