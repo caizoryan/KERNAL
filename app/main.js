@@ -49,6 +49,11 @@ const accountAnswer = fetch("/api/account")
 const trustAnswer = fetch("/api/trust")
 	.then((response) => (response.ok ? response.json() : { trusted: [], canChange: false }))
 	.catch(() => ({ trusted: [], canChange: false }));
+// The Document is asked for now too, not once the versions, the Account and Trust have answered: on the
+// cloud each is a round trip, and a freshly started Worker takes a while over the versions. The socket
+// reads the username as entries arrive, so it need not wait for the Account.
+let username = null;
+const channel = connect(name, viewer, () => username);
 // { "core/add": id }, or null where there are no versions (404). Any other failure is
 // a real one: it shows, rather than passing for that.
 const offered = await loading.run("finding component versions", () =>
@@ -63,7 +68,7 @@ loading.step("opening the Document");
 // With accounts (the cloud) the server authors this tab's edits as its Account's username.
 const account = await accountAnswer;
 linkBanner(name);
-const username = account?.mode === "cloud" ? account.username : null;
+username = account?.mode === "cloud" ? account.username : null;
 // Trust (ADR 0023): before other people's component code is imported the person is asked. Signed-in
 // answers are saved in the cloud; a signed-out visitor's (or the Local server's, where Trust cannot be
 // changed) last for this tab. Core and the person's own versions never ask; with no versions there is nothing to ask.
@@ -77,7 +82,6 @@ const trustGate = versioned
 			remember: (who) => fetch(`/api/trust/${encodeURIComponent(who)}`, { method: "PUT" }),
 		})
 	: null;
-const channel = connect(name, viewer, username);
 const { document, recent, connected, transact, preview, undo, redo, snapshot, view, setView } = channel;
 addEventListener("resize", () => {
 	if (view() !== undefined) setView({ ...view(), viewport: { width: innerWidth, height: innerHeight } });

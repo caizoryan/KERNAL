@@ -16,8 +16,10 @@ const RECENT = 20;
 
 // `viewer` identifies this tab: it authors the tab's transactions and keys its view state.
 // `username` is the signed-in Account's, in the cloud: the server then authors this tab's
-// Transactions, undo and redo as that username, so entries by it are this person's own.
+// Transactions, undo and redo as that username, so entries by it are this person's own. It may be a
+// function, read as entries arrive, so the socket can open before the Account has answered.
 export function connect(name, viewer, username = null) {
+	const usernameNow = typeof username === "function" ? username : () => username;
 	const author = viewer;
 	const [document, setDocument] = createSignal(null);
 	const [recent, setRecent] = createSignal([]); // latest Log entries, newest last
@@ -148,8 +150,9 @@ export function connect(name, viewer, username = null) {
 			// This tab's own rename already moved its view when it was sent; any other (or an undo) moves it now.
 			batch(() => {
 				if (!own && view()) {
-					const mine = username !== null && message.entry.author === username;
-					const next = receiveView(view(), after, message.entry, mine ? username : viewer, before);
+					const me = usernameNow();
+					const mine = me !== null && message.entry.author === me;
+					const next = receiveView(view(), after, message.entry, mine ? me : viewer, before);
 					if (next !== view()) updateView(next);
 				}
 				setRecent([...recent().slice(-(RECENT - 1)), message.entry]);
