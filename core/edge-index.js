@@ -1,6 +1,7 @@
 // One ordered index of the Document's Edges, in edge order (/core/edge-order.js). Entries are [id, edge], as in Object.entries.
 import { edgeEligible } from "./edge-rule.js";
 import { orderedEdges } from "./edge-order.js";
+import { expressionReferences, isExpressionSource } from "./expression.js";
 const EMPTY = Object.freeze([]);
 
 export function edgeIndex(edges = {}, nodeIds = [], results = {}) {
@@ -13,7 +14,7 @@ export function edgeIndex(edges = {}, nodeIds = [], results = {}) {
 	for (const [id, edge] of orderedEdges(edges)) {
 		const entry = [id, edge];
 		add(incoming, edge.to.node, entry);
-		add(outgoing, edge.from.node, entry);
+		for (const source of sourceNodes(edge)) add(outgoing, source, entry);
 		const input = key(edge.to.node, edge.to.input);
 		add(inputs, input, entry);
 		add(outputs, key(edge.from.node, edge.from.output), entry);
@@ -29,9 +30,16 @@ export function edgeIndex(edges = {}, nodeIds = [], results = {}) {
 		reason: (id) => reasons.get(id)?.reason,
 		feeding: (node, input) => ({ honoured: honoured.get(key(node, input)) ?? null, ...(broken.get(key(node, input)) ?? { broken: undefined, brokenEdge: null }) }),
 		// Focus ignores Variables and missing endpoints, but includes muted Edges.
-		neighbours: (node, direction) => (direction === 'in' ? incoming.get(node) : outgoing.get(node) ?? EMPTY)?.filter(([, edge]) => nodes.has(edge.from.node) && nodes.has(edge.to.node)).map(([, edge]) => direction === 'in' ? edge.from.node : edge.to.node) ?? EMPTY,
+		// An Expression's neighbours upstream are the nodes its References read from.
+		neighbours: (node, direction) =>
+			direction === 'in'
+				? (incoming.get(node) ?? EMPTY).flatMap(([, edge]) => (nodes.has(edge.to.node) ? sourceNodes(edge).filter((source) => nodes.has(source)) : []))
+				: (outgoing.get(node) ?? EMPTY).filter(([, edge]) => nodes.has(edge.to.node)).map(([, edge]) => edge.to.node),
 	};
 }
+
+// The nodes an edge reads from: its source node, or every node an Expression refers to (Variables aside).
+const sourceNodes = (edge) => (isExpressionSource(edge.from) ? [...new Set(expressionReferences(edge.from.expression).filter((ref) => ref.node !== undefined).map((ref) => ref.node))] : [edge.from.node]);
 
 export function brokenResults(rows) {
  const results = {};

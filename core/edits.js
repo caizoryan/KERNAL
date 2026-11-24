@@ -4,7 +4,8 @@
 import { applyTransaction } from "./operations.js";
 import { isVariableSource } from "./evaluate.js";
 import { componentName } from "./component-versions.js";
-import { withEdgeOrder, orderEdges } from "./edge-order.js";
+import { withEdgeOrder, orderEdges, orderedEdges } from "./edge-order.js";
+import { expressionError, isExpressionSource, rewriteReferences } from "./expression.js";
 
 export function addNode(document, { id, component, x, y }) {
 	return { name: `add ${component}`, operations: [insert(["nodes", id], { component, x, y, data: {} })] };
@@ -130,7 +131,7 @@ export function replaceNodes(document, components, ids, { component, newId }) {
 		if (toNew && !keeps(edge.to.node, "inputs", edge.to.input)) continue;
 		const id = unused(taken, newId);
 		taken[id] = true;
-		edgeOperations.push(insert(["edges", id], { ...structuredClone(edge), from: { ...edge.from, node: fromNew ?? edge.from.node }, to: { ...edge.to, node: toNew ?? edge.to.node } }));
+		edgeOperations.push(insert(["edges", id], { ...structuredClone(edge), from: movedSource(edge.from, renamed), to: { ...edge.to, node: toNew ?? edge.to.node } }));
 	}
 	// Remove the old nodes with their connections, then put the new ones into the old ones' clusters.
 	const removal = nodeRemovals(document, Object.keys(renamed)).filter((op) => op.path[0] !== "clusters");
@@ -166,7 +167,7 @@ export function swapConnections(document, components, [a, b], results = {}) {
 		const [from, to] = [other[edge.from.node], other[edge.to.node]];
 		if (!from && !to) continue;
 		if ((from && !fits(edge.from.node, "outputs", edge.from.output)) || (to && !fits(edge.to.node, "inputs", edge.to.input))) continue;
-		operations.push(set(["edges", id], { ...structuredClone(edge), from: { ...edge.from, node: from ?? edge.from.node }, to: { ...edge.to, node: to ?? edge.to.node } }));
+		operations.push(set(["edges", id], { ...structuredClone(edge), from: movedSource(edge.from, other), to: { ...edge.to, node: to ?? edge.to.node } }));
 	}
 	if (!operations.length) return null;
 	const [first, second] = [document.nodes[a], document.nodes[b]];
@@ -192,7 +193,7 @@ export function mergeNodes(document, components, [a, b], results = {}) {
 	for (const [id, edge] of Object.entries(document.edges)) {
 		if (edge.from.node !== a && edge.to.node !== a) continue;
 		if (edge.from.node === b || edge.to.node === b) continue; // left for removeNodes to drop
-		const moved = { ...structuredClone(edge), from: { ...edge.from, node: edge.from.node === a ? b : edge.from.node }, to: { ...edge.to, node: edge.to.node === a ? b : edge.to.node } };
+		const moved = { ...structuredClone(edge), from: movedSource(edge.from, { [a]: b }), to: { ...edge.to, node: edge.to.node === a ? b : edge.to.node } };
 		if (kept.some((other) => same(other, moved))) continue;
 		if (edge.from.node === a && edge.from.output !== undefined) {
 			const declared = typeof spec?.outputs === "object" && edge.from.output in spec.outputs;
@@ -296,13 +297,16 @@ export function removeSelection(document, { nodes = [], edges = [], ties = [] })
 // An edge always names both ports. Dropped on an "ANY" node (a function or variable), which has
 // no fixed slots, it takes the output's name as its input.
 export function connect(document, { id, from, to, reference }) {
-	// A Reference may come from a Variable, `from: { variable }`, which has no output to name.
-	const variable = isVariableSource(from);
+	if (isExpressionSource(from)) return setExpression(document, { id, to, expression: from.expression });
+	// A Reference may come from a Variable, `from: { variable }`, which has no output to name, or a
+	// node's field, `from: { node, field }` (a Field Reference).
+	const variable = isVariableSource(from) || from.field !== undefined;
+	if (variable && from.field !== undefined && from.node === undefined) throw new Error("a Field Reference needs its node (from.node)");
 	if (from.output === undefined && !variable) return { name: "connect", operations: [] };
-	if (variable && !reference) throw new Error("a Variable can only be connected as a Reference (reference: true)");
-	if (variable && to.input === undefined) throw new Error("a Reference from a Variable needs the target input (to.input)");
+	if (variable && !reference) throw new Error(`a ${from.field !== undefined ? "field" : "Variable"} can only be connected as a Reference (reference: true)`);
+	if (variable && to.input === undefined) throw new Error(`a Reference from a ${from.field !== undefined ? "field" : "Variable"} needs the target input (to.input)`);
 	to = { ...to, input: to.input ?? from.output };
-	const sameSource = (other) => (variable ? other.variable === from.variable : !isVariableSource(other) && other.node === from.node && other.output === from.output);
+	const sameSource = (other) => (isVariableSource(from) ? other.variable === from.variable : !isVariableSource(other) && other.node === from.node && other.output === from.output && other.field === from.field);
 	const same = Object.values(document.edges).some((edge) => sameSource(edge.from) && edge.to.node === to.node && edge.to.input === to.input);
 	if (same || from.node === to.node) return { name: "connect", operations: [] };
 	return { name: "connect", operations: withEdgeOrder(document, [insert(["edges", id], reference ? { from, to, reference: true } : { from, to })]) };
@@ -347,6 +351,32 @@ export function setReference(document, ids, reference) {
 		.filter((id) => document.edges[id] && !document.edges[id].reference !== !reference)
 		.map((id) => (reference ? insert(["edges", id, "reference"], true) : remove(["edges", id, "reference"])));
 	return { name: reference ? "make reference" : "draw as edge", operations };
+}
+
+// An Expression (ADR 0029) into `to` ({ node, input }), replacing every edge feeding it, as one
+// Transaction. Text that doesn't parse is refused, so it is never stored. The Expression takes the
+// order key of the first edge it replaces, so a collecting input keeps its order.
+export function setExpression(document, { id, to, expression }) {
+	refuseUnparsed(expression);
+	if (!to?.node || to.input === undefined) throw new Error("an Expression needs its target node and input (to.node, to.input)");
+	const feeding = orderedEdges(document.edges).filter(([, edge]) => edge.to.node === to.node && edge.to.input === to.input);
+	const order = feeding[0]?.[1].order;
+	const edge = { from: { expression }, to: { node: to.node, input: to.input }, reference: true, ...(order !== undefined && { order }) };
+	const removed = removeEdges(document, feeding.map(([edgeId]) => edgeId)).operations;
+	return { name: "set expression", operations: [...removed, ...withEdgeOrder(applyTransaction(document, { operations: removed }), [insert(["edges", id], edge)])] };
+}
+
+// A new text for the Expression on edge `id`. Text that doesn't parse is refused.
+export function editExpression(document, id, expression) {
+	refuseUnparsed(expression);
+	const edge = document.edges[id];
+	if (!edge || !isExpressionSource(edge.from)) throw new Error(`edge "${id}" isn't an Expression`);
+	return { name: "edit expression", operations: edge.from.expression === expression ? [] : [set(["edges", id, "from", "expression"], expression)] };
+}
+
+function refuseUnparsed(expression) {
+	const error = expressionError(expression);
+	if (error) throw new Error(`the expression doesn't parse: ${error.message}${error.at !== undefined ? ` (at ${error.at})` : ""}`);
 }
 
 // Mutes edges, or unmutes them when all are muted already. A muted edge stays in the Document but
@@ -487,6 +517,10 @@ export function renameNode(document, id, newId) {
 	];
 	for (const [edgeId, edge] of Object.entries(document.edges)) {
 		if (edge.from.node === id) operations.push(set(["edges", edgeId, "from", "node"], newId));
+		if (isExpressionSource(edge.from)) {
+			const text = movedSource(edge.from, { [id]: newId }).expression;
+			if (text !== edge.from.expression) operations.push(set(["edges", edgeId, "from", "expression"], text));
+		}
 		if (edge.to.node === id) operations.push(set(["edges", edgeId, "to", "node"], newId));
 	}
 	for (const [clusterId, cluster] of Object.entries(document.clusters ?? {})) {
@@ -578,7 +612,7 @@ export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newI
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
 	}
 	for (const edge of edges) {
-		const from = { ...edge.from, node: renamed[edge.from.node] ?? edge.from.node };
+		const from = movedSource(edge.from, renamed);
 		const to = { ...edge.to, node: renamed[edge.to.node] };
 		operations.push(insert(["edges", unused(document.edges, newId)], { ...retied(edge, cloned.renamed), from, to }));
 	}
@@ -610,7 +644,7 @@ export function duplicateNodes(document, ids, { dx, dy, newId, connections = tru
 	operations.push(...cloned.operations);
 	const taken = { ...document.edges };
 	for (const edge of touching) {
-		const from = { ...edge.from, node: renamed[edge.from.node] ?? edge.from.node };
+		const from = movedSource(edge.from, renamed);
 		const to = { ...edge.to, node: renamed[edge.to.node] ?? edge.to.node };
 		const id = unused(taken, newId);
 		taken[id] = true;
@@ -624,6 +658,14 @@ function unused(taken, newId) {
 	do id = newId();
 	while (id in taken);
 	return id;
+}
+
+// An edge's source with its nodes renamed by `renamed` ({ old: new }): the node of an output or field,
+// or each node an Expression's text refers to. A Variable has no node.
+function movedSource(from, renamed) {
+	if (isExpressionSource(from)) return { expression: rewriteReferences(from.expression, (ref) => (ref.node !== undefined && renamed[ref.node] ? { ...ref, node: renamed[ref.node] } : ref)) };
+	if (isVariableSource(from)) return { ...from };
+	return { ...from, node: renamed[from.node] ?? from.node };
 }
 
 const set = (path, value) => ({ type: "set", path, value });

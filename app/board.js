@@ -37,6 +37,7 @@
 import h from "solid-js/h";
 import { For, Show, batch, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { withDefaults } from "/core/evaluate.js";
+import { expressionReferences, isExpressionSource } from "/core/expression.js";
 import { componentName, findComponent, isCore } from "/core/component-versions.js";
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
@@ -90,6 +91,9 @@ const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 // `people`/`username`: who else has the Document open, and who I am (accounts only): their selections are drawn in their colours.
 // `cursors`/`cursor`/`viewer`: other people's pointers to draw, a way to tell the room where mine is, and this tab's id (to hide my own).
+// The node a Reference marker selects: its source, or the first node an Expression reads.
+const sourceNode = (from) => (isExpressionSource(from) ? expressionReferences(from.expression).find((ref) => ref.node !== undefined)?.node : from.node);
+
 export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, people = () => [], username = null, cursors = () => ({}), cursor = () => {}, viewer = null, followed = () => null, camera = () => null, stopFollowing = () => {} }) {
 	const others = createMemo(() => otherSelections(people(), username));
 	const pointers = createMemo(() => otherCursors(cursors(), { viewer, username }));
@@ -305,6 +309,20 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	let element;
 	const toBoard = (clientX, clientY) => screenToBoard(relativePoint({ x: clientX, y: clientY }, element.getBoundingClientRect()), geometry());
+
+	// An Expression's References drawn faintly, like a Reference, from each node it reads to its input
+	// (ADR 0029): { key, from, to: { node, input } } per node, while both ends are on the Board.
+	const expressionLinks = createMemo(() =>
+		Object.entries(read.edges()).flatMap(([id, edge]) =>
+			isExpressionSource(edge.from) && !edge.muted && edge.to.node in read.nodes()
+				? [...new Set(expressionReferences(edge.from.expression).map((ref) => ref.node))]
+						.filter((node) => node !== undefined && node in read.nodes())
+						.map((node) => ({ key: `${id}\0${node}`, from: node, to: edge.to }))
+				: []
+		),
+		[],
+		{ equals: (a, b) => a.length === b.length && a.every((link, i) => link.key === b[i].key) }
+	);
 
 	const tieShown = (id) => routes.tie(id)?.edges.some((edge) => shown(read.edge(edge)?.from.node) && shown(read.edge(edge)?.to.node));
 
@@ -829,7 +847,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			references: (input) =>
 				indexedEdges().input(id, input)
 					.filter(([, edge]) => edge.reference && !edge.muted)
-					.map(([edgeId, edge]) => ({ source: sourceLabel(edge.from), node: edge.from.node, variable: edge.from.variable, reason: reasonOf(id, edgeId) })),
+					.map(([edgeId, edge]) => ({ source: sourceLabel(edge.from), node: sourceNode(edge.from), variable: edge.from.variable, reason: reasonOf(id, edgeId) })),
 			// A Variable is selected through its writer.
 			onReference: (source, variable) => {
 				if (variable === undefined) return source in read.nodes() && select([source]);
@@ -927,6 +945,13 @@ export function Board({ document, components, results, transact, preview, view, 
 						onMute: () => run(muteEdges(document(), [id])),
 						onMuteHandles: () => run(muteHandles(document(), [id])),
 					})
+				),
+				h(For, { each: expressionLinks }, (link) =>
+					h(
+						"g.edge.reference.expression-link",
+						{ classList: () => ({ related: [link.from, link.to.node].some((node) => selectedNodes().includes(node)), "focus-hidden": !shown(link.from) || !shown(link.to.node) }) },
+						h("path.edge-line", { d: () => routePath([port(link.from, "output"), port(link.to.node, "input", link.to.input)], edgeShape()), "marker-end": "url(#edge-arrow)" })
+					)
 				),
 				h(For, { each: tieIds }, (id) =>
 					TieView({
@@ -1307,7 +1332,8 @@ function NodeView({
 									onPointerDown: (event) => event.stopPropagation(),
 									onClick: (event) => (event.stopPropagation(), onReference(reference.node, reference.variable)),
 								},
-								"@"
+								// `@` for an output or Variable, `#` for a field, `=` for an Expression.
+								reference.source[0]
 							)
 						)
 					)

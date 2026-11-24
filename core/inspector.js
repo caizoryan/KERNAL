@@ -12,6 +12,7 @@
 
 import { edgeIndex } from "./edge-index.js";
 import { isVariableSource, withDefaults } from "./evaluate.js";
+import { formatReference, isExpressionSource } from "./expression.js";
 
 export function inspect(document, components, selection, results = {}, index = edgeIndex(document.edges, Object.keys(document.nodes), results)) {
 	const entries = new Map();
@@ -32,13 +33,14 @@ export function inspect(document, components, selection, results = {}, index = e
 			const found = index.feeding(id, name);
 			const broken = isWired ? undefined : found.broken;
 			const edge = isWired ? found.honoured : broken ? found.brokenEdge : null;
-			const { source, reference } = edge ? describeEdge(edge) : {};
+			const { source, reference, expression } = edge ? describeEdge(edge) : {};
+			const message = broken ? (results[id]?.broken ?? []).find((other) => other.edge === edge?.[0])?.message : undefined;
 			const row = rows.find((other) => other.wired === isWired && other.source === source && other.reference === reference && other.broken === broken?.reason && equal(other.value, value));
 			if (row) {
 				row.nodes.push(id);
 				if (edge) row.edges.push(edge[0]);
-			} else if (broken) rows.push({ value, nodes: [id], wired: false, source, reference, edges: [edge[0]], broken: broken.reason });
-			else rows.push(isWired ? { value, nodes: [id], wired: true, source, reference, edges: [edge?.[0]].filter(Boolean) } : { value, nodes: [id], wired: false });
+			} else if (broken) rows.push({ value, nodes: [id], wired: false, source, reference, ...(expression !== undefined && { expression }), edges: [edge[0]], broken: broken.reason, ...(message && { message }) });
+			else rows.push(isWired ? { value, nodes: [id], wired: true, source, reference, ...(expression !== undefined && { expression }), edges: [edge?.[0]].filter(Boolean) } : { value, nodes: [id], wired: false });
 		}
 	}
 	return [...entries.values()];
@@ -46,9 +48,10 @@ export function inspect(document, components, selection, results = {}, index = e
 
 // What a row or connection says about an edge: its id, `from`, chip text and whether it's a Reference,
 // and the reason it is broken if it is (from the node's `broken` list).
-const describeEdge = ([id, edge], brokenList = []) => ({ id, from: edge.from, source: sourceLabel(edge.from), reference: !!edge.reference, broken: brokenList.find((other) => other.edge === id)?.reason });
+const describeEdge = ([id, edge], brokenList = []) => ({ id, from: edge.from, source: sourceLabel(edge.from), reference: !!edge.reference, ...(isExpressionSource(edge.from) && { expression: edge.from.expression }), broken: brokenList.find((other) => other.edge === id)?.reason });
 
-export const sourceLabel = (from) => (isVariableSource(from) ? `@${from.variable}` : `@${from.node}.${from.output}`);
+// The chip text: `@node.output`, `#node.field`, `@variable`, or an Expression's `=text`.
+export const sourceLabel = (from) => (isExpressionSource(from) ? `=${from.expression}` : formatReference(from));
 
 // inspect()'s entries as sections the Inspector shows under foldable headers: [{ group, entries }].
 // Ungrouped entries come first in one section with group null (shown without a header), then each

@@ -24,7 +24,15 @@ _Avoid_: index, position
 
 **Reference**:
 An edge made by picking a source from the `@` search in an input's Inspector row, instead of drawing it. The Board marks its input with `@` and draws it, faintly, only while either end is selected. `@name` is a Variable; `@node.output` is a node's output, and a node is never referred to without its output. It is an edge in every other way, except that it outlives its source: deleting the source leaves it broken, and it works again once a node or Variable of that name exists.
-_Avoid_: link, binding, expression
+_Avoid_: link, binding, expression (which is an Expression)
+
+**Field Reference**:
+A Reference to a node's field instead of an output, `#node.field`, picked from the `#` search in an input's Inspector row or typed in an Expression. It reads what the node received for that field (its own value when nothing feeds it), so a field the component doesn't output can still be shared: `#circle.x`. Stored as an edge `from: { node, field }`; broken, like any Reference, while the node or field is missing or the field's kind isn't the input's.
+_Avoid_: data link, property reference
+
+**Expression**:
+A formula typed after `=` in an input's Inspector row, such as `=1+1` or `=@circle.x + 15`, whose value feeds the input as an edge's would. It combines numbers, text in quotes, colours, References and Field References, arithmetic and a few functions (ADR 0029), and fills number, string and colour inputs. Stored as an edge from its text, it is a Reference in every other way: the Board marks its input `=`, and it is broken, falling back to the node's own value, while any Reference in it is missing or its result can't fill the input.
+_Avoid_: formula, computed field, binding
 
 **Muted edge**:
 An edge kept in the Document that evaluation treats as no connection: its input falls back to node data. Toggled by the dot near the edge's end on the Board.
@@ -219,7 +227,7 @@ _Avoid_: wire tie, zip tie, reroute, dot, junction, control point
 One connected client looking at a Document: a browser tab or an agent.
 
 **Inspector**:
-The hideable panel beside the Board showing a row for every input of the selected nodes: a Control for each field, and for inputs without a field only where they come from. With several selected, each field appears once with one row per distinct value; editing a row changes every node holding that value. An input fed by an edge, drawn or a Reference, shows where it comes from as `@node.output` or `@variable`.
+The hideable panel beside the Board showing a row for every input of the selected nodes: a Control for each field, and for inputs without a field only where they come from. With several selected, each field appears once with one row per distinct value; editing a row changes every node holding that value. An input fed by an edge, drawn or a Reference, shows where it comes from as `@node.output` or `@variable`; one fed by an Expression shows its text, `=…`, edited in place.
 _Avoid_: properties panel, sidebar
 
 **View state**:

@@ -1539,7 +1539,7 @@ button.button:disabled {
 	flex-basis: 100%;
 }
 
-.inspector-row.searching > :not(.reference-search) {
+.inspector-row.searching > :not(.reference-search):not(.expression-editor) {
 	display: none;
 }
 
@@ -3623,4 +3623,39 @@ a.icon-button:hover {
 }
 @media (prefers-reduced-motion: reduce) {
 	.live-cursor { transition: none; }
+}
+
+/* An Expression being written in place of an input's row (expression-editor.js, ADR 0029). */
+.expression-editor {
+	flex: 1;
+	min-width: 0;
+}
+
+.expression-field {
+	display: flex;
+	align-items: baseline;
+	gap: var(--space-small);
+	color: var(--blue);
+}
+
+.expression-field input {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--mono, monospace);
+}
+
+.expression-field.invalid {
+	color: var(--red);
+}
+
+.expression-error {
+	margin: var(--space-small) 0 0;
+	color: var(--red);
+	font-size: 0.9em;
+}
+
+.chip-value {
+	flex: none;
+	opacity: 0.7;
+	color: var(--paper-ink, inherit);
 }

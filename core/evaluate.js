@@ -1,6 +1,7 @@
 import { edgeEligible } from "./edge-rule.js";
 import { isCore } from "./component-versions.js";
 import { orderedEdges } from "./edge-order.js";
+import { evaluateExpression, expressionReferences, fitExpressionValue, isExpressionSource, parseCached } from "./expression.js";
 // Evaluation (seam 1): computes every node's outputs from a Document. DOM-free and pure:
 // it never writes into the Document. Results are { [nodeId]: { outputs, inputs, wired } | { error } }:
 // `inputs` is what the Transform received and `wired` lists the input slots fed by an edge or variable.
@@ -210,13 +211,15 @@ function run(document, components, options, dirty, previous) {
 	}
 	for (const [id, broken] of Object.entries(brokenByNode)) {
 		const carriedOver = dirty && !dirty.has(id) && id in previous;
-		if (!carriedOver && !(options.seeds && id in options.seeds)) results[id] = { ...results[id], broken };
+		if (!carriedOver && !(options.seeds && id in options.seeds)) results[id] = { ...results[id], broken: [...(results[id]?.broken ?? []), ...broken] };
 	}
 	return results;
 }
 
 function evaluateNode(id, node, components, edges, results, options) {
-	const result = evaluateOutputs(id, node, components, edges, results, options);
+	const evaluated = evaluateOutputs(id, node, components, edges, results, options);
+	const failing = expressionFailures(id, components[node.component], edges, results);
+	const result = failing.length ? { ...evaluated, broken: failing } : evaluated;
 	const handles = forwardedHandles(id, node, components[node.component], edges, results, result);
 	return handles ? { ...result, handles } : result;
 }
@@ -247,7 +250,7 @@ function evaluateOutputs(id, node, components, edges, results, options) {
 				// Asks for this node (or the function call it runs inside) to be evaluated again.
 				invalidate: () => options.invalidate?.(options.owner ?? id),
 				...(component.time && { time }),
-				...(component.packetInputs && { packets: packets(id, edges, results) }),
+				...(component.packetInputs && { packets: packets(id, edges, results, component) }),
 			})),
 			inputs,
 			wired,
@@ -355,7 +358,9 @@ function passThrough(id, component, inputs, edges) {
 // Outline (/core/outline.js), which lists what feeds a Frame by walking these same edges.
 export function evaluationEdges(document, components) {
 	const writers = variableWriters(document, components);
-	const edges = liveEdges(document, components).flatMap((edge) => {
+	const edges = liveEntries(document, components).flatMap(([edgeId, edge]) => {
+		if (isExpressionSource(edge.from)) return expressionEdges(edgeId, edge, document, components, writers);
+		if (edge.from.field !== undefined) return [{ ...edge, from: { ...edge.from, stored: storedValue(document, components, edge.from) } }];
 		if (!isVariableSource(edge.from)) return [edge];
 		const writer = writers.get(edge.from.variable);
 		return writer === undefined ? [] : [{ ...edge, from: { node: writer, output: "value" } }];
@@ -419,7 +424,7 @@ function callFunction(name, inputs, document, components, outerResults, options)
 	// Inputs wired into a function body from outside are read from this evaluation, while
 	// every body node is evaluated afresh with the call's own entry packet.
 	for (const edge of evaluationEdges(document, components)) {
-		if (!ids.has(edge.to.node) || ids.has(edge.from.node)) continue;
+		if (!ids.has(edge.to.node) || edge.from.node === undefined || ids.has(edge.from.node)) continue;
 		const source = edge.from.node;
 		nodes[source] = document.nodes[source];
 		seeds[source] = outerResults[source] ?? options.rootResults[source] ?? { outputs: {} };
@@ -450,10 +455,73 @@ export function functionPorts(document, components, id) {
 }
 
 function liveEdges(document, components) {
+	return liveEntries(document, components).map(([, edge]) => edge);
+}
+
+function liveEntries(document, components) {
 	const nodes = new Set(Object.keys(document.nodes));
-	return orderedEdges(document.edges)
-		.map(([, edge]) => edge)
-		.filter((edge) => edgeEligible(edge, nodes, edge.reference && brokenReason(edge, document, components)));
+	return orderedEdges(document.edges).filter(([, edge]) => edgeEligible(edge, nodes, edge.reference && brokenReason(edge, document, components)));
+}
+
+// ---- Expressions (ADR 0029) and Field References. An Expression's edge has no source node: it
+// carries its parsed text and where each of its References reads from (a Variable's writer, a node's
+// output or field), and one dependency edge per source node puts it after them. A Field Reference
+// (`#node.field`) reads what the node received for that field, else what its data holds.
+const referenceKey = (ref) => JSON.stringify([ref.node, ref.output, ref.field, ref.variable]);
+
+function expressionEdges(edgeId, edge, document, components, writers) {
+	const { tree } = parseCached(edge.from.expression);
+	const sources = new Map();
+	for (const ref of expressionReferences(edge.from.expression)) {
+		if (isVariableSource(ref)) sources.set(referenceKey(ref), { node: writers.get(ref.variable), output: "value" });
+		else if (ref.field !== undefined) sources.set(referenceKey(ref), { ...ref, stored: storedValue(document, components, ref) });
+		else sources.set(referenceKey(ref), ref);
+	}
+	const nodes = new Set([...sources.values()].map((source) => source.node));
+	return [
+		{ ...edge, edgeId, from: { expression: edge.from.expression, tree, sources } },
+		...[...nodes].map((node) => ({ from: { node }, to: { node: edge.to.node }, dependency: true })),
+	];
+}
+
+const storedValue = (document, components, { node, field }) => withDefaults(components[document.nodes[node]?.component]?.schema ?? {}, document.nodes[node]?.data)[field];
+
+// A Field Reference's value: what the node received for the field, else what its data holds.
+function fieldValue(source, results) {
+	const inputs = results[source.node]?.inputs;
+	return inputs && source.field in inputs ? inputs[source.field] : source.stored;
+}
+
+// What an Expression edge delivers into a node of `component`: { value } once every Reference in it
+// has a value and the result fills the input, { reason, message } when the result can't, {} while a
+// Reference has no value yet.
+function expressionPacket(edge, component, results) {
+	const lookup = (ref) => {
+		const source = edge.from.sources.get(referenceKey(ref));
+		if (!source) return undefined;
+		return source.field !== undefined ? fieldValue(source, results) : results[source.node]?.outputs?.[source.output];
+	};
+	let value;
+	try {
+		value = evaluateExpression(edge.from.tree, lookup);
+	} catch (error) {
+		return { reason: error.reason ?? "kind", message: error.message };
+	}
+	if (value === undefined) return {};
+	const kind = typeof component?.inputs === "object" ? component.inputs[edge.to.input]?.kind : undefined;
+	const fit = fitExpressionValue(value, kind);
+	return fit.reason ? { reason: fit.reason, message: fit.reason === "value" ? `${value} isn't a usable number` : `a ${typeof value} can't fill a ${kind} input` } : fit;
+}
+
+// The Expressions into node `id` whose result can't fill their input, as its `broken` entries.
+function expressionFailures(id, component, edges, results) {
+	const failing = [];
+	for (const edge of edges) {
+		if (edge.to.node !== id || !isExpressionSource(edge.from)) continue;
+		const { reason, message } = expressionPacket(edge, component, results);
+		if (reason) failing.push({ edge: edge.edgeId, input: edge.to.input, reason, message });
+	}
+	return failing;
 }
 
 // A muted edge stays in the Document but evaluates as no connection, and so does a Reference that
@@ -501,24 +569,36 @@ export function brokenReferences(document, components) {
 
 // A source declaring no kind is never judged `kind`, and one whose output names aren't fixed (a
 // relation node, or `outputs` without entries such as a keyframes track) is never judged `missing`:
-// its Reference stays live.
+// its Reference stays live. An Expression is `syntax` when its text doesn't parse and `missing` when
+// any Reference in it is; what its result fails is found as it evaluates (`expressionFailures`).
 function brokenReason(edge, document, components) {
 	const { from } = edge;
-	let kind;
-	if (isVariableSource(from)) {
-		const writer = variableWriters(document, components).get(from.variable);
-		if (writer === undefined) return "missing";
-		kind = variableKind(document, components, writer);
-	} else {
-		const source = document.nodes[from.node];
-		if (!source) return "missing";
-		const outputs = components[source.component]?.outputs;
-		const named = typeof outputs === "object" && Object.keys(outputs).length > 0 && !components[source.component].relation;
-		if (named && !(from.output in outputs)) return "missing";
-		kind = portKind(document, components, from.node, "outputs", from.output);
+	if (isExpressionSource(from)) {
+		if (typeof from.expression !== "string" || parseCached(from.expression).error) return "syntax";
+		const missing = expressionReferences(from.expression).some((ref) => sourceMissing(ref, document, components));
+		return missing ? "missing" : null;
 	}
+	if (sourceMissing(from, document, components)) return "missing";
+	const kind = from.field !== undefined ? fieldKind(document, components, from) : isVariableSource(from) ? variableKind(document, components, variableWriters(document, components).get(from.variable)) : portKind(document, components, from.node, "outputs", from.output);
 	const input = portKind(document, components, edge.to.node, "inputs", edge.to.input);
 	return kind !== undefined && input !== undefined && kind !== input ? "kind" : null;
+}
+
+// The kind of a node's field, from its component's schema.
+export const fieldKind = (document, components, { node, field }) => components[document.nodes[node]?.component]?.schema?.[field]?.kind;
+
+// Whether a Reference's source isn't there: its Variable's writer, its node, or the node's output or
+// field. A node whose output names aren't fixed (a relation node, or `outputs` without entries) has
+// every output; one without a schema (an "ANY" node) has every field.
+function sourceMissing(from, document, components) {
+	if (isVariableSource(from)) return !variableWriters(document, components).has(from.variable);
+	const source = document.nodes[from.node];
+	if (!source) return true;
+	const component = components[source.component];
+	if (from.field !== undefined) return !!component?.schema && component.inputs !== "ANY" && !(from.field in component.schema);
+	const outputs = component?.outputs;
+	const named = typeof outputs === "object" && Object.keys(outputs).length > 0 && !component.relation;
+	return named && !(from.output in outputs);
 }
 
 // Node data with every missing schema field filled from its default. Fields outside the schema
@@ -532,10 +612,20 @@ export function withDefaults(schema, data = {}) {
 // Every edge into a node delivers a packet { [to.input]: outputs[from.output] }, in edge order
 // (each edge's `order` key, see /core/edge-order.js). An edge must name both ports; one that doesn't delivers
 // nothing. Upstream nodes with no result (errored) deliver nothing.
-function packets(id, edges, results) {
+function packets(id, edges, results, component) {
 	const delivered = [];
 	for (const edge of edges) {
 		if (edge.to.node !== id || edge.dependency) continue;
+		if (isExpressionSource(edge.from)) {
+			const { value } = expressionPacket(edge, component, results);
+			if (value !== undefined && edge.to.input !== undefined) delivered.push({ [edge.to.input]: value });
+			continue;
+		}
+		if (edge.from.field !== undefined && edge.to.input !== undefined) {
+			const packet = { [edge.to.input]: fieldValue(edge.from, results) };
+			delivered.push(Object.defineProperty(packet, "source", { value: edge.from.node }));
+			continue;
+		}
 		if (edge.from.output === undefined || edge.to.input === undefined) continue;
 		const outputs = results[edge.from.node]?.outputs;
 		if (outputs === undefined) continue;
@@ -550,7 +640,7 @@ function packets(id, edges, results) {
 // The input slots currently fed by an edge, in first-delivered order. Derived, never stored.
 function wiredSlots(id, component, edges, results) {
 	const wired = new Set();
-	for (const packet of packets(id, edges, results)) {
+	for (const packet of packets(id, edges, results, component)) {
 		for (const [key, value] of Object.entries(packet)) {
 			if (value === undefined) continue;
 			if (component.inputs === "ANY" || key in component.inputs) wired.add(key);
@@ -563,7 +653,7 @@ function wiredSlots(id, component, edges, results) {
 // A collect slot gathers every delivered value in edge order. "ANY" (functions and variables,
 // whose slots are named by their edges) merges every delivered key over node data.
 function resolveInputs(id, component, data, edges, results) {
-	const delivered = packets(id, edges, results);
+	const delivered = packets(id, edges, results, component);
 	const each = (visit) => {
 		for (const packet of delivered) for (const [key, value] of Object.entries(packet)) if (value !== undefined) visit(key, value);
 	};
@@ -603,6 +693,7 @@ function topologicalOrder(ids, edges) {
 
 function kahn(ids, edges) {
 	const waiting = Object.fromEntries(ids.map((id) => [id, 0]));
+	edges = edges.filter((edge) => edge.from.node !== undefined);
 	for (const edge of edges) waiting[edge.to.node]++;
 	const ready = ids.filter((id) => waiting[id] === 0);
 	const order = [];

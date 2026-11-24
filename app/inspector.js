@@ -13,7 +13,9 @@ import { connections, groups, inspect } from "/core/inspector.js";
 import { editGesture } from "/core/edit-gesture.js";
 import { control } from "./controls.js";
 import { Icon } from "./icon.js";
-import { removeEdges, reorderEdges, setReference } from "/core/edits.js";
+import { editExpression, removeEdges, reorderEdges, setExpression, setReference } from "/core/edits.js";
+import { EXPRESSION_KINDS } from "/core/expression.js";
+import { ExpressionEditor } from "./expression-editor.js";
 import { escapeText, inputKind, pickReference } from "/core/reference-search.js";
 import { ReferenceSearch } from "./reference-search.js";
 import { colour } from "./renderers/colour.js";
@@ -159,7 +161,9 @@ function Group({ group, fields }) {
 	)();
 }
 
-// Fields whose Control takes typed text, where pressing `@` opens the search. Others get an `@` button.
+// Fields whose Control takes typed text, where pressing `@` (outputs and Variables) or `#` (fields)
+// opens the search, and `=` starts an Expression (ADR 0029). Others get `@` and `#` buttons, and an
+// `=` button when an Expression can fill them (a colour).
 const TEXT_KINDS = ["number", "string"];
 
 function Field({ entry, document, read, components, transact, preview, slot = {}, reveal }) {
@@ -184,32 +188,56 @@ function Field({ entry, document, read, components, transact, preview, slot = {}
 			.flatMap((node) => pickReference(document(), { node, input: entry().name }, from, { id: crypto.randomUUID().slice(0, 8) }).operations);
 		if (operations.length) transact("connect", operations);
 	};
+	// An Expression committed from a row: a new text for the row's Expressions, or a new Expression
+	// into this input on every node of the row, replacing what fed it. One Transaction either way.
+	const commitExpression = (row, text) => {
+		const document_ = document();
+		const editing = row.expression !== undefined && row.edges?.length;
+		const operations = editing
+			? row.edges.flatMap((edge) => editExpression(document_, edge, text).operations)
+			: row.nodes.flatMap((node) => setExpression(document_, { id: crypto.randomUUID().slice(0, 8), to: { node, input: entry().name }, expression: text }).operations);
+		if (operations.length) transact(editing ? "edit expression" : "set expression", operations);
+	};
 	return [
 		h("label", () => entry()?.name),
 		h(
 			"div.inspector-rows",
 			h(For, { each: () => Array.from({ length: rowCount() }, (_, i) => i) }, (index) => {
 				const row = () => entry()?.rows[index];
-				// Open: { text, caret, element } when it came from `@` typed in the field's text, else {}.
+				// Open: { sigil, text, caret, element } when it came from `@` or `#` typed in the field's text,
+				// else { sigil }.
 				const [search, setSearch] = createSignal(null);
+				// Open: { text } while an Expression is being written or edited in place of the row.
+				const [editing, setEditing] = createSignal(null);
+				const expressive = () => EXPRESSION_KINDS.includes(entry()?.kind) && !!row();
 				const target = () => ({ node: row()?.nodes[0], input: entry()?.name });
 				const searchable = () => row() && inputKind(document(), components, target()) !== undefined;
 				const hasText = () => (slot.control ? !!slot.text : TEXT_KINDS.includes(entry()?.kind));
-				const open = (from = {}) => searchable() && setSearch(from);
+				const open = (from = {}) => searchable() && setSearch({ sigil: "@", ...from });
+				const edit = (text = "") => expressive() && setEditing({ text });
 				const typed = (event) => {
 					const element = event.target;
-					if (event.key !== "@" || row()?.wired || !hasText() || !element.matches("input, textarea") || !searchable()) return;
+					if (editing() || search() || row()?.wired || !hasText() || !element.matches("input, textarea")) return;
+					if (event.key === "=") {
+						// A number field can't hold `=`, so it always starts one; a text field only when `=`
+						// would be all of it, so text that merely contains `=` stays text.
+						const all = element.type === "number" || element.value === "" || (element.selectionStart === 0 && element.selectionEnd === element.value.length);
+						if (!all || !expressive()) return;
+						event.preventDefault();
+						return edit();
+					}
+					if ((event.key !== "@" && event.key !== "#") || !searchable()) return;
 					event.preventDefault();
-					open({ text: element.value, caret: element.selectionStart ?? element.value.length, element });
+					open({ sigil: event.key, text: element.value, caret: element.selectionStart ?? element.value.length, element });
 				};
 				// Escape from `@` typed in the field puts it back, with the query, as plain text; from a
 				// button or chip it just closes. A number input can't hold text, so it turns to text
 				// until it loses focus.
 				const escape = (query) => {
-					const { element, text, caret } = search();
+					const { element, text, caret, sigil } = search();
 					setSearch(null);
 					if (!element) return;
-					const next = escapeText(text, caret, query);
+					const next = escapeText(text, caret, query, sigil);
 					if (element.type === "number") {
 						element.type = "text";
 						element.addEventListener(
@@ -228,28 +256,52 @@ function Field({ entry, document, read, components, transact, preview, slot = {}
 				};
 				return h(
 					"div.inspector-row",
-					{ classList: () => ({ searching: !!search(), broken: !!row()?.broken }), onKeyDown: typed },
+					{ classList: () => ({ searching: !!search() || !!editing(), broken: !!row()?.broken }), onKeyDown: typed },
 					// A broken Reference gives the input back to its own value, so its red chip sits above the Control.
-					h(Show, { when: () => row()?.broken }, () => Chip({ row, document, read, transact, open, reveal })),
+					h(Show, { when: () => row()?.broken }, () => Chip({ row, document, read, transact, open, edit, reveal })),
 					h(
 						Show,
 						{ when: () => row()?.wired, fallback: (slot.control ?? control)(entry().field, () => row()?.value, editRow(index)) },
-						() => Chip({ row, document, read, transact, open, reveal })
+						() => Chip({ row, document, read, transact, open, edit, reveal })
 					),
 					h(
 						Show,
 						{ when: () => !row()?.wired && !hasText() && searchable() },
-						() => h("button.reference-button", { type: "button", title: "Take this from another node (@)", onClick: () => open() }, "@")
+						() => [
+							h("button.reference-button", { type: "button", title: "Take this from another node's output (@)", onClick: () => open() }, "@"),
+							h("button.reference-button", { type: "button", title: "Take this from another node's field (#)", onClick: () => open({ sigil: "#" }) }, "#"),
+						]
 					),
-					h(Show, { when: search }, () =>
+					h(
+						Show,
+						{ when: () => !row()?.wired && !hasText() && expressive() },
+						() => h("button.reference-button", { type: "button", title: "Write an expression (=)", onClick: () => edit() }, "=")
+					),
+					h(Show, { when: search, keyed: true }, ({ sigil }) =>
 						ReferenceSearch({
 							document,
 							components,
 							target: target(),
 							kind: entry().kind,
+							sigil,
 							onPick: (from) => (setSearch(null), pick(from)),
 							onEscape: escape,
 							onClose: () => setSearch(null),
+						})
+					),
+					h(Show, { when: editing, keyed: true }, ({ text }) =>
+						ExpressionEditor({
+							document,
+							components,
+							target: target(),
+							kind: entry().kind,
+							text,
+							onCommit: (next) => {
+								const current = row();
+								setEditing(null);
+								if (current) commitExpression(current, next);
+							},
+							onCancel: () => setEditing(null),
 						})
 					)
 				);
@@ -260,8 +312,10 @@ function Field({ entry, document, read, components, transact, preview, slot = {}
 
 // A wired row's source as an `@node.output` chip: clicking it selects the source node and brings it into view, ⌘/Ctrl-click opens the search, × cuts the edge (the field's own Control comes
 // back), and the toggle switches the edge between drawn and a Reference.
-function Chip({ row, document, read, transact, open, reveal }) {
+function Chip({ row, document, read, transact, open, edit: editText = () => {}, reveal }) {
 	const click = (event) => {
+		// An Expression's text is edited in place.
+		if (row()?.expression !== undefined) return editText(row().expression);
 		const source = read.edge(row()?.edges?.[0])?.from?.node;
 		if (event.metaKey || event.ctrlKey || !source || !read.node(source)) open();
 		else reveal(source);
@@ -272,13 +326,14 @@ function Chip({ row, document, read, transact, open, reveal }) {
 	};
 	return h(
 		"div.wired",
-		{ title: () => (row()?.broken ? `${row().source}: ${row().broken}` : `${display(row()?.value)}`), classList: () => ({ broken: !!row()?.broken }) },
+		{ title: () => (row()?.broken ? `${row().source}: ${row().message ?? row().broken}` : `${display(row()?.value)}`), classList: () => ({ broken: !!row()?.broken, expression: row()?.expression !== undefined }) },
 		h(
 			"span.chip",
-			h("button.chip-source", { type: "button", title: "Go to source (⌘-click to pick another)", onClick: click }, () => row()?.source),
+			h("button.chip-source", { type: "button", title: () => (row()?.expression !== undefined ? "Edit this expression" : "Go to source (⌘-click to pick another)"), onClick: click }, () => row()?.source),
+			h(Show, { when: () => row()?.expression !== undefined && row()?.wired }, () => h("span.chip-value", () => `${display(row()?.value)}`)),
 			h("button.chip-remove", { type: "button", title: "Remove this connection", "aria-label": "Remove connection", onClick: () => edit(removeEdges) }, "×")
 		),
-		h(
+		h(Show, { when: () => row()?.expression === undefined }, () => h(
 			"button.chip-toggle",
 			{
 				type: "button",
@@ -287,7 +342,7 @@ function Chip({ row, document, read, transact, open, reveal }) {
 				onClick: () => edit((doc, ids) => setReference(doc, ids, !row()?.reference)),
 			},
 			() => (row()?.reference ? EDGE() : REFERENCE())
-		)
+		))
 	);
 }
 
