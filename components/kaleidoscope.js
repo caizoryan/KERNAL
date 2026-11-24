@@ -23,7 +23,7 @@
 // `radius`, the cross at its middle to move the centre, and the ⌃⌄ button beside it to set
 // `count` (click a half to step by one, or drag up and down).
 
-import { drag, markBounds, unionBounds } from "../core/handles.js";
+import { IDENTITY, drag, groupMatrix, markBounds, unionBounds } from "../core/handles.js";
 
 export const id = "kaleidoscope";
 export const icon = "./icons/kaleidoscope.svg";
@@ -52,14 +52,17 @@ export const inputs = {
 	anchorY: { kind: "number" },
 };
 
+// A level (ADR 0027, 0028): click it, double-click into what it repeats. The Handles of each wire
+// stand on the first copy that draws it, turned and flipped as that copy is.
+export const handles = "level";
 export const outputs = {
 	marks: { kind: "marks" },
-	handle: { kind: "handle" },
 };
 
 export const transform = (inputs, data) => {
 	// One list of marks per source wired in, in connection order; a source with no marks is skipped.
-	const sources = (Array.isArray(inputs.marks) ? inputs.marks : [inputs.marks]).map((source) => [source].flat(Infinity).filter(Boolean)).filter((marks) => marks.length);
+	const wires = (Array.isArray(inputs.marks) ? inputs.marks : [inputs.marks]).map((source) => [source].flat(Infinity).filter(Boolean));
+	const sources = wires.filter((marks) => marks.length);
 	const count = Math.max(1, Math.floor(inputs.count ?? 1));
 	const { radius = 0, angle = 0, centreX = 0, centreY = 0 } = inputs;
 	// Each source's anchor: the fields' point, or a point of the source's own box.
@@ -75,7 +78,15 @@ export const transform = (inputs, data) => {
 		const { x: anchorX, y: anchorY } = sources.length ? anchors[i % sources.length] : { x: inputs.anchorX ?? 0, y: inputs.anchorY ?? 0 };
 		return { type: "group", x: at.x - anchorX, y: at.y - anchorY, rotation, scale: 1, scaleX: flipped ? -1 : 1, originX: anchorX, originY: anchorY, marks };
 	});
-	return { marks: copies, handle: handle(copies) };
+	// Copy i draws source i mod n, so a source's first copy is the one of its own index (none when
+	// there are fewer copies than sources); an empty wire draws nothing.
+	let source = 0;
+	const wireMatrices = wires.map((marks) => {
+		if (!marks.length) return null;
+		const index = source++;
+		return index < count ? groupMatrix(copies[index]) : null;
+	});
+	return { marks: copies, handle: { ...handle(copies), matrix: IDENTITY, bounds: unionBounds(copies.map(markBounds)), wireMatrices } };
 };
 
 // Where a source's copies are anchored: (anchorX, anchorY) for "point" (and when the source covers

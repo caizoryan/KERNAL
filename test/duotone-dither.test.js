@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
 import * as duotone from "../components/duotone-dither/duotone-dither.js";
 
-test("a duotone dither node outputs a handle and no marks where there is no WebGL", () => {
+test("a duotone dither node passes Handles through and outputs no marks where there is no WebGL", () => {
 	const document = { nodes: { d: { component: "duotone-dither", data: {} } }, edges: {} };
 	const { d } = evaluate(document, { "duotone-dither": duotone });
 	assert.deepEqual(d.outputs.marks, []);
-	assert.equal(typeof d.outputs.handle.mount, "function");
+	assert.equal(d.ownHandle, undefined, "it has no Handle of its own; those of the marks it receives pass through it (ADR 0028)");
 });
 
 test("the two colours are inputs and share the dither's patterns", () => {

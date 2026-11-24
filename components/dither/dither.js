@@ -1,5 +1,4 @@
 import { bitmapMark } from "../../core/bitmap.js";
-import { ditherHandle } from "./dither-handle.js";
 import { originOf } from "../lens-blur/iris.js";
 
 // A dither: the marks it receives, rasterised and cut down to a few colour levels, with the error
@@ -15,9 +14,8 @@ import { originOf } from "../lens-blur/iris.js";
 //               itself is untouched. 0 dithers the whole area alike.
 // `width`/`height` are the size of the area dithered, in points, drawn from the marks' (0, 0).
 //
-// Its `handle` is the same as the grain's: a dot at the origin to move it, the ring of the focus
-// distance with a dot to set it, and a dot beside the origin whose distance sets the cell size; see
-// dither-handle.js. The GL runtime is the shader's, so off the browser the node outputs no marks.
+// Its `handle` passes on the Handles wired into it (ADR 0027). The GL runtime is the shader's, so
+// off the browser the node outputs no marks.
 
 import * as shader from "../shader/shader.js";
 
@@ -57,14 +55,12 @@ export const inputs = {
 
 export const outputs = {
 	marks: { kind: "marks" },
-	handle: { kind: "handle" },
 };
 
 export const runtime = shader.runtime;
 
 export const transform = (inputs, data, { resource, invalidate }) => {
-	const handle = ditherHandle(inputs);
-	if (!runtime) return { marks: [], handle };
+	if (!runtime) return { marks: [] };
 	const gl = resource("gl", runtime, (created) => created.dispose());
 	const last = resource("last", () => ({ outputs: null }));
 	const { width, height } = inputs;
@@ -90,11 +86,11 @@ export const transform = (inputs, data, { resource, invalidate }) => {
 			},
 		});
 	} catch (error) {
-		if (last.outputs) error.outputs = { ...last.outputs, handle };
+		if (last.outputs) error.outputs = last.outputs;
 		throw error;
 	}
 	last.outputs = { marks: [bitmapMark(gl.canvas, { x: 0, y: 0, width, height })] };
-	return { ...last.outputs, handle };
+	return last.outputs;
 };
 
 // The pattern's threshold in GLSL, shared with the duotone dither: `threshold(cell)` is in (0, 1),

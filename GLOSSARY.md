@@ -18,6 +18,10 @@ _Avoid_: block
 A directed connection from one node's output to another node's input.
 _Avoid_: link, wire, connection
 
+**Edge order**:
+The order in which the edges into one input deliver their values: a collecting input gathers them in this order, and any other input takes the last. Each edge carries it as an `order` key compared only with the other edges into that input (ADR 0026); edges with the same key go by id, and an edge without one comes before those that have one.
+_Avoid_: index, position
+
 **Reference**:
 An edge made by picking a source from the `@` search in an input's Inspector row, instead of drawing it. The Board marks its input with `@` and draws it, faintly, only while either end is selected. `@name` is a Variable; `@node.output` is a node's output, and a node is never referred to without its output. It is an edge in every other way, except that it outlives its source: deleting the source leaves it broken, and it works again once a node or Variable of that name exists.
 _Avoid_: link, binding, expression
@@ -25,6 +29,10 @@ _Avoid_: link, binding, expression
 **Muted edge**:
 An edge kept in the Document that evaluation treats as no connection: its input falls back to node data. Toggled by the dot near the edge's end on the Board.
 _Avoid_: disabled, cut, bypassed
+
+**Muted Handles**:
+A marks edge that carries its marks but not the Handles travelling with them, so what it brings into a Frame shows there but can't be edited. Toggled by the square beside the edge's mute dot on the Board. A muted edge carries neither.
+_Avoid_: locked, read-only edge
 
 **Component**:
 A kind of node: the definition of its inputs, outputs, transform and appearance. Nodes are instances of components. Named `owner/name`, after the person who first made it; the name stays the same whoever later holds or changes it. A Document holds one version of each component its nodes use.
@@ -66,15 +74,23 @@ UI a component exports to show on its node's body, for interactions that belong 
 _Avoid_: renderer (which turns marks into an output), view, face
 
 **Handle**:
-A UI piece a component offers for editing its node's data directly on the Board (e.g. a circle's bounding box), wired by an edge into a Frame, which shows it over the node's marks while the node is selected. Like a Control it emits edits and never writes state any other way; it leaves alone any field fed by an edge. A Handle may be **movable**: able to say how its node moves by a given offset, which is what lets it join a group move.
+A UI piece a component offers for editing its node's data directly on the Board (e.g. a circle's bounding box). It travels with the node's marks, so every Frame showing them shows it over them while the node is selected, unless that Frame's Handles are off or an edge on the way has Muted Handles. Like a Control it emits edits and never writes state any other way; it leaves alone any field fed by an edge. A Handle may be **movable**: able to say how its node moves by a given offset, which is what lets it join a group move.
 _Avoid_: controller, gizmo, bounding box (which is only one kind of Handle)
 
+**Nested Handle**:
+A Handle whose marks reach a Frame through a group or another Frame. The group (or Frame) passes it on with its own Handle, so it reaches the outer Frame inside it, drawn and dragged through the group's move, rotation and scale (its grips and dots keep their usual size). Groups nest, so a Handle can be several groups deep; one that reaches a Frame by several paths shows at each. Effects and repeats pass Handles straight through without becoming a level, so a Handle whose marks go through a glow stands where it would without the glow. Handles don't leave a function call.
+_Avoid_: child handle, inner handle, layer
+
+**Entering a group**:
+Double-clicking a selected group (or a Frame wired into this one) selects whichever of its Nested Handles' nodes is under the pointer, one level down. While something inside a group is selected, clicks pick among that group's Nested Handles first, then among the levels above; the Frame outlines each entered group faintly. Esc selects the group one level up, and clears the selection at the top. Nothing about it is stored: how deep a viewer is follows from the selection.
+_Avoid_: drill down, deep select, layers
+
 **Group move**:
-Dragging one selected node's Handle in a Frame moves every selected node whose movable Handle is wired into that Frame, as one edit. Each moves as far as its unwired fields allow; the rest stay put. Resizing is never grouped. ⇧ keeps it horizontal or vertical.
+Dragging one selected node's Handle in a Frame moves every selected node whose movable Handle reaches that Frame, as one edit. Each moves as far as its unwired fields allow; the rest stay put. Resizing is never grouped. ⇧ keeps it horizontal or vertical.
 _Avoid_: multi-drag, group drag (a group is a mark)
 
 **Nudge**:
-In normal mode, an arrow key moves every selected node with a movable Handle wired into any Frame by one point (ten with ⇧), as a group move does; a run of presses is one edit. Arrows do nothing of the kind in view mode.
+In normal mode, an arrow key moves every selected node with a movable Handle in any Frame by one point (ten with ⇧), as a group move does; a run of presses is one edit. Arrows do nothing of the kind in view mode.
 _Avoid_: step, arrow-move
 
 **Node data**:
@@ -182,7 +198,7 @@ Something that turns marks into a specific output: canvas, SVG, PDF, PNG, MP4 an
 _Avoid_: exporter, backend
 
 **Frame**:
-A node that displays the marks it receives, rendered live through a chosen renderer. A Frame with Handles wired in is editable: clicking a node's marks in it selects that node and activates its Handles; ⇧-clicking toggles it while retaining selected Edges and Ties, and dragging any selected node makes a group move. Handles are never part of what a Frame outputs or exports.
+A node that displays the marks it receives, rendered live through a chosen renderer. A Frame showing marks that carry Handles is editable, unless its Handles are switched off: clicking a node's marks in it selects that node (the outermost group, when they are nested; see Entering a group) and activates its Handles; ⇧-clicking toggles it while retaining selected Edges and Ties, and dragging any selected node makes a group move. Handles never enter what a Frame draws or exports; like a group, it passes the Handles that reach it on with its marks, through its own Handle, a box over its page that resizes it but never moves.
 _Avoid_: canvas (node), preview, pdfCanvas. Say "video frame" for one image of an animation.
 
 ### Viewing

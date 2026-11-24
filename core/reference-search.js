@@ -2,7 +2,9 @@
 // and the text Escape hands back. A Reference is only made by picking in the search (spec decision
 // 13); text is never parsed. Spec: .scratch/references/spec.md.
 
-import { insertEdge, removeEdges, restoreEdge } from "./edits.js";
+import { insertEdge, removeEdges } from "./edits.js";
+import { orderedEdges, orderEdges } from "./edge-order.js";
+import { applyTransaction } from "./operations.js";
 import { portKind, variableKind } from "./evaluate.js";
 
 // The kind an input takes: its declaration on the component. "ANY" nodes declare none.
@@ -52,19 +54,17 @@ export function searchVariables(document, components, target, query = "") {
 // One Transaction making `from` ({ node, output } or { variable }) a Reference into `target`, replacing the edges
 // feeding it: all of them, or on a collecting input just the ones in `replacing` (the row's edge;
 // none for its empty row, which only adds one at the end). The Reference takes the place of the
-// first edge it replaces, so a row rewired keeps its position in the order the input gathers.
+// first edge it replaces, so a row rewired keeps its position in the order the input gathers: it
+// takes that edge's `order` key, and edges without keys get them (/core/edge-order.js).
 export function pickReference(document, target, from, { id, replacing }) {
-	const feeding = Object.entries(document.edges).filter(([, edge]) => edge.to.node === target.node && edge.to.input === target.input);
-	const replaced = feeding.filter(([edgeId]) => !replacing || replacing.includes(edgeId));
-	const operations = [...removeEdges(document, replaced.map(([edgeId]) => edgeId)).operations, insertEdge(id, { from, to: { node: target.node, input: target.input }, reference: true })];
-	// Edges are ordered by insertion, so those that followed the replaced one go in again after it.
-	const first = feeding.findIndex(([edgeId]) => replacing?.includes(edgeId));
-	if (first >= 0) {
-		for (const [edgeId, edge] of feeding.slice(first)) {
-			if (replacing.includes(edgeId)) continue;
-			operations.push(...restoreEdge(edgeId, edge));
-		}
-	}
+	const feeding = orderedEdges(document.edges).filter(([, edge]) => edge.to.node === target.node && edge.to.input === target.input);
+	const replaced = feeding.filter(([edgeId]) => !replacing || replacing.includes(edgeId)).map(([edgeId]) => edgeId);
+	const order = document.edges[replaced[0]]?.order;
+	const edge = { from, to: { node: target.node, input: target.input }, reference: true, ...(order !== undefined && { order }) };
+	const operations = [...removeEdges(document, replaced).operations, insertEdge(document, id, edge)];
+	const place = feeding.map(([edgeId]) => (edgeId === replaced[0] ? id : edgeId)).filter((edgeId) => !replaced.includes(edgeId));
+	if (!place.includes(id)) place.push(id);
+	operations.push(...orderEdges(applyTransaction(document, { operations }), place));
 	return { name: "connect", operations };
 }
 

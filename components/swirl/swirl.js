@@ -77,9 +77,10 @@ export const inputs = {
 	background: { kind: "colour" },
 };
 
+// Its marks are its own grid of glyphs, so the Handles of what it stamps stay behind (ADR 0028).
+export const handles = "none";
 export const outputs = {
 	marks: { kind: "marks" },
-	handle: { kind: "handle" },
 };
 
 export const transform = (inputs, data) => {

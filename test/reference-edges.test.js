@@ -31,7 +31,7 @@ test("connect with reference: true stores a Reference, and a drawn edge carries 
 	delete base.edges.e1;
 	const edit = connect(base, { id: "e1", from: reference.from, to: reference.to, reference: true });
 	const made = applyTransaction(base, edit);
-	assert.deepEqual(made.edges.e1, reference);
+	assert.deepEqual(made.edges.e1, { ...reference, order: "V" });
 	assert.equal(connect(made, { id: "e2", from: reference.from, to: reference.to, reference: true }).operations.length, 0);
 	const plain = connect(base, { id: "e1", from: reference.from, to: reference.to });
 	assert.equal("reference" in plain.operations[0].value, false);
@@ -96,7 +96,7 @@ test("connect with from: { variable } stores a Reference", () => {
 	delete base.edges.e2;
 	const to = { node: "c", input: "radius" };
 	const made = applyTransaction(base, connect(base, { id: "e2", from: { variable: "size" }, to, reference: true }));
-	assert.deepEqual(made.edges.e2, { from: { variable: "size" }, to, reference: true });
+	assert.deepEqual(made.edges.e2, { from: { variable: "size" }, to, reference: true, order: "V" });
 });
 
 test("connect refuses a Variable source that isn't a Reference or has no target input, saying why", () => {

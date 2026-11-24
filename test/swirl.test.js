@@ -86,8 +86,9 @@ test("a swirl draws its background, then one round-capped line per cell, `length
 		assert.equal(lineCap, "round");
 		close(Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y), 22);
 	}
-	assert.equal(outputs.handle.hit({ x: 10, y: 10 }), true);
-	assert.equal(outputs.handle.hit({ x: 210, y: 10 }), false);
+	const { ownHandle } = run({ width: 200, height: 200 });
+	assert.equal(ownHandle.hit({ x: 10, y: 10 }), true);
+	assert.equal(ownHandle.hit({ x: 210, y: 10 }), false);
 });
 
 test("the background can be turned off without changing the glyphs", () => {

@@ -291,7 +291,8 @@ input[type="range"]:hover::-moz-range-thumb {
 }
 
 .edge.selected .edge-line {
-	stroke: var(--red);
+	stroke: var(--edge-selected);
+	stroke-width: var(--edge-selected-width);
 }
 
 .edge.muted .edge-line {
@@ -331,6 +332,29 @@ input[type="range"]:hover::-moz-range-thumb {
 }
 
 .edge.muted .edge-mute {
+	fill: var(--line);
+	stroke: var(--line);
+}
+
+/* Muted Handles (ADR 0028): the square before the mute dot on a marks edge. */
+.edge-mute-handles {
+	fill: var(--background);
+	stroke: var(--edge);
+	stroke-width: var(--border-thin);
+	pointer-events: all;
+	cursor: pointer;
+}
+
+.edge:hover .edge-mute-handles,
+.edge.related .edge-mute-handles {
+	stroke: var(--line);
+}
+
+.edge-mute-handles:hover {
+	fill: var(--pressed);
+}
+
+.edge.handles-muted .edge-mute-handles {
 	fill: var(--line);
 	stroke: var(--line);
 }
@@ -589,6 +613,32 @@ input[type="range"]:hover::-moz-range-thumb {
 	pointer-events: auto;
 }
 
+/* Each mounted Handle sits in a layer carrying its placement's matrix (ADR 0027): a nested Handle
+   turns and scales with its groups, while `--handle-scale` keeps lines, grips and dots their usual size. */
+.handle-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	overflow: visible;
+	transform-origin: 0 0;
+}
+
+.frame-outlines {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.handle-outline {
+	position: absolute;
+	box-sizing: border-box;
+	border: calc(var(--rule) / var(--handle-scale, 1)) dashed var(--blue);
+	opacity: 0.5;
+}
+
 .inspector-field {
 	display: contents;
 }
@@ -603,7 +653,7 @@ input[type="range"]:hover::-moz-range-thumb {
 }
 
 .handle-box {
-	border: var(--rule) solid var(--blue);
+	border: calc(var(--rule) / var(--handle-scale, 1)) solid var(--blue);
 }
 
 .handle-box-movable {
@@ -611,11 +661,11 @@ input[type="range"]:hover::-moz-range-thumb {
 }
 
 .handle-grip {
-	width: 8px;
-	height: 8px;
-	margin: -4px;
+	width: calc(8px / var(--handle-scale, 1));
+	height: calc(8px / var(--handle-scale, 1));
+	margin: calc(-4px / var(--handle-scale, 1));
 	background: var(--paper);
-	border: var(--rule) solid var(--blue);
+	border: calc(var(--rule) / var(--handle-scale, 1)) solid var(--blue);
 }
 
 .handle-dots {
@@ -627,12 +677,12 @@ input[type="range"]:hover::-moz-range-thumb {
 }
 
 .handle-dot {
-	width: 10px;
-	height: 10px;
-	margin: -5px;
+	width: calc(10px / var(--handle-scale, 1));
+	height: calc(10px / var(--handle-scale, 1));
+	margin: calc(-5px / var(--handle-scale, 1));
 	border-radius: 50%;
 	background: var(--paper);
-	border: var(--border-thin) solid var(--blue);
+	border: calc(var(--border-thin) / var(--handle-scale, 1)) solid var(--blue);
 	cursor: move;
 }
 
@@ -669,18 +719,6 @@ input[type="range"]:hover::-moz-range-thumb {
 	border: 1px solid var(--red);
 	box-shadow: 0 0 0 9999px var(--faint);
 	pointer-events: none;
-}
-
-.accordion-svg-stage {
-	display: flex;
-	cursor: grab;
-}
-
-.accordion-svg-stage svg {
-	flex: 1;
-	min-width: 0;
-	min-height: 0;
-	background: var(--faint);
 }
 
 .node.sized .accordion-stage {
@@ -727,6 +765,35 @@ input[type="range"]:hover::-moz-range-thumb {
 
 .mp4-status {
 	font-size: var(--font-size-small);
+}
+
+.vectorize {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-small);
+	padding: var(--space-small) var(--space);
+}
+
+.vectorize-buttons {
+	display: flex;
+	gap: var(--space-small);
+}
+
+.vectorize-buttons .vectorize-stale {
+	background: var(--red);
+}
+
+.vectorize-preview {
+	display: block;
+	max-width: 160px;
+	max-height: 160px;
+	background: var(--paper);
+	align-self: flex-start;
+}
+
+.vectorize-status {
+	font-size: var(--font-size-small);
+	max-width: 240px;
 }
 
 /* ---- panels over the Board */
@@ -1129,6 +1196,36 @@ button.button:disabled {
 	outline-offset: 1px;
 }
 
+/* The edge shape buttons (edge-shape.js): the same small squares as the theme swatches, each
+   drawing its shape in ink, the current one ringed. */
+.edge-shape-switch {
+	display: flex;
+	gap: var(--space-small);
+}
+
+.edge-shape,
+.edge-shape:hover {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	display: grid;
+	place-items: center;
+}
+
+.edge-shape svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.edge-shape[aria-checked="true"] {
+	outline: 2px solid var(--ink);
+	outline-offset: 1px;
+}
 
 .inspector {
 	position: fixed;
@@ -2126,32 +2223,6 @@ input[type="number"].scrubbing {
 	opacity: 0.8;
 }
 
-.lens-handle {
-	position: absolute;
-	left: 0;
-	top: 0;
-	width: 0;
-	height: 0;
-	overflow: visible;
-	pointer-events: none;
-}
-
-.lens-handle .lens-iris {
-	position: absolute;
-	overflow: visible;
-	background: none;
-	pointer-events: none;
-}
-
-.lens-handle .lens-iris-body {
-	fill: transparent;
-	stroke: var(--blue);
-	stroke-width: var(--rule);
-	vector-effect: non-scaling-stroke;
-	pointer-events: all;
-	cursor: move;
-}
-
 /* The swirl's Handle: the origin ring, and in 3D the area that orbits the camera. */
 .swirl-handle {
 	position: absolute;
@@ -2297,37 +2368,6 @@ input[type="number"].scrubbing {
 	pointer-events: none;
 }
 
-.grain-handle {
-	position: absolute;
-	left: 0;
-	top: 0;
-	width: 0;
-	height: 0;
-	overflow: visible;
-	pointer-events: none;
-}
-
-.grain-handle .grain-focus {
-	position: absolute;
-	overflow: visible;
-	background: none;
-	pointer-events: none;
-}
-
-.grain-handle .grain-focus path {
-	fill: none;
-	stroke: var(--blue);
-	stroke-width: var(--rule);
-	vector-effect: non-scaling-stroke;
-}
-
-.grain-handle .grain-focus-grab {
-	stroke: transparent;
-	stroke-width: 14px;
-	pointer-events: stroke;
-	cursor: grab;
-}
-
 /* wg-person's Display: the person on paper with dots to drag (wg-person-display.js). */
 .person-editor {
 	grid-column: 1 / -1;
@@ -2423,38 +2463,6 @@ input[type="number"].scrubbing {
 .colour-swatch-remove:disabled {
 	opacity: 0.35;
 	cursor: default;
-}
-
-
-.dither-handle {
-	position: absolute;
-	left: 0;
-	top: 0;
-	width: 0;
-	height: 0;
-	overflow: visible;
-	pointer-events: none;
-}
-
-.dither-handle .dither-focus {
-	position: absolute;
-	overflow: visible;
-	background: none;
-	pointer-events: none;
-}
-
-.dither-handle .dither-focus path {
-	fill: none;
-	stroke: var(--blue);
-	stroke-width: var(--rule);
-	vector-effect: non-scaling-stroke;
-}
-
-.dither-handle .dither-focus-grab {
-	stroke: transparent;
-	stroke-width: 14px;
-	pointer-events: stroke;
-	cursor: grab;
 }
 
 .transport-fps {

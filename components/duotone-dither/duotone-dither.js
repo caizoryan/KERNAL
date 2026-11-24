@@ -1,7 +1,6 @@
 import { bitmapMark } from "../../core/bitmap.js";
 import { parseColour } from "../../core/colour.js";
 import { PATTERNS, patternIndex, thresholdGlsl } from "../dither/dither.js";
-import { ditherHandle } from "../dither/dither-handle.js";
 import { originOf } from "../lens-blur/iris.js";
 
 // A duotone dither: the marks it receives, rasterised and reduced to two colours, come out as one
@@ -17,8 +16,8 @@ import { originOf } from "../lens-blur/iris.js";
 //   originX/Y, focus  the clean spot and the distance at which the dither is fully applied, as in dither
 // `width`/`height` are the size of the area dithered, in points, drawn from the marks' (0, 0).
 //
-// Its `handle` is the dither's; see dither-handle.js. The GL runtime is the shader's, so off the
-// browser the node outputs no marks.
+// Its `handle` passes on the Handles wired into it (ADR 0027). The GL runtime is the shader's, so
+// off the browser the node outputs no marks.
 
 import * as shader from "../shader/shader.js";
 
@@ -58,14 +57,12 @@ export const inputs = {
 
 export const outputs = {
 	marks: { kind: "marks" },
-	handle: { kind: "handle" },
 };
 
 export const runtime = shader.runtime;
 
 export const transform = (inputs, data, { resource, invalidate }) => {
-	const handle = ditherHandle(inputs);
-	if (!runtime) return { marks: [], handle };
+	if (!runtime) return { marks: [] };
 	const gl = resource("gl", runtime, (created) => created.dispose());
 	const last = resource("last", () => ({ outputs: null }));
 	const { width, height } = inputs;
@@ -97,11 +94,11 @@ export const transform = (inputs, data, { resource, invalidate }) => {
 			},
 		});
 	} catch (error) {
-		if (last.outputs) error.outputs = { ...last.outputs, handle };
+		if (last.outputs) error.outputs = last.outputs;
 		throw error;
 	}
 	last.outputs = { marks: [bitmapMark(gl.canvas, { x: 0, y: 0, width, height })] };
-	return { ...last.outputs, handle };
+	return last.outputs;
 };
 
 // A colour as [r, g, b] in 0 to 1. Hex and rgb()/hsl() are read directly; a name ("white") is

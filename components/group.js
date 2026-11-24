@@ -1,10 +1,12 @@
 // A group mark: the marks it receives, rotated (degrees) and scaled about their point
-// (originX, originY), then moved by (x, y). The transform applies to every child.
+// (originX, originY), then moved by (x, y). The transform applies to every child, and to the
+// Handles travelling with them, which leave inside its own Handle (a level, ADR 0027, 0028).
 
-import { markBounds, mountBox, mountDots, moveXY, rotatedGroup, scaledGroup } from "../core/handles.js";
+import { groupMatrix, markBounds, mountBox, mountDots, moveXY, rotatedGroup, scaledGroup, unionBounds } from "../core/handles.js";
 
 export const id = "group";
 export const icon = "./icons/group.svg";
+export const handles = "level";
 
 export const schema = {
 	x: { kind: "number", default: 0, group: "transform" },
@@ -27,11 +29,14 @@ export const inputs = {
 
 export const outputs = {
 	marks: { kind: "marks" },
-	handle: { kind: "handle" },
 };
 
 export const transform = (inputs) => ({
-	handle: handle(inputs),
+	handle: {
+		...handle(inputs),
+		matrix: groupMatrix(inputs),
+		bounds: unionBounds(inputs.marks.flat().map(markBounds)),
+	},
 	marks: [
 		{
 			type: "group",

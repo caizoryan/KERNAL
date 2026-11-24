@@ -159,6 +159,14 @@ export function range(field, value, edit) {
 		value: () => value(),
 		onInput: (event) => Number.isFinite(read(event)) && edit(read(event), true),
 		onChange: (event) => Number.isFinite(read(event)) && edit(read(event)),
+		// The browser steps a focused range by one on arrows; ⇧ makes it ten.
+		onKeyDown: (event) => {
+			const direction = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[event.key];
+			if (!event.shiftKey || !direction || event.target.step === "any") return;
+			event.preventDefault();
+			direction > 0 ? event.target.stepUp(10) : event.target.stepDown(10);
+			if (Number.isFinite(read(event))) edit(read(event));
+		},
 	});
 }
 

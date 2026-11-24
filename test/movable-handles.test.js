@@ -86,7 +86,8 @@ test("nudgeStep: 1 point per arrow, 10 with shift, null for other keys", () => {
 	assert.equal(nudgeStep("a"), null);
 });
 
-const frameResult = (...handles) => ({ outputs: Object.defineProperty({}, "handles", { value: handles }) });
+// A Frame's result: its own Handle, marked a Frame's, carrying the Handles that reach it (ADR 0028).
+const frameResult = (...handles) => ({ outputs: {}, handles: { marks: [{ node: "frame", handle: { frame: true, children: handles } }] } });
 const movable = boxes.rect;
 const fixed = { move: undefined };
 const nodeResults = (extra = {}) => ({

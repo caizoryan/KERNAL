@@ -29,7 +29,7 @@ export function nodePort({ node, pin, grid, view, size, names, side, name, noPor
 	return { x: x + offset.x, y: y + offset.y };
 }
 
-export function regionSelection(region, { nodeIds, edges, ties, pinned, shown, position, size, route, tieShown }) {
+export function regionSelection(region, { nodeIds, edges, ties, pinned, shown, position, size, route, tieShown, shape = "curve" }) {
 	const [left, right] = [Math.min(region.x0, region.x1), Math.max(region.x0, region.x1)];
 	const [top, bottom] = [Math.min(region.y0, region.y1), Math.max(region.y0, region.y1)];
 	const nodeSet = new Set(nodeIds);
@@ -42,7 +42,7 @@ export function regionSelection(region, { nodeIds, edges, ties, pinned, shown, p
 		}),
 		edges: Object.entries(edges).filter(([, edge]) => nodeSet.has(edge.from.node) && nodeSet.has(edge.to.node))
 			.filter(([, edge]) => shown(edge.from.node) && shown(edge.to.node))
-			.filter(([id]) => routePoints(route(id)).some(inside)).map(([id]) => id),
+			.filter(([id]) => routePoints(route(id), 48, shape, id).some(inside)).map(([id]) => id),
 		ties: Object.entries(ties).filter(([id, tie]) => tieShown(id) && inside(tie)).map(([id]) => id),
 	};
 }

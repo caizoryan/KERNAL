@@ -3,13 +3,11 @@ import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
 import * as dither from "../components/dither/dither.js";
 
-test("a dither node outputs a handle and no marks where there is no WebGL", () => {
+test("a dither node passes Handles through and outputs no marks where there is no WebGL", () => {
 	const document = { nodes: { d: { component: "dither", data: {} } }, edges: {} };
 	const { d } = evaluate(document, { dither });
 	assert.deepEqual(d.outputs.marks, []);
-	assert.equal(typeof d.outputs.handle.mount, "function");
-	assert.equal(d.outputs.handle.hit({ x: 10, y: 10 }), true);
-	assert.equal(d.outputs.handle.hit({ x: 400, y: 10 }), false);
+	assert.equal(d.ownHandle, undefined, "it has no Handle of its own; those of the marks it receives pass through it (ADR 0028)");
 });
 
 test("the pattern is a choice among the dither matrices", () => {

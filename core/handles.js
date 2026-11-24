@@ -18,36 +18,174 @@ export const moveXY = (origin, dx, dy, wired) => movedFields(origin, dx, dy, wir
 // ⇧ keeps a move horizontal or vertical: the smaller of |dx| and |dy| is zeroed.
 export const lockAxis = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? [dx, 0] : [0, dy]);
 
-// A group move (spec: group-move): `participants` are { node, handle, origin, wired }, each node's
-// resolved inputs at drag start and its wired fields. Every Handle with a `move` is asked for its
+// A group move (spec: group-move): `participants` are { node, handle, origin, wired, matrix? }, each node's
+// resolved inputs at drag start, its wired fields and (when nested) its placement's matrix. Every Handle with a `move` is asked for its
 // fields at the same offset (⇧ axis-locked first); Handles without one, and moves that come back
 // empty, drop out. Returns { [node]: fields }, `{}` when nothing can move.
 export function groupMoveFields(participants, dx, dy, { axisLock = false } = {}) {
 	if (axisLock) [dx, dy] = lockAxis(dx, dy);
 	const out = {};
-	for (const { node, handle, origin, wired } of participants) {
-		const fields = handle?.move?.(origin, dx, dy, wired ?? []);
+	for (const { node, handle, origin, wired, matrix } of participants) {
+		// A nested Handle's offset is in its own points (ADR 0027), so it follows the pointer.
+		const fields = handle?.move?.(origin, ...innerOffset(matrix, dx, dy), wired ?? []);
 		if (fields && Object.keys(fields).length) out[node] = fields;
 	}
 	return out;
 }
 
 // A nudge (spec: group-move): the movable Handles of the selected nodes wired into ANY Frame, as
-// group-move participants. Frames' outputs carry `handles` ([{ node, handle }]); a node wired into
-// several Frames counts once, and one without a `move` (or not selected) is skipped. Origins are the
+// group-move participants, from every Frame's placements (`framePlacements`); a node placed several
+// times counts once, along its first placement's matrix, and one without a `move` (or not selected) is skipped. Origins are the
 // node's resolved inputs and `wired` its wired fields, both as they stand now.
 export function nudgeParticipants(results, selection) {
 	const chosen = new Set(selection);
 	const seen = new Set();
 	const out = [];
 	for (const result of Object.values(results ?? {})) {
-		for (const { node, handle } of result?.outputs?.handles ?? []) {
+		for (const { node, handle, matrix } of framePlacements(result)) {
 			if (!chosen.has(node) || seen.has(node) || !handle?.move) continue;
 			seen.add(node);
-			out.push({ node, handle, origin: results[node]?.inputs ?? {}, wired: results[node]?.wired ?? [] });
+			out.push({ node, handle, matrix, origin: results[node]?.inputs ?? {}, wired: results[node]?.wired ?? [] });
 		}
 	}
 	return out;
+}
+
+// ---- Matrices: [a, b, c, d, e, f] carries (x, y) to (a·x + c·y + e, b·x + d·y + f), as in SVG and canvas.
+export const IDENTITY = [1, 0, 0, 1, 0, 0];
+
+// m · n: n's carrying, then m's.
+export const multiply = (m, n) => [
+	m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+	m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+	m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
+];
+
+export const applyMatrix = (m, { x, y }) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] });
+
+// The matrix that undoes m, or null when m flattens everything (a scale of 0).
+export function invert(m) {
+	const det = m[0] * m[3] - m[1] * m[2];
+	if (!det) return null;
+	const [a, b, c, d] = [m[3] / det, -m[1] / det, -m[2] / det, m[0] / det];
+	return [a, b, c, d, -(a * m[4] + c * m[5]), -(b * m[4] + d * m[5])];
+}
+
+// How much m scales lengths, on average over the two axes.
+export const matrixScale = (m) => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
+
+// An offset in m's outer points (a drag across the Frame) as an offset in its inner points.
+export function innerOffset(m, dx, dy) {
+	const inverse = m && invert(m);
+	if (!inverse) return [dx, dy];
+	return [inverse[0] * dx + inverse[2] * dy, inverse[1] * dx + inverse[3] * dy];
+}
+
+// A group mark's matrix, its children's points to its own: its `matrix` (when it has one), then
+// scaled (`scale`, and `scaleX`/`scaleY` on top) and rotated about (originX, originY), then moved
+// by (x, y). The canvas and SVG renderers draw a group the same way.
+export function groupMatrix({ x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, originX = 0, originY = 0, matrix }) {
+	const [sin, cos] = [Math.sin((rotation * Math.PI) / 180), Math.cos((rotation * Math.PI) / 180)];
+	const [sx, sy] = [scale * scaleX, scale * scaleY];
+	const [a, b, c, d] = [cos * sx, sin * sx, -sin * sy, cos * sy];
+	const base = [a, b, c, d, x + originX - (a * originX + c * originY), y + originY - (b * originX + d * originY)];
+	return matrix ? multiply(base, matrix) : base;
+}
+
+// ---- Nested Handles (ADR 0027). A Handle that passes others on carries `children` ([{ node,
+// handle }], the Handles wired into its node), `matrix` (its children's points to its own) and
+// `bounds` (its children's box, in their points). A pass-through Handle (`passThrough: true`)
+// carries only `children` and, when its marks move, `matrix`: it has no place of its own, so its
+// children stand where it would, at the same level. A Frame flattens what it receives into
+// placements, one per path a Handle takes to it, parents before children:
+// { key, node, handle, parent, parentNode, depth, matrix }, where `key` is the node ids along the
+// path, `parent` the parent placement's key (null at the top) and `matrix` carries the Handle's
+// points to the Frame's. A path met twice is kept once.
+export function placementsOf(entries) {
+	const out = [];
+	const seen = new Set();
+	const walk = (list, parent, matrix) => {
+		for (const { node, handle } of list ?? []) {
+			if (!handle) continue;
+			if (handle.passThrough) {
+				walk(handle.children, parent, handle.matrix ? multiply(matrix, handle.matrix) : matrix);
+				continue;
+			}
+			const key = parent ? `${parent.key}/${node}` : node;
+			if (seen.has(key)) continue;
+			seen.add(key);
+			const placement = { key, node, handle, parent: parent?.key ?? null, parentNode: parent?.node ?? null, depth: parent ? parent.depth + 1 : 0, matrix };
+			out.push(placement);
+			if (handle.children?.length) walk(handle.children, placement, innerMatrix(placement));
+		}
+	};
+	walk(entries, null, IDENTITY);
+	return out;
+}
+
+// A moved-by-(x, y) matrix.
+export const translation = (x = 0, y = 0) => [1, 0, 0, 1, x, y];
+
+// The placements a Frame shows (ADR 0028): the Handles reaching it, flattened. Its own Handle is
+// marked `frame`, and carries the ones that reach it as `children` (evaluation puts them there);
+// none when its Handles are switched off (`editable: false`). Any other node's result shows none.
+export function framePlacements(result) {
+	const own = result?.handles?.marks?.find((entry) => entry.handle.frame);
+	return own && own.handle.editable !== false ? placementsOf(own.handle.children) : [];
+}
+
+// A placement's children's points to the Frame's.
+export const innerMatrix = (placement) => (placement.handle.matrix ? multiply(placement.matrix, placement.handle.matrix) : placement.matrix);
+
+// Whether a placement's Handle is hit at `at`, a point in the Frame.
+export function placementHit(placement, at) {
+	const inverse = invert(placement.matrix);
+	return !!inverse && !!placement.handle.hit?.(applyMatrix(inverse, at));
+}
+
+// The keys of the groups a viewer has entered: every ancestor of a placement of a selected node,
+// deepest first.
+export function enteredKeys(placements, selection) {
+	const chosen = new Set(selection);
+	const byKey = new Map(placements.map((p) => [p.key, p]));
+	const entered = new Map();
+	for (const p of placements) {
+		if (!chosen.has(p.node)) continue;
+		for (let up = byKey.get(p.parent); up; up = byKey.get(up.parent)) entered.set(up.key, up);
+	}
+	return [...entered.values()].sort((a, b) => b.depth - a.depth).map((p) => p.key);
+}
+
+// What a click at `at` picks: the topmost hit (the last placed) among the children of each entered
+// group, deepest first, then at the top. Null when nothing is hit.
+export function pickAt(placements, selection, at) {
+	for (const scope of [...enteredKeys(placements, selection), null]) {
+		const hit = placements.filter((p) => p.parent === scope).reverse().find((p) => placementHit(p, at));
+		if (hit) return hit;
+	}
+	return null;
+}
+
+// What a double-click at `at` enters: the topmost hit child of the deepest selected group under
+// the pointer. Null when no selected group with children is hit there.
+export function enterAt(placements, selection, at) {
+	const chosen = new Set(selection);
+	const groups = placements.filter((p) => chosen.has(p.node) && p.handle.children?.length && placementHit(p, at)).sort((a, b) => b.depth - a.depth);
+	for (const group of groups) {
+		const hit = placements.filter((p) => p.parent === group.key).reverse().find((p) => placementHit(p, at));
+		if (hit) return hit;
+	}
+	return null;
+}
+
+// What Esc selects: the groups one level up from the selected nodes, across every Frame's
+// placements (`results`, as for a nudge). Empty when nothing selected is nested.
+export function parentSelection(results, selection) {
+	const chosen = new Set(selection);
+	const parents = new Set();
+	for (const result of Object.values(results ?? {}))
+		for (const { node, parentNode } of framePlacements(result)) if (chosen.has(node) && parentNode) parents.add(parentNode);
+	return [...parents];
 }
 
 // An arrow key's nudge in points: 1, or 10 with ⇧. Null for any other key.
@@ -114,14 +252,8 @@ export function markBounds(mark) {
 	if (mark.type === "group") {
 		const inner = unionBounds((mark.marks ?? []).map(markBounds));
 		if (!inner) return null;
-		const { x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1, scaleY = 1, originX = 0, originY = 0 } = mark;
-		const [sin, cos] = [Math.sin((rotation * Math.PI) / 180), Math.cos((rotation * Math.PI) / 180)];
-		const corners = [[inner.left, inner.top], [inner.right, inner.top], [inner.right, inner.bottom], [inner.left, inner.bottom]].map(([px, py]) => {
-			const m = mark.matrix;
-			return m ? [m[0] * px + m[2] * py + m[4], m[1] * px + m[3] * py + m[5]] : [px, py];
-		});
-		const stretched = corners.map(([px, py]) => [(px - originX) * scale * scaleX, (py - originY) * scale * scaleY]);
-		return pointsBounds(stretched.map(([px, py]) => ({ x: x + originX + (px * cos - py * sin), y: y + originY + (px * sin + py * cos) })));
+		const m = groupMatrix(mark);
+		return pointsBounds([[inner.left, inner.top], [inner.right, inner.top], [inner.right, inner.bottom], [inner.left, inner.bottom]].map(([x, y]) => applyMatrix(m, { x, y })));
 	}
 	if (typeof mark.x !== "number" || typeof mark.y !== "number" || typeof mark.width !== "number") return null;
 	const height = mark.height ?? (mark.type === "image" ? mark.width * (markAspect(mark) ?? 1) : mark.width);

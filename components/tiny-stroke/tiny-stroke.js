@@ -29,7 +29,6 @@ export const inputs = {
 export const outputs = {
 	marks: { kind: "marks" },
 	strokes: { kind: "array" },
-	handle: { kind: "handle" },
 };
 
 export const transform = (inputs, data) => {

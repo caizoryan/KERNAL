@@ -23,11 +23,12 @@ export const inputs = {
 };
 
 export const outputs = {
+	// Draws nothing: its marks carry its Handle into a Frame (ADR 0028).
+	marks: { kind: "marks" },
 	x: { kind: "number" },
 	y: { kind: "number" },
 	width: { kind: "number" },
 	height: { kind: "number" },
-	handle: { kind: "handle" },
 };
 
-export const transform = ({ x, y, width, height }) => ({ x, y, width, height, handle: boxHandle({ x, y, width, height }) });
+export const transform = ({ x, y, width, height }) => ({ marks: [], x, y, width, height, handle: boxHandle({ x, y, width, height }) });

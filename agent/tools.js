@@ -8,6 +8,7 @@
 // may name itself (default "agent") but never as a tab.
 
 import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode, renameNode } from "../core/edits.js";
+import { withEdgeOrder } from "../core/edge-order.js";
 
 // The Board's edits an agent can name (copy and paste are clipboard gestures, not offered).
 export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode, renameNode };
@@ -35,6 +36,9 @@ export function createAgentTools({ documents, views, listComponents, results, li
 				transactionName ??= built.name;
 				operations = built.operations;
 				rename = built.rename;
+			} else if (Array.isArray(operations)) {
+				// An edge inserted without an `order` key goes last on its input, as one the Board draws.
+				operations = withEdgeOrder(await documents.read(name), operations);
 			}
 			return documents.apply(name, { name: transactionName, author, operations, rename });
 		},

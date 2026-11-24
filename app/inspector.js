@@ -23,6 +23,7 @@ import { typography } from "./typography.js";
 import { transform } from "./transform.js";
 import { documentReaders } from "./readers.js";
 import { ThemeSwitch } from "./theme.js";
+import { EdgeShapeSwitch } from "./edge-shape.js";
 import { onEdgeResizeDown } from "./edge-resize.js";
 
 const MIN_WIDTH = 240; // as .inspector-body's min-width
@@ -62,9 +63,10 @@ export function Inspector({ open, setOpen, width = () => null, setWidth = () => 
 		"div.inspector",
 		{ onPointerDown: (event) => event.stopPropagation(), onWheel: (event) => event.stopPropagation() },
 		h(Show, { when: open }, () => h("div.inspector-resize", { title: "Drag to resize the Inspector", onPointerDown: onResizeDown })),
-		// The theme swatches share the top-right corner, left of the toggle.
+		// The edge shape and theme swatches share the top-right corner, left of the toggle.
 		h(
 			"div.inspector-head",
+			EdgeShapeSwitch(),
 			ThemeSwitch(),
 			h("button.inspector-toggle", { title: "Show or hide the Inspector (I)", onClick: () => setOpen(!open()) }, () => (open() ? "Inspector ×" : "Inspector"))
 		),

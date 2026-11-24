@@ -4,6 +4,7 @@
 import { applyTransaction } from "./operations.js";
 import { isVariableSource } from "./evaluate.js";
 import { componentName } from "./component-versions.js";
+import { withEdgeOrder, orderEdges } from "./edge-order.js";
 
 export function addNode(document, { id, component, x, y }) {
 	return { name: `add ${component}`, operations: [insert(["nodes", id], { component, x, y, data: {} })] };
@@ -22,26 +23,17 @@ const portOfKind = (ports, kind, preferred) => {
 	return matching.includes(preferred) ? preferred : matching[0];
 };
 
-// Adds a node at (x, y) and wires it into `frame`: its marks output into the Frame's marks input and,
-// when both have one, its Handle into the Frame's handle input. Null when the component has no marks
-// output (or the Frame no marks input).
+// Adds a node at (x, y) and wires its marks output into `frame`'s marks input; its Handle travels
+// with them (ADR 0028). Null when the component has no marks output (or the Frame no marks input).
 export function addNodeIntoFrame(document, components, frame, { component, id, x, y, newId }) {
 	const outputs = components[component]?.outputs;
 	const inputs = components[document.nodes[frame]?.component]?.inputs;
 	const marksOut = portOfKind(outputs, "marks", "marks");
 	const marksIn = portOfKind(inputs, "marks", "marks");
 	if (!marksOut || !marksIn) return null;
-	const taken = { ...document.edges };
-	const edge = (output, input) => {
-		const edgeId = unused(taken, newId);
-		taken[edgeId] = true;
-		return insert(["edges", edgeId], { from: { node: id, output }, to: { node: frame, input } });
-	};
-	const operations = [...addNode(document, { id, component, x, y }).operations, edge(marksOut, marksIn)];
-	const handleOut = portOfKind(outputs, "handle", "handle");
-	const handleIn = portOfKind(inputs, "handle", "handle");
-	if (handleOut && handleIn) operations.push(edge(handleOut, handleIn));
-	return { name: `add ${component} into ${frame}`, operations };
+	const edge = insert(["edges", unused(document.edges, newId)], { from: { node: id, output: marksOut }, to: { node: frame, input: marksIn } });
+	const operations = [...addNode(document, { id, component, x, y }).operations, edge];
+	return { name: `add ${component} into ${frame}`, operations: withEdgeOrder(document, operations) };
 }
 
 // Adds a node in the middle of the selected connections. A connection is spliced when the new node
@@ -95,11 +87,11 @@ export function addNodeOnEdges(document, components, edgeIds, { component, newId
 		const outKey = `${edge.to.node}\0${edge.to.input}\0${output}`;
 		if (each || !sharedOut.has(outKey)) {
 			sharedOut.add(outKey);
-			operations.push(insert(["edges", newEdgeId()], { from: { node, output }, to: edge.to }));
+			operations.push(insert(["edges", newEdgeId()], { from: { node, output }, to: edge.to, ...(edge.order !== undefined && { order: edge.order }) }));
 		}
 	}
 	if (!ids.length) return null;
-	return { transaction: { name: `add ${component} on connections`, operations: [...operations, ...emptiedTies(document, operations)] }, ids };
+	return { transaction: { name: `add ${component} on connections`, operations: withEdgeOrder(document, [...operations, ...emptiedTies(document, operations)]) }, ids };
 }
 
 // Replaces nodes with a new component, each in place: same position and size, same cluster, and the
@@ -146,7 +138,7 @@ export function replaceNodes(document, components, ids, { component, newId }) {
 		.filter(([, cluster]) => cluster.nodes.some((node) => renamed[node]))
 		.map(([id, cluster]) => set(["clusters", id, "nodes"], cluster.nodes.map((node) => renamed[node] ?? node)));
 	const rebuilt = [...removal, ...operations, ...edgeOperations, ...clusters];
-	return { transaction: { name: `replace with ${component}`, operations: [...rebuilt, ...emptiedTies(document, rebuilt)] }, ids: Object.values(renamed) };
+	return { transaction: { name: `replace with ${component}`, operations: withEdgeOrder(document, [...rebuilt, ...emptiedTies(document, rebuilt)]) }, ids: Object.values(renamed) };
 }
 
 // Swaps two nodes: they trade places (x and y), and every connection into or out of one that fits
@@ -298,7 +290,8 @@ export function removeSelection(document, { nodes = [], edges = [], ties = [] })
 	return { name: nodes.length ? "delete nodes" : edges.length ? "delete edges" : "delete ties", operations };
 }
 
-// An edge runs from one node's output to another node's input. Drawing the same edge twice changes nothing.
+// An edge runs from one node's output to another node's input, and goes last among the edges into
+// that input (/core/edge-order.js). Drawing the same edge twice changes nothing.
 // With `reference` the edge is a Reference (ADR 0011): evaluated like any edge, but not drawn on the Board.
 // An edge always names both ports. Dropped on an "ANY" node (a function or variable), which has
 // no fixed slots, it takes the output's name as its input.
@@ -312,7 +305,19 @@ export function connect(document, { id, from, to, reference }) {
 	const sameSource = (other) => (variable ? other.variable === from.variable : !isVariableSource(other) && other.node === from.node && other.output === from.output);
 	const same = Object.values(document.edges).some((edge) => sameSource(edge.from) && edge.to.node === to.node && edge.to.input === to.input);
 	if (same || from.node === to.node) return { name: "connect", operations: [] };
-	return { name: "connect", operations: [insert(["edges", id], reference ? { from, to, reference: true } : { from, to })] };
+	return { name: "connect", operations: withEdgeOrder(document, [insert(["edges", id], reference ? { from, to, reference: true } : { from, to })]) };
+}
+
+// Several connections as one transaction, each made as `connect` makes it, in turn: one into an
+// input another of them has just fed goes after it.
+export function connectEach(document, connections) {
+	const operations = [];
+	for (const connection of connections) {
+		const made = connect(document, connection).operations;
+		document = applyTransaction(document, { operations: made });
+		operations.push(...made);
+	}
+	return { name: "connect", operations };
 }
 
 // Connects every output of node `a` to the input of node `b` with the same name, where both kinds,
@@ -326,13 +331,13 @@ export function connectMatching(document, components, [a, b], ports, { newId }) 
 		return typeof declared === "object" ? declared[port] : undefined;
 	};
 	const taken = (input) => !kind(b, "inputs", input)?.collect && Object.values(document.edges).some((edge) => edge.to.node === b && edge.to.input === input);
-	const operations = ports.outputs
+	const names = ports.outputs
 		.filter((name) => name !== undefined && ports.inputs.includes(name) && !taken(name))
 		.filter((name) => {
 			const [out, into] = [kind(a, "outputs", name)?.kind, kind(b, "inputs", name)?.kind];
 			return out === undefined || into === undefined || out === into;
-		})
-		.flatMap((name) => connect(document, { id: newId(), from: { node: a, output: name }, to: { node: b, input: name } }).operations);
+		});
+	const { operations } = connectEach(document, names.map((name) => ({ id: newId(), from: { node: a, output: name }, to: { node: b, input: name } })));
 	return operations.length ? { name: "connect matching ports", operations } : null;
 }
 
@@ -351,6 +356,15 @@ export function muteEdges(document, ids) {
 	const unmute = edges.length > 0 && edges.every((id) => document.edges[id].muted);
 	const operations = edges.filter((id) => !document.edges[id].muted !== unmute).map((id) => (unmute ? remove(["edges", id, "muted"]) : insert(["edges", id, "muted"], true)));
 	return { name: unmute ? "unmute connections" : "mute connections", operations };
+}
+
+// Mutes the Handles travelling along marks edges (ADR 0028), or unmutes them when all are muted
+// already: the marks still pass, but what they bring into a Frame can't be edited there.
+export function muteHandles(document, ids) {
+	const edges = ids.filter((id) => document.edges[id]);
+	const unmute = edges.length > 0 && edges.every((id) => document.edges[id].handlesMuted);
+	const operations = edges.filter((id) => !document.edges[id].handlesMuted !== unmute).map((id) => (unmute ? remove(["edges", id, "handlesMuted"]) : insert(["edges", id, "handlesMuted"], true)));
+	return { name: unmute ? "unmute Handles" : "mute Handles", operations };
 }
 
 // Lets nodes pass through, or stops that when all of them do already. A node passing through skips
@@ -428,6 +442,16 @@ export function removeTies(document, ids) {
 	return { name: "delete ties", operations };
 }
 
+// The Handle edges (ADR 0008) at nodes of `component`: out of their `handle` output or into their
+// `handle` input. A Document drops them when it updates `component` to a version whose Handles
+// travel with its marks instead (ADR 0028).
+export function handleEdgesOf(document, component) {
+	const nodes = new Set(Object.entries(document.nodes ?? {}).filter(([, node]) => node.component === component).map(([id]) => id));
+	return Object.entries(document.edges ?? {})
+		.filter(([, edge]) => (nodes.has(edge.from?.node) && edge.from.output === "handle") || (nodes.has(edge.to?.node) && edge.to.input === "handle"))
+		.map(([id]) => id);
+}
+
 export function removeEdges(document, ids) {
 	const operations = ids.map((id) => remove(["edges", id]));
 	return { name: "delete edges", operations: [...operations, ...emptiedTies(document, operations)] };
@@ -471,12 +495,11 @@ export function renameNode(document, id, newId) {
 	return { name: "rename node", operations, rename: { from: id, to: newId } };
 }
 
-// Edge order is the order of the Document's edges, and a collecting input gathers its values in that
-// order. Putting the listed edges in a new order takes them out and puts them back one by one, so
-// they end up in the order given (after every edge not listed) with their ids and contents intact.
+// A collecting input gathers its values in edge order: each edge's `order` key (/core/edge-order.js).
+// Putting the listed edges (all the edges into one input) in a new order changes as few keys as it
+// can; dragging one edge to a new place changes only its own.
 export function reorderEdges(document, ids) {
-	const operations = [...ids.map((id) => remove(["edges", id])), ...ids.map((id) => insert(["edges", id], structuredClone(document.edges[id])))];
-	return { name: "reorder connections", operations };
+	return { name: "reorder connections", operations: orderEdges(document, ids) };
 }
 
 // Ungrouping dissolves every cluster that holds one of the nodes; the nodes stay where they are.
@@ -559,7 +582,7 @@ export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newI
 		const to = { ...edge.to, node: renamed[edge.to.node] };
 		operations.push(insert(["edges", unused(document.edges, newId)], { ...retied(edge, cloned.renamed), from, to }));
 	}
-	return { transaction: { name: "paste nodes", operations }, ids: Object.values(renamed) };
+	return { transaction: { name: "paste nodes", operations: withEdgeOrder(document, operations) }, ids: Object.values(renamed) };
 }
 
 // Duplicates nodes offset by (dx, dy), keeping their connections: an edge between two duplicated
@@ -593,7 +616,7 @@ export function duplicateNodes(document, ids, { dx, dy, newId, connections = tru
 		taken[id] = true;
 		operations.push(insert(["edges", id], { ...(inside(edge) ? retied(edge, cloned.renamed) : structuredClone(edge)), from, to }));
 	}
-	return { transaction: { name: "duplicate nodes", operations }, ids: ids.map((old) => renamed[old]) };
+	return { transaction: { name: "duplicate nodes", operations: withEdgeOrder(document, operations) }, ids: ids.map((old) => renamed[old]) };
 }
 
 function unused(taken, newId) {
@@ -607,7 +630,6 @@ const set = (path, value) => ({ type: "set", path, value });
 const insert = (path, value) => ({ type: "insert", path, value });
 const remove = (path) => ({ type: "remove", path });
 
-// Operations on single edges, for edits built elsewhere (the `@` search): add an edge, or take one
-// out and put it back at the end of the Document's edge order.
-export const insertEdge = (id, edge) => insert(["edges", id], edge);
-export const restoreEdge = (id, edge) => [remove(["edges", id]), insert(["edges", id], structuredClone(edge))];
+// Adds an edge, for edits built elsewhere (the `@` search). An edge without an `order` key goes
+// last on its input.
+export const insertEdge = (document, id, edge) => withEdgeOrder(document, [insert(["edges", id], edge)])[0];

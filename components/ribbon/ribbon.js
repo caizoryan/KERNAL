@@ -68,6 +68,8 @@ export const inputs = {
 	path: { kind: "marks", collect: true },
 };
 
+// A 3D scene cannot carry flat Handles, so those of what it prints stay behind (ADR 0028).
+export const handles = "none";
 export const outputs = {
 	marks: { kind: "marks" },
 	sheet: { kind: "marks" },

@@ -44,9 +44,10 @@ test("circles and rounded rects are flattened into the union", () => {
 	assert.ok(Math.abs(rounded - (400 - (4 - Math.PI) * 25)) < 1);
 });
 
-test("the outline is one path mark, styled and moved by the union's own fields", () => {
-	const { marks, handle } = union.transform({ marks: [[rect(0, 0, 10, 10)]], precision: 1, x: 5, y: -5, stroke: "red", strokeWeight: 3, fill: null }, { lineCap: "round", lineJoin: "bevel" });
+test("the outline is one path mark where its shapes are, styled by the union's own fields", () => {
+	const { marks, handle } = union.transform({ marks: [[rect(0, 0, 10, 10)]], precision: 1, stroke: "red", strokeWeight: 3, fill: null }, { lineCap: "round", lineJoin: "bevel" });
 	assert.equal(marks.length, 1);
-	assert.deepEqual({ ...marks[0], d: undefined }, { type: "path", d: undefined, x: 5, y: -5, stroke: "red", strokeWeight: 3, fill: null, lineCap: "round", lineJoin: "bevel" });
-	assert.ok(handle.hit({ x: 10, y: 0 }) && !handle.hit({ x: 1, y: 0 }));
+	assert.deepEqual({ ...marks[0], d: undefined }, { type: "path", d: undefined, stroke: "red", strokeWeight: 3, fill: null, lineCap: "round", lineJoin: "bevel" });
+	assert.ok(handle.hit({ x: 5, y: 5 }) && !handle.hit({ x: 15, y: 5 }));
+	assert.equal(handle.move, undefined, "nothing to move: a union takes no part in a group move");
 });

@@ -1,5 +1,6 @@
 import { edgeEligible } from "./edge-rule.js";
 import { isCore } from "./component-versions.js";
+import { orderedEdges } from "./edge-order.js";
 // Evaluation (seam 1): computes every node's outputs from a Document. DOM-free and pure:
 // it never writes into the Document. Results are { [nodeId]: { outputs, inputs, wired } | { error } }:
 // `inputs` is what the Transform received and `wired` lists the input slots fed by an edge or variable.
@@ -163,7 +164,7 @@ function changedNodes(before, after, components) {
 	// Edge order is part of what a node receives: the same edges in a new order change it too.
 	const incoming = (edges) => {
 		const into = {};
-		for (const [id, edge] of Object.entries(edges)) (into[edge.to.node] ??= []).push(id);
+		for (const [id, edge] of orderedEdges(edges)) (into[edge.to.node] ??= []).push(id);
 		return into;
 	};
 	const [orderBefore, orderAfter] = [incoming(edgesBefore), incoming(edgesAfter)];
@@ -215,6 +216,12 @@ function run(document, components, options, dirty, previous) {
 }
 
 function evaluateNode(id, node, components, edges, results, options) {
+	const result = evaluateOutputs(id, node, components, edges, results, options);
+	const handles = forwardedHandles(id, node, components[node.component], edges, results, result);
+	return handles ? { ...result, handles } : result;
+}
+
+function evaluateOutputs(id, node, components, edges, results, options) {
 	const { time, failures, document } = options;
 	const component = components[node.component];
 	if (!component) return { error: failures[node.component] ?? `unknown component "${node.component}"` };
@@ -234,14 +241,14 @@ function evaluateNode(id, node, components, edges, results, options) {
 		// Only a component that declares `time` sees it, so every other transform is pure in its
 		// inputs and data alone and need not re-run as the Clock advances.
 		return {
-			outputs: component.transform(inputs, data, {
+			...ownHandleApart(component, component.transform(inputs, data, {
 				id,
 				resource: options.resources.forNode(id, { owner: options.owner, ownerComponent: options.ownerComponent ?? node.component }),
 				// Asks for this node (or the function call it runs inside) to be evaluated again.
 				invalidate: () => options.invalidate?.(options.owner ?? id),
 				...(component.time && { time }),
 				...(component.packetInputs && { packets: packets(id, edges, results) }),
-			}),
+			})),
 			inputs,
 			wired,
 		};
@@ -249,8 +256,78 @@ function evaluateNode(id, node, components, edges, results, options) {
 		// A transform may attach the `outputs` it last produced to the error it throws (a shader whose
 		// source no longer compiles keeps showing its last image): the node still shows its error, but
 		// downstream nodes keep receiving those outputs rather than "no value".
-		return { error: error?.message ?? String(error), ...(error?.outputs && { outputs: error.outputs }) };
+		return { error: error?.message ?? String(error), ...(error?.outputs && ownHandleApart(component, error.outputs)) };
 	}
+}
+
+// ---- Handles travel with marks (ADR 0028). A component's own Handle is the `handle` its
+// Transform returns; it is kept on the result as `ownHandle`, out of the outputs, so it is never a
+// port. A component that still declares a `handle` output (a version from before ADR 0028) keeps it
+// there, wired by Handle edges as it was.
+const declaresHandlePort = (component) => typeof component?.outputs === "object" && component.outputs.handle !== undefined;
+
+function ownHandleApart(component, outputs) {
+	if (!outputs || typeof outputs !== "object" || !("handle" in outputs) || declaresHandlePort(component)) return { outputs };
+	// Copied with its descriptors, so an output kept off the ports (unenumerable) stays so.
+	const rest = Object.defineProperties({}, Object.getOwnPropertyDescriptors(outputs));
+	delete rest.handle;
+	return { outputs: rest, ...(outputs.handle && { ownHandle: outputs.handle }) };
+}
+
+// The Handles a node passes on, as { [output]: [{ node, handle }] }, or undefined for none. They
+// arrive along the edges into it from an output that carries Handles (a node's `marks`, a Variable's
+// `value`), unless the edge has Muted Handles or its input opts out (`handles: false`), in edge
+// order. The component's `handles` says how they leave on its `handlesOutput` (default `marks`):
+//   "pass"  (the default) where they stand, moved by `handleMatrix(inputs)` when it has one, with
+//           its own Handle on top;
+//   "level" inside its own Handle, as its `children` (a group, a Frame);
+//   "none"  not at all: only its own Handle leaves.
+// A node passing through passes them on as they are. A function call is a black box: none leave it.
+// A component that declares a `handle` port forwards only its own Handle, as Handle edges did.
+function forwardedHandles(id, node, component, edges, results, result) {
+	if (!component || component.relation === "function-call" || component.relation === "function-entry") return undefined;
+	if (declaresHandlePort(component)) return result.outputs?.handle ? { marks: [{ node: id, handle: result.outputs.handle }] } : undefined;
+	if (component.relation === "variable-reader") {
+		const writer = edges.find((edge) => edge.variable && edge.to.node === id);
+		return writer ? results[writer.from.node]?.handles : undefined;
+	}
+	// Each wire into `marks` is counted as the Transform sees it, in its collected list: one per edge
+	// that delivers a value, muted Handles or not, so `wires[i]` is the Handles of `inputs.marks[i]`.
+	const incoming = [];
+	const wires = [];
+	const others = [];
+	for (const edge of edges) {
+		if (edge.to.node !== id || edge.dependency || edge.variable) continue;
+		const delivers = edge.from.output !== undefined && results[edge.from.node]?.outputs?.[edge.from.output] !== undefined;
+		const wire = edge.to.input === "marks" && delivers ? wires.push([]) - 1 : -1;
+		if (edge.handlesMuted) continue;
+		if (typeof component.inputs === "object" && component.inputs[edge.to.input]?.handles === false) continue;
+		const arriving = results[edge.from.node]?.handles?.[edge.from.output];
+		if (!arriving) continue;
+		incoming.push(...arriving);
+		(wire >= 0 ? wires[wire] : others).push(...arriving);
+	}
+	const own = result.ownHandle ? [{ node: id, handle: result.ownHandle }] : [];
+	const mode = node.passThrough ? "pass" : component.handles ?? "pass";
+	let forwarded;
+	if (mode === "none") forwarded = own;
+	// A level that errored has no Handle to place its children in, so they wait until it is fixed.
+	else if (mode === "level") forwarded = own.length ? [{ node: id, handle: { ...result.ownHandle, children: levelChildren(id, result.ownHandle, incoming, wires, others) } }] : [];
+	else {
+		const matrix = !node.passThrough && incoming.length && component.handleMatrix?.(result.inputs ?? {});
+		forwarded = [...(matrix ? [{ node: id, handle: { passThrough: true, children: incoming, matrix } }] : incoming), ...own];
+	}
+	return forwarded.length ? { [component.handlesOutput ?? "marks"]: forwarded } : undefined;
+}
+
+// A level's children. One that draws each wire into `marks` somewhere of its own (a column, a
+// kaleidoscope's copy) gives its Handle `wireMatrices`: for each wire, the matrix from that wire's
+// points to the level's own, or null when its Handles stay behind. Each wire's Handles then pass
+// through that matrix, and the Handles of its other inputs stand as they are.
+function levelChildren(id, own, incoming, wires, others) {
+	if (!Array.isArray(own.wireMatrices)) return incoming;
+	const placed = wires.flatMap((list, i) => (own.wireMatrices[i] && list.length ? [{ node: id, handle: { passThrough: true, children: list, matrix: own.wireMatrices[i] } }] : []));
+	return [...others, ...placed];
 }
 
 // A node passing through skips its transform: each output carries the input of the same name, else
@@ -304,12 +381,13 @@ export function evaluationEdges(document, components) {
 // makes edits to a definition immediately available without a separate compile action.
 function functionDefinitions(document, components) {
 	const definitions = { ...document.functions };
+	const live = liveEdges(document, components);
 	for (const [entry, node] of Object.entries(document.nodes)) {
 		if (components[node.component]?.relation !== "function-entry") continue;
 		const nodes = [];
 		let returned = null;
 		const visit = (id) => {
-			for (const edge of liveEdges(document, components)) {
+			for (const edge of live) {
 				const next = edge.to.node;
 				if (edge.from.node !== id || next === entry || nodes.includes(next)) continue;
 				nodes.push(next);
@@ -373,7 +451,9 @@ export function functionPorts(document, components, id) {
 
 function liveEdges(document, components) {
 	const nodes = new Set(Object.keys(document.nodes));
-	return Object.values(document.edges).filter((edge) => edgeEligible(edge, nodes, edge.reference && brokenReason(edge, document, components)));
+	return orderedEdges(document.edges)
+		.map(([, edge]) => edge)
+		.filter((edge) => edgeEligible(edge, nodes, edge.reference && brokenReason(edge, document, components)));
 }
 
 // A muted edge stays in the Document but evaluates as no connection, and so does a Reference that
@@ -404,7 +484,7 @@ export function portKind(document, components, node, side, port) {
 // The kind a Variable carries: the declared kind of the output feeding its writer (the last unmuted
 // edge into it), undefined while nothing, or nothing declaring a kind, feeds it.
 export function variableKind(document, components, writer) {
-	const feeding = Object.values(document.edges).filter((edge) => edge.to.node === writer && !edge.muted && edge.from.node in document.nodes);
+	const feeding = orderedEdges(document.edges).map(([, edge]) => edge).filter((edge) => edge.to.node === writer && !edge.muted && edge.from.node in document.nodes);
 	const edge = feeding.at(-1);
 	return edge && portKind(document, components, edge.from.node, "outputs", edge.from.output);
 }
@@ -450,7 +530,7 @@ export function withDefaults(schema, data = {}) {
 }
 
 // Every edge into a node delivers a packet { [to.input]: outputs[from.output] }, in edge order
-// (the order of the Document's edges). An edge must name both ports; one that doesn't delivers
+// (each edge's `order` key, see /core/edge-order.js). An edge must name both ports; one that doesn't delivers
 // nothing. Upstream nodes with no result (errored) deliver nothing.
 function packets(id, edges, results) {
 	const delivered = [];

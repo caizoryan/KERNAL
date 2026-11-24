@@ -41,7 +41,7 @@ test("pasting copied nodes adds offset copies with fresh ids, keeping only the e
 	const pastedEdges = Object.entries(after.edges).filter(([id]) => !(id in sketch().edges));
 	assert.deepEqual(
 		pastedEdges.map(([, edge]) => edge),
-		[{ from: { node: "new1", output: "value" }, to: { node: "new2", input: "radius" } }],
+		[{ from: { node: "new1", output: "value" }, to: { node: "new2", input: "radius" }, order: "V" }],
 	);
 });
 
@@ -93,13 +93,13 @@ test("a node added on connections splices those it can take, one node for all or
 	const all = addNodeOnEdges(document, components, ["rm", "rh", "cm"], { component: "group", newId });
 	assert.equal(all.ids.length, 1);
 	const [g] = all.ids;
-	assert.deepEqual(links(applyTransaction(document, all.transaction)), [`${g}.marks>f.marks`, `c.marks>${g}.marks`, "r.handle>f.handle", `r.marks>${g}.marks`].sort());
+	assert.deepEqual(links(applyTransaction(document, all.transaction)), [`${g}.marks>f.marks`, `c.marks>${g}.marks`, "r.handle>f.handle", `r.marks>${g}.marks`].sort(), "an old Handle edge has no port on a group to splice through; the rect's Handle travels with its marks (ADR 0028)");
 
 	const each = addNodeOnEdges(document, components, ["rm", "cm"], { component: "group", newId, each: true });
 	assert.equal(each.ids.length, 2);
 	assert.equal(links(applyTransaction(document, each.transaction)).filter((l) => l.endsWith(">f.marks")).length, 2);
 
-	assert.equal(addNodeOnEdges(document, components, ["rh"], { component: "group", newId }), null, "a group takes no handle");
+	assert.equal(addNodeOnEdges(document, components, ["rh"], { component: "group", newId }), null, "nothing takes a Handle edge any more");
 });
 
 test("replacing a node keeps its place, cluster, shared data and compatible connections", async () => {
@@ -131,7 +131,7 @@ test("replacing a node keeps its place, cluster, shared data and compatible conn
 	assert.deepEqual([after.nodes[id].component, after.nodes[id].x, after.nodes[id].y, after.nodes[id].data], ["circle", 10, 20, { fill: "red" }]);
 	assert.deepEqual(after.clusters.g.nodes, [id, "f"]);
 	const links = Object.values(after.edges).map((e) => `${e.from.node}.${e.from.output}>${e.to.node}.${e.to.input}`).sort();
-	assert.deepEqual(links, [`${id}.handle>f.handle`, `${id}.marks>f.marks`].sort(), "the width connection has no port on a circle; handle and marks carry over");
+	assert.deepEqual(links, [`${id}.marks>f.marks`], "the width connection has no port on a circle, nor does an old Handle edge (ADR 0028); marks carry over");
 });
 
 test("swapping two nodes trades their places and moves each connection to the same port on the other", async () => {
@@ -202,7 +202,7 @@ test("a connection always names both ports, taking the output's name on an open 
 	const document = sketch();
 	assert.deepEqual(connect(document, { id: "n", from: { node: "a" }, to: { node: "b", input: "x" } }).operations, [], "no output, no connection");
 	const [insert] = connect(document, { id: "n", from: { node: "a", output: "value" }, to: { node: "d" } }).operations;
-	assert.deepEqual(insert.value, { from: { node: "a", output: "value" }, to: { node: "d", input: "value" } });
+	assert.deepEqual(insert.value, { from: { node: "a", output: "value" }, to: { node: "d", input: "value" }, order: "V" });
 });
 
 test("merging moves the first node's connections to the second and deletes the first", async () => {
@@ -277,7 +277,7 @@ test("connecting matching ports joins each output to the input of its name, skip
 	let next = 0;
 	const newId = () => `e${next++}`;
 	const numbers = connectMatching(document, components, ["a", "d"], { outputs: ["value"], inputs: ["value"] }, { newId });
-	assert.deepEqual(numbers.operations.map((op) => op.value), [{ from: { node: "a", output: "value" }, to: { node: "d", input: "value" } }]);
+	assert.deepEqual(numbers.operations.map((op) => op.value), [{ from: { node: "a", output: "value" }, to: { node: "d", input: "value" }, order: "V" }]);
 	const taken = { ...document, edges: { ...document.edges, ad: { from: { node: "b", output: "value" }, to: { node: "d", input: "value" } } } };
 	assert.equal(connectMatching(taken, components, ["a", "d"], { outputs: ["value"], inputs: ["value"] }, { newId }), null, "d's value is already wired");
 	assert.equal(connectMatching(document, components, ["a", "b"], { outputs: ["value"], inputs: ["fill", "x"] }, { newId }), null, "no output of a shares a name with an input of b");
@@ -815,14 +815,14 @@ test("pasting a copied node keeps its Reference pointing at the same source", ()
 	const clipboard = copyNodes(referenced(), ["p"]);
 	const { transaction, ids } = pasteNodes(referenced(), clipboard, { dx: 10, dy: 10, newId: counter("n") });
 	const [edge] = added(referenced(), applyTransaction(referenced(), transaction));
-	assert.deepEqual(edge, { from: { node: "k", output: "value" }, to: { node: ids[0], input: "fill" }, reference: true });
+	assert.deepEqual(edge, { from: { node: "k", output: "value" }, to: { node: ids[0], input: "fill" }, reference: true, order: "V" });
 });
 
 test("pasting source and target together points the Reference at the pasted source", () => {
 	const clipboard = copyNodes(referenced(), ["k", "p"]);
 	const { transaction, ids } = pasteNodes(referenced(), clipboard, { dx: 10, dy: 10, newId: counter("n") });
 	const [edge] = added(referenced(), applyTransaction(referenced(), transaction));
-	assert.deepEqual(edge, { from: { node: ids[0], output: "value" }, to: { node: ids[1], input: "fill" }, reference: true });
+	assert.deepEqual(edge, { from: { node: ids[0], output: "value" }, to: { node: ids[1], input: "fill" }, reference: true, order: "V" });
 });
 
 test("pasting into a Document without the source keeps the Reference, broken, and it revives when the source appears", () => {
@@ -838,11 +838,11 @@ test("pasting into a Document without the source keeps the Reference, broken, an
 test("duplicating a node repeats its References, duplicating both joins the copies", () => {
 	const one = duplicateNodes(referenced(), ["p"], { dx: 0, dy: 300, newId: counter("n") });
 	const fills = added(referenced(), applyTransaction(referenced(), one.transaction)).filter((edge) => edge.to.input === "fill");
-	assert.deepEqual(fills, [{ from: { node: "k", output: "value" }, to: { node: one.ids[0], input: "fill" }, reference: true }]);
+	assert.deepEqual(fills, [{ from: { node: "k", output: "value" }, to: { node: one.ids[0], input: "fill" }, reference: true, order: "V" }]);
 
 	const both = duplicateNodes(referenced(), ["k", "p"], { dx: 0, dy: 300, newId: counter("n") });
 	const [edge] = added(referenced(), applyTransaction(referenced(), both.transaction));
-	assert.deepEqual(edge, { from: { node: both.ids[0], output: "value" }, to: { node: both.ids[1], input: "fill" }, reference: true });
+	assert.deepEqual(edge, { from: { node: both.ids[0], output: "value" }, to: { node: both.ids[1], input: "fill" }, reference: true, order: "V" });
 });
 
 test("duplicating a source does not repeat its References into nodes left behind", () => {
@@ -860,7 +860,7 @@ test("duplicating without connections drops every edge to a node left behind, ke
 	n = 0;
 	const pair = duplicateNodes(sketch(), ["a", "b"], { dx: 0, dy: 100, newId: () => `p${++n}`, connections: false });
 	const added = Object.entries(applyTransaction(sketch(), pair.transaction).edges).filter(([id]) => !(id in sketch().edges));
-	assert.deepEqual(added.map(([, edge]) => edge), [{ from: { node: pair.ids[0], output: "value" }, to: { node: pair.ids[1], input: "radius" } }]);
+	assert.deepEqual(added.map(([, edge]) => edge), [{ from: { node: pair.ids[0], output: "value" }, to: { node: pair.ids[1], input: "radius" }, order: "V" }]);
 });
 
 const kinds = {
@@ -874,24 +874,31 @@ test("markComponents lists, sorted, the components with a marks output", () => {
 	assert.deepEqual(markComponents(kinds), ["circle", "frame", "stamp"]);
 });
 
-test("adding a node into a Frame wires its marks and its Handle into the Frame, in one transaction", () => {
+test("adding a node into a Frame wires its marks into the Frame, its Handle travelling with them, in one transaction", () => {
 	const transaction = addNodeIntoFrame(sketch(), kinds, "c", { component: "circle", id: "n", x: 10, y: 20, newId: counter("e") });
 	const after = applyTransaction(sketch(), transaction);
 	assert.equal(transaction.name, "add circle into c");
 	assert.deepEqual(after.nodes.n, { component: "circle", x: 10, y: 20, data: {} });
 	const added = Object.entries(after.edges).filter(([id]) => !(id in sketch().edges)).map(([, edge]) => edge);
-	assert.deepEqual(added, [
-		{ from: { node: "n", output: "marks" }, to: { node: "c", input: "marks" } },
-		{ from: { node: "n", output: "handle" }, to: { node: "c", input: "handle" } },
-	]);
+	assert.deepEqual(added, [{ from: { node: "n", output: "marks" }, to: { node: "c", input: "marks" }, order: "V" }]);
 });
 
 test("adding a node into a Frame without a Handle wires only its marks, whatever the output is called", () => {
 	const after = applyTransaction(sketch(), addNodeIntoFrame(sketch(), kinds, "c", { component: "stamp", id: "n", x: 0, y: 0, newId: counter("e") }));
 	const added = Object.entries(after.edges).filter(([id]) => !(id in sketch().edges)).map(([, edge]) => edge);
-	assert.deepEqual(added, [{ from: { node: "n", output: "shape" }, to: { node: "c", input: "marks" } }]);
+	assert.deepEqual(added, [{ from: { node: "n", output: "shape" }, to: { node: "c", input: "marks" }, order: "V" }]);
 });
 
 test("adding a node with no marks output into a Frame is refused", () => {
 	assert.equal(addNodeIntoFrame(sketch(), kinds, "c", { component: "number", id: "n", x: 0, y: 0, newId: counter("e") }), null);
+});
+
+test("muting Handles flags marks edges, keeps them, and muting again unmutes, each one transaction", async () => {
+	const { muteHandles } = await import("../core/edits.js");
+	const document = { nodes: {}, edges: { a: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } }, b: { from: { node: "d", output: "marks" }, to: { node: "f", input: "marks" }, handlesMuted: true } } };
+	const muted = applyTransaction(document, muteHandles(document, ["a", "b"]));
+	assert.equal(muteHandles(document, ["a", "b"]).name, "mute Handles");
+	assert.deepEqual([muted.edges.a.handlesMuted, muted.edges.b.handlesMuted], [true, true]);
+	const unmuted = applyTransaction(muted, muteHandles(muted, ["a", "b"]));
+	assert.deepEqual([unmuted.edges.a.handlesMuted, unmuted.edges.b.handlesMuted], [undefined, undefined]);
 });

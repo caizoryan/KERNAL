@@ -1,3 +1,4 @@
+import { translation } from "../../core/handles.js";
 import { loadDisplay } from "../../core/display.js";
 import { bitmapMark } from "../../core/bitmap.js";
 
@@ -43,6 +44,9 @@ export const inputs = {
 export const outputs = {
 	marks: { kind: "marks" },
 };
+
+// The Handles travelling with its marks move with its picture, placed at (x, y) (ADR 0028).
+export const handleMatrix = ({ x, y }) => translation(x, y);
 
 export const transform = (inputs, data, { resource, invalidate }) => {
 	if (!runtime) return { marks: [] };

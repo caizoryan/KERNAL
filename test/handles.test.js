@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { movedFields, resizedCircle, resizedRect } from "../core/handles.js";
+import { framePlacements, movedFields, resizedCircle, resizedRect } from "../core/handles.js";
 import * as circle from "../components/circle/circle.js";
 import * as rect from "../components/rect/rect.js";
 import * as line from "../components/line/line.js";
@@ -55,12 +55,12 @@ test("rect and line offer a Handle that hits their marks", () => {
 			f: { component: "frame", data: {} },
 		},
 		edges: {
-			a: { from: { node: "r", output: "handle" }, to: { node: "f", input: "handle" } },
-			b: { from: { node: "l", output: "handle" }, to: { node: "f", input: "handle" } },
+			a: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" } },
+			b: { from: { node: "l", output: "marks" }, to: { node: "f", input: "marks" } },
 		},
 	};
 	const { f } = evaluate(document, { rect, line, frame });
-	const [r, l] = f.outputs.handles.map((h) => h.handle);
+	const [r, l] = framePlacements(f).map((h) => h.handle);
 	assert.equal(r.hit({ x: 30, y: 20 }), true);
 	assert.equal(r.hit({ x: 60, y: 20 }), false);
 	assert.equal(l.hit({ x: 50, y: 3 }), true);
@@ -75,19 +75,19 @@ test("a line fed points is hit by its drawn segments, not its own endpoints", ()
 			f: { component: "frame", data: {} },
 		},
 		edges: {
-			a: { from: { node: "l", output: "handle" }, to: { node: "f", input: "handle" } },
+			a: { from: { node: "l", output: "marks" }, to: { node: "f", input: "marks" } },
 			b: { from: { node: "p", output: "points" }, to: { node: "l", input: "points" } },
 		},
 	};
 	const points = [{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 200 }];
 	const { f } = evaluate(document, { line, frame, points: { id: "points", schema: {}, inputs: {}, outputs: { points: { kind: "points" } }, transform: () => ({ points }) } });
-	const [{ handle }] = f.outputs.handles;
+	const [{ handle }] = framePlacements(f);
 	assert.equal(handle.hit({ x: 150, y: 102 }), true);
 	assert.equal(handle.hit({ x: 198, y: 150 }), true);
 	assert.equal(handle.hit({ x: 5, y: 0 }), false, "the node's own endpoints are not drawn");
 });
 
-test("a text node's Handle hits its box and stays out of the Frame's marks", async () => {
+test("a text node's Handle travels with its marks, hits its box and stays out of the Frame's marks", async () => {
 	const text = await import("../components/text/text.js");
 	const document = {
 		nodes: {
@@ -96,11 +96,10 @@ test("a text node's Handle hits its box and stays out of the Frame's marks", asy
 		},
 		edges: {
 			m: { from: { node: "t", output: "marks" }, to: { node: "f", input: "marks" } },
-			h: { from: { node: "t", output: "handle" }, to: { node: "f", input: "handle" } },
 		},
 	};
 	const { f } = evaluate(document, { text, frame });
-	const [{ node, handle }] = f.outputs.handles;
+	const [{ node, handle }] = framePlacements(f);
 	assert.equal(node, "t");
 	assert.equal(handle.hit({ x: 50, y: 30 }), true);
 	assert.equal(handle.hit({ x: 150, y: 30 }), false);
@@ -120,12 +119,11 @@ test("a group's Handle hits the box of its children carried through the group's 
 			a: { from: { node: "r", output: "marks" }, to: { node: "g", input: "marks" } },
 			b: { from: { node: "c", output: "marks" }, to: { node: "g", input: "marks" } },
 			m: { from: { node: "g", output: "marks" }, to: { node: "f", input: "marks" } },
-			h: { from: { node: "g", output: "handle" }, to: { node: "f", input: "handle" } },
 		},
 	};
 	const { f } = evaluate(document, { rect, circle, group, frame });
 	// children span x 10…70, y 0…30; at scale 2 about (100, 100) that is x 120…240, y 100…160
-	const [{ handle }] = f.outputs.handles;
+	const [{ handle }] = framePlacements(f);
 	assert.equal(handle.hit({ x: 130, y: 110 }), true);
 	assert.equal(handle.hit({ x: 100, y: 110 }), false);
 	assert.equal(handle.hit({ x: 130, y: 170 }), false);
@@ -167,9 +165,9 @@ test("an image's Handle hits its box", async () => {
 	const image = await import("../components/image.js");
 	const document = {
 		nodes: { i: { component: "image", data: { x: 10, y: 20, width: 100, src: "a.png" } }, f: { component: "frame", data: {} } },
-		edges: { h: { from: { node: "i", output: "handle" }, to: { node: "f", input: "handle" } } },
+		edges: { h: { from: { node: "i", output: "marks" }, to: { node: "f", input: "marks" } } },
 	};
-	const [{ handle }] = evaluate(document, { image, frame }).f.outputs.handles;
+	const [{ handle }] = framePlacements(evaluate(document, { image, frame }).f);
 	assert.equal(handle.hit({ x: 50, y: 60 }), true);
 	assert.equal(handle.hit({ x: 5, y: 60 }), false);
 });
@@ -192,15 +190,16 @@ test("a dimension outputs its box as numbers, a wired value passing through, and
 		},
 		edges: {
 			a: { from: { node: "w", output: "value" }, to: { node: "d", input: "width" } },
-			b: { from: { node: "d", output: "handle" }, to: { node: "f", input: "handle" } },
+			b: { from: { node: "d", output: "marks" }, to: { node: "f", input: "marks" } },
 		},
 	};
 	const results = evaluate(document, { dimension, number, frame });
-	const { handle, ...values } = results.d.outputs;
-	assert.deepEqual(values, { x: 10, y: 20, width: 40, height: 30 });
+	const values = results.d.outputs;
+	const handle = results.d.ownHandle;
+	assert.deepEqual(values, { marks: [], x: 10, y: 20, width: 40, height: 30 });
 	assert.deepEqual(results.d.wired, ["width"]);
 	assert.equal(handle.hit({ x: 30, y: 25 }), true);
 	assert.equal(handle.hit({ x: 60, y: 25 }), false);
 	assert.deepEqual(results.f.outputs.marks, [], "a dimension draws nothing");
-	assert.deepEqual(results.f.outputs.handles.map(({ node }) => node), ["d"]);
+	assert.deepEqual(framePlacements(results.f).map(({ node }) => node), ["d"]);
 });

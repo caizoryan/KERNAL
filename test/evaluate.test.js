@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { evaluate } from "../core/evaluate.js";
+import { framePlacements } from "../core/handles.js";
 import * as number from "../components/number/number.js";
 import * as circle from "../components/circle/circle.js";
 import * as frame from "../components/frame/frame.js";
@@ -82,32 +83,29 @@ test("errored nodes have no inputs, and an unwired node has an empty wired set",
 	assert.ok(results.m.error);
 });
 
-test("a Handle wired into a Frame reaches its result apart from its marks and never enters its marks output", () => {
+test("a Handle travels into a Frame with its node's marks, apart from them, and never enters its marks output", () => {
 	const document = {
 		nodes: {
 			c: { component: "circle", data: { x: 50, y: 60, radius: 10 } },
 			f: { component: "frame", data: {} },
 		},
-		edges: {
-			m: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } },
-			h: { from: { node: "c", output: "handle" }, to: { node: "f", input: "handle" } },
-		},
+		edges: { m: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } } },
 	};
 	const { f } = evaluate(document, { circle, frame });
-
-	assert.equal(f.outputs.handles.length, 1);
-	assert.equal(f.outputs.handles[0].node, "c");
-	assert.equal(typeof f.outputs.handles[0].handle.mount, "function");
-	assert.equal(f.outputs.handles[0].handle.hit({ x: 55, y: 60 }), true);
-	assert.equal(f.outputs.handles[0].handle.hit({ x: 80, y: 60 }), false);
+	const placed = framePlacements(f);
+	assert.equal(placed.length, 1);
+	assert.equal(placed[0].node, "c");
+	assert.equal(typeof placed[0].handle.mount, "function");
+	assert.equal(placed[0].handle.hit({ x: 55, y: 60 }), true);
+	assert.equal(placed[0].handle.hit({ x: 80, y: 60 }), false);
 	assert.deepEqual(f.outputs.marks.map((mark) => mark.type), ["circle"]);
-	assert.ok(!Object.keys(f.outputs).includes("handles"), "Handles stay out of the Frame's enumerable outputs, so exports and downstream edges never see them");
-	assert.ok(!JSON.stringify(f.outputs).includes("handle"));
+	assert.deepEqual(Object.keys(f.outputs), ["marks"], "Handles stay out of the Frame's outputs, so exports and downstream edges never see them as values");
+	assert.ok(!JSON.stringify(f.outputs.marks).includes("handle"), "Handles never enter the marks (ADR 0028)");
 });
 
-test("a Frame with no Handle wired has no Handles", () => {
-	const document = { nodes: { c: { component: "circle", data: {} }, f: { component: "frame", data: {} } }, edges: { m: { from: { node: "c", output: "marks" }, to: { node: "f", input: "marks" } } } };
-	assert.deepEqual(evaluate(document, { circle, frame }).f.outputs.handles, []);
+test("a Frame fed marks without Handles has no Handles", () => {
+	const document = { nodes: { n: { component: "number", data: {} }, f: { component: "frame", data: {} } }, edges: { m: { from: { node: "n", output: "value" }, to: { node: "f", input: "width" } } } };
+	assert.deepEqual(framePlacements(evaluate(document, { number, frame }).f), []);
 });
 
 test("reordering the edges into a collecting input re-evaluates the node", async () => {

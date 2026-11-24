@@ -85,6 +85,17 @@
 	--theme-mustard: #dcbd6c; /* the swatch and the ground; the nodes are --ink-mustard */
 	--ink-mustard: #2b261d; /* the warm near-black of a brush edge on mustard paper */
 	--dot-mustard: #ecd89c;
+	--theme-sheet: #a6d9ea; /* an old spreadsheet's light blue cells: the swatch and the ground */
+	--ink-sheet: #000000; /* black type, as in the cells */
+	--dot-sheet: #d4eef7; /* the paler blue of the gridlines */
+	--panel-sheet: #f8cfe0; /* the chart window's light pink */
+	--pink-sheet: #e0428e; /* the bar chart's pink */
+	--theme-tile: #ffffff; /* a launcher of flat tiles: white ground, white tiles, black hairlines */
+	--sky-tile: #a9dce6; /* the storage meter's pale blue */
+	--orange-tile: #ef8a2a; /* a warning dot, and the clock's dusk band */
+	--green-tile: #1fa77a; /* a healthy dot, and the Copy link */
+	--sun-tile: #f6c445; /* the clock's sun */
+	--theme-tile-dark: #000000; /* Tile at night: the swatch and the ground */
 	--header-shade: #00000038; /* laid over a node's header, to darken it in any theme */
 	--scrim: #00000099; /* behind a modal dialog */
 	/* the colour picker (colour-picker.js): fixed, since they draw colour itself, not the theme */
@@ -101,6 +112,8 @@
 	--edge-marker: #222222;
 	--edge-drawing: #00000088;
 	--edge-width: 3;
+	--edge-selected: var(--red);
+	--edge-selected-width: var(--edge-width);
 	--edge-hit-width: 12;
 
 	/* ties: a bar across the edges passing through; they run --tie-pitch apart (unitless, Board units) */
@@ -173,4 +186,116 @@
 	--header-shade: #2b261d0f;
 	--blue: #2f5cb0; /* outputs: the dark blue reads on white, the pale one does not */
 	--edge: #f6ecd0; /* a cream line, so edges sit on the ochre as they do on the grey */
+}
+
+/* Sheet: an old spreadsheet on a CRT. Light blue cells for the ground, paler blue gridlines for the
+   dots, the chart window's light pink for nodes and panels, black type, and the bars' hot pink for
+   selection. */
+:root[data-theme="sheet"] {
+	--theme: var(--panel-sheet);
+	--background: var(--theme-sheet);
+	--grid-dot: var(--dot-sheet);
+	--node-marks: var(--panel-sheet);
+	--node: color-mix(in srgb, var(--panel-sheet) 85%, #e8a070);
+	--node-relation: color-mix(in srgb, var(--panel-sheet) 80%, var(--theme-sheet));
+	--node-note: color-mix(in srgb, var(--panel-sheet) 85%, #f2e06a);
+	--node-other: color-mix(in srgb, var(--panel-sheet) 85%, #ffffff);
+	--panel: color-mix(in srgb, var(--panel-sheet) 55%, #ffffff);
+	--pressed: color-mix(in srgb, var(--pink-sheet) 30%, var(--panel-sheet));
+	--field: #fff6fa;
+	--field-hover: color-mix(in srgb, var(--theme-sheet) 25%, #ffffff);
+	--field-line: #0000001f;
+	--field-shadow: 0 1px 2px #00000026;
+	--sunken: inset 1px 1px 2px #00000033;
+	--ink: var(--ink-sheet);
+	--muted: #00000099;
+	--faint: #00000024;
+	--header-shade: #e0428e1f; /* headers lean toward the bars' pink */
+	--blue: #1d5f9e; /* outputs: a deep blue that reads on the pink */
+	--red: var(--pink-sheet);
+	--spacing: var(--pink-sheet);
+	--edge: #ffffff; /* white, so edges read on the light blue */
+	--edge-marker: #000000;
+	--group: #e0428e22;
+}
+
+/* Tile: a launcher of flat tiles. White ground and white nodes, each outlined in a black hairline
+   with square corners and no shadow, set in black; the clock and status dots give the accents:
+   pale sky for selection fills, green for outputs, orange for connected inputs and errors. */
+:root[data-theme="tile"] {
+	--theme: #ffffff;
+	--background: var(--theme-tile);
+	--grid-dot: #dcdcdc;
+	--node-marks: #ffffff;
+	--node: #ffffff;
+	--node-relation: #ffffff;
+	--node-note: #ffffff;
+	--node-other: #ffffff;
+	--panel: #ffffff;
+	--pressed: color-mix(in srgb, var(--sky-tile) 45%, #ffffff);
+	--field: #ffffff;
+	--field-hover: color-mix(in srgb, var(--sky-tile) 25%, #ffffff);
+	--field-line: #000000; /* nodes and fields: one black hairline */
+	--field-shadow: none;
+	--sunken: inset 0 0 0 1px #00000033;
+	--ink: #000000;
+	--muted: #00000080;
+	--faint: #0000001f;
+	--line: #000000;
+	--header-shade: transparent; /* tiles have no header bar, just the title */
+	--shadow: none;
+	--shadow-small: none;
+	--shadow-selected: 0 0 0 2px var(--sky-tile);
+	--radius: 0;
+	--radius-large: 0;
+	--blue: var(--green-tile); /* outputs */
+	--red: var(--orange-tile); /* connected inputs, selection, errors */
+	--spacing: var(--orange-tile);
+	--green: var(--green-tile);
+	--group: color-mix(in srgb, var(--sky-tile) 25%, transparent);
+	--edge: #00000059; /* black at about a third, so edges read grey and darken where they overlap */
+	--edge-selected: #000000; /* a selected edge comes up to full black, and a step thicker */
+	--edge-selected-width: 3;
+	--edge-marker: #ffffff;
+	--edge-width: 2; /* thinner, but the end markers scale with it, so not a hairline */
+	--edge-drawing: #00000066;
+}
+
+/* Tile dark: the same flat tiles inverted. Black ground and black nodes, each outlined in a white
+   hairline, set in white; the accents brighten a step so they hold on black. */
+:root[data-theme="tile-dark"] {
+	--theme: #000000;
+	--background: var(--theme-tile-dark);
+	--grid-dot: #2a2a2a;
+	--node-marks: #000000;
+	--node: #000000;
+	--node-relation: #000000;
+	--node-note: #000000;
+	--node-other: #000000;
+	--panel: #000000;
+	--pressed: color-mix(in srgb, var(--sky-tile) 30%, #000000);
+	--field: #000000;
+	--field-hover: color-mix(in srgb, var(--sky-tile) 18%, #000000);
+	--field-line: #ffffff; /* nodes and fields: one white hairline */
+	--field-shadow: none;
+	--sunken: inset 0 0 0 1px #ffffff40;
+	--ink: #ffffff;
+	--muted: #ffffff80;
+	--faint: #ffffff26;
+	--line: #ffffff;
+	--header-shade: transparent;
+	--shadow: none;
+	--shadow-small: none;
+	--shadow-selected: 0 0 0 2px var(--sky-tile);
+	--radius: 0;
+	--radius-large: 0;
+	--blue: #2fd197; /* outputs: the green, lifted for black */
+	--red: #ff9a3d; /* connected inputs, selection, errors: the orange, lifted */
+	--spacing: #ff9a3d;
+	--green: #2fd197;
+	--group: color-mix(in srgb, var(--sky-tile) 18%, transparent);
+	--edge: #ffffff;
+	--edge-marker: #000000;
+	--edge-width: 2;
+	--edge-drawing: #ffffff66;
 }

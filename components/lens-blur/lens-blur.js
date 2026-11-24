@@ -1,6 +1,5 @@
 import { bitmapMark } from "../../core/bitmap.js";
-import { lensBlurHandle } from "./lens-blur-handle.js";
-import { irisScale, irisDrag, originOf } from "./iris.js";
+import { irisScale, originOf } from "./iris.js";
 
 // A lens blur: the marks it receives, rasterised and blurred the way a camera lens does, come out as
 // one image mark (ADR 0009). Unlike a gaussian, each point of light spreads into the shape of the
@@ -17,10 +16,8 @@ import { irisScale, irisDrag, originOf } from "./iris.js";
 //               itself is sharp. 0 blurs the whole area alike.
 // `width`/`height` are the size of the area blurred, in points, drawn from the marks' (0, 0).
 //
-// Its `handle` is the iris drawn at the origin: drag it to move the origin, or the dot on its rim to
-// set the radius (and, for a polygon, the rotation), or the dot above it to set the focus distance,
-// drawn as a ring; see lens-blur-handle.js.
-// The GL runtime is the shader's, so off the browser the node outputs no marks.
+// Its `handle` passes on the Handles wired into it (ADR 0027). The GL runtime is the shader's, so
+// off the browser the node outputs no marks.
 
 import * as shader from "../shader/shader.js";
 
@@ -61,16 +58,14 @@ export const inputs = {
 
 export const outputs = {
 	marks: { kind: "marks" },
-	handle: { kind: "handle" },
 };
 
-export { irisScale, irisDrag };
+export { irisScale };
 
 export const runtime = shader.runtime;
 
 export const transform = (inputs, data, { resource, invalidate }) => {
-	const handle = lensBlurHandle(inputs);
-	if (!runtime) return { marks: [], handle };
+	if (!runtime) return { marks: [] };
 	const gl = resource("gl", runtime, (created) => created.dispose());
 	const last = resource("last", () => ({ outputs: null }));
 	const { width, height } = inputs;
@@ -95,11 +90,11 @@ export const transform = (inputs, data, { resource, invalidate }) => {
 			},
 		});
 	} catch (error) {
-		if (last.outputs) error.outputs = { ...last.outputs, handle };
+		if (last.outputs) error.outputs = last.outputs;
 		throw error;
 	}
 	last.outputs = { marks: [bitmapMark(gl.canvas, { x: 0, y: 0, width, height })] };
-	return { ...last.outputs, handle };
+	return last.outputs;
 };
 
 function fragment() {

@@ -1,5 +1,4 @@
 import { bitmapMark } from "../../core/bitmap.js";
-import { grainHandle } from "./grain-handle.js";
 import { originOf } from "../lens-blur/iris.js";
 
 // Film grain: the marks it receives, rasterised and roughened with noise, come out as one image mark
@@ -17,9 +16,8 @@ import { originOf } from "../lens-blur/iris.js";
 //               itself is clean. 0 grains the whole area alike.
 // `width`/`height` are the size of the area grained, in points, drawn from the marks' (0, 0).
 //
-// Its `handle` is a dot at the origin to move it, the ring of the focus distance with a dot to set it,
-// and a dot beside the origin whose distance sets the grain size; see grain-handle.js.
-// The GL runtime is the shader's, so off the browser the node outputs no marks.
+// Its `handle` passes on the Handles wired into it (ADR 0027). The GL runtime is the shader's, so
+// off the browser the node outputs no marks.
 
 import * as shader from "../shader/shader.js";
 
@@ -62,14 +60,12 @@ export const inputs = {
 
 export const outputs = {
 	marks: { kind: "marks" },
-	handle: { kind: "handle" },
 };
 
 export const runtime = shader.runtime;
 
 export const transform = (inputs, data, { resource, invalidate }) => {
-	const handle = grainHandle(inputs);
-	if (!runtime) return { marks: [], handle };
+	if (!runtime) return { marks: [] };
 	const gl = resource("gl", runtime, (created) => created.dispose());
 	const last = resource("last", () => ({ outputs: null }));
 	const { width, height } = inputs;
@@ -97,11 +93,11 @@ export const transform = (inputs, data, { resource, invalidate }) => {
 			},
 		});
 	} catch (error) {
-		if (last.outputs) error.outputs = { ...last.outputs, handle };
+		if (last.outputs) error.outputs = last.outputs;
 		throw error;
 	}
 	last.outputs = { marks: [bitmapMark(gl.canvas, { x: 0, y: 0, width, height })] };
-	return { ...last.outputs, handle };
+	return last.outputs;
 };
 
 function fragment() {

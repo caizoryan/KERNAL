@@ -30,7 +30,8 @@
 // `get(key)`, `put(key, text)`); `versions` is the version store; `core()` resolves the newest
 // Core versions, `{ "core/add": id }`.
 
-import { holdComponent, isOwned } from "../core/component-versions.js";
+import { componentName, holdComponent, isOwned } from "../core/component-versions.js";
+import { handleEdgesOf, removeEdges } from "../core/edits.js";
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const SEGMENT = /^[A-Za-z0-9._@-]+$/;
@@ -537,7 +538,20 @@ export function createLibrary({ account, storage, versions, core }) {
 		if (!all.has(to)) throw new Error(`unknown version ${to} of ${component}`);
 		if (to === held) throw new Error(`the Document holds that version already`);
 		if (update && !(await descends(to, held))) throw new Error("an update goes to a version that descends from the one the Document holds: swap to move to a sibling");
-		return holdComponent(document, component, to);
+		const operations = holdComponent(document, component, to);
+		// A version with no `handle` port carries its Handles with its marks (ADR 0028): the same
+		// edit removes the Handle edges that fed or left it, so undoing it brings them back.
+		const dropped = (await declaresHandlePort(component, to)) ? [] : handleEdgesOf(document, component);
+		return dropped.length ? [...operations, ...removeEdges(document, dropped).operations] : operations;
+	}
+
+	// Whether a version's main file declares a `handle` port (true when it can't be read, so nothing is dropped).
+	async function declaresHandlePort(component, id) {
+		const name = componentName(component);
+		const found = await versions.version(id);
+		const main = [`${name}.js`, `${name}/${name}.js`].find((path) => path in (found?.files ?? {}));
+		const text = main ? await versions.file(id, main) : null;
+		return text === null || /kind:\s*"handle"/.test(text);
 	}
 	const update = (document, component, to) => move(document, component, to, { update: true });
 	const swap = (document, component, to) => move(document, component, to, { update: false });

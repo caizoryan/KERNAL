@@ -3,7 +3,7 @@
 // and applied as this module loads, so a page opens in its theme without a flash of black.
 // Plain DOM, no Solid: the Documents page loads this too, and it has no import map.
 
-export const THEMES = ["black", "blue", "green", "mustard"];
+export const THEMES = ["black", "blue", "green", "mustard", "sheet", "tile", "tile-dark"];
 const KEY = "theme";
 const root = globalThis.document.documentElement;
 

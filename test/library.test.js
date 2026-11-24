@@ -508,3 +508,28 @@ test("offers walk the version chain once: asking again does no blob get", async 
 	assert.deepEqual(await library.offers(document, { id: "d", canEdit: true }), offered);
 	assert.deepEqual(gets, [], "the second walk read nothing from R2");
 });
+
+test("updating to a version whose Handles travel with its marks drops that component's Handle edges (ADR 0028)", async () => {
+	const world = await setup();
+	const old = world.latest["core/clamp"];
+	const withPort = (await world.versions.makeVersion({ component: "core/clamp", parent: old, author: "core", files: { "clamp.js": 'export const outputs = { handle: { kind: "handle" } };' } })).id;
+	const without = (await world.versions.makeVersion({ component: "core/clamp", parent: withPort, author: "core", files: { "clamp.js": "export const outputs = {};" } })).id;
+	const library = createLibrary({ account: "aaryan", storage: world.storage, versions: world.versions, core: async () => ({ ...world.latest, "core/clamp": without }) });
+	const doc = (version) =>
+		freeze({
+			nodes: { k: { component: "core/clamp" }, f: { component: "core/frame" } },
+			edges: {
+				h: { from: { node: "k", output: "handle" }, to: { node: "f", input: "handle" } },
+				m: { from: { node: "k", output: "marks" }, to: { node: "f", input: "marks" } },
+			},
+			variables: {},
+			functions: {},
+			components: { "core/clamp": version },
+		});
+	const dropped = await library.update(doc(withPort), "core/clamp", without);
+	assert.deepEqual(dropped, [
+		{ type: "set", path: ["components", "core/clamp"], value: without },
+		{ type: "remove", path: ["edges", "h"] },
+	]);
+	assert.deepEqual(await library.update(doc(old), "core/clamp", withPort), [{ type: "set", path: ["components", "core/clamp"], value: withPort }], "a version that still has a handle port keeps its edges");
+});

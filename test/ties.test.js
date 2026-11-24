@@ -225,3 +225,55 @@ test("paddedBar pushes each end of a bar out along the axis", async () => {
 	const tie = { bar: [{ x: 0, y: -3 }, { x: 0, y: 3 }], axis: { x: 0, y: 1 } };
 	assert.deepEqual(paddedBar(tie, 6), [{ x: 0, y: -9 }, { x: 0, y: 9 }]);
 });
+
+test("an orthogonal route of two ports runs out, across at the midpoint, and in", () => {
+	const path = routePath([{ x: 0, y: 0 }, { x: 200, y: 100 }], "orthogonal");
+	assert.match(path, /^M 0 0 /);
+	assert.match(path, / L 200 100$/);
+	assert.doesNotMatch(path, / C /);
+	// halfway along the polyline (0,0)→(100,0)→(100,100)→(200,100) is its middle run
+	assert.deepEqual(routeAt([{ x: 0, y: 0 }, { x: 200, y: 100 }], 0.5, "orthogonal"), { x: 100, y: 50 });
+});
+
+test("an orthogonal route to an input behind its output loops above both", () => {
+	const points = routePoints([{ x: 200, y: 0 }, { x: 0, y: 50 }], 48, "orthogonal");
+	assert.ok(Math.min(...points.map((p) => p.y)) < 0);
+	assert.deepEqual(points[0], { x: 200, y: 0 });
+	assert.deepEqual(points.at(-1), { x: 0, y: 50 });
+});
+
+test("lanes and angled draw the same as orthogonal and centred when the edge has no id", () => {
+	const route = [{ x: 0, y: 0 }, { x: 200, y: 100 }];
+	assert.equal(routePath(route, "lanes"), routePath(route, "orthogonal"));
+	assert.deepEqual(routeAt(route, 0.5, "angled"), { x: 100, y: 50 });
+});
+
+// The sampled points strictly between the two ends' heights: the middle of a stretch.
+const middleOf = (route, shape, id) => routePoints(route, 400, shape, id).filter((p) => p.y > 5 && p.y < 95);
+
+test("lanes moves each edge's middle run by its id, the same every time", () => {
+	const route = [{ x: 0, y: 0 }, { x: 300, y: 100 }];
+	const lane = (id) => {
+		const xs = new Set(middleOf(route, "lanes", id).map((p) => p.x));
+		assert.equal(xs.size, 1, "the middle is one vertical run");
+		return [...xs][0];
+	};
+	const lanes = new Set(["a", "b", "c", "d", "e", "f", "g", "h"].map(lane));
+	assert.ok(lanes.size > 1, "different ids take different lanes");
+	assert.equal(lane("a"), lane("a"));
+	// three lanes either side, plus half the difference between the two ends' stubs (up to 3 lanes)
+	for (const x of lanes) assert.ok(Math.abs(x - 150) <= 27, `${x} is near the midpoint`);
+});
+
+test("angled changes height on one 45° diagonal when there is room", () => {
+	const route = [{ x: 0, y: 0 }, { x: 300, y: 100 }];
+	const offsets = new Set(middleOf(route, "angled", "edge").map((p) => Math.round((p.x - p.y) * 1e6) / 1e6));
+	assert.equal(offsets.size, 1, "every middle point is on the same 45° line");
+	assert.doesNotMatch(routePath(route, "angled", "edge"), / C /);
+});
+
+test("an angled edge that doubles back still loops above both ends", () => {
+	const points = routePoints([{ x: 200, y: 0 }, { x: 0, y: 50 }], 48, "angled", "edge");
+	assert.ok(Math.min(...points.map((p) => p.y)) < 0);
+	assert.ok(Math.hypot(points.at(-1).x, points.at(-1).y - 50) < 1e-9);
+});

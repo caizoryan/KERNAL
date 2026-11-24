@@ -30,7 +30,6 @@ export const inputs = {
 export const outputs = {
 	marks: { kind: "marks" },
 	height: { kind: "number" },
-	handle: { kind: "handle" },
 };
 
 // The last source read, kept so moving, scaling and turning (and the Handle) don't parse again.

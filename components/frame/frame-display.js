@@ -15,7 +15,7 @@ import { renderMarks, exportRaster, measureWith } from "../../app/renderers/canv
 import { renderSVG } from "../../app/renderers/svg.js";
 import { font } from "../../app/renderers/text-layout.js";
 import { canvasSurface } from "./canvas-surface.js";
-import { drag, groupMoveFields } from "../../core/handles.js";
+import { applyMatrix, drag, enterAt, enteredKeys, framePlacements, groupMoveFields, innerMatrix, invert, matrixScale, pickAt } from "../../core/handles.js";
 
 const measure = measureWith(document.createElement("canvas").getContext("2d"));
 
@@ -93,7 +93,7 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 		if (missing.length) Promise.all(missing.map((face) => document.fonts.load(face).catch(() => {}))).then(() => clock.next(draw));
 	});
 
-	// ---- editing: a Frame with Handles wired in is editable. The overlay sits over the marks, in
+	// ---- editing: a Frame showing marks that carry Handles is editable. The overlay sits over the marks, in
 	// the Frame's points; it is never part of what is drawn or exported.
 	const overlay = document.createElement("div");
 	overlay.className = "frame-handles";
@@ -112,7 +112,8 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 		},
 		{ capture: true },
 	);
-	const handles = createMemo(() => result()?.outputs?.handles ?? NO_MARKS);
+	// The Handles travelling with its marks, placed (ADR 0027, 0028); none while its Handles are off.
+	const handles = createMemo(() => framePlacements(result()));
 	// Client pixels to the Frame's points. `scale` is client pixels per point: the Board's zoom
 	// times the Frame's own (what the overlay's on-screen size against its size in points shows).
 	const scale = () => overlay.getBoundingClientRect().width / size().width || 1;
@@ -126,61 +127,115 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 		const rect = overlay.getBoundingClientRect();
 		return { x: rect.left + x * scale(), y: rect.top + y * scale() };
 	};
-	// Clicking selects the topmost node whose Handle is hit (the last wired draws on top); ⇧ toggles;
-	// empty space clears.
+	// Clicking selects the topmost node whose Handle is hit (the last wired draws on top): inside the
+	// groups the selection has entered first, then at the top (ADR 0027). ⇧ toggles; empty space clears.
 	const selectAt = (event) => {
 		if (event.button !== 0 || !handles().length) return;
-		const at = point(event.clientX, event.clientY);
-		const hit = [...handles()].reverse().find(({ handle }) => handle.hit(at));
+		const hit = pickAt(handles(), editor.selection(), point(event.clientX, event.clientY));
 		if (backdrop && !hit) return;
 		event.stopPropagation();
 		editor.select(hit ? [hit.node] : [], { surface: "frame", shiftKey: event.shiftKey });
 	};
+	// Double-clicking a selected group enters it: the child under the pointer is selected.
+	const enter = (event) => {
+		if (!handles().length) return;
+		const hit = enterAt(handles(), editor.selection(), point(event.clientX, event.clientY));
+		if (!hit) return;
+		event.stopPropagation();
+		editor.select([hit.node], { surface: "frame" });
+	};
 	// A box's body drag moves the whole selection: every selected node whose Handle is wired into
-	// this Frame and can `move`, by the same offset, previewed live and committed once.
+	// this Frame and can `move`, by the same offset (carried into each nested Handle's own points),
+	// previewed live and committed once. A node placed twice moves once.
 	const moveSelection = (event, dragging) => {
 		if (!editor?.editMany) return;
 		const selected = editor.selection();
-		const participants = untrack(() =>
-			handles()
-				.filter(({ node, handle }) => selected.includes(node) && handle.move)
-				.map(({ node, handle }) => ({ node, handle, origin: { ...editor.results()[node]?.inputs }, wired: editor.results()[node]?.wired ?? [] })),
-		);
+		const participants = untrack(() => {
+			const seen = new Set();
+			return handles()
+				.filter(({ node, handle }) => selected.includes(node) && handle.move && !seen.has(node) && seen.add(node))
+				.map(({ node, handle, matrix }) => ({ node, handle, matrix, origin: { ...editor.results()[node]?.inputs }, wired: editor.results()[node]?.wired ?? [] }));
+		});
 		drag(event, { current: () => participants, point, edit: editor.editMany(), dragging }, (all, dx, dy, e) => groupMoveFields(all, dx, dy, { axisLock: e?.shiftKey }));
 	};
-	// Only selected nodes' Handles are mounted, each once while it stays selected.
-	const mounted = createMemo(() => handles().map(({ node }) => node).filter((node) => editor?.selection().includes(node)).join("\n"));
+	// Only selected nodes' Handles are mounted, once per placement while it stays selected. Each sits
+	// in a layer carrying its placement's matrix, so a nested Handle is drawn, hit and dragged in its
+	// own points; `--handle-scale` keeps grips and dots their usual size (ADR 0027).
+	const mounted = createMemo(() => handles().filter(({ node }) => editor?.selection().includes(node)).map(({ key }) => key).join("\n"));
+	const placed = (key) => handles().find((entry) => entry.key === key);
+	const layerOf = (matrix) => {
+		const layer = document.createElement("div");
+		layer.className = "handle-layer";
+		const place = (m) => {
+			layer.style.transform = `matrix(${m.join(",")})`;
+			layer.style.setProperty("--handle-scale", matrixScale(m));
+		};
+		place(matrix);
+		return { layer, place };
+	};
 	createEffect(() => {
 		if (!editor) return;
-		const nodes = mounted() ? mounted().split("\n") : [];
+		const keys = mounted() ? mounted().split("\n") : [];
+		const layers = [];
 		const disposers = untrack(() =>
-			nodes.map((node) =>
+			keys.map((key) =>
 				createRoot((dispose) => {
-					const { handle } = handles().find((entry) => entry.node === node);
+					const { node, handle } = placed(key);
+					let last = placed(key).matrix;
+					const matrix = () => (last = placed(key)?.matrix ?? last);
+					const { layer, place } = layerOf(last);
+					createEffect(() => place(matrix()));
+					const local = (at) => applyMatrix(invert(matrix()) ?? [1, 0, 0, 1, 0, 0], at);
+					const nestedScale = () => scale() * matrixScale(matrix());
 					const root = handle.mount({
 						data: () => editor.data(node),
 						inputs: () => editor.results()[node]?.inputs ?? {},
 						wired: () => editor.results()[node]?.wired ?? [],
 						edit: editor.editFor(node),
 						moveSelection: editor.editMany && moveSelection,
-						point,
-						client,
-						scale,
-						frameZoom,
+						point: (clientX, clientY) => local(point(clientX, clientY)),
+						client: (x, y) => {
+							const at = applyMatrix(matrix(), { x, y });
+							return client(at.x, at.y);
+						},
+						scale: nestedScale,
+						frameZoom: () => nestedScale() / boardZoom(),
 						boardZoom,
 						cleanup: onCleanup,
 						track: (run) => createEffect(run),
 					});
 					root.dataset.handleNode = node;
-					overlay.append(root);
+					layer.append(root);
+					overlay.append(layer);
+					layers.push(layer);
 					return dispose;
 				}),
 			),
 		);
 		onCleanup(() => {
 			disposers.forEach((dispose) => dispose());
-			overlay.replaceChildren();
+			layers.forEach((layer) => layer.remove());
 		});
+	});
+	// Each entered group is outlined faintly, in its children's points; never hit.
+	const outlines = document.createElement("div");
+	outlines.className = "frame-outlines";
+	createEffect(() => {
+		const all = handles();
+		const keys = editor ? enteredKeys(all, editor.selection()) : [];
+		outlines.replaceChildren(
+			...keys.flatMap((key) => {
+				const group = all.find((entry) => entry.key === key);
+				const box = group?.handle.bounds;
+				if (!box) return [];
+				const { layer } = layerOf(innerMatrix(group));
+				const outline = document.createElement("div");
+				outline.className = "handle-outline";
+				Object.assign(outline.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.right - box.left}px`, height: `${box.bottom - box.top}px` });
+				layer.append(outline);
+				return [layer];
+			}),
+		);
 	});
 
 	const exportAs = async (format) => {
@@ -196,7 +251,7 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 	const spotlit = () => editor?.spotlight?.() === id;
 	return h(
 		"div.frame",
-		h("div.frame-stage", { onPointerDown: editor && ((event) => selectAt(event)) }, surface, overlay),
+		h("div.frame-stage", { onPointerDown: editor && ((event) => selectAt(event)), onDblClick: editor && ((event) => enter(event)) }, surface, outlines, overlay),
 		!backdrop &&
 			h(
 				"div.frame-exports",

@@ -1,3 +1,5 @@
+import { orderedEdges } from "./edge-order.js";
+
 // Tie-connected components are the routing invalidation unit. Tie layout can depend recursively
 // on an earlier Tie's slots, so a chain (including cycles) must be solved together, in original
 // Edge order. Untied Edges are independent even when they share a node.
@@ -18,6 +20,6 @@ export function routeGroups(edges, ties, nodeIds) {
   for (const tie of list) group.ties.add(tie);
   for (const tie of group.ties) owner.set(tie, group);
  }
- const order = new Map(Object.keys(edges).map((id, i) => [id, i]));
+ const order = new Map(orderedEdges(edges).map(([id], i) => [id, i]));
  return groups.map((group) => ({ edges: group.edges.sort((a, b) => order.get(a) - order.get(b)), ties: [...group.ties].sort() }));
 }

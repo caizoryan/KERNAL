@@ -41,7 +41,7 @@ import { componentName, findComponent, isCore } from "/core/component-versions.j
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
 import { crossedEdges, paddedBar, tieAtPoint, tieOnRoute, tieGestureHint, routeAt, routePath } from "/core/ties.js";
-import { addNode, addNodeIntoFrame, markComponents, addNodeOnEdges, connect, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, passThroughNodes, removeSelection, renameNode, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
+import { addNode, addNodeIntoFrame, markComponents, addNodeOnEdges, connect, connectEach, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, muteHandles, passThroughNodes, removeSelection, renameNode, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
 import { centredPan, inView, openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
@@ -49,6 +49,7 @@ import { boardToScreen, screenToBoard } from "/core/pinned.js";
 import { ROW, nodeShown, nodePosition, regionSelection, pastePlacement, spotlightScale, portsOf, actionableNodes, shiftedPoint, movedPastClick, boardDelta, regionBounds, resizedNode, wheelZoom, stepLevel, stepFocus, gridCursor, viewGridPoint, viewGridSelection, listedOutline, relativePoint, centrePoint, roundedPoint, frameSourcePlacement, titleParticipants, limitedFocus, horizontalOrder, keyZoom } from "/core/board-layout.js";
 import { sourceLabel } from "/core/inspector.js";
 import { nudgeController } from "./nudge-controller.js";
+import { parentSelection } from "/core/handles.js";
 import { editGesture } from "/core/edit-gesture.js";
 import { Inspector } from "./inspector.js";
 import { Outline } from "./outline.js";
@@ -62,6 +63,7 @@ import { otherSelections, presenceColour } from "/core/presence.js";
 import { CURSOR_INTERVAL, otherCursors } from "/core/cursors.js";
 import { cameraOf, sameCamera, tookOver } from "/core/follow.js";
 import { documentReaders } from "./readers.js";
+import { edgeShape } from "./edge-shape.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
 import { ConnectBar } from "./connect-bar.js";
@@ -330,7 +332,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				if (!region) return;
 				const { nodes, edges, ties } = regionSelection(region, {
 					nodeIds: read.nodeIds(), edges: read.edges(), ties: layout().ties,
-					pinned: isPinned, shown, position, size, route: routeOf, tieShown,
+					pinned: isPinned, shown, position, size, route: routeOf, tieShown, shape: edgeShape(),
 				});
 				pick({ nodes, edges, ties }, { shiftKey: event.shiftKey, region: true });
 			},
@@ -345,7 +347,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				.filter(([, edge]) => drawn(edge) && shown(edge.from.node) && shown(edge.to.node))
 				.map(([id]) => [id, routeOf(id)])
 		);
-		return crossedEdges({ from, to }, routes);
+		return crossedEdges({ from, to }, routes, 48, edgeShape());
 	};
 	// The tie whose bar (with its padding) the point is on, if any.
 	const tieAt = (point) => tieAtPoint(point, layout().ties, tieShown, tokens());
@@ -644,8 +646,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	// Every connection picked in the connect bar, as one transaction.
 	const connectPorts = (pairs) => {
 		const [a, b] = connecting() ?? [];
-		const operations = pairs.flatMap(([output, input]) => connect(document(), { id: newId(), from: { node: a, output }, to: { node: b, ...(input !== undefined && { input }) } }).operations);
-		run({ name: "connect", operations });
+		run(connectEach(document(), pairs.map(([output, input]) => ({ id: newId(), from: { node: a, output }, to: { node: b, ...(input !== undefined && { input }) } }))));
 	};
 
 	// ---- the command bar (⌘K): every component to add, and the actions the keyboard also reaches
@@ -697,10 +698,20 @@ export function Board({ document, components, results, transact, preview, view, 
 		{ kind: "Action", label: "Clear selection", run: () => select([]), enabled: hasSelection },
 	]);
 
-	// ---- nudging: arrows move the selected nodes with a movable Handle by 1 point (10 with ⇧). A run
-	// of presses accumulates one offset from where it began, previews live, and commits as a single
-	// "nudge" Transaction once the keys go quiet (or the selection or mode changes).
-	const nudging = nudgeController({ mode, selection: actionNodes, results, editMany: editor.editMany });
+	// ---- nudging: arrows move the selected nodes with a movable Handle by 1 point (10 with ⇧) and
+	// step selected sliders by one step (10 with ⇧). A run of presses accumulates one offset from
+	// where it began, previews live, and commits as a single "nudge" Transaction once the keys go
+	// quiet (or the selection or mode changes).
+	// Selected nodes whose component steps on arrows (a slider) take part too, from their data as it is now.
+	const steppers = (selection) =>
+		selection.flatMap((id) => {
+			const step = components[read.node(id)?.component]?.arrowStep;
+			if (!step) return [];
+			const origin = editor.data(id);
+			const wired = results()[id]?.wired ?? [];
+			return [{ node: id, step: (steps) => step(origin, steps, wired) }];
+		});
+	const nudging = nudgeController({ mode, selection: actionNodes, results, editMany: editor.editMany, steppers });
 	const nudge = (event) => !event.defaultPrevented && !event.target.closest?.(".node-content") && nudging.press(event.key, event.shiftKey);
 
 	const onKeyDown = (event) => {
@@ -734,7 +745,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		else if (mode() === "view" && !command && (event.key === "ArrowUp" || event.key === "ArrowDown"))
 			changeView(focusView, stepFocus(focus(), event.key, FOCUS.length));
 		else if (event.key === "Escape" && followed()) stopFollowing();
-		else if (event.key === "Escape") setView(panelsView(selectView(current(), { nodes: [] }), { palette: false }));
+		// Esc steps out of an entered group (ADR 0027), and clears the selection at the top.
+		else if (event.key === "Escape") setView(panelsView(selectView(current(), { nodes: parentSelection(results(), selectedNodes()) }), { palette: false }));
 		else if (command && event.key === "a") select(read.nodeIds().filter(shown));
 		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && actionNodes().length > 0) ungroup();
 		else if (command && event.key === "g" && actionNodes().length > 0) group();
@@ -899,6 +911,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				EdgeMarkers(),
 				h(For, { each: edgeIds }, (id) =>
 					EdgeView({
+						id,
 						edge: () => read.edge(id),
 						route: () => routeOf(id),
 						selected: () => selectedEdges().includes(id),
@@ -912,6 +925,7 @@ export function Board({ document, components, results, transact, preview, view, 
 						},
 						onPointerLeave: () => setUntieHint(null),
 						onMute: () => run(muteEdges(document(), [id])),
+						onMuteHandles: () => run(muteHandles(document(), [id])),
 					})
 				),
 				h(For, { each: tieIds }, (id) =>
@@ -927,7 +941,7 @@ export function Board({ document, components, results, transact, preview, view, 
 				h(Show, { when: tieLine }, () => h("path.drawing", { d: () => `M ${tieLine().from.x} ${tieLine().from.y} L ${tieLine().to.x} ${tieLine().to.y}` })),
 				h(Show, { when: drawing }, () => {
 					const start = () => port(drawing().from.node, "output", drawing().from.output);
-					return h("path.drawing", { d: () => routePath([start(), drawing()]) });
+					return h("path.drawing", { d: () => routePath([start(), drawing()], edgeShape()) });
 				})
 			),
 			h(For, { each: () => nodeIds().filter((id) => !isPinned(id)) }, (id) => nodeView(id)),
@@ -1138,14 +1152,20 @@ function EdgeMarkers() {
 }
 
 // Near its end an edge has a dot that mutes it: a muted edge is drawn dashed and evaluates as no connection.
+// A marks edge also has a square, a little before the dot, that mutes the Handles travelling along it
+// (ADR 0028): its marks still pass, but what it brings into a Frame can't be edited there.
 const MUTE_AT = 0.85;
+const MUTE_HANDLES_AT = 0.77;
+const SQUARE = 8;
+const carriesMarks = (edge) => edge?.from?.output === "marks" || edge?.to?.input === "marks";
 
-function EdgeView({ edge, route, selected, others = () => [], hidden = () => false, related, onPointerDown, onPointerMove, onPointerLeave, onMute }) {
-	const d = () => routePath(route());
-	const dot = () => routeAt(route(), MUTE_AT);
+function EdgeView({ id, edge, route, selected, others = () => [], hidden = () => false, related, onPointerDown, onPointerMove, onPointerLeave, onMute, onMuteHandles }) {
+	const d = () => routePath(route(), edgeShape(), id);
+	const dot = () => routeAt(route(), MUTE_AT, edgeShape(), id);
+	const square = () => routeAt(route(), MUTE_HANDLES_AT, edgeShape(), id);
 	return h(
 		"g.edge",
-		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, reference: !!edge()?.reference, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
+		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, "handles-muted": !!edge()?.handlesMuted, reference: !!edge()?.reference, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
 		h("path.edge-hit", { d }),
 		h("path.edge-line", { d, style: () => (others().length && !selected() ? { stroke: others()[0] } : {}), "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
 		h(
@@ -1158,7 +1178,21 @@ function EdgeView({ edge, route, selected, others = () => [], hidden = () => fal
 				onClick: (event) => (event.stopPropagation(), onMute()),
 			},
 			h("title", () => (edge()?.muted ? "unmute: let this connection through again" : "mute: keep this connection but pass nothing along it"))
-		)
+		),
+		() =>
+			carriesMarks(edge()) &&
+			h(
+				"rect.edge-mute-handles",
+				{
+					x: () => square().x - SQUARE / 2,
+					y: () => square().y - SQUARE / 2,
+					width: SQUARE,
+					height: SQUARE,
+					onPointerDown: (event) => event.stopPropagation(),
+					onClick: (event) => (event.stopPropagation(), onMuteHandles()),
+				},
+				h("title", () => (edge()?.handlesMuted ? "unmute Handles: let what this brings be edited in a Frame again" : "mute Handles: pass the marks, but not the Handles that edit them"))
+			)()
 	)(); // see ClusterView
 }
 

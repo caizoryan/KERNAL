@@ -56,7 +56,7 @@ const TOOLS = [
 	{
 		name: "get_document",
 		description:
-			"Read a Document: nodes keyed by id ({ component, x, y, data }), edges keyed by id ({ from: { node, output }, to: { node, input } }), variables and functions.",
+			"Read a Document: nodes keyed by id ({ component, x, y, data }), edges keyed by id ({ from: { node, output }, to: { node, input }, order }; `order` is a key giving the order of the edges into one input, sorted as strings, and an edge inserted without one goes last), variables and functions.",
 		inputSchema: { type: "object", properties: { document: documentName }, required: ["document"] },
 		call: (tools, { document }) => tools.getDocument(document),
 	},

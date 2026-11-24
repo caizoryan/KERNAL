@@ -1,5 +1,6 @@
-// One ordered index of the Document's Edges. Entries are [id, edge], as in Object.entries.
+// One ordered index of the Document's Edges, in edge order (/core/edge-order.js). Entries are [id, edge], as in Object.entries.
 import { edgeEligible } from "./edge-rule.js";
+import { orderedEdges } from "./edge-order.js";
 const EMPTY = Object.freeze([]);
 
 export function edgeIndex(edges = {}, nodeIds = [], results = {}) {
@@ -9,7 +10,7 @@ export function edgeIndex(edges = {}, nodeIds = [], results = {}) {
 	const add = (map, key, entry) => { if (!map.has(key)) map.set(key, []); map.get(key).push(entry); };
 	const key = (node, port) => JSON.stringify([node, port]);
 	const honoured = new Map(), broken = new Map();
-	for (const [id, edge] of Object.entries(edges)) {
+	for (const [id, edge] of orderedEdges(edges)) {
 		const entry = [id, edge];
 		add(incoming, edge.to.node, entry);
 		add(outgoing, edge.from.node, entry);

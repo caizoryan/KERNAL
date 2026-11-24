@@ -3,7 +3,7 @@
 // what it draws, or `columnWidth` when that is above 0. Each column is a group mark, so the marks
 // inside keep their own coordinates.
 
-import { drag, markBounds, mountBox, moveXY, unionBounds } from "../core/handles.js";
+import { IDENTITY, drag, markBounds, mountBox, moveXY, translation, unionBounds } from "../core/handles.js";
 
 export const id = "columns";
 export const icon = "./icons/columns.svg";
@@ -23,12 +23,23 @@ export const inputs = {
 	columnWidth: { kind: "number" },
 };
 
-export const outputs = { marks: { kind: "marks" }, handle: { kind: "handle" } };
+// A level (ADR 0027, 0028): click it, double-click into a column. Each wire's Handles move with its column.
+export const handles = "level";
+export const outputs = { marks: { kind: "marks" } };
 
-export const transform = (inputs) => ({
-	marks: layout(inputs).map(({ dx, dy, marks }) => ({ type: "group", x: dx, y: dy, rotation: 0, scale: 1, marks })),
-	handle: handle(inputs),
-});
+export const transform = (inputs) => {
+	const columns = layout(inputs);
+	const box = around(columns);
+	return {
+		marks: columns.map(({ dx, dy, marks }) => ({ type: "group", x: dx, y: dy, rotation: 0, scale: 1, marks })),
+		handle: {
+			...handle(inputs),
+			matrix: IDENTITY,
+			bounds: columns.length ? { left: box.left, top: box.top, right: box.left + box.width, bottom: box.top + box.height } : null,
+			wireMatrices: columns.map(({ dx, dy }) => translation(dx, dy)),
+		},
+	};
+};
 
 // Each column's box in the Frame (left, top, width, height) and how far its marks move (dx, dy).
 export function layout({ marks = [], x, y, gap, columnWidth }) {

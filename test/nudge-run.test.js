@@ -19,3 +19,19 @@ test("nudgeRun previews each press and commits once on quiet or early scope chan
 	assert.equal(edits.filter((edit) => !edit.preview).length, 2);
 	assert.equal(timers.size, 0);
 });
+
+test("nudgeRun steps steppers by the summed presses, → ↑ up and ← ↓ down, alongside moves", () => {
+	const edits = [];
+	const run = nudgeRun({
+		participants: [{ node: "a", handle: { move: moveXY }, origin: { x: 0, y: 0 } }],
+		steppers: [{ node: "s", step: (steps) => ({ value: steps }) }],
+		edit: (fields, preview) => edits.push({ fields, preview }),
+		setTimer: () => 1,
+		clearTimer: () => {},
+	});
+	run.press("ArrowRight", false);
+	run.press("ArrowUp", true);
+	run.press("ArrowDown", false);
+	run.commit();
+	assert.deepEqual(edits.at(-1), { fields: { a: { x: 1, y: -9 }, s: { value: 10 } }, preview: false });
+});

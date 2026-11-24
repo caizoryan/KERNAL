@@ -1,8 +1,8 @@
 import polygonClipping from "../vendor/polygon-clipping/polygon-clipping.js";
-import { markBounds, mountBox, moveXY } from "../core/handles.js";
+import { IDENTITY, markBounds, mountBox, unionBounds } from "../core/handles.js";
 import { markShapes } from "../core/mark-rings.js";
 
-// Merges the shapes wired into it into one outline, drawn as a path mark moved by (x, y): where
+// Merges the shapes wired into it into one outline, drawn as a path mark where the shapes are: where
 // shapes overlap or touch, their inside lines go. Paths, polygons, quads, rects (rounded too) and
 // circles count, with group transforms baked into their points; curves and arcs are drawn as short
 // straight pieces at most `precision` long. Each subpath of a path is a shape of its own, so a
@@ -13,8 +13,6 @@ export const icon = "./icons/union.svg";
 
 export const schema = {
 	precision: { kind: "number", default: 1, min: 0.05 },
-	x: { kind: "number", default: 0, group: "transform" },
-	y: { kind: "number", default: 0, group: "transform" },
 	strokeWeight: { kind: "number", default: 1, min: 0, group: "style" },
 	stroke: { kind: "colour", default: "black", group: "style" },
 	fill: { kind: "colour", default: null, group: "style" },
@@ -24,27 +22,25 @@ export const schema = {
 export const inputs = {
 	marks: { kind: "marks", collect: true },
 	precision: { kind: "number" },
-	x: { kind: "number" },
-	y: { kind: "number" },
 	strokeWeight: { kind: "number" },
 	fill: { kind: "colour" },
 	stroke: { kind: "colour" },
 };
-export const outputs = { marks: { kind: "marks" }, handle: { kind: "handle" } };
+// A level (ADR 0027): click the union, double-click into the shapes it merges, which stand where they are.
+export const handles = "level";
+export const outputs = { marks: { kind: "marks" } };
 
 export function transform(inputs, data = {}) {
 	const mark = {
 		type: "path",
 		d: outline(inputs.marks, inputs.precision),
-		x: inputs.x,
-		y: inputs.y,
 		fill: inputs.fill,
 		stroke: inputs.stroke,
 		strokeWeight: inputs.strokeWeight,
 		lineCap: data.lineCap,
 		lineJoin: data.lineJoin,
 	};
-	return { marks: [mark], handle: handle(mark) };
+	return { marks: [mark], handle: { ...handle(mark), matrix: IDENTITY, bounds: unionBounds(inputs.marks.flat(Infinity).map(markBounds)) } };
 }
 
 // The merged outline as a `d` of straight subpaths ("" when nothing is wired).
@@ -58,16 +54,15 @@ export function outline(marks, precision) {
 
 const n = (value) => Math.round(value * 100) / 100;
 
-const boundsOf = ({ marks, precision, x, y }) => markBounds({ type: "path", d: outline(marks, precision), x, y });
+const boundsOf = ({ marks, precision }) => markBounds({ type: "path", d: outline(marks, precision) });
 const inside = (box, { x, y }) => !!box && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 
-// The Handle (ADR 0008; movable, ADR 0012): a box over the outline that moves `x`/`y`. The outline has no size of
-// its own to resize, so its grips do nothing. Wired fields are left alone.
+// The Handle (ADR 0008): a box over the outline, for picking the union in a Frame. The outline
+// stands where its shapes are and has no size of its own, so the box neither moves nor resizes.
 const handle = (mark) => ({
 	hit: (at) => inside(markBounds(mark), at),
-	move: moveXY,
 	mount(ctx) {
-		const { inputs: current, wired } = ctx;
+		const { inputs: current } = ctx;
 		return mountBox(
 			{ ...ctx, current },
 			{
@@ -75,7 +70,6 @@ const handle = (mark) => ({
 					const box = boundsOf(current());
 					return box ? { left: box.left, top: box.top, width: box.right - box.left, height: box.bottom - box.top } : { left: 0, top: 0, width: 0, height: 0 };
 				},
-				move: (origin, dx, dy) => moveXY(origin, dx, dy, wired()),
 				resize: () => () => ({}),
 			},
 		);

@@ -30,7 +30,7 @@ export const schema = {
 };
 
 export const inputs = Object.fromEntries(Object.entries(schema).map(([name, field]) => [name, { kind: field.kind }]));
-export const outputs = { marks: { kind: "marks" }, handle: { kind: "handle" } };
+export const outputs = { marks: { kind: "marks" } };
 
 export const transform = (inputs) => {
 	const values = { ...inputs, mode: "flow" };

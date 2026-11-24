@@ -34,7 +34,6 @@ export const inputs = {
 
 export const outputs = {
 	marks: { kind: "marks" },
-	handle: { kind: "handle" },
 };
 
 const graphicTransform = (inputs, data) => {

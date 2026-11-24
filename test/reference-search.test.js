@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyTransaction } from "./support/frozen-operations.js";
 import { inputKind, searchSources, searchVariables, pickReference, escapeText } from "../core/reference-search.js";
+import { orderedEdges } from "../core/edge-order.js";
 import * as number from "../components/number/number.js";
 import * as circle from "../components/circle/circle.js";
 import * as add from "../components/add/add.js";
@@ -52,7 +53,7 @@ test("picking an output is one Transaction: a Reference replacing the input's ed
 	const edit = pickReference(doc, target, { node: "radius", output: "value" }, { id: "new" });
 	const after = applyTransaction(doc, edit);
 	assert.equal("old" in after.edges, false);
-	assert.deepEqual(after.edges.new, { from: { node: "radius", output: "value" }, to: target, reference: true });
+	assert.deepEqual(after.edges.new, { from: { node: "radius", output: "value" }, to: target, reference: true, order: "V" });
 });
 
 test("picking where nothing was wired only adds the Reference", () => {
@@ -90,7 +91,7 @@ test("replacing one row's edge of a collecting input keeps its place in the orde
 		elsewhere: { from: { node: "width", output: "value" }, to: { node: "c", input: "radius" } },
 	};
 	const after = applyTransaction(doc, pickReference(doc, { node: "sum", input: "value" }, { node: "radius", output: "value" }, { id: "new", replacing: ["second"] }));
-	assert.deepEqual(Object.keys(after.edges).filter((id) => after.edges[id].to.node === "sum"), ["first", "new", "third"]);
+	assert.deepEqual(orderedEdges(after.edges).filter(([, edge]) => edge.to.node === "sum").map(([id]) => id), ["first", "new", "third"]);
 	assert.equal(after.edges.third.to.input, "value");
 });
 
@@ -121,5 +122,5 @@ test("picking a Variable is one Transaction: a Reference from { variable } repla
 	const doc = variableDocument();
 	const after = applyTransaction(doc, pickReference(doc, target, { variable: "armSpan" }, { id: "new" }));
 	assert.equal("old" in after.edges, false);
-	assert.deepEqual(after.edges.new, { from: { variable: "armSpan" }, to: target, reference: true });
+	assert.deepEqual(after.edges.new, { from: { variable: "armSpan" }, to: target, reference: true, order: "V" });
 });

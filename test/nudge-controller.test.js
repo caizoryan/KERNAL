@@ -13,7 +13,7 @@ test("reactive nudge: real preview/transaction gesture commits on quiet, selecti
  const transactions = [], previews = [], timers = new Map(); let timerId = 0;
  const gestures = editGesture({ document: model.shown, preview: (operations) => { previews.push(operations); model.preview(operations); }, transact: (name, operations) => { const tx = { id: String(transactions.length), name, operations }; transactions.push(tx); model.add(tx); } });
  const [mode, setMode] = createSignal("normal"), [selection, setSelection] = createSignal(["a"]);
- const results = () => ({ a: { inputs: model.shown().nodes.a.data }, f: { outputs: { handles: [{ node: "a", handle: { move: moveXY } }] } } });
+ const results = () => ({ a: { inputs: model.shown().nodes.a.data }, f: { handles: { marks: [{ node: "f", handle: { frame: true, children: [{ node: "a", handle: { move: moveXY } }] } }] } } });
  let controller, dispose;
  createRoot((stop) => { dispose = stop; controller = nudgeController({ mode, selection, results, editMany: gestures.nodes, setTimer: (fn) => { timers.set(++timerId, fn); return timerId; }, clearTimer: (id) => timers.delete(id) }); });
  controller.press("ArrowRight", false); controller.press("ArrowDown", true);
@@ -39,4 +39,21 @@ test("reactive nudge: real preview/transaction gesture commits on quiet, selecti
  assert.equal(transactions.length, 4);
  assert.equal(timers.size, 0);
  assert.equal(previews.length, 5);
+});
+
+test("reactive nudge: a selection of only steppers (a slider) steps on arrows and commits once", () => {
+ const model = createOptimisticDocument();
+ model.confirm({ nodes: { s: { component: "slider", data: { value: 5 } } }, edges: {} });
+ const transactions = [], timers = new Map(); let timerId = 0;
+ const gestures = editGesture({ document: model.shown, preview: (operations) => model.preview(operations), transact: (name, operations) => { const tx = { id: String(transactions.length), name, operations }; transactions.push(tx); model.add(tx); } });
+ const [mode] = createSignal("normal"), [selection] = createSignal(["s"]);
+ const steppers = (ids) => ids.map((node) => ({ node, step: (steps) => ({ value: 5 + steps }) }));
+ let controller;
+ createRoot(() => { controller = nudgeController({ mode, selection, results: () => ({}), editMany: gestures.nodes, steppers, setTimer: (fn) => { timers.set(++timerId, fn); return timerId; }, clearTimer: (id) => timers.delete(id) }); });
+ assert.equal(controller.press("ArrowRight", true), true);
+ controller.press("ArrowDown", false);
+ assert.equal(model.shown().nodes.s.data.value, 14);
+ controller.commit();
+ assert.equal(transactions.length, 1);
+ assert.equal(model.shown().nodes.s.data.value, 14);
 });
