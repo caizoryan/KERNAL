@@ -198,6 +198,14 @@ _Avoid_: texture, blob, data URL (which is only how an export carries one)
 The one unit of mark coordinates and sizes: 1/72 inch. Shown as one CSS pixel at 100% zoom; exports convert via a DPI.
 _Avoid_: px, unit
 
+**Run**:
+A slice of a text node's text with its own style: weight, italic, fill, font family, font size or leading, holding only what differs from the node, whose fields stay the defaults (ADR 0031). A text node's `runs` concatenate to its `text`. Ignored while `text` is wired.
+_Avoid_: span, mark (which is a Mark), style range
+
+**Text editing**:
+Editing a text node's text in place on a Frame: double-click it while selected (or press Enter), Esc or click outside to leave. The Frame's own render is the text, with a caret and selection drawn over it, so it looks exactly like what renders and exports. While editing, the Inspector's typography rows style the selected range. Typing is live; leaving makes one Transaction. Not available while `text` is wired (ADR 0030).
+_Avoid_: text mode, inline edit
+
 **Group**:
 A mark that contains other marks and applies a common transform to them.
 

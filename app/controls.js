@@ -48,6 +48,9 @@ const controls = {
 			field.options.map((option) => h("option", { value: option, selected: () => value() === option }, option))
 		),
 
+	// Runs (styled slices of a text) are edited in the text editor; here a read-only summary.
+	runs: (field, value) => h("span.runs-summary", () => (() => { const n = Array.isArray(value()) ? value().length : 0; return `${n} ${n === 1 ? "run" : "runs"}`; })()),
+
 	// Any CSS colour; null means none. A swatch that opens a picker (colour-picker.js).
 	colour: colourControl,
 };

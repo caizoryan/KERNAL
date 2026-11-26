@@ -96,6 +96,8 @@
 	--green-tile: #1fa77a; /* a healthy dot, and the Copy link */
 	--sun-tile: #f6c445; /* the clock's sun */
 	--theme-tile-dark: #000000; /* Tile at night: the swatch and the ground */
+	--theme-carbon: #1b1b1b; /* lit black: the swatch and the ground */
+	--theme-chalk: #ececec; /* Carbon in daylight: the swatch and the ground */
 	--header-shade: #00000038; /* laid over a node's header, to darken it in any theme */
 	--scrim: #00000099; /* behind a modal dialog */
 	/* the colour picker (colour-picker.js): fixed, since they draw colour itself, not the theme */
@@ -298,4 +300,88 @@
 	--edge-marker: #000000;
 	--edge-width: 2;
 	--edge-drawing: #ffffff66;
+}
+
+/* Carbon: lit black. A near-black ground, and every node, panel and field a raised slab lit from
+   above: a 0.5px dark ring cuts it into the ground, a faint inner hairline catches light from all
+   sides, a brighter one along the top is the light source, and three stacked drop shadows give
+   depth. style.css adds the barely-there top-down gradient and the text shadow. */
+:root[data-theme="carbon"] {
+	--theme: #262626;
+	--background: var(--theme-carbon);
+	--grid-dot: #2c2c2c;
+	--node-marks: #262626;
+	--node: #29271f;
+	--node-relation: #232724;
+	--node-note: #2b2920;
+	--node-other: #272727;
+	--panel: #232323;
+	--pressed: #1c1c1c;
+	--field: #2e2e2e;
+	--field-hover: #363636;
+	--field-line: transparent; /* the edges come from the shadows below */
+	--carbon-cut: 0 0 0 0.5px #000000;
+	--carbon-rim: inset 0 0 0 1px #ffffff0d;
+	--carbon-top: inset 0 1px 0 #ffffff1f;
+	--field-shadow: var(--carbon-cut), var(--carbon-rim), var(--carbon-top),
+		0 1px 1px #00000059, 0 2px 3px #00000040, 0 4px 8px #00000033;
+	--shadow: var(--carbon-cut), var(--carbon-rim), var(--carbon-top),
+		0 1px 2px #00000066, 0 4px 8px #0000004d, 0 12px 24px #00000040;
+	--shadow-small: var(--carbon-cut), var(--carbon-rim), var(--carbon-top),
+		0 1px 1px #00000059, 0 2px 4px #00000040, 0 4px 8px #00000026;
+	--shadow-selected: var(--carbon-cut), var(--carbon-rim), var(--carbon-top),
+		0 2px 4px #00000073, 0 8px 16px #00000059, 0 20px 40px #0000004d;
+	--sunken: inset 0 1px 2px #00000099, 0 1px 0 #ffffff0f; /* pressed in: dark above, lit lip below */
+	--carbon-sheen: linear-gradient(#ffffff06, #ffffff00 60%); /* if you can see it, it is too much */
+	--carbon-text-shadow: 0 1px 1px #00000099;
+	--line: #000000;
+	--muted: #ffffff73;
+	--faint: #ffffff14;
+	--header-shade: #00000026;
+	--edge: #5a5a5a;
+	--edge-marker: #000000;
+	--blue: #8fb4e6;
+}
+
+/* Chalk: Carbon in white. A pale grey ground, and white slabs lit the same way: a 0.5px grey ring
+   cuts each into the ground, a white inner hairline and a brighter top edge catch the light, and
+   three soft drop shadows give depth. Type is near black, with a white lip under it. */
+:root[data-theme="chalk"] {
+	--theme: #ffffff;
+	--background: var(--theme-chalk);
+	--grid-dot: #d6d6d6;
+	--node-marks: #fbfbfb;
+	--node: #fbf8f3;
+	--node-relation: #f6f9f6;
+	--node-note: #fbf9ee;
+	--node-other: #f9f9f9;
+	--panel: #f7f7f7;
+	--pressed: #e2e2e2;
+	--field: #ffffff;
+	--field-hover: #f3f3f3;
+	--field-line: transparent;
+	--carbon-cut: 0 0 0 0.5px #0000002e;
+	--carbon-rim: inset 0 0 0 1px #ffffffb3;
+	--carbon-top: inset 0 1px 0 #ffffff, inset 0 -1px 0 #0000000a;
+	--field-shadow: var(--carbon-cut), var(--carbon-rim), var(--carbon-top),
+		0 1px 1px #0000000f, 0 2px 3px #0000000d, 0 4px 8px #0000000a;
+	--shadow: var(--carbon-cut), var(--carbon-rim), var(--carbon-top),
+		0 1px 2px #00000014, 0 4px 8px #0000000f, 0 12px 24px #0000000d;
+	--shadow-small: var(--carbon-cut), var(--carbon-rim), var(--carbon-top),
+		0 1px 1px #0000000f, 0 2px 4px #0000000d, 0 4px 8px #0000000a;
+	--shadow-selected: var(--carbon-cut), var(--carbon-rim), var(--carbon-top),
+		0 2px 4px #0000001a, 0 8px 16px #00000014, 0 20px 40px #00000012;
+	--sunken: inset 0 1px 2px #00000026, 0 1px 0 #ffffff;
+	--carbon-sheen: linear-gradient(#ffffff00 40%, #00000005); /* if you can see it, it is too much */
+	--carbon-text-shadow: 0 1px 0 #ffffffcc;
+	--ink: #1a1a1a;
+	--muted: #00000080;
+	--faint: #0000001a;
+	--line: #00000033;
+	--header-shade: #0000000a;
+	--blue: #2f5cb0;
+	--edge: #a8a8a8;
+	--edge-marker: #ffffff;
+	--edge-drawing: #00000066;
+	--group: #0000000d;
 }

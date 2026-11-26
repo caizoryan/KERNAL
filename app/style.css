@@ -373,6 +373,11 @@ input[type="range"]:hover::-moz-range-thumb {
 	stroke-dasharray: 8 6;
 }
 
+/* Snapped to the input it would land on (aimed at a node, not yet over a port). */
+.edges .drawing.aimed {
+	stroke-dasharray: none;
+}
+
 /* ---- ties */
 
 .tie-bar {
@@ -3658,4 +3663,104 @@ a.icon-button:hover {
 	flex: none;
 	opacity: 0.7;
 	color: var(--paper-ink, inherit);
+}
+
+/* Carbon and Chalk (tokens.css): a sheen down every raised surface, and a shadow under its type. */
+:root:is([data-theme="carbon"], [data-theme="chalk"]) :is(button, .node, input:not([type="range"]), select, textarea) {
+	background-image: var(--carbon-sheen);
+}
+:root:is([data-theme="carbon"], [data-theme="chalk"]) :is(button, .node-title, .ports, label) {
+	text-shadow: var(--carbon-text-shadow);
+}
+
+.slice-hint {
+	margin-left: 0.5em;
+	opacity: 0.6;
+	font-weight: normal;
+}
+
+/* Editing a text node in its Frame (ticket text-editing/05): the Handle's wrapper sits at its layer's origin. */
+.text-handle {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 0;
+	height: 0;
+	overflow: visible;
+}
+
+.text-handle.editing .handle-box {
+	border-style: dashed;
+	cursor: text;
+}
+
+.text-handle.editing .handle-grip {
+	display: none;
+}
+
+/* Drawn in the text's own points, so a rule's width is divided by the layer's scale. */
+.text-caret {
+	position: absolute;
+	width: calc(1.5px / var(--handle-scale, 1));
+	margin-left: calc(-0.75px / var(--handle-scale, 1));
+	background: var(--blue);
+	pointer-events: none;
+	animation: text-caret-blink 1.06s steps(1) infinite;
+}
+
+@keyframes text-caret-blink {
+	50% {
+		opacity: 0;
+	}
+}
+
+.text-editor-input {
+	position: absolute;
+	width: 1px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	opacity: 0;
+	resize: none;
+	overflow: hidden;
+	pointer-events: none;
+	font-size: 1px;
+}
+
+.text-note {
+	position: absolute;
+	transform: translateY(-100%);
+	white-space: nowrap;
+	padding: calc(2px / var(--handle-scale, 1)) calc(6px / var(--handle-scale, 1));
+	font-size: calc(11px / var(--handle-scale, 1));
+	background: var(--blue);
+	color: var(--paper);
+	pointer-events: none;
+}
+
+/* Selection and overflow while editing (ticket text-editing/06): both sit under the caret, in the text's points. */
+.text-selection > div {
+	position: absolute;
+	background: color-mix(in srgb, var(--blue) 28%, transparent);
+	pointer-events: none;
+}
+
+.text-caret[hidden] {
+	display: none;
+}
+
+.text-overflow {
+	position: absolute;
+	left: 0;
+	top: 0;
+	overflow: visible;
+	pointer-events: none;
+}
+
+/* IME composition while editing (ticket text-editing/07): the in-progress text is underlined, in the text's points. */
+.text-composition > div {
+	position: absolute;
+	box-sizing: border-box;
+	border-bottom: calc(1px / var(--handle-scale, 1)) solid var(--blue);
+	pointer-events: none;
 }

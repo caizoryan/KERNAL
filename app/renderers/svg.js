@@ -33,25 +33,47 @@ const draw = {
 	path: ({ d, x = 0, y = 0, ...style }) =>
 		!d ? "" : element("path", { d, ...((x || y) && { transform: `translate(${x} ${y})` }), ...paint(style) }),
 
-	text: (mark, measure) =>
-		layoutText(mark, measure)
-			.map(({ text, x, y }) =>
+	// One <text> per line, written at the line's baseline (never dominant-baseline, which
+	// browsers and editors read differently). A mark with Runs gets a <tspan> per segment, each
+	// with its own x, font and fill.
+	text: (mark, measure) => {
+		const styled = Array.isArray(mark.runs) && mark.runs.length > 0;
+		return layoutText(mark, measure)
+			.lines.map(({ baseline, segments }) =>
 				element(
 					"text",
 					{
-						x,
-						y,
+						x: segments[0].x,
+						y: baseline,
 						"font-size": mark.fontSize ?? 12,
 						"font-family": mark.fontFamily ?? "sans-serif",
 						...(mark.fontWeight != null && { "font-weight": mark.fontWeight }),
 						...(mark.fontStyle === "italic" && { "font-style": "italic" }),
-						"dominant-baseline": "text-before-edge",
 						fill: colour(mark.fill) ?? "none",
 					},
-					escape(text)
+					styled
+						? segments
+								.filter((segment) => segment.text)
+								.map((segment) =>
+									element(
+										"tspan",
+										{
+											x: segment.x,
+											"font-size": segment.fontSize,
+											"font-family": segment.fontFamily ?? "sans-serif",
+											...(segment.fontWeight != null && { "font-weight": segment.fontWeight }),
+											...(segment.fontStyle === "italic" && { "font-style": "italic" }),
+											fill: colour(segment.fill) ?? "none",
+										},
+										escape(segment.text)
+									)
+								)
+								.join("")
+						: escape(segments.map((segment) => segment.text).join(""))
 				)
 			)
-			.join(""),
+			.join("");
+	},
 
 	// A bitmap source is rasterised to a data URL here, because an SVG file needs bytes.
 	image: (mark) =>
@@ -111,8 +133,11 @@ function drawAll(marks, measure) {
 		.join("");
 }
 
-// Without a measure (outside a browser), text width is estimated at half an em per character.
-const estimate = (text, fontString) => text.length * parseFloat(fontString.match(/([\d.]+)px/)?.[1] ?? "12") * 0.5;
+// Without a measure (outside a browser), text width is estimated at half an em per character
+// and the ascent at 0.8em.
+const size = (fontString) => parseFloat(fontString.match(/([\d.]+)px/)?.[1] ?? "12");
+const estimate = (text, fontString) => text.length * size(fontString) * 0.5;
+estimate.ascent = (fontString) => size(fontString) * 0.8;
 
 export function renderSVG(marks, { width, height, measure = estimate }) {
 	return element(

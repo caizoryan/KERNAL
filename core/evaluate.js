@@ -246,6 +246,8 @@ function evaluateOutputs(id, node, components, edges, results, options) {
 		return {
 			...ownHandleApart(component, component.transform(inputs, data, {
 				id,
+				// The input slots fed by an edge, Reference or Expression (a transform may ignore data that wiring replaces).
+				wired,
 				resource: options.resources.forNode(id, { owner: options.owner, ownerComponent: options.ownerComponent ?? node.component }),
 				// Asks for this node (or the function call it runs inside) to be evaluated again.
 				invalidate: () => options.invalidate?.(options.owner ?? id),

@@ -19,6 +19,8 @@
 //
 // Each call to node, nodes or row starts its own gesture memory; keep the function it returns for
 // the whole drag.
+import { reconcileTextFields } from "./runs.js";
+
 export function editGesture({ document, preview, transact }) {
 	// One gesture's memory: the Document at its first call and the set-or-insert choices.
 	const memory = () => {
@@ -30,7 +32,7 @@ export function editGesture({ document, preview, transact }) {
 				return Object.entries(fieldsByNode)
 					.filter(([node]) => base.nodes[node])
 					.flatMap(([node, fields]) =>
-						Object.entries(fields).map(([field, value]) => {
+						Object.entries(reconcileTextFields(base.nodes[node].data, fields)).map(([field, value]) => {
 							types[`${node}\n${field}`] ??= field in (base.nodes[node].data ?? {}) ? "set" : "insert";
 							return { type: types[`${node}\n${field}`], path: ["nodes", node, "data", field], value };
 						}),

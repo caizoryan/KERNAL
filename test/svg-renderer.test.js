@@ -48,8 +48,9 @@ test("rect, line and image marks become their SVG elements", () => {
 	assert.ok(svg.includes('<image href="/a.png?x=1&amp;y=2" x="1" y="2" width="144"/>'));
 });
 
-test("text wraps to its box width, one line every `leading` points, escaped", () => {
+test("text wraps to its box width, one line every `leading` points from the first baseline, escaped", () => {
 	const measure = (text) => text.length * 10;
+	measure.ascent = () => 8;
 	const marks = [
 		{
 			type: "text",
@@ -67,9 +68,9 @@ test("text wraps to its box width, one line every `leading` points, escaped", ()
 
 	const svg = renderSVG(marks, { width: 300, height: 300, measure });
 
-	assert.ok(svg.includes('<text x="5" y="6" '));
+	assert.ok(svg.includes('<text x="5" y="14" '));
 	assert.ok(svg.includes(">aaaa bbbb</text>"));
-	assert.ok(svg.includes('<text x="5" y="18" '));
+	assert.ok(svg.includes('<text x="5" y="26" '));
 	assert.ok(svg.includes(">cccc &amp; d</text>"));
 });
 
@@ -113,7 +114,8 @@ test("legacy groups, quad polygons and unboxed words render with valid coordinat
 	assert.match(svg, /translate\(0 0\) rotate\(0\) scale\(1\)/);
 	assert.match(svg, /<polygon points="0,0 20,0 15,10 0,10" fill="rgb\(255, 0, 0\)"/);
 	assert.match(svg, /stroke-linejoin="round"/);
-	assert.match(svg, /y="15"/);
+	assert.match(svg, /y="13"/); // first baseline: y 5 + 0.8em ascent
+	assert.match(svg, /y="23"/); // one leading below
 	assert.match(svg, /font-weight="600"/);
 	assert.match(svg, /opacity="0.4"/);
 	assert.match(svg, /fill="rgb\(0, 255, 255\)"/);
@@ -156,8 +158,9 @@ test("a polygon closes through all its points, and a group scales each axis by s
 
 test("a centred text mark lines up the middle of each line on x", () => {
 	const measure = (text) => text.length * 10;
+	measure.ascent = () => 8;
 	const svg = renderSVG([{ type: "text", text: "abcd", x: 50, y: 0, align: "center", fill: "black" }], { width: 100, height: 100, measure });
-	assert.ok(svg.includes('<text x="30" y="0" '));
+	assert.ok(svg.includes('<text x="30" y="8" '));
 });
 
 test("a path mark draws its d moved by (x, y), and a group's clip keeps its children inside the clip's shapes", () => {

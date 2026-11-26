@@ -1,0 +1,143 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>E - angled lanes</title>
+<style>
+html,body{margin:0;height:100%;background:#fff;font:12px ui-monospace,monospace;color:#000}
+#cap{position:fixed;top:0;left:0;right:0;padding:8px 12px;background:#fffc;z-index:1;border-bottom:1px solid #0001}
+#cap b{margin-right:6px} label{margin-left:12px;cursor:pointer}
+svg{width:100%;height:100%;display:block;touch-action:none}
+.node{cursor:grab} .btn{cursor:pointer} .btn:hover rect{fill:#eee}
+text{user-select:none;-webkit-user-select:none}
+</style></head><body>
+<div id="cap"><b>E - angled lanes:</b> 45° diagonals, lane shifted by a hash of the edge id. ↻ re-rolls a node's id.
+<label>router <select id="mode"><option value="angled">angled</option><option value="orthogonal">orthogonal</option></select></label>
+<label><input type="checkbox" id="on" checked> hashing on</label></div>
+<svg id="s">
+<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#0002"/></pattern></defs>
+<rect id="bg" width="100%" height="100%" fill="url(#dots)"/>
+<g id="edges"></g><g id="nodes"></g>
+</svg>
+<script>
+const STUB = 24, CORNER = 16, W = 150, H = 90, ROW = { marks: 48, handle: 68 };
+const NS = "http://www.w3.org/2000/svg";
+const rid = () => Math.random().toString(36).slice(2, 6);
+const fnv = (str) => { let h = 0x811c9dc5; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+
+const nodes = {};
+const add = (name, x, y) => (nodes[name] = { name, id: rid(), x, y });
+add("S1", 40, 80); add("S2", 40, 260);
+add("G1", 330, 50); add("G2", 330, 190); add("G3", 330, 330);
+add("T", 640, 190);
+const E = (a, ap, b, bp) => ({ from: { node: a, port: ap }, to: { node: b, port: bp } });
+const edges = [];
+for (const g of ["G1", "G2", "G3"]) {
+  edges.push(E("S1", "marks", g, "marks"), E("S2", "handle", g, "handle"));
+  edges.push(E(g, "marks", "T", "marks"), E(g, "handle", "T", "handle"));
+}
+edges.push(E("S1", "handle", "G2", "handle"));
+
+const port = (ref, out) => ({ x: nodes[ref.node].x + (out ? W : 0), y: nodes[ref.node].y + ROW[ref.port] });
+const edgeId = (e) => `${nodes[e.from.node].id}.${e.from.port}->${nodes[e.to.node].id}.${e.to.port}`;
+
+// Adapted from core/ties.js: east-out from outputs, east-facing arrival into inputs.
+const dedupe = (pts) => pts.filter((p, i) => !i || p.x !== pts[i - 1].x || p.y !== pts[i - 1].y);
+function elbows(a, b, shift, sa, sb) {
+  const start = [a.x, a.y], end = [b.x, b.y];
+  const p = [a.x + sa, a.y], q = [b.x - sb, b.y];
+  let middle;
+  if ((q[0] - p[0]) < 0) {
+    // facing away: loop outside the endpoints (lane shifted too)
+    const lane = Math.min(start[1], end[1]) - STUB * 2 + shift;
+    middle = [[p[0], lane], [q[0], lane]];
+  } else {
+    const lane = (p[0] + q[0]) / 2 + shift;
+    middle = [[lane, p[1]], [lane, q[1]]];
+  }
+  return dedupe([start, p, ...middle, q, end].map(([x, y]) => ({ x, y })));
+}
+function angled(a, b, shift, sa, sb) {
+  const P = a.x + sa, Q = b.x - sb, dy = b.y - a.y, ad = Math.abs(dy), s = Math.sign(dy), c = 12;
+  let m;
+  if (Q >= P) {
+    // diagonal extent d each side of a (possibly zero-length) vertical run at the lane; d = ad/2 gives one diagonal
+    const d = Math.min(ad / 2, (Q - P) / 2);
+    const lx = Math.max(P + d, Math.min(Q - d, (P + Q) / 2 + shift));
+    m = [[lx - d, a.y], [lx, a.y + s * d], [lx, b.y - s * d], [lx + d, b.y]];
+  } else {
+    const lane = Math.min(a.y, b.y) - STUB * 2 + shift, u = Math.sign(lane - a.y) || -1;
+    m = [[P - c, a.y], [P, a.y + u * c], [P, lane - u * c], [P - c, lane], [Q + c, lane],
+         [Q, lane - u * c], [Q, b.y + u * c], [Q + c, b.y]];
+  }
+  return dedupe([[a.x, a.y], ...m, [b.x, b.y]].map(([x, y]) => ({ x, y })));
+}
+function roundedPath(pts, CORNER = 16) {
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
+    const before = Math.hypot(b.x - a.x, b.y - a.y), after = Math.hypot(c.x - b.x, c.y - b.y);
+    const r = Math.min(CORNER, before / 2, after / 2);
+    d += ` L ${b.x + (a.x - b.x) * r / before} ${b.y + (a.y - b.y) * r / before} Q ${b.x} ${b.y} ${b.x + (c.x - b.x) * r / after} ${b.y + (c.y - b.y) * r / after}`;
+  }
+  const l = pts.at(-1);
+  return `${d} L ${l.x} ${l.y}`;
+}
+
+let selected = null;
+const $ = (id) => document.getElementById(id);
+function drawEdges() {
+  const on = $("on").checked;
+  const out = edges.map((e) => {
+    const id = edgeId(e), h = fnv(id);
+    const k = on ? (h % 7) - 3 : 0;
+    const sa = STUB + (on ? (fnv(id + "a") % 4) * 6 : 0), sb = STUB + (on ? (fnv(id + "b") % 4) * 6 : 0);
+    const ang = $("mode").value === "angled";
+    const pts = (ang ? angled : elbows)(port(e.from, true), port(e.to, false), k * 6, sa, sb);
+    const d = roundedPath(pts, ang ? 10 : 16), sel = id === selected, t = pts.at(-1);
+    return `<g data-id="${id}"><path d="${d}" fill="none" stroke="transparent" stroke-width="12" style="cursor:pointer"/>` +
+      `<path d="${d}" fill="none" stroke="${sel ? "#000" : "#00000059"}" stroke-width="${sel ? 3 : 2}" pointer-events="none"/>` +
+      `<circle cx="${t.x}" cy="${t.y}" r="3" fill="${sel ? "#000" : "#00000059"}" pointer-events="none"/></g>`;
+  });
+  $("edges").innerHTML = out.join("");
+}
+
+const el = (tag, attrs, parent, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  parent.appendChild(n); return n;
+};
+function buildNode(n) {
+  const g = el("g", { class: "node" }, $("nodes"));
+  el("rect", { width: W, height: H, fill: "#fff", stroke: "#000" }, g);
+  el("text", { x: 6, y: 14, "font-weight": "bold" }, g, n.name);
+  n.idText = el("text", { x: 30, y: 14, fill: "#0008" }, g, "");
+  const b = el("g", { class: "btn", transform: `translate(${W - 20},3)` }, g);
+  el("rect", { width: 16, height: 14, fill: "#fff", stroke: "#000" }, b);
+  el("text", { x: 8, y: 11, "text-anchor": "middle" }, b, "↻");
+  b.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+  b.addEventListener("click", (ev) => { ev.stopPropagation(); n.id = rid(); selected = null; sync(n); drawEdges(); });
+  const hasIn = n.name !== "S1" && n.name !== "S2", hasOut = n.name !== "T";
+  for (const p in ROW) {
+    if (hasIn) { el("circle", { cx: 0, cy: ROW[p], r: 3, fill: "#000" }, g); el("text", { x: 7, y: ROW[p] + 4 }, g, p); }
+    if (hasOut) { el("circle", { cx: W, cy: ROW[p], r: 3, fill: "#000" }, g); el("text", { x: W - 7, y: ROW[p] + 4, "text-anchor": "end" }, g, p); }
+  }
+  n.g = g;
+  g.addEventListener("pointerdown", (ev) => {
+    ev.stopPropagation(); g.setPointerCapture(ev.pointerId);
+    const ox = ev.clientX - n.x, oy = ev.clientY - n.y;
+    g.onpointermove = (m) => { n.x = m.clientX - ox; n.y = m.clientY - oy; sync(n); drawEdges(); };
+    g.onpointerup = () => { g.onpointermove = g.onpointerup = null; };
+  });
+  sync(n);
+}
+const sync = (n) => { n.g.setAttribute("transform", `translate(${n.x},${n.y})`); n.idText.textContent = `id: ${n.id}`; };
+
+$("edges").addEventListener("pointerdown", (ev) => {
+  const g = ev.target.closest("[data-id]"); if (!g) return;
+  ev.stopPropagation(); selected = g.dataset.id; drawEdges();
+});
+$("s").addEventListener("pointerdown", () => { selected = null; drawEdges(); });
+$("on").addEventListener("change", drawEdges);
+$("mode").addEventListener("change", drawEdges);
+Object.values(nodes).forEach(buildNode);
+drawEdges();
+</script></body></html>

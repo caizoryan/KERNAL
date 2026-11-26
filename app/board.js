@@ -36,7 +36,8 @@
 
 import h from "solid-js/h";
 import { For, Show, batch, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
-import { withDefaults } from "/core/evaluate.js";
+import { portKind, withDefaults } from "/core/evaluate.js";
+import { aimedInput, aimedNode } from "/core/connect-target.js";
 import { expressionReferences, isExpressionSource } from "/core/expression.js";
 import { componentName, findComponent, isCore } from "/core/component-versions.js";
 import { Icon } from "./icon.js";
@@ -168,7 +169,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const newId = () => crypto.randomUUID().slice(0, 8);
 
 	// ---- gestures in progress (local, never sent)
-	const [drawing, setDrawing] = createSignal(null); // { from: { node, output }, x, y } while drawing an edge
+	const [drawing, setDrawing] = createSignal(null); // { from: { node, output }, x, y, target? } while drawing an edge
 	const [untieHint, setUntieHint] = createSignal(null); // { x, y } (screen) while ⌥ is over an edge at a tie
 	const [tieLine, setTieLine] = createSignal(null); // { from, to, hint, screen } (Board points) while ⌥ dragging a tie line
 	const [band, setBand] = createSignal(null); // { x0, y0, x1, y1 } while selecting a region
@@ -301,6 +302,11 @@ export function Board({ document, components, results, transact, preview, view, 
 		toggleSpotlight,
 		data: (id) => withDefaults(components[read.node(id)?.component]?.schema ?? {}, read.node(id)?.data),
 		editFor: (id) => gestures.node(id),
+		// The `@node.output` chip text of what feeds a node's input (the Inspector's), or null: a Handle's note when it can't edit a wired field.
+		source: (id, input) => {
+			const edge = indexedEdges().feeding(id, input).honoured;
+			return edge ? sourceLabel(edge[1].from) : null;
+		},
 		// One gesture over several nodes: `(fieldsByNode, live)` previews the operations for all of
 		// them, and on release commits them as a single Transaction (one Log entry).
 		editMany: (name) => gestures.nodes(name),
@@ -519,22 +525,35 @@ export function Board({ document, components, results, transact, preview, view, 
 		moveSelection(event, ids, selectedTies(), release);
 	};
 
-	// ---- drawing an edge from an output to an input
+	// ---- drawing an edge from an output to an input. Dropped on an input port it goes there; anywhere
+	// else, to the node under the pointer or the one the drag is aimed at, into the input that fits
+	// (/core/connect-target.js). While dragging, the line snaps to where it would land.
+	const aimedTarget = (from, point, e) => {
+		const over = globalThis.document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-input]");
+		if (over && over.dataset.node !== from.node) return { node: over.dataset.node, ...(over.dataset.input && { input: over.dataset.input }) };
+		const rects = read.nodeIds()
+			.filter((id) => id !== from.node && shown(id))
+			.map((id) => ({ id, ...position(id), ...size(id) }))
+			.filter((rect) => rect.width > 0 && rect.height > 0);
+		const node = aimedNode(port(from.node, "output", from.output), point, rects);
+		if (node === null) return null;
+		const names = portsOf(document(), components, node, results()[node]).inputs;
+		const inputs = names.map((name) => ({ name, kind: name === undefined ? undefined : portKind(document(), components, node, "inputs", name), point: port(node, "input", name) }));
+		const found = aimedInput({ output: from.output, kind: portKind(document(), components, from.node, "outputs", from.output) }, inputs, point);
+		return found && { node, ...(found.input !== undefined && { input: found.input }) };
+	};
 	const onOutputDown = (event, from) => {
 		event.stopPropagation();
 		dragBoardPointer(event, {
-			move: (_dx, _dy, e) => setDrawing({ from, ...toBoard(e.clientX, e.clientY) }),
+			move: (_dx, _dy, e) => {
+				const point = toBoard(e.clientX, e.clientY);
+				setDrawing({ from, ...point, target: aimedTarget(from, point, e) });
+			},
 			end(_dx, _dy, e) {
+				const target = drawing() ? aimedTarget(from, toBoard(e.clientX, e.clientY), e) : null;
 				setDrawing(null);
-				const target = globalThis.document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-input]");
 				if (!target) return;
-				run(
-					connect(document(), {
-						id: newId(),
-						from,
-						to: { node: target.dataset.node, ...(target.dataset.input && { input: target.dataset.input }) },
-					})
-				);
+				run(connect(document(), { id: newId(), from, to: target }));
 			},
 		});
 	};
@@ -966,7 +985,8 @@ export function Board({ document, components, results, transact, preview, view, 
 				h(Show, { when: tieLine }, () => h("path.drawing", { d: () => `M ${tieLine().from.x} ${tieLine().from.y} L ${tieLine().to.x} ${tieLine().to.y}` })),
 				h(Show, { when: drawing }, () => {
 					const start = () => port(drawing().from.node, "output", drawing().from.output);
-					return h("path.drawing", { d: () => routePath([start(), drawing()], edgeShape()) });
+					const end = () => (drawing().target ? port(drawing().target.node, "input", drawing().target.input) : drawing());
+					return h("path.drawing", { classList: () => ({ aimed: !!drawing().target }), d: () => routePath([start(), end()], edgeShape()) });
 				})
 			),
 			h(For, { each: () => nodeIds().filter((id) => !isPinned(id)) }, (id) => nodeView(id)),

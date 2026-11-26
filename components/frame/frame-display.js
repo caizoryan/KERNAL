@@ -104,6 +104,8 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 		"pointerdown",
 		(event) => {
 			if (!event.altKey || event.button !== 0 || !editor?.duplicateBelow) return;
+			// A text node being edited keeps its presses for the editor.
+			if (event.target.closest?.("[data-editing]")) return;
 			const node = event.target.closest?.("[data-handle-node]")?.dataset.handleNode;
 			if (!node) return;
 			event.preventDefault();
@@ -192,6 +194,7 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 						inputs: () => editor.results()[node]?.inputs ?? {},
 						wired: () => editor.results()[node]?.wired ?? [],
 						edit: editor.editFor(node),
+						source: (input) => editor.source?.(node, input) ?? null,
 						moveSelection: editor.editMany && moveSelection,
 						point: (clientX, clientY) => local(point(clientX, clientY)),
 						client: (x, y) => {

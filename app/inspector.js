@@ -8,8 +8,10 @@
 // A group with a layout (typography.js, transform.js) places the fields it names in slots of their own, above the rest.
 
 import h from "solid-js/h";
-import { For, Show, createMemo, createSignal } from "solid-js";
+import { For, Show, createMemo, createSignal, onCleanup } from "solid-js";
 import { connections, groups, inspect } from "/core/inspector.js";
+import { onTextEditing, textEditing, withSelectionStyles } from "/core/text-editing-state.js";
+import { STYLE_FIELDS, slicesOverriding } from "/core/runs.js";
 import { editGesture } from "/core/edit-gesture.js";
 import { control } from "./controls.js";
 import { Icon } from "./icon.js";
@@ -34,7 +36,10 @@ const LAYOUTS = { typography, transform };
 
 export function Inspector({ open, setOpen, width = () => null, setWidth = () => {}, document, components, results, selection, transact, preview, rename = () => null, reveal = () => {}, readers, edges }) {
 	const read = readers ?? documentReaders(document);
-	const entries = createMemo(() => inspect(document(), components, selection(), results(), edges?.()));
+	// While a text node is edited, its style rows show the editor's selection (ticket 08).
+	const [editingText, setEditingText] = createSignal(textEditing());
+	onCleanup(onTextEditing((state) => setEditingText(state)));
+	const entries = createMemo(() => withSelectionStyles(inspect(document(), components, selection(), results(), edges?.()), editingText()));
 	// Controls are kept across edits (rebuilding one mid-gesture would drop it), so the list is
 	// keyed by selection, name and kind, and rows by position; each reads its current entry
 	// reactively. A new selection rebuilds them, so no control keeps a value from the last one.
@@ -106,7 +111,7 @@ export function Inspector({ open, setOpen, width = () => null, setWidth = () => 
 						h(For, { each: sections }, (group) => {
 							const layout = LAYOUTS[group] ?? [];
 							const groupKeys = keys(group, new Set(layout.map((slot) => slot.name)));
-							const field = (key, slot) => Field({ entry: () => entry(key), document, read, components, transact, preview, slot, reveal });
+							const field = (key, slot) => Field({ entry: () => entry(key), entries, document, read, components, transact, preview, slot, reveal });
 							const rest = h("div.controls", h(For, { each: groupKeys }, (key) => field(key).map((part) => part())))();
 							const slots = layout.map((slot) =>
 								h(Show, { when: slotKey(group, slot.name), keyed: true }, (key) =>
@@ -166,7 +171,7 @@ function Group({ group, fields }) {
 // `=` button when an Expression can fill them (a colour).
 const TEXT_KINDS = ["number", "string"];
 
-function Field({ entry, document, read, components, transact, preview, slot = {}, reveal }) {
+function Field({ entry, entries = () => [], document, read, components, transact, preview, slot = {}, reveal }) {
 	const rowCount = createMemo(() => entry()?.rows.length ?? 0);
 	// One gesture per row edit: set or insert is judged from the Document as it was when it began.
 	const gesture = editGesture({ document, preview, transact });
@@ -175,6 +180,8 @@ function Field({ entry, document, read, components, transact, preview, slot = {}
 		return (value, live) => {
 			const row = entry()?.rows[index];
 			if (!row || row.wired) return;
+			// A row of the editor's selection styles that range (or the next typed text) through the session.
+			if (row.selection) return textEditing()?.apply(entry().name, value, row.base);
 			edit ??= gesture.row(entry().name);
 			edit(row.nodes, value, live);
 		};
@@ -198,8 +205,21 @@ function Field({ entry, document, read, components, transact, preview, slot = {}
 			: row.nodes.flatMap((node) => setExpression(document_, { id: crypto.randomUUID().slice(0, 8), to: { node, input: entry().name }, expression: text }).operations);
 		if (operations.length) transact(editing ? "edit expression" : "set expression", operations);
 	};
+	// A note beside the label: how many slices (Runs) override a node field, or that styles are inactive while `text` is wired.
+	const hint = () => {
+		const current = entry();
+		if (!current) return "";
+		if (current.name === "runs") {
+			const wired = entries().find((other) => other.name === "text")?.rows.filter((row) => row.wired).flatMap((row) => row.nodes) ?? [];
+			return wired.some((id) => read.node(id)?.data?.runs?.length) ? "· inactive while text is wired" : "";
+		}
+		if (!STYLE_FIELDS.includes(current.name) || current.rows.some((row) => row.selection)) return "";
+		let count = 0;
+		for (const row of current.rows) for (const id of row.nodes) count += slicesOverriding(read.node(id)?.data?.runs, current.name, row.value);
+		return count ? `· ${count} ${count === 1 ? "slice differs" : "slices differ"}` : "";
+	};
 	return [
-		h("label", () => entry()?.name),
+		h("label", () => entry()?.name, h(Show, { when: hint }, () => h("span.slice-hint", hint))),
 		h(
 			"div.inspector-rows",
 			h(For, { each: () => Array.from({ length: rowCount() }, (_, i) => i) }, (index) => {

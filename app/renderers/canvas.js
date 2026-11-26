@@ -3,7 +3,7 @@
 
 import { heightOf } from "../../core/bitmap.js";
 import { colour } from "./colour.js";
-import { layoutText, font } from "./text-layout.js";
+import { layoutText } from "./text-layout.js";
 
 const draw = {
 	circle(ctx, { x, y, radius, ...style }) {
@@ -47,11 +47,15 @@ const draw = {
 	},
 
 	text(ctx, mark) {
-		if (mark.fill == null) return;
-		ctx.font = font(mark);
-		ctx.textBaseline = "top";
-		ctx.fillStyle = colour(mark.fill);
-		for (const { text, x, y } of layoutText(mark, measureWith(ctx))) ctx.fillText(text, x, y);
+		// Lines are laid out on baselines, so draw on the baseline too. Each segment has its own font and fill.
+		ctx.textBaseline = "alphabetic";
+		for (const { baseline, segments } of layoutText(mark, measureWith(ctx)).lines)
+			for (const { text, x, font: segmentFont, fill } of segments) {
+				if (!text || fill == null) continue;
+				ctx.font = segmentFont;
+				ctx.fillStyle = colour(fill);
+				ctx.fillText(text, x, baseline);
+			}
 	},
 
 	image(ctx, { src, source, x, y, width, height }, redraw) {
@@ -120,15 +124,27 @@ function drawAll(ctx, marks, redraw) {
 	}
 }
 
-// Measures text in points with this context's font machinery.
+// Measures text in points with this context's font machinery. The measure is a function
+// (text, font) -> width, with `.ascent(font)` -> the em box's top to its baseline, which is where
+// canvas puts the baseline when textBaseline is "top". Chrome reports that as a negative
+// alphabeticBaseline there, so take its size; fall back to the font's own ascent.
 export function measureWith(ctx) {
-	return (text, fontString) => {
+	const measure = (text, fontString) => {
 		ctx.save();
 		ctx.font = fontString;
 		const { width } = ctx.measureText(text);
 		ctx.restore();
 		return width;
 	};
+	measure.ascent = (fontString) => {
+		ctx.save();
+		ctx.font = fontString;
+		ctx.textBaseline = "top";
+		const { alphabeticBaseline, fontBoundingBoxAscent } = ctx.measureText("M");
+		ctx.restore();
+		return Math.abs(alphabeticBaseline) || fontBoundingBoxAscent || 0;
+	};
+	return measure;
 }
 
 // Images load once per src. A drawing that meets one still loading is redrawn when it arrives.

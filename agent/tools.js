@@ -9,6 +9,8 @@
 
 import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode, renameNode } from "../core/edits.js";
 import { withEdgeOrder } from "../core/edge-order.js";
+import { operationsError } from "../core/field-kinds.js";
+import { reconcileOperations } from "../core/runs.js";
 
 // The Board's edits an agent can name (copy and paste are clipboard gestures, not offered).
 export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode, renameNode };
@@ -38,7 +40,14 @@ export function createAgentTools({ documents, views, listComponents, results, li
 				rename = built.rename;
 			} else if (Array.isArray(operations)) {
 				// An edge inserted without an `order` key goes last on its input, as one the Board draws.
-				operations = withEdgeOrder(await documents.read(name), operations);
+				const current = await documents.read(name);
+				// A field of a structured kind (runs) must have the shape its kind says.
+				const components = (await listComponents(name))?.components;
+				const problem = operationsError(current, components, operations);
+				if (problem) throw new Error(`invalid field value, ${problem}`);
+				// `text` and `runs` of a styled node stay in agreement (a lone `text` is diffed into the runs).
+				operations = reconcileOperations(current, components, operations);
+				operations = withEdgeOrder(current, operations);
 			}
 			return documents.apply(name, { name: transactionName, author, operations, rename });
 		},

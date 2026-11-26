@@ -321,3 +321,27 @@ test("a Reference to a missing node keeps its row in a collecting input, with it
 	const marks = connections(document, { circle, frame }, ["f"], results).find((list) => list.input === "marks");
 	assert.deepEqual(marks.edges.map((e) => [e.id, e.source, e.broken]), [["e1", "@a.marks", undefined], ["e2", "@gone.marks", "missing"]]);
 });
+
+// ---- While a text node is edited its style rows show the editor's selection (ticket 08).
+import { withSelectionStyles } from "../core/text-editing-state.js";
+
+test("withSelectionStyles replaces the edited node's style rows with the selection's distinct values", () => {
+	const entries = [
+		{ name: "fontSize", kind: "number", rows: [{ value: 12, nodes: ["t"], wired: false }] },
+		{ name: "fill", kind: "colour", rows: [{ value: "black", nodes: ["t"], wired: true, source: "@c.out" }] },
+		{ name: "x", kind: "number", rows: [{ value: 1, nodes: ["t"], wired: false }] },
+	];
+	const editing = { node: "t", selectionStyles: { fontSize: [20, undefined, 12, 30], fill: ["red"] } };
+	const [size, fill, x] = withSelectionStyles(entries, editing);
+	assert.deepEqual(size.rows.map((row) => row.value), [20, 12, 30], "undefined shows the node's own 12, and equal values share a row");
+	assert.ok(size.rows.every((row) => row.selection && row.base === 12 && row.nodes.join() === "t"));
+	assert.equal(fill, entries[1], "a wired field keeps its row");
+	assert.equal(x, entries[2], "non-style fields are untouched");
+	assert.equal(withSelectionStyles(entries, null), entries);
+});
+
+test("withSelectionStyles leaves other selected nodes' rows alone", () => {
+	const entries = [{ name: "fontSize", kind: "number", rows: [{ value: 12, nodes: ["t", "u"], wired: false }, { value: 8, nodes: ["v"], wired: false }] }];
+	const [size] = withSelectionStyles(entries, { node: "t", selectionStyles: { fontSize: [20] } });
+	assert.deepEqual(size.rows.map((row) => [row.value, row.nodes.join()]), [[20, "t"], [12, "u"], [8, "v"]]);
+});
