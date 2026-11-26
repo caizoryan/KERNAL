@@ -25,10 +25,14 @@ const validRuns = (runs) => Array.isArray(runs) && runs.length > 0;
 // `ctx` is the Handle's mount context; `root` the Handle's wrapper (the caret and textarea go in it) and `box` its box;
 // `at` is "end" or the client point of the double-click; `mark(text, runs)` is the text mark for what the editor holds.
 // Returns { leave, redraw }. `onEnd` is called once when the session has ended.
-export function beginEditing({ ctx, root, box, at, mark, onEnd }) {
+export function beginEditing({ ctx, root, box, at, mark, plain = false, onEnd }) {
 	const edit = ctx.edit;
 	const data = ctx.data();
-	let state = startState(validRuns(data.runs) ? data.runs : String(ctx.inputs().text ?? ""), 0);
+	let state = startState(!plain && validRuns(data.runs) ? data.runs : String(ctx.inputs().text ?? ""), 0);
+	const fields = (state) => {
+		const { text, runs } = snapshot(state);
+		return plain ? { text } : { text, runs };
+	};
 	const initial = snapshot(state);
 	let goalX = null;
 	let composing = false;
@@ -51,7 +55,7 @@ export function beginEditing({ ctx, root, box, at, mark, onEnd }) {
 	};
 	// Tells the Inspector what the selection looks like (only when it changed).
 	const publish = () => {
-		if (!active) return;
+		if (!active || plain) return;
 		const styles = selectionStyles(state);
 		const key = JSON.stringify([root.dataset.handleNode, styles, Object.keys(styles).map((name) => styles[name].map((value) => value === undefined))]);
 		if (key === published) return;
@@ -155,8 +159,7 @@ export function beginEditing({ ctx, root, box, at, mark, onEnd }) {
 		state = next;
 		if (!keepGoal) goalX = null;
 		if (changed) {
-			const { text, runs } = snapshot(state);
-			edit({ text, runs }, true);
+			edit(fields(state), true);
 			dirty = true;
 		}
 		redraw();
@@ -183,7 +186,7 @@ export function beginEditing({ ctx, root, box, at, mark, onEnd }) {
 		// One Transaction for the session; nothing when it ends as it began.
 		if (sameSnapshot(final, initial)) {
 			if (dirty) edit.cancel?.();
-		} else edit({ text: final.text, runs: final.runs }, false, [], "edit text");
+		} else edit(fields(state), false, [], "edit text");
 		onEnd();
 	};
 
@@ -199,6 +202,7 @@ export function beginEditing({ ctx, root, box, at, mark, onEnd }) {
 		if (!command) return;
 		event.preventDefault();
 		if (command === "leave") return leave();
+		if (plain && (command === "bold" || command === "italic")) return;
 		const layout = ["up", "down", "home", "end"].includes(command) ? layoutOf() : null;
 		if ((command === "up" || command === "down") && goalX === null) goalX = caretBox(layout, selectionOffsets(state).head).x;
 		const result = runCommand(state, command, layout, goalX, event.shiftKey, nodeStyles());
@@ -251,12 +255,12 @@ export function beginEditing({ ctx, root, box, at, mark, onEnd }) {
 		event.preventDefault();
 		event.stopPropagation();
 		if (composing) return;
-		let runs = null;
-		try {
-			const parsed = JSON.parse(event.clipboardData.getData(RUNS_TYPE) || "null");
-			if (Array.isArray(parsed) && parsed.length && !runsError(parsed)) runs = parsed;
-		} catch {}
-		if (runs) return update(insertRuns(state, runs, nodeStyles()));
+		if (!plain) {
+			try {
+				const runs = JSON.parse(event.clipboardData.getData(RUNS_TYPE) || "null");
+				if (Array.isArray(runs) && runs.length && !runsError(runs)) return update(insertRuns(state, runs, nodeStyles()));
+			} catch {}
+		}
 		const text = event.clipboardData.getData("text/plain");
 		if (text) type(text);
 	});

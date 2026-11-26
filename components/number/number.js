@@ -15,4 +15,9 @@ export const outputs = {
 	value: { kind: "number" },
 };
 
-export const transform = (inputs) => ({ value: inputs.value });
+export const transform = (inputs) => ({
+	value: inputs.value,
+	handle: {
+		editOutput: (output, value) => output === "value" && Number.isFinite(value) ? { input: "value", value } : null,
+	},
+});

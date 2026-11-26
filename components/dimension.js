@@ -31,4 +31,15 @@ export const outputs = {
 	height: { kind: "number" },
 };
 
-export const transform = ({ x, y, width, height }) => ({ marks: [], x, y, width, height, handle: boxHandle({ x, y, width, height }) });
+export const transform = ({ x, y, width, height }, _data, { wired = [] } = {}) => ({
+	marks: [],
+	x, y, width, height,
+	handle: {
+		...boxHandle({ x, y, width, height }),
+		editOutput(input, value) {
+			if (!Object.hasOwn(inputs, input) || !Number.isFinite(value)) return null;
+			if (schema[input].min !== undefined && !wired.includes(input)) value = Math.max(schema[input].min, value);
+			return { input, value };
+		},
+	},
+});

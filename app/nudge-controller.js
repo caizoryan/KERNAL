@@ -6,7 +6,7 @@ import { nudgeRun } from "/core/nudge-run.js";
 import { nudgeStep, nudgeParticipants } from "/core/handles.js";
 import { sameList } from "/core/stable-list.js";
 
-export function nudgeController({ mode, selection, results, editMany, steppers = () => [], setTimer = setTimeout, clearTimer = clearTimeout }) {
+export function nudgeController({ mode, selection, results, editMany, steppers = () => [], playing = () => false, setTimer = setTimeout, clearTimer = clearTimeout }) {
  let active = null;
  const commit = () => { const run = active; active = null; run?.commit(); };
  const scope = createMemo(() => [mode(), ...selection()], [], { equals: sameList });
@@ -17,7 +17,7 @@ export function nudgeController({ mode, selection, results, editMany, steppers =
   press(key, shift) {
    if (mode() !== "normal" || !nudgeStep(key, shift)) return false;
    if (!active) {
-    const participants = nudgeParticipants(results(), selection());
+    const participants = nudgeParticipants(results(), selection(), { playing: playing() });
     const stepping = steppers(selection());
     if (!participants.length && !stepping.length) return false;
     active = nudgeRun({ participants, steppers: stepping, edit: editMany("nudge"), clearTimer, setTimer: (callback, delay) => setTimer(() => { callback(); active = null; }, delay) });

@@ -1,8 +1,9 @@
 // Shared pieces for Handles (ADR 0008). The field maths is pure: given the fields as they were
-// when a drag began, the drag so far in points and the wired fields, each returns the fields to
-// edit. A wired field is never returned. The DOM helpers mount the boxes and dots a Handle draws.
+// when a drag began, the drag so far in points and the blocked inputs (`wired` in the Handle
+// interface), each returns the fields to edit. The DOM helpers mount the boxes and dots.
 
 import { markAspect } from "./image-size.js";
+import { blockedHandleInputs } from "./handle-edits.js";
 
 const free = (wired, ...fields) => fields.every((field) => !wired.includes(field));
 
@@ -36,8 +37,8 @@ export function groupMoveFields(participants, dx, dy, { axisLock = false } = {})
 // A nudge (spec: group-move): the movable Handles of the selected nodes wired into ANY Frame, as
 // group-move participants, from every Frame's placements (`framePlacements`); a node placed several
 // times counts once, along its first placement's matrix, and one without a `move` (or not selected) is skipped. Origins are the
-// node's resolved inputs and `wired` its wired fields, both as they stand now.
-export function nudgeParticipants(results, selection) {
+// node's resolved inputs and `wired` its blocked inputs, both as they stand now.
+export function nudgeParticipants(results, selection, options) {
 	const chosen = new Set(selection);
 	const seen = new Set();
 	const out = [];
@@ -45,7 +46,7 @@ export function nudgeParticipants(results, selection) {
 		for (const { node, handle, matrix } of framePlacements(result)) {
 			if (!chosen.has(node) || seen.has(node) || !handle?.move) continue;
 			seen.add(node);
-			out.push({ node, handle, matrix, origin: results[node]?.inputs ?? {}, wired: results[node]?.wired ?? [] });
+			out.push({ node, handle, matrix, origin: results[node]?.inputs ?? {}, wired: blockedHandleInputs(results, node, options) });
 		}
 	}
 	return out;

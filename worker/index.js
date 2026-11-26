@@ -36,6 +36,8 @@
 // are reached only through this Worker and trust the account headers it sets.
 
 import components from "./generated/components.json";
+import docs from "./generated/docs.json";
+import { docsRoute } from "./docs.js";
 import { handleVersionRoute } from "./component-versions.js";
 import { handleLibraryRoute } from "./library-object.js";
 import { handleTrust } from "./trust.js";
@@ -65,6 +67,9 @@ export default {
 		const url = new URL(request.url);
 		const { pathname } = url;
 		const document = (id) => env.DOCUMENT.get(env.DOCUMENT.idFromName(id));
+
+		const manual = docsRoute(request, docs);
+		if (manual) return manual;
 
 		if (pathname.startsWith("/api/auth/")) return isCloud(env) ? createAuth(env, request).handler(request) : new Response("not found", { status: 404 });
 		if (pathname === "/api/auth-methods") return Response.json(isCloud(env) ? signInMethods(env) : { local: true });

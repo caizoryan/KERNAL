@@ -156,7 +156,7 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 			const seen = new Set();
 			return handles()
 				.filter(({ node, handle }) => selected.includes(node) && handle.move && !seen.has(node) && seen.add(node))
-				.map(({ node, handle, matrix }) => ({ node, handle, matrix, origin: { ...editor.results()[node]?.inputs }, wired: editor.results()[node]?.wired ?? [] }));
+				.map(({ node, handle, matrix }) => ({ node, handle, matrix, origin: { ...editor.results()[node]?.inputs }, wired: editor.blockedInputs?.(node) ?? editor.results()[node]?.wired ?? [] }));
 		});
 		drag(event, { current: () => participants, point, edit: editor.editMany(), dragging }, (all, dx, dy, e) => groupMoveFields(all, dx, dy, { axisLock: e?.shiftKey }));
 	};
@@ -192,7 +192,8 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 					const root = handle.mount({
 						data: () => editor.data(node),
 						inputs: () => editor.results()[node]?.inputs ?? {},
-						wired: () => editor.results()[node]?.wired ?? [],
+						wired: () => editor.blockedInputs?.(node) ?? editor.results()[node]?.wired ?? [],
+						connected: () => editor.results()[node]?.wired ?? [],
 						edit: editor.editFor(node),
 						source: (input) => editor.source?.(node, input) ?? null,
 						moveSelection: editor.editMany && moveSelection,

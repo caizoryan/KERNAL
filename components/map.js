@@ -27,5 +27,18 @@ export const transform = ({ value, fromMin, fromMax, toMin, toMax }, data) => {
 	if (fromMin === fromMax) throw new Error("the range mapped from is empty");
 	let t = (value - fromMin) / (fromMax - fromMin);
 	if (data.clamp === "yes") t = Math.min(Math.max(t, 0), 1);
-	return { value: toMin + t * (toMax - toMin) };
+	const output = toMin + t * (toMax - toMin);
+	return {
+		value: output,
+		handle: {
+			editOutput(port, target) {
+				if (port !== "value" || !Number.isFinite(target) || toMin === toMax) return null;
+				if (target === output) return { input: "value", value };
+				let fraction = (target - toMin) / (toMax - toMin);
+				if (data.clamp === "yes") fraction = Math.min(Math.max(fraction, 0), 1);
+				const next = fromMin + fraction * (fromMax - fromMin);
+				return Number.isFinite(next) ? { input: "value", value: next } : null;
+			},
+		},
+	};
 };

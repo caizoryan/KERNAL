@@ -37,6 +37,7 @@
 import h from "solid-js/h";
 import { For, Show, batch, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { portKind, withDefaults } from "/core/evaluate.js";
+import { blockedHandleInputs, carriesMarks, handlesMuted, routeHandleEdits } from "/core/handle-edits.js";
 import { aimedInput, aimedNode } from "/core/connect-target.js";
 import { expressionReferences, isExpressionSource } from "/core/expression.js";
 import { componentName, findComponent, isCore } from "/core/component-versions.js";
@@ -51,6 +52,7 @@ import { boardToScreen, screenToBoard } from "/core/pinned.js";
 import { ROW, nodeShown, nodePosition, regionSelection, pastePlacement, spotlightScale, portsOf, actionableNodes, shiftedPoint, movedPastClick, boardDelta, regionBounds, resizedNode, wheelZoom, stepLevel, stepFocus, gridCursor, viewGridPoint, viewGridSelection, listedOutline, relativePoint, centrePoint, roundedPoint, frameSourcePlacement, titleParticipants, limitedFocus, horizontalOrder, keyZoom } from "/core/board-layout.js";
 import { sourceLabel } from "/core/inspector.js";
 import { nudgeController } from "./nudge-controller.js";
+import { clock } from "./clock.js";
 import { parentSelection } from "/core/handles.js";
 import { editGesture } from "/core/edit-gesture.js";
 import { Inspector } from "./inspector.js";
@@ -290,6 +292,17 @@ export function Board({ document, components, results, transact, preview, view, 
 	const routeOf = routes.route;
 
 	const gestures = editGesture({ document, preview, transact });
+	const handleGestures = editGesture({ document, preview, transact, route: (fields, base, timedHandles) => routeHandleEdits(results(), fields, base, { playing: clock.playing(), timedHandles }) });
+	const marksEdge = (edge) => {
+		if (!edge) return false;
+		const doc = document();
+		const source = portKind(doc, components, edge.from.node, "outputs", edge.from.output);
+		const target = portKind(doc, components, edge.to.node, "inputs", edge.to.input);
+		if (source === "marks" || target === "marks") return true;
+		if ((source && source !== "any") || (target && target !== "any")) return false;
+		const value = results()[edge.from.node]?.outputs?.[edge.from.output];
+		return (value === undefined || typeof value === "object") && carriesMarks(edge);
+	};
 
 	// What an editable Frame needs: the shared selection, results, and an `edit` for any node its
 	// Handles are from (the same live/final convention as a node's own editFields).
@@ -301,7 +314,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		spotlight,
 		toggleSpotlight,
 		data: (id) => withDefaults(components[read.node(id)?.component]?.schema ?? {}, read.node(id)?.data),
-		editFor: (id) => gestures.node(id),
+		blockedInputs: (id) => blockedHandleInputs(results(), id, { playing: clock.playing() }),
+		editFor: (id) => handleGestures.node(id),
 		// The `@node.output` chip text of what feeds a node's input (the Inspector's), or null: a Handle's note when it can't edit a wired field.
 		source: (id, input) => {
 			const edge = indexedEdges().feeding(id, input).honoured;
@@ -309,7 +323,7 @@ export function Board({ document, components, results, transact, preview, view, 
 		},
 		// One gesture over several nodes: `(fieldsByNode, live)` previews the operations for all of
 		// them, and on release commits them as a single Transaction (one Log entry).
-		editMany: (name) => gestures.nodes(name),
+		editMany: (name) => handleGestures.nodes(name),
 		duplicateBelow: (id, options) => duplicateBelow(id, options), // declared further down
 	};
 
@@ -748,7 +762,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			const wired = results()[id]?.wired ?? [];
 			return [{ node: id, step: (steps) => step(origin, steps, wired) }];
 		});
-	const nudging = nudgeController({ mode, selection: actionNodes, results, editMany: editor.editMany, steppers });
+	const nudging = nudgeController({ mode, selection: actionNodes, results, editMany: editor.editMany, steppers, playing: clock.playing });
 	const nudge = (event) => !event.defaultPrevented && !event.target.closest?.(".node-content") && nudging.press(event.key, event.shiftKey);
 
 	const onKeyDown = (event) => {
@@ -962,7 +976,12 @@ export function Board({ document, components, results, transact, preview, view, 
 						},
 						onPointerLeave: () => setUntieHint(null),
 						onMute: () => run(muteEdges(document(), [id])),
-						onMuteHandles: () => run(muteHandles(document(), [id])),
+						marks: () => marksEdge(read.edge(id)),
+						valueHandle: () => {
+							const from = read.edge(id)?.from;
+							return from?.output !== undefined && !!results()[from.node]?.ownHandle?.editOutput;
+						},
+						onMuteHandles: () => run(muteHandles(document(), [id], marksEdge)),
 					})
 				),
 				h(For, { each: expressionLinks }, (link) =>
@@ -1197,20 +1216,18 @@ function EdgeMarkers() {
 }
 
 // Near its end an edge has a dot that mutes it: a muted edge is drawn dashed and evaluates as no connection.
-// A marks edge also has a square, a little before the dot, that mutes the Handles travelling along it
-// (ADR 0028): its marks still pass, but what it brings into a Frame can't be edited there.
 const MUTE_AT = 0.85;
 const MUTE_HANDLES_AT = 0.77;
 const SQUARE = 8;
-const carriesMarks = (edge) => edge?.from?.output === "marks" || edge?.to?.input === "marks";
 
-function EdgeView({ id, edge, route, selected, others = () => [], hidden = () => false, related, onPointerDown, onPointerMove, onPointerLeave, onMute, onMuteHandles }) {
+function EdgeView({ id, edge, route, selected, others = () => [], hidden = () => false, related, onPointerDown, onPointerMove, onPointerLeave, onMute, marks, valueHandle, onMuteHandles }) {
+	const locked = () => handlesMuted(edge(), marks());
 	const d = () => routePath(route(), edgeShape(), id);
 	const dot = () => routeAt(route(), MUTE_AT, edgeShape(), id);
 	const square = () => routeAt(route(), MUTE_HANDLES_AT, edgeShape(), id);
 	return h(
 		"g.edge",
-		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, "handles-muted": !!edge()?.handlesMuted, reference: !!edge()?.reference, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
+		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, "handles-muted": locked(), reference: !!edge()?.reference, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
 		h("path.edge-hit", { d }),
 		h("path.edge-line", { d, style: () => (others().length && !selected() ? { stroke: others()[0] } : {}), "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
 		h(
@@ -1225,7 +1242,7 @@ function EdgeView({ id, edge, route, selected, others = () => [], hidden = () =>
 			h("title", () => (edge()?.muted ? "unmute: let this connection through again" : "mute: keep this connection but pass nothing along it"))
 		),
 		() =>
-			carriesMarks(edge()) &&
+			(marks() || valueHandle()) &&
 			h(
 				"rect.edge-mute-handles",
 				{
@@ -1236,7 +1253,7 @@ function EdgeView({ id, edge, route, selected, others = () => [], hidden = () =>
 					onPointerDown: (event) => event.stopPropagation(),
 					onClick: (event) => (event.stopPropagation(), onMuteHandles()),
 				},
-				h("title", () => (edge()?.handlesMuted ? "unmute Handles: let what this brings be edited in a Frame again" : "mute Handles: pass the marks, but not the Handles that edit them"))
+				h("title", () => locked() ? "unmute Handles: allow edits through this connection" : "mute Handles: keep the connection, but block edits through it")
 			)()
 	)(); // see ClusterView
 }

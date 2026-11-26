@@ -16,10 +16,24 @@ export const schema = {
 export const inputs = { x: { kind: "number" }, y: { kind: "number" }, point: { kind: "point" } };
 export const outputs = { x: { kind: "number" }, y: { kind: "number" } };
 export const packetInputs = true;
-export const transform = (props, _data, { packets = [] } = {}) => {
+export const transform = (props, data = props, { packets = [], wired = [] } = {}) => {
 	const point = { ...(props.point ?? { x: props.x, y: props.y }) };
 	for (const packet of packets) {
 		for (const axis of ["x", "y"]) if (packet[axis] !== undefined) point[axis] = packet[axis];
 	}
-	return point;
+	return {
+		...point,
+		handle: {
+			editOutput(axis, value, stored = data) {
+				if ((axis !== "x" && axis !== "y") || !Number.isFinite(value)) return null;
+				if (wired.includes(axis)) return { input: axis, value };
+				if (value !== point[axis]) {
+					const lo = data[`${axis}Min`] ?? data.min ?? 0, hi = data[`${axis}Max`] ?? data.max ?? 1000;
+					value = Math.min(Math.max(lo, hi), Math.max(Math.min(lo, hi), value));
+				}
+				const base = stored.point ?? { x: stored.x ?? schema.x.default, y: stored.y ?? schema.y.default };
+				return { input: "point", part: axis, base, value };
+			},
+		},
+	};
 };

@@ -21,15 +21,16 @@
 // the whole drag.
 import { reconcileTextFields } from "./runs.js";
 
-export function editGesture({ document, preview, transact }) {
+export function editGesture({ document, preview, transact, route = (fields) => fields }) {
 	// One gesture's memory: the Document at its first call and the set-or-insert choices.
 	const memory = () => {
 		let base = null;
 		let types = {};
+		let routeState = new Map();
 		return {
 			operations(fieldsByNode) {
 				base ??= document();
-				return Object.entries(fieldsByNode)
+				return Object.entries(route(fieldsByNode, base, routeState))
 					.filter(([node]) => base.nodes[node])
 					.flatMap(([node, fields]) =>
 						Object.entries(reconcileTextFields(base.nodes[node].data, fields)).map(([field, value]) => {
@@ -41,6 +42,7 @@ export function editGesture({ document, preview, transact }) {
 			forget() {
 				base = null;
 				types = {};
+				routeState = new Map();
 			},
 		};
 	};

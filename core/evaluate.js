@@ -1,6 +1,7 @@
 import { edgeEligible } from "./edge-rule.js";
 import { isCore } from "./component-versions.js";
 import { orderedEdges } from "./edge-order.js";
+import { handlesMuted, valueHandle } from "./handle-edits.js";
 import { evaluateExpression, expressionReferences, fitExpressionValue, isExpressionSource, parseCached } from "./expression.js";
 // Evaluation (seam 1): computes every node's outputs from a Document. DOM-free and pure:
 // it never writes into the Document. Results are { [nodeId]: { outputs, inputs, wired } | { error } }:
@@ -230,8 +231,8 @@ function evaluateOutputs(id, node, components, edges, results, options) {
 	if (!component) return { error: failures[node.component] ?? `unknown component "${node.component}"` };
 	try {
 		const data = withDefaults(component.schema, node.data);
-		const inputs = resolveInputs(id, component, data, edges, results);
-		const wired = wiredSlots(id, component, edges, results);
+		const delivered = packets(id, edges, results, component);
+		const { inputs, wired, editableInputs } = resolveInputs(component, data, delivered);
 		if (node.passThrough) return { outputs: passThrough(id, component, inputs, edges), inputs, wired };
 		if (component.relation === "variable-reader") {
 			const writer = edges.find((edge) => edge.variable && edge.to.node === id);
@@ -252,10 +253,11 @@ function evaluateOutputs(id, node, components, edges, results, options) {
 				// Asks for this node (or the function call it runs inside) to be evaluated again.
 				invalidate: () => options.invalidate?.(options.owner ?? id),
 				...(component.time && { time }),
-				...(component.packetInputs && { packets: packets(id, edges, results, component) }),
+				...(component.packetInputs && { packets: delivered.map(({ packet }) => packet) }),
 			})),
 			inputs,
 			wired,
+			...(Object.keys(editableInputs).length && { editableInputs }),
 		};
 	} catch (error) {
 		// A transform may attach the `outputs` it last produced to the error it throws (a shader whose
@@ -272,11 +274,14 @@ function evaluateOutputs(id, node, components, edges, results, options) {
 const declaresHandlePort = (component) => typeof component?.outputs === "object" && component.outputs.handle !== undefined;
 
 function ownHandleApart(component, outputs) {
-	if (!outputs || typeof outputs !== "object" || !("handle" in outputs) || declaresHandlePort(component)) return { outputs };
+	if (!outputs || typeof outputs !== "object") return { outputs };
+	// Dynamic outputs can themselves be named `handle` (a Keyframes track).
+	const key = valueHandle in outputs ? valueHandle : "handle";
+	if (!(key in outputs) || (key === "handle" && declaresHandlePort(component))) return { outputs };
 	// Copied with its descriptors, so an output kept off the ports (unenumerable) stays so.
 	const rest = Object.defineProperties({}, Object.getOwnPropertyDescriptors(outputs));
-	delete rest.handle;
-	return { outputs: rest, ...(outputs.handle && { ownHandle: outputs.handle }) };
+	delete rest[key];
+	return { outputs: rest, ...(outputs[key] && { ownHandle: outputs[key] }) };
 }
 
 // The Handles a node passes on, as { [output]: [{ node, handle }] }, or undefined for none. They
@@ -305,14 +310,16 @@ function forwardedHandles(id, node, component, edges, results, result) {
 		if (edge.to.node !== id || edge.dependency || edge.variable) continue;
 		const delivers = edge.from.output !== undefined && results[edge.from.node]?.outputs?.[edge.from.output] !== undefined;
 		const wire = edge.to.input === "marks" && delivers ? wires.push([]) - 1 : -1;
-		if (edge.handlesMuted) continue;
+		if (handlesMuted(edge, true)) continue;
 		if (typeof component.inputs === "object" && component.inputs[edge.to.input]?.handles === false) continue;
 		const arriving = results[edge.from.node]?.handles?.[edge.from.output];
 		if (!arriving) continue;
 		incoming.push(...arriving);
 		(wire >= 0 ? wires[wire] : others).push(...arriving);
 	}
-	const own = result.ownHandle ? [{ node: id, handle: result.ownHandle }] : [];
+	const handle = result.ownHandle;
+	const visual = handle && (handle.mount || !handle.editOutput);
+	const own = visual ? [{ node: id, handle }] : [];
 	const mode = node.passThrough ? "pass" : component.handles ?? "pass";
 	let forwarded;
 	if (mode === "none") forwarded = own;
@@ -620,12 +627,12 @@ function packets(id, edges, results, component) {
 		if (edge.to.node !== id || edge.dependency) continue;
 		if (isExpressionSource(edge.from)) {
 			const { value } = expressionPacket(edge, component, results);
-			if (value !== undefined && edge.to.input !== undefined) delivered.push({ [edge.to.input]: value });
+			if (value !== undefined && edge.to.input !== undefined) delivered.push({ edge, packet: { [edge.to.input]: value } });
 			continue;
 		}
 		if (edge.from.field !== undefined && edge.to.input !== undefined) {
 			const packet = { [edge.to.input]: fieldValue(edge.from, results) };
-			delivered.push(Object.defineProperty(packet, "source", { value: edge.from.node }));
+			delivered.push({ edge, packet: Object.defineProperty(packet, "source", { value: edge.from.node }) });
 			continue;
 		}
 		if (edge.from.output === undefined || edge.to.input === undefined) continue;
@@ -634,46 +641,36 @@ function packets(id, edges, results, component) {
 		const packet = { [edge.to.input]: outputs[edge.from.output] };
 		// The source node rides along unenumerated, so a component can tell where a packet came from
 		// (a Frame links each Handle to its node) without it ever showing up as a key.
-		delivered.push(Object.defineProperty(packet, "source", { value: edge.from.node }));
+		delivered.push({ edge, packet: Object.defineProperty(packet, "source", { value: edge.from.node }) });
 	}
 	return delivered;
 }
 
-// The input slots currently fed by an edge, in first-delivered order. Derived, never stored.
-function wiredSlots(id, component, edges, results) {
+// A typed slot takes the last delivered value, else node data (which holds the schema default).
+// A collect slot gathers every delivered value in edge order. "ANY" merges every key over node data.
+function resolveInputs(component, data, delivered) {
+	const any = component.inputs === "ANY";
+	const inputs = any ? { ...data } : {};
+	if (!any) for (const [slot, declaration] of Object.entries(component.inputs)) inputs[slot] = declaration.collect ? [] : data[slot];
 	const wired = new Set();
-	for (const packet of packets(id, edges, results, component)) {
+	const editableInputs = Object.create(null);
+	for (const { edge, packet } of delivered) {
 		for (const [key, value] of Object.entries(packet)) {
 			if (value === undefined) continue;
-			if (component.inputs === "ANY" || key in component.inputs) wired.add(key);
+			const declaration = any ? null : component.inputs[key];
+			if (!any && !declaration) continue;
+			wired.add(key);
+			if (declaration?.collect) {
+				inputs[key].push(value);
+				continue;
+			}
+			inputs[key] = value;
+			// Only the wire that supplied the value can receive an edit back.
+			if (edge.from.output !== undefined && !handlesMuted(edge, false)) editableInputs[key] = edge.from;
+			else delete editableInputs[key];
 		}
 	}
-	return [...wired];
-}
-
-// A typed slot takes the last delivered value, else node data (which holds the schema default).
-// A collect slot gathers every delivered value in edge order. "ANY" (functions and variables,
-// whose slots are named by their edges) merges every delivered key over node data.
-function resolveInputs(id, component, data, edges, results) {
-	const delivered = packets(id, edges, results, component);
-	const each = (visit) => {
-		for (const packet of delivered) for (const [key, value] of Object.entries(packet)) if (value !== undefined) visit(key, value);
-	};
-
-	if (component.inputs === "ANY") {
-		const inputs = { ...data };
-		each((key, value) => (inputs[key] = value));
-		return inputs;
-	}
-	const inputs = {};
-	for (const [slot, declaration] of Object.entries(component.inputs)) inputs[slot] = declaration.collect ? [] : data[slot];
-	each((key, value) => {
-		const declaration = component.inputs[key];
-		if (!declaration) return;
-		if (declaration.collect) inputs[key].push(value);
-		else inputs[key] = value;
-	});
-	return inputs;
+	return { inputs, wired: [...wired], editableInputs };
 }
 
 // Orders nodes so each comes after everything feeding it. Nodes on a cycle are set apart as

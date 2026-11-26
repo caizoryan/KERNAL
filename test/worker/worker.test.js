@@ -26,13 +26,25 @@ test("a new Document gets a random id and the Board is served at its URL", async
 	assert.equal((await fetch(new URL("/d/not-an-id", url))).status, 404);
 });
 
-test("only the app, core, vendor and component files are served", async () => {
+test("only allowlisted repository files are served", async () => {
 	const [component] = await (await fetch(new URL("/api/components", url))).json();
 	for (const path of ["/app/main.js", "/core/operations.js", `/components/${component}`]) {
 		assert.equal((await fetch(new URL(path, url))).status, 200, path);
 	}
-	for (const path of ["/package.json", "/wrangler.jsonc", "/worker/index.js", "/documents/", "/GLOSSARY.md", "/.git/HEAD"]) {
+	for (const path of ["/package.json", "/wrangler.jsonc", "/worker/index.js", "/documents/", "/docs/reference/old-board/overview.jpg", "/.git/HEAD"]) {
 		assert.equal((await fetch(new URL(path, url))).status, 404, path);
+	}
+});
+
+test("the manual and its public assets are served by the Worker", async () => {
+	const home = await fetch(new URL("/docs", url));
+	assert.equal(home.status, 200);
+	assert.match(await home.text(), /Local Publisher\.<\/h1>/);
+	const source = await fetch(new URL("/GLOSSARY.md", url), { redirect: "manual" });
+	assert.equal(source.status, 308);
+	assert.equal(source.headers.get("location"), new URL("/docs/glossary", url).href);
+	for (const path of ["/app/docs/reader.css", "/app/docs/diagram.svg", "/fonts/Lora-Variable.ttf", "/docs/functions.html"]) {
+		assert.equal((await fetch(new URL(path, url))).status, 200, path);
 	}
 });
 

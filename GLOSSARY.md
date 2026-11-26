@@ -39,8 +39,7 @@ An edge kept in the Document that evaluation treats as no connection: its input 
 _Avoid_: disabled, cut, bypassed
 
 **Muted Handles**:
-A marks edge that carries its marks but not the Handles travelling with them, so what it brings into a Frame shows there but can't be edited. Toggled by the square beside the edge's mute dot on the Board. A muted edge carries neither.
-_Avoid_: locked, read-only edge
+An edge with Muted Handles still carries its value, but it can't be used to edit upstream through that edge. For marks this also keeps their graphical Handles from reaching the Frame; Handles are on by default on marks edges and off by default on other edges.
 
 **Component**:
 A kind of node: the definition of its inputs, outputs, transform and appearance. Nodes are instances of components. Named `owner/name`, after the person who first made it; the name stays the same whoever later holds or changes it. A Document holds one version of each component its nodes use.
@@ -82,8 +81,11 @@ UI a component exports to show on its node's body, for interactions that belong 
 _Avoid_: renderer (which turns marks into an output), view, face
 
 **Handle**:
-A UI piece a component offers for editing its node's data directly on the Board (e.g. a circle's bounding box). It travels with the node's marks, so every Frame showing them shows it over them while the node is selected, unless that Frame's Handles are off or an edge on the way has Muted Handles. Like a Control it emits edits and never writes state any other way; it leaves alone any field fed by an edge. A Handle may be **movable**: able to say how its node moves by a given offset, which is what lets it join a group move.
+A way a component offers to turn a direct manipulation into an edit, either on its own node or through inputs whose edges have Handles enabled. A Handle can have a graphical part, such as a circle's bounding box that travels with its marks into a Frame, but it can also work without drawing anything.
 _Avoid_: controller, gizmo, bounding box (which is only one kind of Handle)
+
+**Movable Handle**:
+A Handle that can say how its node moves by a given offset, which lets it join a group move.
 
 **Nested Handle**:
 A Handle whose marks reach a Frame through a group or another Frame. The group (or Frame) passes it on with its own Handle, so it reaches the outer Frame inside it, drawn and dragged through the group's move, rotation and scale (its grips and dots keep their usual size). Groups nest, so a Handle can be several groups deep; one that reaches a Frame by several paths shows at each. Effects and repeats pass Handles straight through without becoming a level, so a Handle whose marks go through a glow stands where it would without the glow. Handles don't leave a function call.
@@ -94,7 +96,7 @@ Double-clicking a selected group (or a Frame wired into this one) selects whiche
 _Avoid_: drill down, deep select, layers
 
 **Group move**:
-Dragging one selected node's Handle in a Frame moves every selected node whose movable Handle reaches that Frame, as one edit. Each moves as far as its unwired fields allow; the rest stay put. Resizing is never grouped. ⇧ keeps it horizontal or vertical.
+Dragging one selected node's Handle in a Frame moves every selected node whose movable Handle reaches that Frame, as one edit. Each moves as far as its Handles can edit; the rest stays put. Resizing is never grouped. ⇧ keeps it horizontal or vertical.
 _Avoid_: multi-drag, group drag (a group is a mark)
 
 **Nudge**:
@@ -233,6 +235,10 @@ _Avoid_: wire tie, zip tie, reroute, dot, junction, control point
 
 **Viewer**:
 One connected client looking at a Document: a browser tab or an agent.
+
+**Command**:
+One thing a viewer can do to the Board or Document by name: **Add** a component, or run an **Action** (connect, group, spotlight…). An Action may be on offer only for some selections. Every way of reaching commands draws on the one list, so they never disagree about what a command does or when it is on offer.
+_Avoid_: action (for the whole list; an Action is one kind), shortcut, menu item
 
 **Inspector**:
 The hideable panel beside the Board showing a row for every input of the selected nodes: a Control for each field, and for inputs without a field only where they come from. With several selected, each field appears once with one row per distinct value; editing a row changes every node holding that value. An input fed by an edge, drawn or a Reference, shows where it comes from as `@node.output` or `@variable`; one fed by an Expression shows its text, `=…`, edited in place.

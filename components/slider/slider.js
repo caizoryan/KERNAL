@@ -18,7 +18,19 @@ export const outputs = {
 	value: { kind: "number" },
 };
 
-export const transform = (inputs) => ({ value: inputs.value });
+export const transform = (inputs, data, { wired = [] } = {}) => ({
+	value: inputs.value,
+	handle: {
+		editOutput(output, value) {
+			if (output !== "value" || !Number.isFinite(value)) return null;
+			if (!wired.includes("value") && value !== inputs.value) {
+				const min = Number(data?.min ?? schema.min.default), max = Number(data?.max ?? schema.max.default);
+				value = Math.min(Math.max(min, max), Math.max(Math.min(min, max), value));
+			}
+			return { input: "value", value };
+		},
+	},
+});
 
 // Arrow keys on a selected slider: its value moved `steps` steps (→ ↑ up, ← ↓ down, ⇧ ten at a
 // time), held within min..max and rounded to the step. A step of 0 or "any" is a hundredth of the

@@ -336,7 +336,7 @@ input[type="range"]:hover::-moz-range-thumb {
 	stroke: var(--line);
 }
 
-/* Muted Handles (ADR 0028): the square before the mute dot on a marks edge. */
+/* Muted Handles: the square before the mute dot on an editable edge. */
 .edge-mute-handles {
 	fill: var(--background);
 	stroke: var(--edge);

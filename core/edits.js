@@ -5,6 +5,7 @@ import { applyTransaction } from "./operations.js";
 import { isVariableSource } from "./evaluate.js";
 import { componentName } from "./component-versions.js";
 import { withEdgeOrder, orderEdges, orderedEdges } from "./edge-order.js";
+import { carriesMarks, handlesMuted } from "./handle-edits.js";
 import { expressionError, isExpressionSource, rewriteReferences } from "./expression.js";
 
 export function addNode(document, { id, component, x, y }) {
@@ -388,12 +389,16 @@ export function muteEdges(document, ids) {
 	return { name: unmute ? "unmute connections" : "mute connections", operations };
 }
 
-// Mutes the Handles travelling along marks edges (ADR 0028), or unmutes them when all are muted
-// already: the marks still pass, but what they bring into a Frame can't be edited there.
-export function muteHandles(document, ids) {
+export function muteHandles(document, ids, marksEdge = carriesMarks) {
 	const edges = ids.filter((id) => document.edges[id]);
-	const unmute = edges.length > 0 && edges.every((id) => document.edges[id].handlesMuted);
-	const operations = edges.filter((id) => !document.edges[id].handlesMuted !== unmute).map((id) => (unmute ? remove(["edges", id, "handlesMuted"]) : insert(["edges", id, "handlesMuted"], true)));
+	const muted = (id) => handlesMuted(document.edges[id], marksEdge(document.edges[id]));
+	const unmute = edges.length > 0 && edges.every(muted);
+	const operations = edges.filter((id) => muted(id) === unmute).map((id) => {
+		const edge = document.edges[id];
+		const path = ["edges", id, "handlesMuted"];
+		if (unmute === marksEdge(edge)) return remove(path);
+		return Object.hasOwn(edge, "handlesMuted") ? set(path, !unmute) : insert(path, !unmute);
+	});
 	return { name: unmute ? "unmute Handles" : "mute Handles", operations };
 }
 

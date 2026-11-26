@@ -8,4 +8,9 @@ export const display = await loadDisplay(() => import("./markdown-display.js"), 
 export const schema = { text: { kind: "string", default: "" } };
 export const inputs = {};
 export const outputs = { text: { kind: "string" } };
-export const transform = (_inputs, data) => ({ text: data.text ?? "" });
+export const transform = (_inputs, data) => ({
+	text: data.text ?? "",
+	handle: {
+		editOutput: (output, value) => output === "text" && typeof value === "string" ? { input: "text", value } : null,
+	},
+});

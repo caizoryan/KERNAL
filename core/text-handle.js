@@ -4,7 +4,7 @@
 // loaded when editing first starts, from app/text-editor/session.js, and lives in this Handle's own
 // layer, so it follows group transforms and Frame zoom like the box does.
 //
-// Wired `text` is never edited: the double-click or Enter shows a brief note naming the source.
+// When wired text can't be edited through its source, double-click or Enter names that source.
 
 import { boxHandle, moveXY, mountBox, resizedRect } from "./handles.js";
 
@@ -96,12 +96,15 @@ export const textHandle = (inputs, mark) => ({
 			try {
 				const { beginEditing } = loaded ?? (await load());
 				if (disposed || session) return;
+				if (wired().includes("text")) return showNote();
+				const plain = ctx.connected?.().includes("text") ?? !!ctx.source?.("text");
 				session = beginEditing({
 					ctx,
 					root,
 					box,
 					at,
-					mark: (text, runs) => mark({ ...current(), text }, { ...ctx.data(), runs }, {}),
+					plain,
+					mark: (text, runs) => mark({ ...current(), text }, { ...ctx.data(), runs: plain ? [] : runs }, {}),
 					onEnd() {
 						session = null;
 						counting--;
