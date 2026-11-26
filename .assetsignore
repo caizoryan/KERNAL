@@ -1,4 +1,4 @@
-# What the Worker's static assets leave out: everything except app/, core/, vendor/ and components/.
+# Serve the app, its modules, and the public documentation assets.
 *
 !/app/
 !/app/**
@@ -8,3 +8,10 @@
 !/vendor/**
 !/components/
 !/components/**
+!/docs/
+!/docs/how-it-works.html
+!/docs/functions.html
+!/docs/icons.html
+!/fonts/
+!/fonts/Lora-Variable.ttf
+!/fonts/OFL-Lora.txt
