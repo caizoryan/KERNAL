@@ -197,6 +197,7 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 						edit: editor.editFor(node),
 						source: (input) => editor.source?.(node, input) ?? null,
 						moveSelection: editor.editMany && moveSelection,
+						reorderWires: editor.reorderWires && ((input) => editor.reorderWires(node, input)),
 						point: (clientX, clientY) => local(point(clientX, clientY)),
 						client: (x, y) => {
 							const at = applyMatrix(matrix(), { x, y });

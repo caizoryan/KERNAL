@@ -7,10 +7,10 @@ import { createViewStates } from "../room/view-states.js";
 import { createDocumentRoom } from "../room/document-room.js";
 import { createMemoryStorage } from "../room/memory-storage.js";
 
-// number a → circle b → frame c, a lone number d, a tie on bc, a cluster of a and b, and a Reference d → b.
+// number a → circle b → frame c, a lone number d, a tie on bc, a as a member of b, and a Reference d → b.
 const sketch = () => ({
 	nodes: {
-		a: { component: "number", x: 0, y: 0, data: { value: 5 } },
+		a: { component: "number", x: 0, y: 0, data: { value: 5 }, container: "b" },
 		b: { component: "circle", x: 200, y: 0, data: {} },
 		c: { component: "frame", x: 400, y: 0, data: {} },
 		d: { component: "number", x: 0, y: 200, data: {} },
@@ -21,12 +21,11 @@ const sketch = () => ({
 		db: { from: { node: "d", output: "value" }, to: { node: "b", input: "x" }, reference: true },
 	},
 	ties: { t1: { x: 300, y: 10 } },
-	clusters: { k1: { label: "Group", nodes: ["a", "b"] } },
 	variables: {},
 	functions: {},
 });
 
-test("renaming a node rewrites its key, both ends of its edges, and its cluster, keeping everything else", () => {
+test("renaming a node rewrites its key, both ends of its edges, and its members' `container`, keeping everything else", () => {
 	const transaction = renameNode(sketch(), "b", "disc");
 	const after = applyTransaction(sketch(), transaction);
 
@@ -38,7 +37,7 @@ test("renaming a node rewrites its key, both ends of its edges, and its cluster,
 	assert.deepEqual(after.edges.db.to, { node: "disc", input: "x" });
 	assert.equal(after.edges.db.reference, true);
 	assert.deepEqual(after.ties, sketch().ties);
-	assert.deepEqual(after.clusters.k1.nodes, ["a", "disc"]);
+	assert.equal(after.nodes.a.container, "disc");
 });
 
 test("a Reference that named a node not there yet points at it once a node is renamed to that name", () => {

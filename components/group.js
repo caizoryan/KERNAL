@@ -1,6 +1,7 @@
 // A group mark: the marks it receives, rotated (degrees) and scaled about their point
 // (originX, originY), then moved by (x, y). The transform applies to every child, and to the
 // Handles travelling with them, which leave inside its own Handle (a level, ADR 0027, 0028).
+// `opacity` (0–1) fades everything in the group together (1, the default, adds nothing).
 
 import { groupMatrix, markBounds, mountBox, mountDots, moveXY, rotatedGroup, scaledGroup, unionBounds } from "../core/handles.js";
 
@@ -15,7 +16,11 @@ export const schema = {
 	scale: { kind: "number", default: 1, group: "transform" },
 	originX: { kind: "number", default: 0, group: "transform" },
 	originY: { kind: "number", default: 0, group: "transform" },
+	opacity: { kind: "number", default: 1, min: 0, max: 1, step: 0.01, group: "style" },
 };
+
+// The input nodes dropped into this node's box are wired into (ADR 0032).
+export const container = "marks";
 
 export const inputs = {
 	marks: { kind: "marks", collect: true },
@@ -25,6 +30,7 @@ export const inputs = {
 	scale: { kind: "number" },
 	originX: { kind: "number" },
 	originY: { kind: "number" },
+	opacity: { kind: "number" },
 };
 
 export const outputs = {
@@ -46,6 +52,7 @@ export const transform = (inputs) => ({
 			scale: inputs.scale,
 			originX: inputs.originX,
 			originY: inputs.originY,
+			...(Number.isFinite(inputs.opacity) && inputs.opacity < 1 && { opacity: Math.max(0, inputs.opacity) }),
 			marks: inputs.marks.flat() ?? [],
 		},
 	],

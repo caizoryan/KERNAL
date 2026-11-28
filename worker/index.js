@@ -10,6 +10,7 @@
 //   POST /api/account/username                 { username } chosen once, at sign-up (worker/auth.js)
 //   GET  /settings                             account settings: the Accounts whose code you run (app/settings.html)
 //   /api/trust...                              Trust: who the caller has agreed to run code from (worker/trust.js)
+//   GET/PUT/DELETE /api/radial-menu            the Account's Radial menu arrangement; sessions and API keys, both modes (worker/radial-menu.js)
 //   /  /api/documents...                       the Documents page and previews (documents-page.js)
 //   /api/fonts  /fonts.css  /fonts...          the fixed font list (public)
 //   GET  /api/documents/shared, /api/documents/<id>/people...  sharing with Roles (sharing.js)
@@ -41,6 +42,7 @@ import { docsRoute } from "./docs.js";
 import { handleVersionRoute } from "./component-versions.js";
 import { handleLibraryRoute } from "./library-object.js";
 import { handleTrust } from "./trust.js";
+import { handleRadialMenu } from "./radial-menu.js";
 import { versionTreeRoutes } from "./version-tree.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
@@ -59,7 +61,7 @@ export { AccountSync } from "./account-sync.js";
 
 const ID = /^[0-9a-f]{32}$/;
 // What needs a caller: the Documents page and Documents, their websocket, the agent endpoint, the account.
-const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/(add|duplicate|state|versions(\/[0-9a-f]{64})?)|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/keys(\/.*)?|\/api\/account(\/username)?|\/settings|\/api\/trust(\/[^/]+)?)$/;
+const NEEDS_ACCOUNT = /^(\/(new|account)?|\/d\/[^/]+|\/ws|\/mcp|\/api\/library\/(add|duplicate|state|versions(\/[0-9a-f]{64})?)|\/api\/library\/[^/]+\/[^/]+\/download|\/api\/documents(\/.*)?|\/api\/keys(\/.*)?|\/api\/account(\/username)?|\/settings|\/api\/trust(\/[^/]+)?|\/api\/radial-menu)$/;
 const PAGES = /^(\/(new|account)?|\/d\/[^/]+|\/settings)$/;
 
 export default {
@@ -160,6 +162,8 @@ export default {
 			if (trashed) return trashed;
 			const trust = await handleTrust(request, env, account);
 			if (trust) return trust;
+			const radialMenu = await handleRadialMenu(request, env, account);
+			if (radialMenu) return radialMenu;
 			if (pathname === "/settings") return asset(env, request, "/app/settings.html");
 
 			const page = await documentsPage(request, env, account);

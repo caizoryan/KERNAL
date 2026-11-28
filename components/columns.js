@@ -15,6 +15,9 @@ export const schema = {
 	columnWidth: { kind: "number", default: 0, min: 0 },
 };
 
+// The input nodes dropped into this node's box are wired into (ADR 0032).
+export const container = "marks";
+
 export const inputs = {
 	marks: { kind: "marks", collect: true },
 	x: { kind: "number" },
@@ -53,6 +56,21 @@ export function layout({ marks = [], x, y, gap, columnWidth }) {
 	});
 }
 
+// Where a column dragged `dx` sideways would land: past every other column whose middle its own
+// middle has crossed. `columns` is the layout as the drag began.
+export function dropIndex(columns, from, dx) {
+	const middle = (c) => c.left + c.width / 2;
+	const dragged = middle(columns[from]) + dx;
+	return columns.filter((c, i) => i !== from && middle(c) < dragged).length;
+}
+
+// The wire order with the wire at `from` moved to `to`: `order[i]` is the wire that goes i-th.
+export function moveIndex(count, from, to) {
+	const order = [...Array(count).keys()];
+	order.splice(to, 0, ...order.splice(from, 1));
+	return order;
+}
+
 const around = (columns) => {
 	if (!columns.length) return { left: 0, top: 0, width: 0, height: 0 };
 	const left = Math.min(...columns.map((c) => c.left));
@@ -66,6 +84,10 @@ const around = (columns) => {
 // handles, a striped strip in each gap with a bar in its middle. Dragging a strip sideways changes
 // `gap` by the drag, in whole points, and shows the value while held or hovered. Wired fields are
 // left alone.
+// A grip on top of each column drags it to a new place among the others: a faint red box follows
+// the pointer, and once its middle crosses a neighbour's the columns move aside (the new edge order
+// previewed live) and a bright red outline shows where it will land. Release commits the order as
+// one edit; Escape puts it back.
 const handle = (inputs) => ({
 	hit: ({ x, y }) => {
 		const box = around(layout(inputs));
@@ -86,7 +108,67 @@ const handle = (inputs) => ({
 		);
 		const gaps = document.createElement("div");
 		gaps.className = "handle-dots columns-gaps";
-		root.append(box, gaps);
+		const grips = document.createElement("div");
+		grips.className = "handle-dots columns-grips";
+		const ghost = Object.assign(document.createElement("div"), { className: "columns-ghost", hidden: true });
+		const landing = Object.assign(document.createElement("div"), { className: "columns-landing", hidden: true });
+		root.append(box, gaps, landing, ghost, grips);
+
+		const place = (el, { left, top, width, height }) => Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+		let stopReorder = null;
+		ctx.cleanup(() => stopReorder?.(false));
+		const reorder = (event, from) => {
+			if (event.button !== 0 || !ctx.reorderWires) return;
+			event.preventDefault();
+			event.stopPropagation();
+			const origin = current();
+			const columns = layout(origin);
+			const gesture = ctx.reorderWires("marks");
+			const start = ctx.point(event.clientX, event.clientY);
+			const identity = moveIndex(columns.length, from, from);
+			let order = identity;
+			let to = from;
+			place(ghost, columns[from]);
+			place(landing, columns[from]);
+			ghost.style.transform = "";
+			ghost.hidden = landing.hidden = false;
+			root.classList.add("reordering");
+			const move = (e) => {
+				const at = ctx.point(e.clientX, e.clientY);
+				const [dx, dy] = [at.x - start.x, at.y - start.y];
+				ghost.style.transform = `translate(${dx}px, ${dy}px)`;
+				const next = dropIndex(columns, from, dx);
+				if (next === to) return;
+				to = next;
+				order = moveIndex(columns.length, from, to);
+				place(landing, layout({ ...origin, marks: order.map((i) => origin.marks[i]) })[to]);
+				gesture(order, true);
+			};
+			const stop = (commit) => {
+				removeEventListener("pointermove", move);
+				removeEventListener("pointerup", up);
+				removeEventListener("pointercancel", cancel);
+				removeEventListener("keydown", key, true);
+				ghost.hidden = landing.hidden = true;
+				root.classList.remove("reordering");
+				stopReorder = null;
+				gesture(commit ? order : identity, false);
+			};
+			const up = () => stop(true);
+			const cancel = () => stop(false);
+			const key = (e) => {
+				if (e.key !== "Escape") return;
+				e.preventDefault();
+				e.stopPropagation();
+				stop(false);
+			};
+			addEventListener("pointermove", move);
+			addEventListener("pointerup", up);
+			addEventListener("pointercancel", cancel);
+			addEventListener("keydown", key, true);
+			stopReorder = stop;
+		};
+		const tabs = [];
 
 		const resize = (origin, dx) => (wired().includes("gap") ? {} : { gap: Math.round(origin.gap + dx) });
 		const strips = [];
@@ -108,6 +190,20 @@ const handle = (inputs) => ({
 				strips.push(strip);
 				gaps.append(strip);
 			}
+			const movable = ctx.reorderWires && columns.length > 1 ? columns.length : 0;
+			while (tabs.length < movable) {
+				const tab = Object.assign(document.createElement("div"), { className: "columns-grip", title: "Drag to reorder" });
+				const index = tabs.length;
+				tab.addEventListener("pointerdown", (event) => reorder(event, index));
+				tabs.push(tab);
+				grips.append(tab);
+			}
+			tabs.forEach((tab, i) => {
+				tab.hidden = i >= movable;
+				if (i >= movable) return;
+				Object.assign(tab.style, { left: `${columns[i].left + columns[i].width / 2}px`, top: `${top}px` });
+				tab.style.setProperty("--unit", `${unit}px`);
+			});
 			strips.forEach((strip, i) => {
 				strip.hidden = i >= count;
 				if (i >= count) return;

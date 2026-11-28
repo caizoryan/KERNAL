@@ -12,11 +12,9 @@ export function documentReaders(document) {
 	const nodes = createMemo(() => document().nodes ?? EMPTY);
 	const edges = createMemo(() => document().edges ?? EMPTY);
 	const ties = createMemo(() => document().ties ?? EMPTY);
-	const clusters = createMemo(() => document().clusters ?? EMPTY);
 	const nodeIds = createMemo(() => Object.keys(nodes()), [], ids);
 	const edgeIds = createMemo(() => Object.keys(edges()), [], ids);
 	const tieIds = createMemo(() => Object.keys(ties()), [], ids);
-	const clusterIds = createMemo(() => Object.keys(clusters()), [], ids);
 	// One memo per id, made once in a root of its own so no reader's cleanup disposes it.
 	const per = (collection) => {
 		const cache = new Map();
@@ -31,5 +29,5 @@ export function documentReaders(document) {
 			return memo();
 		};
 	};
-	return { nodes, edges, ties, clusters, nodeIds, edgeIds, tieIds, clusterIds, node: per(nodes), edge: per(edges), tie: per(ties), cluster: per(clusters) };
+	return { nodes, edges, ties, nodeIds, edgeIds, tieIds, node: per(nodes), edge: per(edges), tie: per(ties) };
 }

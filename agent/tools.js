@@ -7,13 +7,27 @@
 // Browser tabs author as "tab-…" and the Board shows every other author as an agent, so an agent
 // may name itself (default "agent") but never as a tab.
 
-import { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode, renameNode } from "../core/edits.js";
+import { addNode, moveNodes, removeNodes, connect, removeEdges, addToContainer, removeFromContainer, resizeNode, renameNode } from "../core/edits.js";
 import { withEdgeOrder } from "../core/edge-order.js";
 import { operationsError } from "../core/field-kinds.js";
 import { reconcileOperations } from "../core/runs.js";
 
-// The Board's edits an agent can name (copy and paste are clipboard gestures, not offered).
-export const EDITS = { addNode, moveNodes, removeNodes, connect, removeEdges, groupNodes, resizeNode, renameNode };
+// The Board's edits an agent can name (copy and paste are clipboard gestures, not offered). Each is
+// called as `EDITS[name](document, components, ...args)`: `components` (the loaded components map,
+// possibly undefined) is injected for the edits that need it (Containers, ADR 0032), so an agent's
+// `args` stay what the edit takes after the Document: moveNodes [ids, dx, dy, { ties }?],
+// addToContainer [ids, container, { newId }?], removeFromContainer [ids].
+export const EDITS = {
+	addNode: (document, components, ...args) => addNode(document, ...args),
+	moveNodes: (document, components, ids, dx, dy, options = {}) => moveNodes(document, ids, dx, dy, { ...options, components }),
+	removeNodes: (document, components, ...args) => removeNodes(document, ...args),
+	connect: (document, components, ...args) => connect(document, ...args),
+	removeEdges: (document, components, ...args) => removeEdges(document, ...args),
+	addToContainer,
+	removeFromContainer,
+	resizeNode: (document, components, ...args) => resizeNode(document, ...args),
+	renameNode: (document, components, ...args) => renameNode(document, ...args),
+};
 
 // `listComponents(name)` answers { components, failures }. `views.get` and `views.all`, and
 // `results.viewers`, may answer directly or with a promise.
@@ -34,7 +48,8 @@ export function createAgentTools({ documents, views, listComponents, results, li
 			let rename;
 			if (edit !== undefined) {
 				if (!Object.hasOwn(EDITS, edit)) throw new Error(`unknown edit "${edit}"; one of ${Object.keys(EDITS).join(", ")}`);
-				const built = EDITS[edit](await documents.read(name), ...args);
+				const components = (await listComponents?.(name))?.components;
+				const built = EDITS[edit](await documents.read(name), components, ...args);
 				transactionName ??= built.name;
 				operations = built.operations;
 				rename = built.rename;

@@ -15,10 +15,32 @@ const NO_MARKS = [];
 const DEG = Math.PI / 180;
 const DEFAULTS = { yaw: 20, pitch: 15, zoom: 1 };
 
-export function AccordionDisplay({ data, result, edit, editFields, view, setView }) {
-	const inputs = () => ({ ...DEFAULTS, ...data(), ...(result()?.inputs ?? {}) });
+// The accordion's own part in the Display: its panels, how dragging an end folds it, and its bar.
+// The radial accordion brings its own (radial-accordion-display.js).
+//   scene(inputs)        the inputs as the scene takes them (with the flat sheet's length and height)
+//   panels(inputs)       the folded panels, when the result has none yet
+//   normal(camera)       the plane a drag moves on faces this way (through the grabbed point)
+//   grab(inputs, end)    what a drag on an `end` ({ side, point }) starts from
+//   pull(inputs, drag, point)  the fold for the pointer now at `point` on that plane
+//   cursor, label(result, inputs)
+export const accordionKind = {
+	scene: (inputs) => inputs,
+	panels: foldPanels,
+	// Containing the sheet's axis (x) and facing the camera as squarely as it can, so x reads
+	// steadily from any view but end-on.
+	normal: (camera) => camera.getWorldDirection(new THREE.Vector3()).setX(0),
+	grab: (p, end) => ({ x0: end.point.x, half: reach(p) / 2 }),
+	pull: (p, drag, point) => foldForReach(p, (drag.half + (point.x - drag.x0) * drag.side) * 2),
+	cursor: "ew-resize",
+	label: (result, inputs) => `${result?.outputs?.panels ?? 0} panels · fold ${Math.round((inputs.fold ?? 0) * 100)}%`,
+};
+
+export const AccordionDisplay = (props) => SheetDisplay(props, accordionKind);
+
+export function SheetDisplay({ data, result, edit, editFields }, kind) {
+	const inputs = () => kind.scene({ ...DEFAULTS, ...data(), ...(result()?.inputs ?? {}) });
 	const wired = () => result()?.wired ?? [];
-	const panels = () => result()?.outputs?.folded ?? foldPanels(inputs());
+	const panels = () => result()?.outputs?.folded ?? kind.panels(inputs());
 
 	const stage = h("div.accordion-stage")();
 	const canvas = document.createElement("canvas");
@@ -91,14 +113,14 @@ export function AccordionDisplay({ data, result, edit, editFields, view, setView
 		const end = world.ends().find((candidate) => candidate.meshes.includes(hit.object));
 		return end && { side: end.side, point: hit.point };
 	};
-	// The plane the drag moves on: through the grabbed point, containing the sheet's axis (x) and
-	// facing the camera as squarely as it can, so x reads steadily from any view but end-on.
+	// Where the pointer is on the plane the drag moves on: through the grabbed point, facing as
+	// the kind says.
 	const along = (event, through) => {
-		const normal = camera.getWorldDirection(new THREE.Vector3()).setX(0);
+		const normal = kind.normal(camera);
 		if (normal.lengthSq() < 1e-6) normal.set(0, 0, 1);
 		const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal.normalize(), through);
 		raycaster.setFromCamera(ndc(event), camera);
-		return raycaster.ray.intersectPlane(plane, new THREE.Vector3())?.x;
+		return raycaster.ray.intersectPlane(plane, new THREE.Vector3());
 	};
 	let drag = null;
 	canvas.addEventListener("pointerdown", (event) => {
@@ -109,17 +131,16 @@ export function AccordionDisplay({ data, result, edit, editFields, view, setView
 		event.preventDefault();
 		canvas.setPointerCapture(event.pointerId);
 		const p = untrack(inputs);
-		drag = { ...end, x0: end.point.x, half: reach(p) / 2, value: p.fold };
+		drag = { ...end, ...kind.grab(p, end), value: p.fold };
 	});
 	canvas.addEventListener("pointermove", (event) => {
 		if (!drag) {
-			canvas.style.cursor = endAt(event) ? "ew-resize" : "grab";
+			canvas.style.cursor = endAt(event) ? kind.cursor : "grab";
 			return;
 		}
-		const x = along(event, new THREE.Vector3(drag.x0, drag.point.y, drag.point.z));
-		if (x == null) return;
-		const half = drag.half + (x - drag.x0) * drag.side;
-		drag.value = Math.round(foldForReach(untrack(inputs), half * 2) * 1000) / 1000;
+		const point = along(event, drag.point);
+		if (!point) return;
+		drag.value = Math.round(kind.pull(untrack(inputs), drag, point) * 1000) / 1000;
 		edit("fold", drag.value, true);
 	});
 	const release = () => {
@@ -246,7 +267,7 @@ export function AccordionDisplay({ data, result, edit, editFields, view, setView
 		"div.accordion",
 		stage,
 		h("div.accordion-bar", [
-			h("span", () => `${result()?.outputs?.panels ?? 0} panels · fold ${Math.round((inputs().fold ?? 0) * 100)}%`),
+			h("span", () => kind.label(result(), inputs())),
 			h("button", { onClick: reset }, "Reset view"),
 		]),
 	);

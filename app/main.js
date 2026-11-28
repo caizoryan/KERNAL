@@ -12,6 +12,7 @@ import { createTrustGate, notRunFailures } from "/core/trust.js";
 import { askToTrust } from "./trust-prompt.js";
 import { connect } from "./channel.js";
 import { Board } from "./board.js";
+import { DEFAULT_ARRANGEMENT } from "/core/radial-menu.js";
 import { Activity } from "./activity.js";
 import { Presence } from "./presence.js";
 import { stillHere } from "/core/follow.js";
@@ -49,6 +50,12 @@ const accountAnswer = fetch("/api/account")
 const trustAnswer = fetch("/api/trust")
 	.then((response) => (response.ok ? response.json() : { trusted: [], canChange: false }))
 	.catch(() => ({ trusted: [], canChange: false }));
+// The person's Radial menu arrangement: the default until it arrives, and if it never does.
+const [arrangement, setArrangement] = createSignal(DEFAULT_ARRANGEMENT);
+fetch("/api/radial-menu")
+	.then((response) => (response.ok ? response.json() : null))
+	.then((answer) => answer?.arrangement && setArrangement(answer.arrangement))
+	.catch(() => {});
 // The Document is asked for now too, not once the versions, the Account and Trust have answered: on the
 // cloud each is a round trip, and a freshly started Worker takes a while over the versions. The socket
 // reads the username as entries arrive, so it need not wait for the Account.
@@ -215,7 +222,7 @@ render(() => {
 		}
 	});
 	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
-		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username, cursors: channel.cursors, cursor: channel.cursor, viewer, followed: following, camera: channel.camera, stopFollowing: () => setFollowing(null) }),
+		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username, cursors: channel.cursors, cursor: channel.cursor, viewer, followed: following, camera: channel.camera, stopFollowing: () => setFollowing(null), arrangement }),
 		Presence({ people: channel.people, username, following, setFollowing }),
 		versioned ? UpdateOffers({ documentId: name }) : null,
 		Activity({ recent, connected, refused: channel.refused, author: viewer, username }),

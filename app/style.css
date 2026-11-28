@@ -235,27 +235,43 @@ input[type="range"]:hover::-moz-range-thumb {
 	pointer-events: none;
 }
 
-.cluster {
+.container-box {
 	position: absolute;
 	box-sizing: border-box;
-	background: var(--group);
-	border: var(--border) solid var(--line);
+	background: var(--node);
+	border: var(--node-border) solid var(--field-line);
+	border-radius: var(--radius-large);
 	box-shadow: var(--shadow);
 	pointer-events: none;
 }
-
-.cluster-label {
-	position: absolute;
-	bottom: 100%;
-	left: calc(-1 * var(--border));
-	padding: 0 var(--space);
-	background: var(--node);
-	border: var(--border) solid var(--line);
-	border-bottom: none;
-	cursor: grab;
-	pointer-events: auto;
-	white-space: nowrap;
+.container-box.selected { border-color: var(--red); }
+.container-box.drop-target {
+	border-color: var(--blue);
+	background: color-mix(in srgb, var(--blue) 8%, var(--node));
 }
+/* The strip naming the Container: like a node's title bar, along the box's top edge. */
+.container-header {
+	box-sizing: border-box;
+	height: 52px;
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+	padding: 0 calc(var(--space) + 2px);
+	border-bottom: var(--node-border) solid var(--field-line);
+	pointer-events: auto;
+	cursor: grab;
+}
+.container-name { display: flex; flex-direction: column; min-width: 0; margin-left: var(--space); }
+.container-name .node-id { font-weight: 600; }
+.container-toggle { all: unset; display: flex; cursor: pointer; border-radius: var(--radius); }
+.container-toggle:hover { outline: 2px solid var(--blue); outline-offset: 2px; }
+.container-box.collapsed .container-header { border-bottom: none; }
+.container-name { overflow: hidden; }
+.container-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node.collapsed-away { visibility: hidden; pointer-events: none; }
+.node-fold { all: unset; display: flex; cursor: pointer; border-radius: var(--radius); }
+.node-fold:hover { outline: 2px solid var(--blue); outline-offset: 2px; }
+.node.folded > :not(.node-title) { display: none; }
 
 /* ---- edges */
 
@@ -2470,6 +2486,129 @@ input[type="number"].scrubbing {
 	cursor: default;
 }
 
+/* gradient's Display (components/gradient/gradient-display.js) */
+.gradient-editor {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space);
+	min-width: 200px;
+}
+
+.gradient-editor-swatch {
+	position: relative;
+	width: 100%;
+	height: 120px;
+	border: var(--border-thin) solid var(--line);
+	cursor: grab;
+	touch-action: none;
+}
+
+.gradient-editor-swatch:active { cursor: grabbing; }
+
+.gradient-dial {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	overflow: visible;
+	filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.8));
+}
+
+.gradient-dial-ring { fill: none; stroke: rgb(255 255 255 / 0.5); stroke-width: 1; stroke-dasharray: 2 3; }
+.gradient-dial-arm { stroke: white; stroke-width: 1.5; }
+.gradient-dial-tail { stroke: rgb(255 255 255 / 0.6); stroke-width: 1; stroke-dasharray: 2 2; }
+.gradient-dial-hub { fill: white; }
+.gradient-dial-knob { fill: white; stroke: rgb(0 0 0 / 0.6); stroke-width: 1; }
+.gradient-dial.is-wired { opacity: 0.4; }
+
+.gradient-editor-row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+}
+
+.gradient-editor-type {
+	padding: 0.15em 0.6em;
+	cursor: pointer;
+}
+
+.gradient-editor-type.active {
+	outline: var(--rule) solid var(--blue);
+	outline-offset: -1px;
+}
+
+.gradient-editor-type:disabled { opacity: 0.5; cursor: default; }
+
+.gradient-editor-angle-box {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin-left: auto;
+}
+
+.gradient-editor-angle { width: 3.5em; text-align: right; }
+
+.gradient-stops {
+	position: relative;
+	padding: 0 8px 18px;
+}
+
+.gradient-stops-bar {
+	height: 16px;
+	border: var(--border-thin) solid var(--line);
+	cursor: copy;
+}
+
+.gradient-stop {
+	position: absolute;
+	top: -3px;
+	width: 14px;
+	height: 22px;
+	padding: 0;
+	transform: translateX(-50%);
+	border: var(--border-thin) solid var(--line);
+	box-shadow: 0 0 0 1px white inset;
+	cursor: pointer;
+	touch-action: none;
+}
+
+.gradient-stop.active {
+	outline: var(--rule) solid var(--blue);
+	outline-offset: 1px;
+	z-index: 1;
+}
+
+.gradient-stop.is-wired { opacity: 0.5; }
+
+.gradient-stop-remove {
+	position: absolute;
+	bottom: 0;
+	transform: translateX(-50%);
+	width: 14px;
+	height: 14px;
+	padding: 0;
+	line-height: 1;
+	font-size: 11px;
+	cursor: pointer;
+}
+
+.gradient-editor-picker .colour-picker-square {
+	aspect-ratio: auto;
+	height: 110px;
+}
+
+.gradient-editor-label {
+	font-size: 0.85em;
+	opacity: 0.7;
+	margin-bottom: var(--space-small);
+}
+
+.gradient-editor-picker.is-wired {
+	opacity: 0.5;
+	pointer-events: none;
+}
+
 .transport-fps {
 	width: 3.5em;
 }
@@ -2726,6 +2865,9 @@ g.tie.focus-hidden {
 	visibility: hidden;
 	pointer-events: none;
 }
+/* Its hit path sets pointer-events: stroke, which ignores visibility: a hidden edge must not catch clicks. */
+g.edge.focus-hidden *,
+g.tie.focus-hidden * { pointer-events: none; }
 .view-level { opacity: 0.6; }
 .view-level.view-mode { opacity: 1; border-color: var(--blue); }
 /* One dot per (view level, focus) pair, centred in its cell, drawn as a background. */
@@ -2770,7 +2912,7 @@ g.tie.focus-hidden {
 	background: var(--blue);
 	color: var(--ink);
 }
-.previews-only .cluster { display: none; }
+.previews-only .container-box { display: none; }
 .previews-only .node:not(.has-display):not(.pinned),
 .frames-only .node:not(.is-frame):not(.pinned) {
 	visibility: hidden;
@@ -2915,6 +3057,17 @@ a.icon-button:hover {
 .node.category-marks { background: var(--node-marks); }
 .node.category-other { background: var(--node-other); }
 .node.category-note { background: var(--node-note); }
+.container-box.category-relation { background: var(--node-relation); }
+.container-box.category-marks { background: var(--node-marks); }
+.container-box.category-other { background: var(--node-other); }
+.container-box.category-note { background: var(--node-note); }
+.container-box.drop-target { background: color-mix(in srgb, var(--blue) 8%, var(--node-marks)); }
+/* After the category backgrounds, which it overrides. */
+/* The Container's own card inside its box: no title bar, background or border, just its fields (the box shows the selection). */
+.node.container-card { background: transparent; border-color: transparent; box-shadow: none; }
+/* Invisible but still laid out: port positions (and so edges) are measured with the title bar's height. */
+.node.container-card > .node-title { visibility: hidden; pointer-events: none; }
+.node.container-card.selected { outline: none; border-color: transparent; box-shadow: none; }
 .node.is-frame { background: var(--node-marks); }
 .node.is-frame > .node-title { height: 24px; justify-content: flex-end; }
 .node.is-frame > .node-title > :not(.node-pin) { display: none; }
@@ -2947,6 +3100,12 @@ a.icon-button:hover {
 .columns-gap-bar { position: absolute; left: 50%; top: 50%; width: calc(var(--unit) * 2); height: calc(var(--unit) * 14); transform: translate(-50%, -50%); background: var(--spacing); border-radius: var(--unit); }
 .columns-gap-value { display: none; position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: calc(var(--unit) * 6); padding: calc(var(--unit) * 1) calc(var(--unit) * 4); border-radius: calc(var(--unit) * 2); background: var(--spacing); color: var(--paper); font: calc(var(--unit) * 11) / 1.3 sans-serif; white-space: nowrap; pointer-events: none; }
 .columns-gap:hover .columns-gap-value, .columns-gap.dragging .columns-gap-value { display: block; }
+/* Reordering: a grip above each column; while one is dragged, a faint red box follows the pointer and a bright red outline marks where it lands. */
+.columns-grip { position: absolute; width: calc(var(--unit) * 22); height: calc(var(--unit) * 10); transform: translate(-50%, calc(-100% - var(--unit) * 4)); border-radius: calc(var(--unit) * 3); background: var(--blue); cursor: grab; touch-action: none; background-image: radial-gradient(circle, var(--paper) calc(var(--unit) * 1), transparent calc(var(--unit) * 1.2)); background-size: calc(var(--unit) * 5) calc(var(--unit) * 5); background-position: center; }
+.columns-handle.reordering, .columns-handle.reordering .columns-grip { cursor: grabbing; }
+.columns-handle.reordering .columns-gaps { display: none; }
+.columns-ghost { position: absolute; box-sizing: border-box; background: rgb(255 0 0 / 0.25); pointer-events: none; }
+.columns-landing { position: absolute; box-sizing: border-box; border: calc(2px / var(--handle-scale, 1)) solid #ff1a1a; box-shadow: 0 0 calc(6px / var(--handle-scale, 1)) #ff1a1a; pointer-events: none; }
 
 /* ---- tiny-stroke: a square to draw in, its strokes listed beside it */
 
@@ -3764,3 +3923,82 @@ a.icon-button:hover {
 	border-bottom: calc(1px / var(--handle-scale, 1)) solid var(--blue);
 	pointer-events: none;
 }
+
+/* ---- the Radial menu */
+
+.radial-menu {
+	position: absolute;
+	z-index: 9;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+
+.radial-level {
+	position: absolute;
+	width: 0;
+	height: 0;
+}
+
+.radial-level.parent {
+	opacity: 0.4;
+}
+
+.radial-disc,
+.radial-dead {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	border-radius: 50%;
+	box-sizing: border-box;
+}
+
+.radial-disc {
+	background: color-mix(in srgb, var(--panel) 88%, transparent);
+	border: var(--rule) solid var(--field-line);
+	box-shadow: var(--shadow);
+}
+
+.radial-dead {
+	border: var(--rule) dashed var(--field-line);
+}
+
+.radial-wedge {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	width: 64px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--space-small);
+	padding: var(--space-small);
+	box-sizing: border-box;
+	border-radius: var(--radius-large);
+	color: var(--ink);
+	text-align: center;
+	font-size: 11px;
+	line-height: 1.1;
+}
+
+.radial-wedge svg,
+.radial-wedge img {
+	width: 28px;
+	height: 28px;
+}
+
+.radial-wedge.active {
+	background: var(--pressed);
+	outline: var(--border-thin) solid var(--red);
+}
+
+.radial-wedge.dimmed {
+	opacity: 0.35;
+}
+
+.radial-wedge.ring .radial-label::after {
+	content: " ›";
+}
+
+/* A Stub: a member's edge into its Container, drawn as a short line ending in a dot. */
+.edge.stub .edge-mute,
+.edge.stub .edge-mute-handles { display: none; }
+.stub-cap { fill: var(--edge); stroke: none; pointer-events: none; }

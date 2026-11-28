@@ -41,6 +41,9 @@ export const schema = {
 	anchorY: { kind: "number", default: 0, group: "transform" },
 };
 
+// The input nodes dropped into this node's box are wired into (ADR 0032).
+export const container = "marks";
+
 export const inputs = {
 	marks: { kind: "marks", collect: true },
 	count: { kind: "number" },

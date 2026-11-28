@@ -60,9 +60,16 @@ test("lines that start below the box are dropped, the first is always kept", () 
 	assert.deepEqual(texts(lay("a\nb", { height: 1 })), ["a"]);
 });
 
-test("centre and right alignment shift each line by its drawn width", () => {
-	assert.equal(lay("abcd", { align: "center", x: 50 }).lines[0].x, 30);
-	assert.equal(lay("abcd", { align: "right", x: 50 }).lines[0].x, 10);
+test("centre and right alignment place each line within the box", () => {
+	// The box runs from x 50 to 150; "abcd" is 40 wide.
+	assert.equal(lay("abcd", { align: "center", x: 50 }).lines[0].x, 80);
+	assert.equal(lay("abcd", { align: "right", x: 50 }).lines[0].x, 110);
+	assert.equal(lay("abcd", { align: "left", x: 50 }).lines[0].x, 50);
+});
+
+test("with no finite width, the part of the line `align` names sits on x", () => {
+	assert.equal(lay("abcd", { align: "center", x: 50, width: Infinity }).lines[0].x, 30);
+	assert.equal(lay("abcd", { align: "right", x: 50, width: undefined }).lines[0].x, 10);
 });
 
 test("lines hold segments with their own x and source range", () => {

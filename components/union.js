@@ -1,4 +1,4 @@
-import polygonClipping from "../vendor/polygon-clipping/polygon-clipping.js";
+import { unionRings } from "../core/polygon-ops.js";
 import { IDENTITY, markBounds, mountBox, unionBounds } from "../core/handles.js";
 import { markShapes } from "../core/mark-rings.js";
 
@@ -19,6 +19,9 @@ export const schema = {
 	lineCap: { kind: "choice", options: ["butt", "round", "square"], default: "butt", group: "style" },
 	lineJoin: { kind: "choice", options: ["miter", "round", "bevel"], default: "miter", group: "style" },
 };
+// The input nodes dropped into this node's box are wired into (ADR 0032).
+export const container = "marks";
+
 export const inputs = {
 	marks: { kind: "marks", collect: true },
 	precision: { kind: "number" },
@@ -47,7 +50,7 @@ export function transform(inputs, data = {}) {
 export function outline(marks, precision) {
 	const shapes = markShapes(marks, precision).flatMap((shape) => shape.rings);
 	if (!shapes.length) return "";
-	const merged = polygonClipping.union(...shapes.map((ring) => [ring]));
+	const merged = unionRings(shapes); // snapped to a grid first, so a frame of an animation doesn't fail (core/polygon-ops.js)
 	// The clipping library winds holes opposite their outline, so SVG's nonzero rule keeps them open.
 	return merged.flatMap((polygon) => polygon.map((ring) => `M${ring.slice(0, -1).map(([x, y]) => `${n(x)} ${n(y)}`).join("L")}Z`)).join("");
 }

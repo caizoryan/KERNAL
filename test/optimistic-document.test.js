@@ -9,7 +9,6 @@ const sketch = () =>
 		nodes: { a: { component: "number", x: 0, y: 0, data: {} }, b: { component: "number", x: 5, y: 0, data: {} } },
 		edges: {},
 		ties: {},
-		clusters: {},
 		variables: {},
 		functions: {},
 	});

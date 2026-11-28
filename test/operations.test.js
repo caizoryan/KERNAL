@@ -11,7 +11,7 @@ const sketch = () =>
 		},
 		edges: { e1: { from: { node: "a", output: "value" }, to: { node: "b", input: "value" } } },
 		ties: { t1: { x: 1, y: 2 } },
-		clusters: { k1: { nodes: ["a", "b"] } },
+		lists: { k1: { nodes: ["a", "b"] } },
 		variables: {},
 		functions: {},
 	});
@@ -28,7 +28,7 @@ test("a transaction touching one node leaves everything else identical", () => {
 	assert.equal(after.nodes.b, before.nodes.b);
 	assert.equal(after.edges, before.edges);
 	assert.equal(after.ties, before.ties);
-	assert.equal(after.clusters, before.clusters);
+	assert.equal(after.lists, before.lists);
 	assert.equal(after.variables, before.variables);
 	assert.equal(after.nodes.a.data, before.nodes.a.data);
 });
@@ -67,13 +67,13 @@ test("a failing operation throws and leaves the input exactly as it was", () => 
 test("inverses restore the exact prior Document, arrays included", () => {
 	const before = sketch();
 	const operations = [
-		{ type: "insert", path: ["clusters", "k1", "nodes", 1], value: "z" },
-		{ type: "remove", path: ["clusters", "k1", "nodes", 0] },
+		{ type: "insert", path: ["lists", "k1", "nodes", 1], value: "z" },
+		{ type: "remove", path: ["lists", "k1", "nodes", 0] },
 		{ type: "remove", path: ["nodes", "b"] },
 		set(["nodes", "a", "data", "label", "text"], "yo"),
 	];
 	const { document: after, inverse } = applyWithInverse(before, operations);
-	assert.deepEqual(after.clusters.k1.nodes, ["z", "b"]);
+	assert.deepEqual(after.lists.k1.nodes, ["z", "b"]);
 	assert.deepEqual(applyWithInverse(after, inverse).document, before);
 });
 

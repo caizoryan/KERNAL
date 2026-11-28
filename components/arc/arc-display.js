@@ -1,7 +1,7 @@
 // arc's Display: the arc inside its whole circle (drawn faint), in its own stroke and fill, at a
 // fixed size whatever its real radius.
 import { createEffect } from "solid-js";
-import { paint, received } from "../preview/helpers.js";
+import { received, svgPaint } from "../preview/helpers.js";
 import { arcPath } from "./arc-geometry.js";
 
 const SIZE = 64;
@@ -23,8 +23,8 @@ export function ArcDisplay({ data, result }) {
 		const start = received(result, data, "start");
 		const end = received(result, data, "end");
 		path.setAttribute("d", arcPath(R, start, end, data().close) || "M0 0");
-		path.setAttribute("stroke", paint(received(result, data, "stroke")));
-		path.setAttribute("fill", paint(received(result, data, "fill")));
+		svgPaint(svg, path, "stroke", received(result, data, "stroke"));
+		svgPaint(svg, path, "fill", received(result, data, "fill"));
 		path.setAttribute("stroke-linecap", data().lineCap ?? "butt");
 		path.setAttribute("stroke-linejoin", data().lineJoin ?? "miter");
 	});

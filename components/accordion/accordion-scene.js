@@ -84,7 +84,15 @@ export function createAccordionScene(renderer) {
 		texture.needsUpdate = true;
 	};
 
-	// ---- the panels, rebuilt on every update
+	// ---- the panels, rebuilt on every update. A panel brings its own `mesh` ({ positions, uvs,
+	// index, outline }: flat arrays, uv over the flat sheet, outline one loop), as the radial
+	// accordion's wedges do, or is the accordion's upright quad from its fold edges.
+	const quad = ({ from, to, start, width }, length, top) => {
+		const positions = [from.x, -top, from.z, to.x, -top, to.z, to.x, top, to.z, from.x, top, from.z];
+		const u0 = start / length;
+		const u1 = (start + width) / length;
+		return { positions, uvs: [u0, 0, u1, 0, u1, 1, u0, 1], index: [0, 1, 2, 0, 2, 3], outline: positions };
+	};
 	let ends = []; // the meshes a drag on which folds the sheet, each with its side (-1 or 1)
 	const build = ({ length, height, shadow, outline, back }, panels) => {
 		for (const child of [...sheet.children]) {
@@ -96,16 +104,11 @@ export function createAccordionScene(renderer) {
 		const top = height / 2;
 		ends = [];
 		panels.forEach((panel, i) => {
-			const { from, to, start, width } = panel;
-			const u0 = start / length;
-			const u1 = (start + width) / length;
+			const mesh = panel.mesh ?? quad(panel, length, top);
 			const geometry = new THREE.BufferGeometry();
-			geometry.setAttribute(
-				"position",
-				new THREE.Float32BufferAttribute([from.x, -top, from.z, to.x, -top, to.z, to.x, top, to.z, from.x, top, from.z], 3),
-			);
-			geometry.setAttribute("uv", new THREE.Float32BufferAttribute([u0, 0, u1, 0, u1, 1, u0, 1], 2));
-			geometry.setIndex([0, 1, 2, 0, 2, 3]);
+			geometry.setAttribute("position", new THREE.Float32BufferAttribute(mesh.positions, 3));
+			geometry.setAttribute("uv", new THREE.Float32BufferAttribute(mesh.uvs, 2));
+			geometry.setIndex(mesh.index);
 			geometry.computeVertexNormals();
 			const face = new THREE.Mesh(geometry, materials.front);
 			// The back: its colour, or with none, clear with the marks showing through.
@@ -113,7 +116,7 @@ export function createAccordionScene(renderer) {
 			sheet.add(face, rear);
 			if (outline !== "no") {
 				// The outline has its own corners: the face's index would also draw its diagonal.
-				const corners = new THREE.BufferGeometry().setAttribute("position", geometry.getAttribute("position"));
+				const corners = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(mesh.outline, 3));
 				sheet.add(new THREE.LineLoop(corners, edges));
 			}
 			if (i === 0) ends.push({ side: -1, meshes: [face, rear] });

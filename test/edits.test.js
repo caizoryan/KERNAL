@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyTransaction, applyWithInverse } from "./support/frozen-operations.js";
-import { removeNodes, copyNodes, pasteNodes, duplicateNodes, moveNodes, groupNodes, addNodeIntoFrame, markComponents } from "../core/edits.js";
+import { removeNodes, copyNodes, pasteNodes, duplicateNodes, moveNodes, addNodeIntoFrame, markComponents } from "../core/edits.js";
 
 // number a → circle b → frame c, plus a lone number d.
 const sketch = () => ({
@@ -55,17 +55,6 @@ test("moving several nodes shifts each of them by the same amount, as one transa
 	assert.deepEqual([after.nodes.b.x, after.nodes.b.y], [200, 0]);
 });
 
-test("grouping nodes makes a labelled cluster of them, and deleting a node drops it from its cluster", () => {
-	const grouped = applyTransaction(sketch(), groupNodes(sketch(), ["a", "b"], { id: "k1" }));
-	assert.deepEqual(grouped.clusters, { k1: { label: "Group", nodes: ["a", "b"] } });
-
-	const afterDelete = applyTransaction(grouped, removeNodes(grouped, ["b"]));
-	assert.deepEqual(afterDelete.clusters.k1.nodes, ["a"]);
-
-	const afterDeletingAll = applyTransaction(afterDelete, removeNodes(afterDelete, ["a"]));
-	assert.deepEqual(afterDeletingAll.clusters, {});
-});
-
 test("a node added on connections splices those it can take, one node for all or one each", async () => {
 	const { addNodeOnEdges } = await import("../core/edits.js");
 	const { applyTransaction } = await import("./support/frozen-operations.js");
@@ -102,7 +91,7 @@ test("a node added on connections splices those it can take, one node for all or
 	assert.equal(addNodeOnEdges(document, components, ["rh"], { component: "group", newId }), null, "nothing takes a Handle edge any more");
 });
 
-test("replacing a node keeps its place, cluster, shared data and compatible connections", async () => {
+test("replacing a node keeps its place, Container, shared data and compatible connections", async () => {
 	const { replaceNodes } = await import("../core/edits.js");
 	const { applyTransaction } = await import("./support/frozen-operations.js");
 	const rect = await import("../components/rect/rect.js");
@@ -113,7 +102,7 @@ test("replacing a node keeps its place, cluster, shared data and compatible conn
 	const document = {
 		nodes: {
 			n: { component: "number", x: 0, y: 0, data: { value: 5 } },
-			r: { component: "rect", x: 10, y: 20, data: { fill: "red", width: 30 } },
+			r: { component: "rect", x: 10, y: 20, data: { fill: "red", width: 30 }, container: "f" },
 			f: { component: "frame", x: 100, y: 0, data: {} },
 		},
 		edges: {
@@ -121,7 +110,6 @@ test("replacing a node keeps its place, cluster, shared data and compatible conn
 			b: { from: { node: "r", output: "marks" }, to: { node: "f", input: "marks" } },
 			c: { from: { node: "r", output: "handle" }, to: { node: "f", input: "handle" } },
 		},
-		clusters: { g: { label: "G", nodes: ["r", "f"] } },
 	};
 	let n = 0;
 	const result = replaceNodes(document, components, ["r"], { component: "circle", newId: () => `n${n++}` });
@@ -129,7 +117,7 @@ test("replacing a node keeps its place, cluster, shared data and compatible conn
 	const [id] = result.ids;
 	assert.equal(after.nodes.r, undefined);
 	assert.deepEqual([after.nodes[id].component, after.nodes[id].x, after.nodes[id].y, after.nodes[id].data], ["circle", 10, 20, { fill: "red" }]);
-	assert.deepEqual(after.clusters.g.nodes, [id, "f"]);
+	assert.equal(after.nodes[id].container, "f", "the replacement keeps its Container");
 	const links = Object.values(after.edges).map((e) => `${e.from.node}.${e.from.output}>${e.to.node}.${e.to.input}`).sort();
 	assert.deepEqual(links, [`${id}.marks>f.marks`], "the width connection has no port on a circle, nor does an old Handle edge (ADR 0028); marks carry over");
 });

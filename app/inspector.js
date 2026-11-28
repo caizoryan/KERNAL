@@ -432,7 +432,7 @@ function Connections({ list, document, read, components, results, selection, tra
 			list.collect && list.edges.length > 1 ? h("span.connection-grip", { "aria-hidden": "true" }, "⋮⋮") : null,
 			list.collect ? h("span.connection-index", String(i + 1)) : null,
 			list.kind === "colour" ? h("span.connection-colour", {
-				style: () => ({ "background-color": colour(results()?.[edge.from.node]?.outputs?.[edge.from.output]) ?? "transparent" }),
+				style: () => ({ background: colour(results()?.[edge.from.node]?.outputs?.[edge.from.output]) ?? "transparent" }),
 				title: () => display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "No colour",
 				"aria-label": () => `Colour: ${display(results()?.[edge.from.node]?.outputs?.[edge.from.output]) || "none"}`,
 			}) : null,

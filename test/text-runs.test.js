@@ -61,12 +61,12 @@ test("a line's own extent decides whether it is dropped; the first line is alway
 });
 
 test("trailing spaces at a paragraph end keep their caret positions but not their alignment width", () => {
-	const centred = lay([{ text: "ab  " }], { align: "center", x: 50 });
+	const centred = lay([{ text: "ab  " }], { align: "center", x: 50, width: Infinity });
 	assert.equal(centred.lines[0].width, 10);
 	assert.equal(centred.lines[0].x, 45);
 	assert.equal(centred.lines[0].text, "ab  ");
 	assert.equal(caretAt(centred, 4).x, 45 + 20);
-	const right = lay([{ text: "ab " }], { align: "right", x: 50 });
+	const right = lay([{ text: "ab " }], { align: "right", x: 50, width: Infinity });
 	assert.equal(right.lines[0].x, 40);
 });
 

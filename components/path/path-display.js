@@ -4,7 +4,7 @@ import h from "solid-js/h";
 import { createEffect } from "solid-js";
 import { markBounds } from "../../core/handles.js";
 import { renderSVG } from "../../app/renderers/svg.js";
-import { paint, received } from "../preview/helpers.js";
+import { received, svgPaint } from "../preview/helpers.js";
 
 const SIZE = 100;
 const PAD = 4; // keeps the stroke inside the box
@@ -23,8 +23,8 @@ export function PathDisplay({ data, result }) {
 	createEffect(() => {
 		const d = String(received(result, data, "d") ?? "");
 		path.setAttribute("d", d);
-		path.setAttribute("stroke", paint(received(result, data, "stroke")));
-		path.setAttribute("fill", paint(received(result, data, "fill")));
+		svgPaint(svg, path, "stroke", received(result, data, "stroke"));
+		svgPaint(svg, path, "fill", received(result, data, "fill"));
 		path.setAttribute("stroke-linecap", data().lineCap ?? "butt");
 		path.setAttribute("stroke-linejoin", data().lineJoin ?? "miter");
 		const box = markBounds({ type: "path", d, x: 0, y: 0 });

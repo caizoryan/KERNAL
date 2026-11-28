@@ -10,7 +10,7 @@ const source = (await readFile(new URL("../app/readers.js", import.meta.url), "u
 	.replace('"/core/stable-list.js"', JSON.stringify(new URL("../core/stable-list.js", import.meta.url).href));
 const { documentReaders } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 
-const initial = () => ({ nodes: { a: { x: 0 }, b: { x: 10 } }, edges: {}, ties: {}, clusters: {} });
+const initial = () => ({ nodes: { a: { x: 0 }, b: { x: 10 } }, edges: {}, ties: {} });
 
 test("a drag notifies only the changed node; collection id lists stay stable", () => {
 	createRoot((dispose) => {
@@ -20,10 +20,10 @@ test("a drag notifies only the changed node; collection id lists stay stable", (
 		createComputed(() => { read.node("a"); counts.a++; });
 		createComputed(() => { read.node("b"); counts.b++; });
 		createComputed(() => { read.nodeIds(); counts.ids++; });
-		const ids = [read.nodeIds(), read.edgeIds(), read.tieIds(), read.clusterIds()];
+		const ids = [read.nodeIds(), read.edgeIds(), read.tieIds()];
 		for (let x = 1; x <= 50; x++) setDocument(applyTransaction(document(), { operations: [{ type: "set", path: ["nodes", "a", "x"], value: x }] }));
 		assert.deepEqual(counts, { a: 51, b: 1, ids: 1 });
-		assert.deepEqual([read.nodeIds(), read.edgeIds(), read.tieIds(), read.clusterIds()].map((list, i) => list === ids[i]), [true, true, true, true]);
+		assert.deepEqual([read.nodeIds(), read.edgeIds(), read.tieIds()].map((list, i) => list === ids[i]), [true, true, true]);
 		dispose();
 	});
 });

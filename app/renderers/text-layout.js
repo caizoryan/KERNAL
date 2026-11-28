@@ -5,7 +5,9 @@
 // line, so every source offset has a caret position. Lines are placed on baselines: the first one
 // is the em-box ascent below `y` (where canvas always drew), later ones `leading` apart (the
 // largest among a line's runs).
-// `align` ("left", "center" or "right") says which part of each line sits on x.
+// `align` ("left", "center" or "right") places each line within the box: flush with its left edge
+// (x), centred in its width, or flush with its right edge (x + width). A mark with no finite width
+// (a letter, a label) has no box to align in, so the part of the line `align` names sits on x.
 
 export const font = ({ fontSize = 12, fontFamily = "sans-serif", fontWeight, fontStyle }) =>
 	`${fontStyle === "italic" ? "italic " : ""}${fontWeight ? `${fontWeight} ` : ""}${fontSize}px ${fontFamily}`;
@@ -110,7 +112,7 @@ export function layoutText(mark, measure) {
 	for (const piece of pieces) {
 		const text = source.slice(piece.start, piece.textEnd);
 		const aligned = widthOf(piece.start, piece.start + text.replace(/ +$/, "").length);
-		const left = x - shift * aligned;
+		const left = x + shift * ((Number.isFinite(width) ? width : 0) - aligned);
 		const segments = segmentsOf(piece.start, piece.textEnd, left);
 		const ascent = Math.max(...segments.map((s) => ascentOf(measure, s.font)));
 		const baseline = previous ? previous.baseline + Math.max(...segments.map((s) => s.leading)) : y + ascent;

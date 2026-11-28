@@ -225,9 +225,13 @@ _Avoid_: canvas (node), preview, pdfCanvas. Say "video frame" for one image of a
 The infinite, pannable, zoomable workspace on which a viewer sees and arranges a Document's nodes.
 _Avoid_: canvas, workspace, stage
 
-**Cluster**:
-A labelled set of nodes grouped on the Board, shown as a box around them and selected and moved together. Part of the Document (`clusters`); a node is in at most one cluster.
-_Avoid_: group (which is a mark), frame
+**Container**:
+A node, of a component that names the input dropped nodes are wired into, drawn on the Board as a box holding other nodes, its members, which move with it. A node is a member of at most one Container, and Containers nest. Being a member and being wired into the Container are separate: dropping a node in does both, but a member may stay unwired and a node outside may still be wired in. The only way nodes are grouped on the Board.
+_Avoid_: cluster (the box-only grouping it replaced), grouping, parent
+
+**Stub**:
+How the Board draws an edge from a member into its own Container's drop input: a short line off the member's output that ends there, instead of a wire to the Container's port.
+_Avoid_: tail, short wire, implicit edge
 
 **Tie**:
 A point on the Board that one or more edges are drawn through, side by side, so a tangle of edges reads as a tidy bundle. An edge may pass through several ties in turn. Part of the Document; changes nothing about evaluation.
@@ -239,6 +243,10 @@ One connected client looking at a Document: a browser tab or an agent.
 **Command**:
 One thing a viewer can do to the Board or Document by name: **Add** a component, or run an **Action** (connect, group, spotlight…). An Action may be on offer only for some selections. Every way of reaching commands draws on the one list, so they never disagree about what a command does or when it is on offer.
 _Avoid_: action (for the whole list; an Action is one kind), shortcut, menu item
+
+**Radial menu**:
+Commands laid out around the pointer, opened by holding right-click or Q: move toward one and release to run it. Each level is a **Ring**; a wedge such as Marks opens its own Ring, and Rings may hold Rings. Opened with right-click on something outside the selection, it selects that thing first; with Q, it never changes the selection. An Action not on offer for the selection can't be picked. Which Commands sit in which Ring is set per Account, starting from a default that ships with the app; Components never choose their Ring.
+_Avoid_: pie menu, wheel, marking menu, context menu, submenu (say Ring)
 
 **Inspector**:
 The hideable panel beside the Board showing a row for every input of the selected nodes: a Control for each field, and for inputs without a field only where they come from. With several selected, each field appears once with one row per distinct value; editing a row changes every node holding that value. An input fed by an edge, drawn or a Reference, shows where it comes from as `@node.output` or `@variable`; one fed by an Expression shows its text, `=…`, edited in place.

@@ -51,3 +51,19 @@ test("the outline is one path mark where its shapes are, styled by the union's o
 	assert.ok(handle.hit({ x: 5, y: 5 }) && !handle.hit({ x: 15, y: 5 }));
 	assert.equal(handle.move, undefined, "nothing to move: a union takes no part in a group move");
 });
+
+// polygon-clipping fails ("Unable to complete output ring") when edges nearly but not exactly
+// coincide, as copies of one shape do when turned by floating-point rotations in an animation.
+// This frame (found by fuzzing) failed before core/polygon-ops.js snapped points to a grid.
+test("copies whose edges almost coincide still merge", () => {
+	let seed = 3;
+	const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+	let marks;
+	for (let i = 0; i <= 1143; i++) {
+		const rotation = 360 * random(), eps = 10 ** -(6 + 8 * random());
+		const base = { type: "rect", x: -40, y: -20, width: 80, height: 40, cornerRadius: 10 * random() };
+		marks = Array.from({ length: 6 }, (_, k) => ({ type: "group", rotation: rotation + (k % 2) * eps * 1e3, x: 100 + (k % 3) * eps, y: 100 + 30 * Math.floor(k / 3) * random(), marks: [base] }));
+	}
+	const d = union.outline(marks, 1);
+	assert.equal(d.match(/M/g).length, 1);
+});

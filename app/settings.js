@@ -38,3 +38,37 @@ async function show() {
 }
 
 await show();
+
+// The Radial menu arrangement, read-only: Rings as nested lists. Changed through the API (agents, API keys) or reset here.
+const radial = document.querySelector(".settings-radial");
+const reset = document.querySelector(".settings-radial-reset");
+const radialError = document.querySelector(".settings-radial-error");
+
+const wedgeName = (wedge) => (typeof wedge === "string" ? wedge : wedge.special === "selection" ? "Selection" : "More");
+const ringList = (wedges) =>
+	wedges.map((wedge) => {
+		const item = document.createElement("li");
+		if (typeof wedge === "object" && Array.isArray(wedge.wedges)) item.append(wedge.label, Object.assign(document.createElement("ul"), {}));
+		else item.textContent = wedgeName(wedge);
+		item.querySelector("ul")?.replaceChildren(...ringList(wedge.wedges));
+		return item;
+	});
+
+async function showRadial() {
+	const response = await fetch("/api/radial-menu");
+	if (!response.ok) {
+		radialError.textContent = "Could not load your Radial menu.";
+		return;
+	}
+	const { arrangement, isDefault } = await response.json();
+	radial.replaceChildren(...ringList(arrangement.wedges));
+	reset.hidden = isDefault;
+}
+
+reset.addEventListener("click", async () => {
+	const response = await fetch("/api/radial-menu", { method: "DELETE" });
+	if (response.ok) await showRadial();
+	else radialError.textContent = "Could not reset your Radial menu.";
+});
+
+await showRadial();

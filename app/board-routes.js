@@ -6,7 +6,10 @@ import { portsOf, portGeometry, portPoint, samePorts } from "/core/board-layout.
 import { routeGroups } from "/core/route-groups.js";
 import { tieLayout } from "/core/ties.js";
 
-export function boardRoutes({ read, results, components, size, pin, grid, geometry, noPortNames, pitch, onRoute = () => {} }) {
+const STUB_LENGTH = 18; // a Stub ends this far right of its output port
+const NO_STUBS = () => new Set();
+
+export function boardRoutes({ stubs = NO_STUBS, collapsedAt = () => null, read, results, components, size, pin, grid, geometry, noPortNames, pitch, onRoute = () => {} }) {
  const disposers = [];
  onCleanup(() => disposers.forEach((dispose) => dispose()));
  const cached = (make) => {
@@ -34,7 +37,12 @@ export function boardRoutes({ read, results, components, size, pin, grid, geomet
     const edges = Object.fromEntries(group.edges.map((id) => [id, read.edge(id)]));
     const ends = Object.fromEntries(group.edges.map((id) => {
      const edge = edges[id];
-     return [id, { from: portPoint(ports(edge.from.node), "output", edge.from.output), to: portPoint(ports(edge.to.node), "input", edge.to.input) }];
+     // An end hidden in a collapsed Container attaches to that box's header: outputs leave its right edge, inputs enter its left.
+     const fromBox = collapsedAt(edge.from.node), toBox = collapsedAt(edge.to.node);
+     const from = fromBox ? { x: fromBox.x + fromBox.width, y: fromBox.y + fromBox.height / 2 } : portPoint(ports(edge.from.node), "output", edge.from.output);
+     // A Stub is not routed to its Container's port: it is a short line off the member's output (ADR 0032, decision 6).
+     const to = toBox ? { x: toBox.x, y: toBox.y + toBox.height / 2 } : stubs().has(id) ? { x: from.x + STUB_LENGTH, y: from.y } : portPoint(ports(edge.to.node), "input", edge.to.input);
+     return [id, { from, to }];
     }));
     group.edges.forEach(onRoute);
     return tieLayout({ edges, ends, ties: Object.fromEntries(group.ties.map((id) => [id, read.tie(id)])) }, pitch());

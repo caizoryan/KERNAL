@@ -6,6 +6,7 @@ import { isVariableSource } from "./evaluate.js";
 import { componentName } from "./component-versions.js";
 import { withEdgeOrder, orderEdges, orderedEdges } from "./edge-order.js";
 import { carriesMarks, handlesMuted } from "./handle-edits.js";
+import { containerIndex, dropInputOf, isStub } from "./containers.js";
 import { expressionError, isExpressionSource, rewriteReferences } from "./expression.js";
 
 export function addNode(document, { id, component, x, y }) {
@@ -96,7 +97,7 @@ export function addNodeOnEdges(document, components, edgeIds, { component, newId
 	return { transaction: { name: `add ${component} on connections`, operations: withEdgeOrder(document, [...operations, ...emptiedTies(document, operations)]) }, ids };
 }
 
-// Replaces nodes with a new component, each in place: same position and size, same cluster, and the
+// Replaces nodes with a new component, each in place: same position and size, same Container, and the
 // data fields the new schema shares by name and kind. A connection is kept where the node at its end
 // has a port of the same name and kind in the new component (an input or output the new one lacks, or
 // of another kind, drops its connection). Connections naming no port are kept. Returns null for a
@@ -117,6 +118,14 @@ export function replaceNodes(document, components, ids, { component, newId }) {
 		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), component, data: structuredClone(data) }));
 	}
 	if (!Object.keys(renamed).length) return null;
+	// A replaced node keeps its slot: a replaced Container's members point at the replacement, and a replaced member's copy points at its Container's replacement if that was replaced too.
+	for (const op of operations) {
+		const container = op.value.container;
+		if (renamed[container]) op.value.container = renamed[container];
+	}
+	const repointed = Object.entries(document.nodes)
+		.filter(([id, node]) => !renamed[id] && renamed[node.container])
+		.map(([id, node]) => set(["nodes", id, "container"], renamed[node.container]));
 	const taken = { ...document.edges };
 	const keeps = (node, side, port) => {
 		if (port === undefined) return true;
@@ -134,12 +143,9 @@ export function replaceNodes(document, components, ids, { component, newId }) {
 		taken[id] = true;
 		edgeOperations.push(insert(["edges", id], { ...structuredClone(edge), from: movedSource(edge.from, renamed), to: { ...edge.to, node: toNew ?? edge.to.node } }));
 	}
-	// Remove the old nodes with their connections, then put the new ones into the old ones' clusters.
-	const removal = nodeRemovals(document, Object.keys(renamed)).filter((op) => op.path[0] !== "clusters");
-	const clusters = Object.entries(document.clusters ?? {})
-		.filter(([, cluster]) => cluster.nodes.some((node) => renamed[node]))
-		.map(([id, cluster]) => set(["clusters", id, "nodes"], cluster.nodes.map((node) => renamed[node] ?? node)));
-	const rebuilt = [...removal, ...operations, ...edgeOperations, ...clusters];
+	// Remove the old nodes with their connections, then put the new ones in their place.
+	const removal = nodeRemovals(document, Object.keys(renamed), { keepMembers: true });
+	const rebuilt = [...removal, ...operations, ...edgeOperations, ...repointed];
 	return { transaction: { name: `replace with ${component}`, operations: withEdgeOrder(document, [...rebuilt, ...emptiedTies(document, rebuilt)]) }, ids: Object.values(renamed) };
 }
 
@@ -207,14 +213,24 @@ export function mergeNodes(document, components, [a, b], results = {}) {
 		kept.push(moved);
 		operations.push(set(["edges", id], moved));
 	}
-	const removal = nodeRemovals(document, [a]).filter((op) => !(op.path[0] === "edges" && operations.some((moved) => moved.path[1] === op.path[1])));
-	const merged = [...operations, ...removal];
+	const removal = nodeRemovals(document, [a], { keepMembers: true }).filter((op) => !(op.path[0] === "edges" && operations.some((moved) => moved.path[1] === op.path[1])));
+	// The members of `a` become members of `b` (`b` itself, if it was one, is freed: it can't hold itself).
+	const members = Object.entries(document.nodes)
+		.filter(([id, node]) => id !== a && node.container === a)
+		.map(([id]) => (id === b ? remove(["nodes", id, "container"]) : set(["nodes", id, "container"], b)));
+	const merged = [...operations, ...members, ...removal];
 	return { name: "merge nodes", operations: [...merged, ...emptiedTies(document, merged)] };
 }
 
 // Moves nodes by (dx, dy), with the ties that go with them: those whose every edge has both ends among
-// the nodes, and the `ties` given (the selected ones), each once.
-export function moveNodes(document, ids, dx, dy, { ties = [] } = {}) {
+// the nodes, and the `ties` given (the selected ones), each once. A moved Container takes all its
+// descendants with it (positions are absolute, so each gets its own x and y), once each even when a
+// parent and its member are both in `ids`. Pass `components` for membership to honour the component
+// check (containerIndex); without it, membership is read from the raw `container` field.
+export function moveNodes(document, ids, dx, dy, { ties = [], components } = {}) {
+	const index = containerIndex(document, components);
+	const moving = [...new Set(ids.flatMap((id) => [id, ...index.descendantsOf(id)]))].filter((id) => document.nodes[id]);
+	ids = moving;
 	const operations = ids.flatMap((id) => [
 		set(["nodes", id, "x"], document.nodes[id].x + dx),
 		set(["nodes", id, "y"], document.nodes[id].y + dy),
@@ -249,25 +265,29 @@ export function resizeNode(document, id, bounds) {
 	return { name: "resize node", operations };
 }
 
-// Deleting nodes also deletes their drawn edges and every edge into them, and drops them from their
-// clusters. References from them stay, broken.
+// Deleting nodes also deletes their drawn edges and every edge into them, and frees their members
+// (a deleted Container's members stay, loose). References from them stay, broken.
 export function removeNodes(document, ids) {
 	const operations = nodeRemovals(document, ids, { keepReferences: true });
 	return { name: "delete nodes", operations: [...operations, ...emptiedTies(document, operations)] };
 }
 
-// The removals of nodes alone: their edges, their place in clusters, the nodes. Ties are left to the
+// The removals of nodes alone: their edges, the `container` field of their members, the nodes. Ties are left to the
 // caller, who adds `emptiedTies` over everything it removes. With `keepReferences`, References from
 // the nodes stay, broken (ADR 0011); the ones into them still go. Replacing and merging rebuild
 // those edges on other nodes, so they take them all.
-function nodeRemovals(document, ids, { keepReferences = false } = {}) {
+function nodeRemovals(document, ids, { keepReferences = false, keepMembers = false } = {}) {
 	const removing = new Set(ids);
 	const operations = [];
 	for (const [id, edge] of Object.entries(document.edges)) {
 		const kept = keepReferences && edge.reference && !removing.has(edge.to.node);
 		if (!kept && (removing.has(edge.from.node) || removing.has(edge.to.node))) operations.push(remove(["edges", id]));
 	}
-	operations.push(...leaveClusters(document, removing));
+	if (!keepMembers) {
+		for (const [id, node] of Object.entries(document.nodes)) {
+			if (!removing.has(id) && removing.has(node.container)) operations.push(remove(["nodes", id, "container"]));
+		}
+	}
 	for (const id of ids) operations.push(remove(["nodes", id]));
 	return operations;
 }
@@ -492,18 +512,113 @@ export function removeEdges(document, ids) {
 	return { name: "delete edges", operations: [...operations, ...emptiedTies(document, operations)] };
 }
 
-// A cluster is a labelled set of nodes the Board draws a box around. A node is in at most one cluster,
-// so grouping takes nodes out of any cluster they were in.
-export function groupNodes(document, ids, { id, label = "Group" }) {
-	const cluster = { label, nodes: [...ids] };
-	const operations = [...leaveClusters(document, new Set(ids))];
-	operations.push(document.clusters ? insert(["clusters", id], cluster) : insert(["clusters"], { [id]: cluster }));
-	return { name: "group nodes", operations };
+// Makes nodes members of a Container (ADR 0032), as one transaction: sets each node's `container`
+// field, and, when the node has an output of the kind the Container's drop input takes (a marks
+// output into a marks input is the main case, preferring an output named like the input), wires it
+// in with an edge that goes last on that input. A node with no compatible output, or already wired
+// into the input, becomes a member only. A node moving from another Container leaves it: the old
+// Container's Stub edge for it is removed in the same transaction (other edges stay). Edge ids come
+// from `newId` (like the other edits) or, when it is left out, are `<node>-in-<container>` with a
+// numeric suffix if taken. Throws when `container` isn't a Container or a node is missing, or when a
+// membership would close a loop (the Container is the node, or one of its descendants, counting the
+// other memberships made by this same call).
+export function addToContainer(document, components, ids, container, { newId } = {}) {
+	const index = containerIndex(document, components);
+	const input = dropInputOf(components[document.nodes[container]?.component]);
+	if (!document.nodes[container]) throw new Error(`no node "${container}"`);
+	if (input === null) throw new Error(`"${container}" is not a Container`);
+	const kind = components[document.nodes[container].component].inputs?.[input]?.kind;
+	const pending = new Map();
+	const operations = [];
+	const taken = { ...document.edges };
+	for (const id of [...new Set(ids)]) {
+		const node = document.nodes[id];
+		if (!node) throw new Error(`no node "${id}"`);
+		for (let up = container; up !== null && up !== undefined; up = pending.has(up) ? pending.get(up) : index.containerOf(up)) {
+			if (up === id) throw new Error(`"${id}" can't go into "${container}": that would make a loop`);
+		}
+		const before = index.containerOf(id);
+		pending.set(id, container);
+		if (node.container !== container) operations.push((node.container === undefined ? insert : set)(["nodes", id, "container"], container));
+		if (before !== null && before !== container) {
+			const leftInput = dropInputOf(components[document.nodes[before].component]);
+			for (const [edgeId, edge] of Object.entries(document.edges)) {
+				if (edge.from.node === id && edge.to.node === before && edge.to.input === leftInput) operations.push(remove(["edges", edgeId]));
+			}
+		}
+		const output = kind === undefined ? undefined : portOfKind(components[node.component]?.outputs, kind, input);
+		const wired = Object.values(document.edges).some((edge) => edge.from.node === id && edge.to.node === container && edge.to.input === input);
+		if (output !== undefined && !wired) {
+			const edgeId = newId ? unused(taken, newId) : freeId(taken, `${id}-in-${container}`);
+			taken[edgeId] = true;
+			operations.push(insert(["edges", edgeId], { from: { node: id, output }, to: { node: container, input } }));
+		}
+	}
+	return { name: "add to container", operations: withEdgeOrder(document, [...operations, ...emptiedTies(document, operations)]) };
+}
+
+// Groups nodes (⌘G), as one transaction: a new group node `id` at (x, y) takes the nodes in as
+// members (addToContainer, so their marks are wired into it, in the order they stacked in the Frame).
+// A Frame every one of the nodes' marks feeds is fed by the group instead: their edges into it are
+// replaced by one edge from the group, at the place the first of them held in its stack. Nodes that
+// all sat in one Container take the group there with them. Nodes without a marks output don't count
+// towards the shared Frames.
+export function groupSelection(document, components, ids, { id, x, y, component = "core/group", newId } = {}) {
+	ids = [...new Set(ids)].filter((node) => document.nodes[node]);
+	if (!ids.length) return { name: "group", operations: [] };
+	if (document.nodes[id]) throw new Error(`"${id}" is taken`);
+	const isFrame = (node) => components[document.nodes[node]?.component]?.id === "frame";
+	const marksEdges = orderedEdges(document.edges).filter(([, edge]) => edge.from.output === "marks" && edge.to.input === "marks" && isFrame(edge.to.node));
+	const producers = ids.filter((node) => components[document.nodes[node].component]?.outputs?.marks);
+	const framesOf = (node) => new Set(marksEdges.filter(([, edge]) => edge.from.node === node).map(([, edge]) => edge.to.node));
+	const shared = producers.length ? [...framesOf(producers[0])].filter((frame) => producers.every((node) => framesOf(node).has(frame))) : [];
+	// Members in the order they stack in the first shared Frame; the rest after, as given.
+	const stack = shared.length ? marksEdges.filter(([, edge]) => edge.to.node === shared[0] && ids.includes(edge.from.node)).map(([, edge]) => edge.from.node) : [];
+	const members = [...new Set([...stack, ...ids])];
+	const index = containerIndex(document, components);
+	const outer = index.containerOf(ids[0]);
+	const together = outer !== null && ids.every((node) => index.containerOf(node) === outer);
+
+	const operations = [insert(["nodes", id], { component, x, y, data: {} })];
+	const replaced = [];
+	for (const frame of shared) {
+		const into = marksEdges.filter(([, edge]) => edge.to.node === frame && ids.includes(edge.from.node));
+		replaced.push(...into.map(([edgeId]) => edgeId));
+		const edge = { from: { node: id, output: "marks" }, to: { node: frame, input: "marks" } };
+		if (into[0][1].order !== undefined) edge.order = into[0][1].order;
+		operations.push(insert(["edges", newId ? unused(document.edges, newId) : freeId(document.edges, `${id}-${frame}`)], edge));
+	}
+	operations.unshift(...removeEdges(document, replaced).operations);
+	let after = applyTransaction(document, { operations });
+	const steps = [...operations];
+	const step = (made) => {
+		after = applyTransaction(after, made);
+		steps.push(...made.operations);
+	};
+	step(addToContainer(after, components, members, id, { newId }));
+	if (together) step(addToContainer(after, components, [id], outer, { newId }));
+	return { name: "group", operations: steps };
+}
+
+// Takes nodes out of their Containers, as one transaction: removes each `container` field and the
+// node's Stub edge (its edge into its Container's drop input). Its other edges stay, even ones into
+// that Container (ADR 0032, decision 7). Nodes that are not members are skipped.
+export function removeFromContainer(document, components, ids) {
+	const index = containerIndex(document, components);
+	const operations = [];
+	for (const id of [...new Set(ids)]) {
+		if (document.nodes[id]?.container === undefined) continue;
+		operations.push(remove(["nodes", id, "container"]));
+		for (const [edgeId, edge] of Object.entries(document.edges)) {
+			if (edge.from.node === id && isStub(document, components, edge, index)) operations.push(remove(["edges", edgeId]));
+		}
+	}
+	return { name: "remove from container", operations: [...operations, ...emptiedTies(document, operations)] };
 }
 
 // A node's id is its name (GLOSSARY.md, Node). Renaming rewrites the node's key and every mention of
 // it: both ends of every edge (References too, so one that named `newId` while it was missing starts
-// working) and its cluster. Ties live on edges and so come along. The node keeps its place in the
+// working) and the `container` field of its members. Ties live on edges and so come along. The node keeps its place in the
 // Document's node order: the nodes after it are taken out and put back behind the new key, so undo
 // restores that order too. Refuses a name that is empty, contains ".", or is taken; the transaction
 // carries `rename` so the server can move each viewer's View state (ADR 0002) with it.
@@ -528,8 +643,8 @@ export function renameNode(document, id, newId) {
 		}
 		if (edge.to.node === id) operations.push(set(["edges", edgeId, "to", "node"], newId));
 	}
-	for (const [clusterId, cluster] of Object.entries(document.clusters ?? {})) {
-		if (cluster.nodes.includes(id)) operations.push(set(["clusters", clusterId, "nodes"], cluster.nodes.map((node) => (node === id ? newId : node))));
+	for (const [member, node] of Object.entries(document.nodes)) {
+		if (node.container === id) operations.push(set(["nodes", member, "container"], newId));
 	}
 	return { name: "rename node", operations, rename: { from: id, to: newId } };
 }
@@ -541,13 +656,28 @@ export function reorderEdges(document, ids) {
 	return { name: "reorder connections", operations: orderEdges(document, ids) };
 }
 
-// Ungrouping dissolves every cluster that holds one of the nodes; the nodes stay where they are.
-export function ungroupNodes(document, ids) {
-	const selected = new Set(ids);
-	const operations = Object.entries(document.clusters ?? {})
-		.filter(([, cluster]) => cluster.nodes.some((node) => selected.has(node)))
-		.map(([id]) => remove(["clusters", id]));
-	return { name: "ungroup nodes", operations };
+// The edges into a collecting input that each deliver one value, in edge order: `wires[i]` is the
+// edge behind the input's i-th collected value (a column, a copy), as evaluation counts them. An edge
+// that is muted, or whose source gave nothing, isn't a wire.
+export function wireEdges(document, results, node, input) {
+	return orderedEdges(document.edges)
+		.filter(([, edge]) => edge.to.node === node && edge.to.input === input && !edge.muted && edge.from.output !== undefined && edge.from.node in document.nodes)
+		.filter(([, edge]) => results[edge.from.node]?.outputs?.[edge.from.output] !== undefined)
+		.map(([id]) => id);
+}
+
+// Puts a collecting input's wires in a new order: `order[i]` is the index (in `wires`) of the wire
+// that comes i-th. The input's other edges keep their places. No change, no operations.
+export function reorderWires(document, wires, order) {
+	if (order.length !== wires.length || order.every((from, i) => from === i)) return { name: "reorder wires", operations: [] };
+	const first = document.edges[wires[0]];
+	const all = orderedEdges(document.edges)
+		.filter(([, edge]) => edge.to.node === first?.to.node && edge.to.input === first?.to.input)
+		.map(([id]) => id);
+	const wanted = order.map((i) => wires[i]);
+	let next = 0;
+	const ids = all.map((id) => (wires.includes(id) ? wanted[next++] : id));
+	return { name: "reorder wires", operations: orderEdges(document, ids) };
 }
 
 // The removals of the ties that `operations` leave with no edge: a tie some edge held in `document`
@@ -562,19 +692,13 @@ function emptiedTies(document, operations) {
 	return ties.filter((id) => before.has(id) && !after.has(id)).map((id) => remove(["ties", id]));
 }
 
-function leaveClusters(document, leaving) {
-	return Object.entries(document.clusters ?? {}).flatMap(([id, cluster]) => {
-		const staying = cluster.nodes.filter((node) => !leaving.has(node));
-		if (staying.length === cluster.nodes.length) return [];
-		return staying.length ? [set(["clusters", id, "nodes"], staying)] : [remove(["clusters", id])];
-	});
-}
-
 // A clipboard is plain data: the copied nodes, the edges between them, and the ties those edges hold.
 // A Reference into a copied node comes along even when its source is outside the copy (ADR 0011).
 export function copyNodes(document, ids) {
 	const copying = new Set(ids);
+	// A member keeps its `container` only if its Container is copied too.
 	const nodes = Object.fromEntries(ids.map((id) => [id, structuredClone(document.nodes[id])]));
+	for (const node of Object.values(nodes)) if (!copying.has(node.container)) delete node.container;
 	const edges = Object.values(document.edges)
 		.filter((edge) => copying.has(edge.to.node) && (copying.has(edge.from.node) || edge.reference))
 		.map((edge) => structuredClone(edge));
@@ -612,9 +736,9 @@ export function pasteNodes(document, { nodes, edges, ties = {} }, { dx, dy, newI
 	const operations = [];
 	const cloned = cloneTies(document, ties, { dx, dy, newId });
 	operations.push(...cloned.operations);
+	for (const old of Object.keys(nodes)) renamed[old] = unused(document.nodes, newId);
 	for (const [old, node] of Object.entries(nodes)) {
-		renamed[old] = unused(document.nodes, newId);
-		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
+		operations.push(insert(["nodes", renamed[old]], copyOf(node, renamed, dx, dy)));
 	}
 	for (const edge of edges) {
 		const from = movedSource(edge.from, renamed);
@@ -634,11 +758,8 @@ export function duplicateNodes(document, ids, { dx, dy, newId, connections = tru
 	const duplicating = new Set(ids);
 	const renamed = {};
 	const operations = [];
-	for (const old of ids) {
-		const node = document.nodes[old];
-		renamed[old] = unused(document.nodes, newId);
-		operations.push(insert(["nodes", renamed[old]], { ...structuredClone(node), x: node.x + dx, y: node.y + dy }));
-	}
+	for (const old of ids) renamed[old] = unused(document.nodes, newId);
+	for (const old of ids) operations.push(insert(["nodes", renamed[old]], copyOf(document.nodes[old], renamed, dx, dy)));
 	const inside = (edge) => duplicating.has(edge.from.node) && duplicating.has(edge.to.node);
 	const touching = Object.values(document.edges).filter((edge) =>
 		connections ? duplicating.has(edge.to.node) || (duplicating.has(edge.from.node) && !edge.reference) : inside(edge),
@@ -656,6 +777,22 @@ export function duplicateNodes(document, ids, { dx, dy, newId, connections = tru
 		operations.push(insert(["edges", id], { ...(inside(edge) ? retied(edge, cloned.renamed) : structuredClone(edge)), from, to }));
 	}
 	return { transaction: { name: "duplicate nodes", operations: withEdgeOrder(document, operations) }, ids: ids.map((old) => renamed[old]) };
+}
+
+// A copy of `node` offset by (dx, dy). Its `container` follows the renaming if its Container was copied
+// too, and is dropped otherwise (the copy is pasted loose).
+function copyOf(node, renamed, dx, dy) {
+	const { container, ...rest } = structuredClone(node);
+	const copy = { ...rest, x: node.x + dx, y: node.y + dy };
+	if (container !== undefined && renamed[container]) copy.container = renamed[container];
+	return copy;
+}
+
+// `base`, or `base-2`, `base-3`... : the first id not in `taken`.
+function freeId(taken, base) {
+	let id = base;
+	for (let n = 2; id in taken; n++) id = `${base}-${n}`;
+	return id;
 }
 
 function unused(taken, newId) {

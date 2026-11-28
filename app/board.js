@@ -1,4 +1,4 @@
-// The Board: shows a Document's nodes, edges and clusters, and turns gestures into edits.
+// The Board: shows a Document's nodes, edges and Container boxes, and turns gestures into edits.
 //
 // What the Document contains changes only through transactions (built in /core/edits.js).
 // How this viewer looks at it (pan, zoom, selection, open panels) is view state: kept by the
@@ -44,7 +44,9 @@ import { componentName, findComponent, isCore } from "/core/component-versions.j
 import { Icon } from "./icon.js";
 import { screenshotView } from "./screenshot.js";
 import { crossedEdges, paddedBar, tieAtPoint, tieOnRoute, tieGestureHint, routeAt, routePath } from "/core/ties.js";
-import { addNode, addNodeIntoFrame, markComponents, addNodeOnEdges, connect, connectEach, connectMatching, copyNodes, duplicateNodes, groupNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, muteHandles, passThroughNodes, removeSelection, renameNode, replaceNodes, resizeNode, swapConnections, tieEdges, ungroupNodes, untieEdge } from "/core/edits.js";
+import { applyTransaction } from "/core/operations.js";
+import { containerIndex, isStub } from "/core/containers.js";
+import { addNode, addNodeIntoFrame, addToContainer, groupSelection, removeFromContainer, markComponents, addNodeOnEdges, connect, connectEach, connectMatching, copyNodes, duplicateNodes, mergeNodes, moveNodes, pasteNodes, muteEdges, muteHandles, passThroughNodes, removeSelection, renameNode, reorderWires, replaceNodes, resizeNode, swapConnections, tieEdges, untieEdge, wireEdges } from "/core/edits.js";
 import { centredPan, inView, openingPan } from "/core/opening-view.js";
 import { FULL, LEVELS, gridLayout, gridOrigin, levelFlags } from "/core/view-level.js";
 import { FOCUS, NO_FOCUS, focusSet } from "/core/focus.js";
@@ -70,6 +72,9 @@ import { documentReaders } from "./readers.js";
 import { edgeShape } from "./edge-shape.js";
 import { NameInput } from "./name-input.js";
 import { CommandBar } from "./command-bar.js";
+import { RadialMenu } from "./radial-menu.js";
+import { DEFAULT_ARRANGEMENT, ringAt, resolveCommand } from "/core/radial-menu.js";
+import * as gesture from "/core/radial-gesture.js";
 import { ConnectBar } from "./connect-bar.js";
 import { BACK, CAMERA, LOCKED, PIN, PINNED, PLUS, UNLOCKED } from "./glyph.js";
 
@@ -89,7 +94,10 @@ function category(component) {
 	if (Object.values(component.outputs ?? {}).some((port) => port.kind === "marks")) return "marks";
 	return "other";
 }
-const CLUSTER_PADDING = 16;
+const CONTAINER_PADDING = 16;
+const CONTAINER_HEADER = 64;
+const COLLAPSED_WIDTH = 260; // a collapsed Container: its header alone
+const COLLAPSED_HEIGHT = 52; // the strip naming the Container along its box's top edge
 const MIN_NODE_WIDTH = 180;
 const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 // `people`/`username`: who else has the Document open, and who I am (accounts only): their selections are drawn in their colours.
@@ -97,7 +105,7 @@ const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 // The node a Reference marker selects: its source, or the first node an Expression reads.
 const sourceNode = (from) => (isExpressionSource(from) ? expressionReferences(from.expression).find((ref) => ref.node !== undefined)?.node : from.node);
 
-export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, people = () => [], username = null, cursors = () => ({}), cursor = () => {}, viewer = null, followed = () => null, camera = () => null, stopFollowing = () => {} }) {
+export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, people = () => [], username = null, cursors = () => ({}), cursor = () => {}, viewer = null, followed = () => null, camera = () => null, stopFollowing = () => {}, arrangement = () => DEFAULT_ARRANGEMENT }) {
 	const others = createMemo(() => otherSelections(people(), username));
 	const pointers = createMemo(() => otherCursors(cursors(), { viewer, username }));
 	const pointerIds = createMemo(() => pointers().map((pointer) => pointer.viewer), [], { equals: (a, b) => a.length === b.length && a.every((id, i) => id === b[i]) });
@@ -179,7 +187,14 @@ export function Board({ document, components, results, transact, preview, view, 
 	// Stacking: a node clicked comes up over the others (local to this tab, never saved).
 	const [stack, setStack] = createSignal({}); // node id → its place in the stack, higher on top
 	let topmost = 0;
-	const raise = (id) => stack()[id] !== topmost && setStack({ ...stack(), [id]: ++topmost });
+	// Raising a node raises the Containers holding it too (outermost last, so highest): a Container and
+	// everything in it stack as one unit, and the unit comes up whole when any part of it is pressed.
+	const raise = (id) => {
+		const chain = [];
+		for (let up = id; up !== null && up !== undefined && !chain.includes(up); up = containment().index.containerOf(up)) chain.push(up);
+		if (chain.length === 1 && stack()[id] === topmost) return;
+		setStack({ ...stack(), ...Object.fromEntries(chain.map((one) => [one, ++topmost])) });
+	};
 	// A node added since the Board opened (from here, another tab or an agent) comes up on top.
 	let known = null;
 	createEffect(() => {
@@ -285,7 +300,40 @@ export function Board({ document, components, results, transact, preview, view, 
 	const size = (id) => sizes()[id] ?? { width: 0, height: 0 };
 
 	const tokens = tieTokens();
-	const routes = boardRoutes({ read, results, components, size, pin: (id) => isPinned(id) ? pinned()[id] : null, grid, geometry, noPortNames: () => flags().noPortNames, pitch: () => tokens().pitch });
+	// Containers (ADR 0032): who holds whom, derived from the Document; a new value only when memberships change, so dragging does not re-route.
+	const containment = createMemo(() => {
+		const index = containerIndex(document(), components);
+		const list = Object.keys(document().nodes ?? {}).filter((id) => index.isContainer(id)).map((id) => ({ id, members: index.descendantsOf(id) })).sort((a, b) => b.members.length - a.members.length);
+		return { index, list, key: list.map((one) => `${one.id}:${index.membersOf(one.id).join(",")}>${one.members.join(",")}`).join(";") };
+	}, undefined, { equals: (a, b) => a.key === b.key });
+	const [dropTarget, setDropTarget] = createSignal(null); // the Container box a release would drop into
+	// A Stub (a member's edge into its Container's drop input) is drawn as a short line off the member's output.
+	const stubIds = createMemo(() => Object.entries(read.edges()).filter(([, edge]) => isStub(document(), components, edge, containment().index)).map(([id]) => id).sort(), [], { equals: sameList });
+	const stubSet = createMemo(() => new Set(stubIds()));
+	// A collapsed Container (this viewer's node view) shows only its header: its card and everything in
+	// it are hidden, and edges crossing its edge attach to the header. `collapsedOwner(id)` is the
+	// outermost collapsed Container whose box holds `id` (itself included), or null.
+	const isCollapsed = (id) => Boolean(nodeViews()?.[id]?.collapsed);
+	const toggleCollapsed = (id) => changeView(setNodeView, id, { ...(nodeViews()?.[id] ?? {}), collapsed: !isCollapsed(id) });
+	const collapsedOwner = (id) => {
+		const { index } = containment();
+		let owner = null;
+		for (let up = id; up !== null; up = index.containerOf(up)) if (isCollapsed(up) && index.membersOf(up).length) owner = up;
+		return owner;
+	};
+	const boxRect = (id) => {
+		const full = containerBox([id, ...containment().index.descendantsOf(id)], position, size);
+		return isCollapsed(id) ? { x: full.x, y: full.y, width: COLLAPSED_WIDTH, height: COLLAPSED_HEIGHT } : full;
+	};
+	// A folded node (any node but a Container with a box, which collapses its box instead) shows only its
+	// title bar; its edges attach to that bar's ends.
+	const isFolded = (id) => isCollapsed(id) && !containment().index.membersOf(id).length;
+	const collapsedAt = (id) => {
+		const owner = collapsedOwner(id);
+		if (owner !== null) return boxRect(owner);
+		return isFolded(id) && !isPinned(id) ? { ...position(id), ...size(id) } : null;
+	};
+	const routes = boardRoutes({ stubs: stubSet, collapsedAt, read, results, components, size, pin: (id) => isPinned(id) ? pinned()[id] : null, grid, geometry, noPortNames: () => flags().noPortNames, pitch: () => tokens().pitch });
 	const port = routes.port;
 	const drawn = (edge) => edge.from.node in read.nodes() && edge.to.node in read.nodes();
 	const layout = routes.all;
@@ -324,6 +372,15 @@ export function Board({ document, components, results, transact, preview, view, 
 		// One gesture over several nodes: `(fieldsByNode, live)` previews the operations for all of
 		// them, and on release commits them as a single Transaction (one Log entry).
 		editMany: (name) => handleGestures.nodes(name),
+		// One reorder gesture over a node's collecting input (a Handle dragging a column): the wires are
+		// read once, from the Document as the drag began; `(order, live)` previews the new edge order and
+		// on release commits it as one Transaction. `order[i]` is the wire that goes i-th.
+		reorderWires: (id, input) => {
+			const base = document();
+			const wires = wireEdges(base, results(), id, input);
+			const edit = handleGestures.node(id);
+			return (order, live) => edit({}, live, reorderWires(base, wires, order).operations, `reorder ${input}`);
+		},
 		duplicateBelow: (id, options) => duplicateBelow(id, options), // declared further down
 	};
 
@@ -438,21 +495,78 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 
 	// ---- moving nodes: the whole drag is previewed in this tab and sent as one "move nodes" transaction
-	const moveSelection = (event, ids, ties = selectedTies(), onClick = () => {}) => {
+	// Where a release would put `ids` (see ADR 0032, decisions 7-9): into the deepest Container box under the
+	// pointer for loose nodes; for members only with ⌘/Ctrl held, into another box, or out when over none.
+	// Boxes are measured without the dragged nodes, so a member can be pulled out of its own box.
+	const dropPlan = (ids, point, release) => {
+		const { index, list } = containment();
+		const dragged = new Set(ids);
+		for (const id of ids) index.descendantsOf(id).forEach((node) => dragged.add(node));
+		let hit = null, hitArea = Infinity;
+		for (const { id } of list) {
+			if (dragged.has(id)) continue;
+			if (index.containerOf(id) !== null && collapsedOwner(index.containerOf(id)) !== null) continue; // hidden in a collapsed box
+			const box = isCollapsed(id) && index.membersOf(id).length ? boxRect(id) : containerBox([id, ...index.descendantsOf(id).filter((node) => !dragged.has(node))], position, size);
+			const inside = point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
+			if (inside && box.width * box.height <= hitArea) [hit, hitArea] = [id, box.width * box.height];
+		}
+		const add = [], remove = [];
+		for (const id of ids) {
+			let held = false; // a descendant of another dragged node keeps its place
+			for (let up = index.containerOf(id); up !== null; up = index.containerOf(up)) held ||= ids.includes(up);
+			if (held) continue;
+			const own = index.containerOf(id);
+			if (hit && own !== hit && (own === null || release)) add.push(id);
+			else if (!hit && own !== null && release) remove.push(id);
+		}
+		return { hit, add, remove };
+	};
+	// The move plus any membership change, as one Transaction: membership is worked out against the moved Document.
+	const withMembership = (before, moved, plan) => {
+		const operations = [...moved.operations];
+		try {
+			let after = applyTransaction(before, { operations });
+			if (plan.add.length) {
+				const added = addToContainer(after, components, plan.add, plan.hit, { newId });
+				operations.push(...added.operations);
+				after = applyTransaction(after, { operations: added.operations });
+			}
+			if (plan.remove.length) operations.push(...removeFromContainer(after, components, plan.remove).operations);
+		} catch (error) {
+			console.warn("container drop skipped:", error.message);
+			return moved;
+		}
+		return { name: moved.name, operations };
+	};
+	// `releasing`: the drag began with ⌘ held, so members leave their Container on release whatever ⌘ does later.
+	const moveSelection = (event, ids, ties = selectedTies(), onClick = () => {}, { releasing = false } = {}) => {
 		if (event.button !== 0 || flags().grid) return;
 		event.preventDefault();
 		const { zoom } = current();
 		const before = document();
 		let moved = null;
+		let release = false;
+		const planFor = (e) => {
+			release = releasing || e.metaKey || e.ctrlKey; // ⌘ at press, or held as the drag goes
+			const at = toBoard(e.clientX, e.clientY);
+			return dropPlan(ids, at, release);
+		};
 		dragBoardPointer(event, {
-			move(dx, dy) {
+			move(dx, dy, e) {
 				if (!moved && !movedPastClick(dx, dy)) return;
 				const delta = boardDelta(dx, dy, zoom);
-				moved = moveNodes(before, ids, delta.dx, delta.dy, { ties });
+				moved = moveNodes(before, ids, delta.dx, delta.dy, { ties, components });
 				preview(moved.operations);
+				const plan = planFor(e);
+				setDropTarget(plan.add.length ? plan.hit : null);
 			},
-			end: () => { if (moved) run(moved); else { preview(null); onClick(); } },
-			cancel: () => preview(null),
+			end: (dx, dy, e) => {
+				setDropTarget(null);
+				if (!moved) { preview(null); onClick(); return; }
+				const plan = planFor(e);
+				run(plan.add.length || plan.remove.length ? withMembership(before, moved, plan) : moved);
+			},
+			cancel: () => { setDropTarget(null); preview(null); },
 		});
 	};
 
@@ -491,6 +605,27 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 	};
 
+	// ⌘G: a new group node, just right of the selection's top, takes the selection in (core/edits.js
+	// groupSelection: shared Frame edges move to the group); the group is then selected.
+	// ⇧⌘G: takes the selection out of its Containers.
+	const GROUP_GAP = 60;
+	const group = (ids) => {
+		const component = components["core/group"] ? "core/group" : "group";
+		const boxes = ids.map((id) => ({ ...position(id), ...size(id) }));
+		const at = roundedPoint({ x: Math.max(...boxes.map((b) => b.x + b.width)) + GROUP_GAP, y: Math.min(...boxes.map((b) => b.y)) });
+		const id = `group-${newId()}`;
+		try {
+			const made = groupSelection(document(), components, ids, { id, component, newId, ...at });
+			batch(() => {
+				run(made);
+				select([id]);
+			});
+		} catch (error) {
+			console.warn("couldn't group:", error);
+		}
+	};
+	const ungroup = (ids) => run(removeFromContainer(document(), components, ids));
+
 	// ⌥-press on a selected node's Handle: one copy, connections kept (⌥⌘: none kept), placed under
 	// the node on the Board (its measured height plus a gap) and selected in its place.
 	const DUPLICATE_GAP = 30;
@@ -522,10 +657,16 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 
 	const onTitleDown = (event, id) => {
+		if (event.button === 2) return radialOn(event, { nodes: [id] });
 		event.stopPropagation();
 		const picked = intent({ nodes: [id] }, { surface: "title", shiftKey: event.shiftKey, metaKey: event.metaKey, ctrlKey: event.ctrlKey, altKey: event.altKey, defer: true });
 		const ids = titleParticipants(actionNodes(), id);
-		if (picked.action === "pass-through") return run(passThroughNodes(document(), ids));
+		// ⌘ at press: a click toggles pass-through; a drag moves the nodes with ⌘ held, which takes members
+		// out of their Container (or into another box) on release (ADR 0032).
+		if (picked.action === "pass-through") {
+			if (isPinned(id)) return run(passThroughNodes(document(), ids));
+			return moveSelection(event, ids, selectedTies(), () => run(passThroughNodes(document(), ids)), { releasing: true });
+		}
 		if (picked.action === "duplicate") return duplicate(ids);
 		if (picked.action === "duplicate-unconnected") return duplicate(ids, { connections: false });
 		changeView(selectView, picked.press);
@@ -573,6 +714,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	};
 
 	const onEdgeDown = (event, id) => {
+		if (event.button === 2) return radialOn(event, { edges: [id] });
 		event.stopPropagation();
 		const tie = event.altKey && event.button === 0 ? tieOnEdge(id, toBoard(event.clientX, event.clientY)) : undefined;
 		if (tie) return run(untieEdge(document(), id, tie));
@@ -592,7 +734,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	// ---- adding a node from the palette, in the middle of the visible Board
 	// With connections selected it goes in the middle of those it can splice (see addNodeOnEdges).
 	// With nodes selected (and no connections), `replace` puts it in their place instead (see replaceNodes).
-	const add = (component, { each = false, replace = false } = {}) => {
+	const add = (component, { each = false, replace = false, at = null } = {}) => {
 		if (replace && !selectedEdges().length && selectedNodes().length) {
 			const replaced = replaceNodes(document(), components, selectedNodes(), { component, newId });
 			if (replaced)
@@ -609,8 +751,9 @@ export function Board({ document, components, results, transact, preview, view, 
 					setView(panelsView(selectView(current(), { nodes: spliced.ids }), { palette: false }));
 				});
 		}
+		// `at` (a Board point, from the Radial menu) only places the plain add; the rules above ignore it.
 		const rect = element.getBoundingClientRect();
-		const { x, y } = screenToBoard(relativePoint(centrePoint(rect), rect), geometry());
+		const { x, y } = at ?? screenToBoard(relativePoint(centrePoint(rect), rect), geometry());
 		const id = `${componentName(component)}-${newId()}`;
 		batch(() => {
 			run(addNode(document(), { id, component, ...roundedPoint({ x, y }) }));
@@ -644,7 +787,6 @@ export function Board({ document, components, results, transact, preview, view, 
 		});
 	};
 	const toggleInspector = () => changeView(panelsView, { inspector: !panels().inspector });
-	const group = () => run(groupNodes(document(), actionNodes(), { id: newId() }));
 	// Two selected nodes trade places and the connections that fit the other; none fitting, nothing moves (see swapConnections).
 	const swappable = () => actionNodes().length === 2 && swapConnections(document(), components, actionNodes(), results()) !== null;
 	const swap = () => {
@@ -661,10 +803,6 @@ export function Board({ document, components, results, transact, preview, view, 
 				run(merged);
 				select([into]);
 			});
-	};
-	const ungroup = () => {
-		const edit = ungroupNodes(document(), actionNodes());
-		if (edit.operations.length) run(edit);
 	};
 
 	// ---- connecting the first selected node to the second: by hand in the connect bar (⇧C), or
@@ -705,11 +843,15 @@ export function Board({ document, components, results, transact, preview, view, 
 	// ⏎ with only a Frame selected opens the bar for that Frame: just the components with a marks output,
 	// each added wired into it. Null is the ordinary bar.
 	const [commandFrame, setCommandFrame] = createSignal(null);
-	const openCommandBar = (frame = null) => batch(() => (setCommandFrame(frame), setCommandBarOpen(true)));
+	// A third source: the Command ids a Radial menu More… wedge carries. When set the bar lists just those, in order.
+	const [commandIds, setCommandIds] = createSignal(null);
+	const openCommandBar = (frame = null, ids = null) => batch(() => (setCommandFrame(frame), setCommandIds(ids), setCommandBarOpen(true)));
+	const closeCommandBar = (open) => batch(() => (setCommandBarOpen(open), open || setCommandIds(null)));
 	const loneFrame = () => (actionNodes().length === 1 && !selectedEdges().length && !selectedTies().length && isFrame(actionNodes()[0]) ? actionNodes()[0] : null);
 	const frameCommands = (frame) =>
 		markComponents(components).map((component) => ({
 			kind: "Add",
+			id: component,
 			label: component,
 			icon: () => Icon(components[component], 32),
 			run: () => addIntoFrame(frame, component),
@@ -717,37 +859,186 @@ export function Board({ document, components, results, transact, preview, view, 
 		}));
 	const hasNodes = () => actionNodes().length > 0;
 	const hasSelection = () => hasNodes() || selectedEdges().length > 0 || selectedTies().length > 0;
-	const inCluster = () => Object.values(read.clusters()).some((cluster) => cluster.nodes.some((node) => actionNodes().includes(node)));
 	// A function, not a memo: reloading swaps components in place, and the bar reads this when it opens.
-	const commands = () => (commandFrame() ? frameCommands(commandFrame()) : [
+	const commands = () => {
+		if (commandFrame()) return frameCommands(commandFrame());
+		const all = allCommands();
+		return commandIds() ? commandIds().map((id) => resolveCommand(all, id)).filter(Boolean) : all;
+	};
+	const allCommands = () => [
 		...Object.keys(components)
 			.sort()
 			.map((component) => ({
 				kind: "Add",
+				id: component,
 				label: component,
 				icon: () => Icon(components[component], 32),
-				run: ({ shift } = {}) => add(component, { each: shift, replace: shift }),
+				run: ({ shift, at } = {}) => add(component, { each: shift, replace: shift, at }),
 				hint: () => (selectedEdges().length > 1 ? "⏎ one for all selected connections · ⇧⏎ one per connection" : selectedEdges().length ? "⏎ goes in the middle of the selected connection" : actionNodes().length ? "⏎ add in the middle of the view · ⇧⏎ replace the selected node, keeping compatible connections" : null),
 			})),
-		{ kind: "Action", label: "Undo", run: undo },
-		{ kind: "Action", label: "Redo", run: redo },
-		{ kind: "Action", label: "Select all", run: () => select([...read.nodeIds()]) },
-		{ kind: "Action", label: "Pin selection to the screen", run: () => pin(actionNodes().filter((id) => !isPinned(id))), enabled: () => actionNodes().some((id) => !isPinned(id)) },
-		{ kind: "Action", label: "Unpin selection", run: () => unpin(actionNodes()), enabled: () => actionNodes().some(isPinned) },
-		{ kind: "Action", label: "Spotlight the selected Frame", run: spotlightSelection, enabled: () => actionNodes().some((id) => isFrame(id) && id !== spotlight()) },
-		{ kind: "Action", label: "Stop the Spotlight", run: () => setSpotlight(null), enabled: () => spotlight() !== null },
-		{ kind: "Action", label: "Duplicate selection", run: () => duplicate(actionNodes()), enabled: hasNodes },
-		{ kind: "Action", label: "Group selection", run: group, enabled: hasNodes },
-		{ kind: "Action", label: "Swap the two selected nodes", run: swap, enabled: swappable },
-		{ kind: "Action", label: "Merge the first selected node into the second", run: merge, enabled: mergeable },
-		{ kind: "Action", label: "Connect the first selected node to the second…", run: openConnectBar, enabled: twoSelected },
-		{ kind: "Action", label: "Connect the left selected node's outputs to the right one's inputs of the same name", run: connectMatchingPorts, enabled: () => matching() !== null },
-		{ kind: "Action", label: "Ungroup selection", run: ungroup, enabled: inCluster },
-		{ kind: "Action", label: "Delete selection", run: deleteSelection, enabled: hasSelection },
-		{ kind: "Action", label: "Show or hide the Inspector", run: toggleInspector },
-		{ kind: "Action", label: "Reset view", run: () => changeView(resetView) },
-		{ kind: "Action", label: "Clear selection", run: () => select([]), enabled: hasSelection },
-	]);
+		{ kind: "Action", id: "mode-normal", label: "Normal mode (edit)", run: () => setMode("normal") },
+		{ kind: "Action", id: "mode-view", label: "View mode", run: () => setMode("view") },
+		{ kind: "Action", id: "mode-tune", label: "Tune mode", run: () => setMode("tune") },
+		{ kind: "Action", id: "undo", label: "Undo", run: undo },
+		{ kind: "Action", id: "redo", label: "Redo", run: redo },
+		{ kind: "Action", id: "select-all", label: "Select all", run: () => select([...read.nodeIds()]) },
+		{ kind: "Action", id: "pin-selection", label: "Pin selection to the screen", run: () => pin(actionNodes().filter((id) => !isPinned(id))), enabled: () => actionNodes().some((id) => !isPinned(id)) },
+		{ kind: "Action", id: "unpin-selection", label: "Unpin selection", run: () => unpin(actionNodes()), enabled: () => actionNodes().some(isPinned) },
+		{ kind: "Action", id: "spotlight-selection", label: "Spotlight the selected Frame", run: spotlightSelection, enabled: () => actionNodes().some((id) => isFrame(id) && id !== spotlight()) },
+		{ kind: "Action", id: "spotlight-stop", label: "Stop the Spotlight", run: () => setSpotlight(null), enabled: () => spotlight() !== null },
+		{ kind: "Action", id: "group-selection", label: "Group the selection (⌘G)", run: () => group(actionNodes()), enabled: hasNodes },
+		{ kind: "Action", id: "ungroup-selection", label: "Take the selection out of its Container (⇧⌘G)", run: () => ungroup(actionNodes()), enabled: () => actionNodes().some((id) => read.node(id)?.container !== undefined) },
+		{ kind: "Action", id: "duplicate-selection", label: "Duplicate selection", run: () => duplicate(actionNodes()), enabled: hasNodes },
+		{ kind: "Action", id: "swap", label: "Swap the two selected nodes", run: swap, enabled: swappable },
+		{ kind: "Action", id: "merge", label: "Merge the first selected node into the second", run: merge, enabled: mergeable },
+		{ kind: "Action", id: "connect", label: "Connect the first selected node to the second…", run: openConnectBar, enabled: twoSelected },
+		{ kind: "Action", id: "connect-matching", label: "Connect the left selected node's outputs to the right one's inputs of the same name", run: connectMatchingPorts, enabled: () => matching() !== null },
+		{ kind: "Action", id: "delete-selection", label: "Delete selection", run: deleteSelection, enabled: hasSelection },
+		{ kind: "Action", id: "toggle-inspector", label: "Show or hide the Inspector", run: toggleInspector },
+		{ kind: "Action", id: "reset-view", label: "Reset view", run: () => changeView(resetView) },
+		{ kind: "Action", id: "clear-selection", label: "Clear selection", run: () => select([]), enabled: hasSelection },
+	];
+
+	// ---- the Radial menu: holding right-click or Q opens the first Ring at the pointer; moving highlights a
+	// wedge, crossing a Ring wedge's outer edge opens that Ring there, releasing runs the Command (or cancels).
+	// Released without leaving the dead zone, it stays open in click mode (hover, click a wedge, Esc or a click outside closes).
+	// One session serves both triggers: they feed it move(dx, dy) and release({ shift }) and call close() on teardown.
+	const [radial, setRadial] = createSignal(null);
+	let radialClose = null; // closes the open session, if any
+	let lastPointer = null; // the pointer over the Board in screen pixels: where Q opens the menu
+	const openRadial = (origin, { onClose } = {}) => {
+		radialClose?.();
+		const rect = element.getBoundingClientRect();
+		const at = toBoard(origin.x, origin.y); // where an Add lands
+		const ringOf = (path) => ringAt(arrangement(), path, commands());
+		let state = gesture.start({ count: ringOf([]).wedges.length, childCount: (path) => ringOf(path)?.wedges.length ?? null });
+		let clicking = false;
+		let closed = false;
+		const local = (e) => ({ x: e.clientX - origin.x, y: e.clientY - origin.y });
+		const show = () => {
+			const open = state.rings.map((ring) => ring.wedge);
+			const levels = state.rings.map((ring, depth) => ({ centre: ring.centre, ring: ringOf(open.slice(0, depth)), wedge: ring.wedge }));
+			setRadial({ at: relativePoint(origin, rect), levels });
+		};
+		const wedgeAt = (path) => ringOf(path.slice(0, -1)).wedges[path.at(-1)];
+		const run = (path, shift) => {
+			const wedge = wedgeAt(path);
+			// More… with `rest` lists just those Commands; the opening point isn't carried, so an Add goes mid-view like the bar's.
+			if (wedge.kind === "more") return openCommandBar(null, wedge.rest ?? null);
+			if (wedge.kind !== "command") return;
+			const command = resolveCommand(commands(), wedge.id);
+			// An Add of a mark component with a lone Frame selected goes into it, as in the command bar's Frame list.
+			if (command?.kind === "Add" && loneFrame() && markComponents(components).includes(command.id)) addIntoFrame(loneFrame(), command.id);
+			else if (command?.kind === "Add") command.run({ shift, at });
+			else command?.run({ shift });
+		};
+		const hover = (e) => {
+			state = gesture.hover(state, local(e));
+			show();
+		};
+		// Click mode swallows presses so the Board underneath does nothing; a dimmed wedge is inert and keeps the menu open.
+		const press = (e) => {
+			e.stopPropagation();
+			e.preventDefault();
+			const result = gesture.click(state, local(e), { shift: e.shiftKey });
+			if (result.outcome !== "close" && wedgeAt(result.path).dimmed) return;
+			if (result.outcome === "open") {
+				state = result.state;
+				return show();
+			}
+			session.close();
+			if (result.outcome === "run") run(result.path, result.shift);
+		};
+		// Esc closes in either mode and is kept from the Board's own Esc work.
+		const escape = (e) => {
+			if (e.key !== "Escape") return;
+			e.stopPropagation();
+			e.preventDefault();
+			session.close();
+		};
+		addEventListener("keydown", escape, true);
+		const session = {
+			move(dx, dy) {
+				if (closed || clicking) return;
+				state = gesture.move(state, { x: dx, y: dy });
+				show();
+			},
+			release({ shift = false } = {}) {
+				if (closed || clicking) return;
+				const result = gesture.release(state, { shift });
+				if (result.outcome === "click-mode") {
+					clicking = true;
+					addEventListener("pointermove", hover);
+					addEventListener("pointerdown", press, true);
+					return;
+				}
+				session.close();
+				if (result.outcome === "run" && !wedgeAt(result.path).dimmed) run(result.path, result.shift);
+			},
+			close() {
+				if (closed) return;
+				closed = true;
+				removeEventListener("keydown", escape, true);
+				removeEventListener("pointermove", hover);
+				removeEventListener("pointerdown", press, true);
+				if (radialClose === session.close) radialClose = null;
+				setRadial(null);
+				onClose?.();
+			},
+		};
+		radialClose = session.close;
+		show();
+		return session;
+	};
+	const openRadialByDrag = (event) => {
+		const origin = { x: event.clientX, y: event.clientY };
+		const session = openRadial(origin);
+		dragBoardPointer(event, {
+			move: (dx, dy) => session.move(dx, dy),
+			end(dx, dy, e) {
+				session.move(dx, dy);
+				session.release({ shift: e.shiftKey });
+			},
+			cancel: session.close,
+		});
+	};
+	// Q held: the pointer's moves (no button down) drive the gesture, releasing Q resolves it. Never touches the selection.
+	const openRadialByKey = () => {
+		if (!lastPointer) return;
+		const origin = lastPointer;
+		const onMove = (e) => session.move(e.clientX - origin.x, e.clientY - origin.y);
+		const onUp = (e) => {
+			if (e.key.toLowerCase() !== "q") return;
+			stop();
+			session.release({ shift: e.shiftKey });
+		};
+		const stop = () => {
+			removeEventListener("pointermove", onMove);
+			removeEventListener("keyup", onUp);
+			removeEventListener("blur", session.close);
+		};
+		const session = openRadial(origin, { onClose: stop });
+		addEventListener("pointermove", onMove);
+		addEventListener("keyup", onUp);
+		addEventListener("blur", session.close);
+	};
+	// Right-click on a node or edge: one outside the selection is selected (just it) first, one inside keeps
+	// the whole selection; then the menu opens. Controls inside a node keep their own right-click.
+	const radialOn = (event, { nodes = [], edges = [] }) => {
+		if (typing(event)) return;
+		event.stopPropagation();
+		const inside = nodes.some((id) => selectedNodes().includes(id)) || edges.some((id) => selectedEdges().includes(id));
+		if (!inside) select(nodes, edges);
+		openRadialByDrag(event);
+	};
+	const onBoardDown = (event) => {
+		if (event.button === 2) return openRadialByDrag(event);
+		onBackgroundDown(event);
+	};
+	// The browser's context menu is suppressed on the Board only, never in inputs or the panels.
+	const onContextMenu = (event) => {
+		if (!typing(event) && !event.target.closest(".inspector, .outline, .palette, .command-bar")) event.preventDefault();
+	};
 
 	// ---- nudging: arrows move the selected nodes with a movable Handle by 1 point (10 with ⇧) and
 	// step selected sliders by one step (10 with ⇧). A run of presses accumulates one offset from
@@ -768,7 +1059,7 @@ export function Board({ document, components, results, transact, preview, view, 
 	const onKeyDown = (event) => {
 		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
 			event.preventDefault();
-			return commandBarOpen() ? setCommandBarOpen(false) : openCommandBar();
+			return commandBarOpen() ? closeCommandBar(false) : openCommandBar();
 		}
 		const command = event.metaKey || event.ctrlKey;
 		if (command && (event.key === "=" || event.key === "+" || event.key === "-")) {
@@ -780,6 +1071,9 @@ export function Board({ document, components, results, transact, preview, view, 
 		if (!command && !event.altKey && nudge(event)) return event.preventDefault();
 		if (event.key === "Backspace" || event.key === "Delete") deleteSelection();
 		else if (!command && !event.altKey && !event.shiftKey && event.key === "Enter" && loneFrame()) openCommandBar(loneFrame());
+		else if (!command && !event.altKey && event.key.toLowerCase() === "q") {
+			if (!event.repeat) openRadialByKey();
+		}
 		else if (!command && !event.altKey && event.key === "i") toggleInspector();
 		else if (command && !event.altKey && event.key.toLowerCase() === "i") swap();
 		else if (command && !event.altKey && event.key.toLowerCase() === "m") merge();
@@ -799,8 +1093,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		// Esc steps out of an entered group (ADR 0027), and clears the selection at the top.
 		else if (event.key === "Escape") setView(panelsView(selectView(current(), { nodes: parentSelection(results(), selectedNodes()) }), { palette: false }));
 		else if (command && event.key === "a") select(read.nodeIds().filter(shown));
-		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && actionNodes().length > 0) ungroup();
-		else if (command && event.key === "g" && actionNodes().length > 0) group();
+		else if (command && event.shiftKey && event.key.toLowerCase() === "g" && actionNodes().length > 0) ungroup(actionNodes());
+		else if (command && event.key === "g" && actionNodes().length > 0) group(actionNodes());
 		else return;
 		event.preventDefault();
 	};
@@ -850,6 +1144,32 @@ export function Board({ document, components, results, transact, preview, view, 
 
 	// ---- rendering
 	// One node, on the Board or in the pinned layer (where its position is in screen pixels).
+	// One edge, drawn in the layer under the Container boxes or the one over them.
+	const edgeView = (id) =>
+		EdgeView({
+			id,
+			edge: () => read.edge(id),
+			route: () => routeOf(id),
+			selected: () => selectedEdges().includes(id),
+			others: () => heldBy("edges", id),
+			hidden: () => folded(id) || !shown(read.edge(id)?.from.node) || !shown(read.edge(id)?.to.node),
+			stub: () => stubSet().has(id),
+			related: () => [read.edge(id)?.from.node, read.edge(id)?.to.node].some((node) => selectedNodes().includes(node)),
+			onPointerDown: (event) => onEdgeDown(event, id),
+			onPointerMove: (event) => {
+				const rect = element.getBoundingClientRect();
+				setUntieHint(event.altKey && tieOnEdge(id, toBoard(event.clientX, event.clientY)) ? relativePoint({ x: event.clientX, y: event.clientY }, rect) : null);
+			},
+			onPointerLeave: () => setUntieHint(null),
+			onMute: () => run(muteEdges(document(), [id])),
+			marks: () => marksEdge(read.edge(id)),
+			valueHandle: () => {
+				const from = read.edge(id)?.from;
+				return from?.output !== undefined && !!results()[from.node]?.ownHandle?.editOutput;
+			},
+			onMuteHandles: () => run(muteHandles(document(), [id], marksEdge)),
+		});
+
 	const nodeView = (id) => {
 		const result = createMemo(() => results()[id]);
 		const ports = createMemo(() => {
@@ -862,11 +1182,15 @@ export function Board({ document, components, results, transact, preview, view, 
 		return NodeView({
 			id,
 			node: () => read.node(id),
+			boxed: () => boxIds().includes(id),
+			collapsedAway: () => collapsedOwner(id) !== null,
+			folded: () => isFolded(id),
+			onFold: () => toggleCollapsed(id),
 			position: () => (isPinned(id) ? pinned()[id] : position(id)),
 			pinned: () => isPinned(id),
 			onPin: () => togglePin(id),
 			onRename: (name) => rename(id, name),
-			layer: () => stack()[id] ?? 0,
+			layer: () => zOrder().node[id] ?? 0,
 			onRaise: () => raise(id),
 			selected: () => selectedNodes().includes(id),
 			others: () => heldBy("nodes", id),
@@ -897,6 +1221,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			setView: (state) => changeView(setNodeView, id, state),
 			outgoing: () => indexedEdges().outgoing(id),
 			onTitleDown: (event) => onTitleDown(event, id),
+			onRadial: (event) => radialOn(event, { nodes: [id] }),
 			onResizeDown: (event, direction) => onResizeDown(event, id, direction),
 			editor,
 			onOutputDown: (event, output) => onOutputDown(event, { node: id, ...(output !== undefined && { output }) }),
@@ -906,14 +1231,73 @@ export function Board({ document, components, results, transact, preview, view, 
 	const nodeIds = read.nodeIds;
 	const edgeIds = createMemo(() => read.edgeIds().filter((id) => drawn(read.edge(id))), [], { equals: sameList });
 	const tieIds = routes.tieIds;
-	const clusterIds = read.clusterIds;
+	const boxIds = createMemo(() => {
+		const { index, list } = containment();
+		const inCollapsed = (id) => index.containerOf(id) !== null && collapsedOwner(index.containerOf(id)) !== null;
+		return list.filter((one) => (one.members.length > 0 || one.id === dropTarget()) && !inCollapsed(one.id)).map((one) => one.id);
+	}, [], { equals: sameList });
+	// Stacking (z-index), from the bottom: edges between loose nodes, then each top-level unit in raise
+	// order. A unit is a loose node, or a Container with its box: the box, then its own edge layer, then
+	// its card and its members (each member a unit of its own, so nested boxes stack inside their outer one).
+	const zOrder = createMemo(() => {
+		const { index } = containment();
+		const boxes = new Set(boxIds());
+		const ranks = stack();
+		const byRank = (a, b) => (ranks[a] ?? 0) - (ranks[b] ?? 0);
+		const z = { node: {}, box: {}, edges: {} };
+		let n = 0;
+		const emit = (id) => {
+			if (!boxes.has(id)) return void (z.node[id] = ++n);
+			z.box[id] = ++n;
+			z.edges[id] = ++n;
+			z.node[id] = ++n;
+			index.membersOf(id).sort(byRank).forEach(emit);
+		};
+		read.nodeIds().filter((id) => index.containerOf(id) === null).sort(byRank).forEach(emit);
+		return z;
+	});
+	// The innermost box an edge end sits in (a boxed Container counts as in its own box), or null.
+	const boxOf = (node) => {
+		const boxes = boxIds();
+		const { index } = containment();
+		for (let up = node; up !== null && up !== undefined; up = index.containerOf(up)) if (boxes.includes(up)) return up;
+		return null;
+	};
+	// An edge is drawn in the edge layer of the box of whichever end stacks higher, so it shows over that
+	// box and under that box's nodes; an edge with neither end in a box goes in the bottom layer.
+	const edgeBoxes = createMemo(() => {
+		const { box } = zOrder();
+		const into = new Map();
+		for (const id of edgeIds()) {
+			const edge = read.edge(id);
+			const ends = [boxOf(edge?.from.node), boxOf(edge?.to.node)].filter((one) => one !== null);
+			const top = ends.sort((a, b) => (box[b] ?? 0) - (box[a] ?? 0))[0] ?? null;
+			into.set(top, [...(into.get(top) ?? []), id]);
+		}
+		return into;
+	});
+	const edgesUnder = createMemo(() => edgeBoxes().get(null) ?? [], [], { equals: sameList });
+	const edgesIn = (box) => edgeBoxes().get(box) ?? [];
+	// Both ends hidden in the same collapsed box: nothing to draw.
+	const folded = (id) => {
+		const edge = read.edge(id);
+		const owner = edge && collapsedOwner(edge.from.node);
+		return owner !== null && owner !== undefined && owner === collapsedOwner(edge.to.node);
+	};
 
 	element = h(
 		"div.board",
 		{
-			onPointerDown: onBackgroundDown,
-			onPointerMove: (event) => cursor(toBoard(event.clientX, event.clientY)),
-			onPointerLeave: () => cursor(null),
+			onPointerDown: onBoardDown,
+			onContextMenu,
+			onPointerMove: (event) => {
+				lastPointer = { x: event.clientX, y: event.clientY };
+				cursor(toBoard(event.clientX, event.clientY));
+			},
+			onPointerLeave: () => {
+				lastPointer = null;
+				cursor(null);
+			},
 			onWheel,
 			classList: () => ({
 				"dim-edges": flags().dimEdges,
@@ -943,47 +1327,10 @@ export function Board({ document, components, results, transact, preview, view, 
 			{ style: () => ({ transform: `translate(${pan().x}px, ${pan().y}px) scale(${zoom()})`, "--cursor-interval": `${CURSOR_INTERVAL}ms` }) },
 			// Other people's pointers: placed at Board coordinates, counter-scaled to a constant screen size.
 			h(For, { each: pointerIds }, (id) => CursorView({ pointer: () => pointers().find((one) => one.viewer === id) ?? { name: "", at: { x: 0, y: 0 } }, zoom })),
-			h(For, { each: clusterIds }, (id) =>
-				ClusterView({
-					id,
-					cluster: () => read.cluster(id),
-					position,
-					size,
-					transact,
-					onLabelDown: (event, members) => {
-						event.stopPropagation();
-						select(members);
-						moveSelection(event, members);
-					},
-				})
-			),
 			h(
 				"svg.edges",
 				EdgeMarkers(),
-				h(For, { each: edgeIds }, (id) =>
-					EdgeView({
-						id,
-						edge: () => read.edge(id),
-						route: () => routeOf(id),
-						selected: () => selectedEdges().includes(id),
-						others: () => heldBy("edges", id),
-						hidden: () => !shown(read.edge(id)?.from.node) || !shown(read.edge(id)?.to.node),
-						related: () => [read.edge(id)?.from.node, read.edge(id)?.to.node].some((node) => selectedNodes().includes(node)),
-						onPointerDown: (event) => onEdgeDown(event, id),
-						onPointerMove: (event) => {
-							const rect = element.getBoundingClientRect();
-							setUntieHint(event.altKey && tieOnEdge(id, toBoard(event.clientX, event.clientY)) ? relativePoint({ x: event.clientX, y: event.clientY }, rect) : null);
-						},
-						onPointerLeave: () => setUntieHint(null),
-						onMute: () => run(muteEdges(document(), [id])),
-						marks: () => marksEdge(read.edge(id)),
-						valueHandle: () => {
-							const from = read.edge(id)?.from;
-							return from?.output !== undefined && !!results()[from.node]?.ownHandle?.editOutput;
-						},
-						onMuteHandles: () => run(muteHandles(document(), [id], marksEdge)),
-					})
-				),
+				h(For, { each: edgesUnder }, edgeView),
 				h(For, { each: expressionLinks }, (link) =>
 					h(
 						"g.edge.reference.expression-link",
@@ -1008,6 +1355,23 @@ export function Board({ document, components, results, transact, preview, view, 
 					return h("path.drawing", { classList: () => ({ aimed: !!drawing().target }), d: () => routePath([start(), end()], edgeShape()) });
 				})
 			),
+			h(For, { each: boxIds }, (id) =>
+				ContainerBox({
+					id,
+					rect: () => boxRect(id),
+					z: () => zOrder().box[id] ?? 0,
+					collapsed: () => isCollapsed(id),
+					onToggle: () => toggleCollapsed(id),
+					dropping: () => dropTarget() === id,
+					component: () => components[read.node(id)?.component],
+					selected: () => selectedNodes().includes(id),
+					onHeaderDown: (event) => (raise(id), onTitleDown(event, id)),
+				})
+			),
+			h(For, { each: boxIds }, (id) => {
+				const each = createMemo(() => edgesIn(id), [], { equals: sameList });
+				return h("svg.edges.edges-over", { style: () => ({ "z-index": zOrder().edges[id] ?? 0 }) }, h(For, { each }, edgeView))();
+			}),
 			h(For, { each: () => nodeIds().filter((id) => !isPinned(id)) }, (id) => nodeView(id)),
 			h(Show, { when: band }, () =>
 				h("div.band", {
@@ -1018,11 +1382,12 @@ export function Board({ document, components, results, transact, preview, view, 
 		h(Show, { when: () => tieLine()?.hint }, () => h("div.tie-hint", { style: () => ({ left: `${shiftedPoint(tieLine().screen, 14, 14).x}px`, top: `${shiftedPoint(tieLine().screen, 14, 14).y}px` }) }, () => tieLine().hint)),
 		h(Show, { when: untieHint }, () => h("div.tie-hint", { style: () => ({ left: `${shiftedPoint(untieHint(), 14, 14).x}px`, top: `${shiftedPoint(untieHint(), 14, 14).y}px` }) }, "untie")),
 		h("div.pinned-layer", h(For, { each: pinnedIds }, (id) => nodeView(id))),
+		RadialMenu({ menu: radial }),
 		CommandBar({
 			open: commandBarOpen,
-			setOpen: setCommandBarOpen,
+			setOpen: closeCommandBar,
 			commands,
-			placeholder: () => (commandFrame() ? `Add into ${commandFrame()}: a component with marks…` : "Add a component or run an action…"),
+			placeholder: () => (commandIds() ? "More…" : commandFrame() ? `Add into ${commandFrame()}: a component with marks…` : "Add a component or run an action…"),
 		}),
 		ConnectBar({ nodes: connectBarNodes, close: () => setConnecting(null), connect: connectPorts }),
 		// The Outline takes the Palette's corner in tune mode.
@@ -1182,29 +1547,40 @@ function Palette({ openCommandBar, spotlight = () => null, spotlightLocked = () 
 	);
 }
 
-function ClusterView({ id, cluster, position, size, transact, onLabelDown }) {
-	const members = () => cluster()?.nodes ?? [];
-	const box = () => {
-		const boxes = members().map((node) => ({ ...position(node), ...size(node) }));
-		if (boxes.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
-		const left = Math.min(...boxes.map((b) => b.x)) - CLUSTER_PADDING;
-		const top = Math.min(...boxes.map((b) => b.y)) - CLUSTER_PADDING;
-		const right = Math.max(...boxes.map((b) => b.x + b.width)) + CLUSTER_PADDING;
-		const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + CLUSTER_PADDING;
-		return { x: left, y: top, width: right - left, height: bottom - top };
-	};
-	const rename = () => {
-		const label = prompt("Group label", cluster().label);
-		if (label !== null && label !== cluster().label)
-			transact("rename group", [{ type: "set", path: ["clusters", id, "label"], value: label }]);
-	};
+// The box behind a Container and everything in it: its own card plus every descendant, with padding.
+// Recomputed from live positions, so it grows as members move. `dropping`: a release would add to it.
+// Its header names the Container (icon, id, component) so which node holds the box reads at a
+// glance; pressing the header acts like pressing the Container's title (select, drag), and clicking
+// its icon collapses the box to the header alone (or opens it again).
+function ContainerBox({ id, rect, z, collapsed, onToggle, dropping, component, selected, onHeaderDown }) {
 	return h(
-		"div.cluster",
+		"div.container-box",
 		{
-			style: () => ({ left: `${box().x}px`, top: `${box().y}px`, width: `${box().width}px`, height: `${box().height}px` }),
+			// Tinted like its Container's card (the category background), not a colour of its own.
+			classList: () => ({ "drop-target": dropping(), selected: selected(), collapsed: collapsed(), [`category-${category(component())}`]: true }),
+			style: () => ({ left: `${rect().x}px`, top: `${rect().y}px`, width: `${rect().width}px`, height: `${rect().height}px`, "z-index": z() }),
 		},
-		h("div.cluster-label", { onPointerDown: (event) => onLabelDown(event, members()), onDblClick: rename }, () => cluster()?.label)
+		h(
+			"div.container-header",
+			{ onPointerDown: onHeaderDown },
+			h(
+				"button.container-toggle",
+				{ title: () => (collapsed() ? "Open this Container" : "Collapse this Container"), onPointerDown: (event) => event.stopPropagation(), onClick: onToggle },
+				() => Icon(component(), 24)
+			),
+			h("span.container-name", h("span.node-id", id), h("span.node-component", () => component()?.id ?? ""))
+		)
 	)(); // built here so its effects belong to this For item, not to the insert effect that re-runs on every edit
+}
+
+// The smallest box around the cards of `ids`, plus padding.
+function containerBox(ids, position, size) {
+	const boxes = ids.map((node) => ({ ...position(node), ...size(node) }));
+	const left = Math.min(...boxes.map((b) => b.x)) - CONTAINER_PADDING;
+	const top = Math.min(...boxes.map((b) => b.y)) - CONTAINER_PADDING - CONTAINER_HEADER;
+	const right = Math.max(...boxes.map((b) => b.x + b.width)) + CONTAINER_PADDING;
+	const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + CONTAINER_PADDING;
+	return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
 // The old edge ends: an X where an edge leaves, an open arrow where it arrives. Coloured by .edge-marker.
@@ -1220,16 +1596,19 @@ const MUTE_AT = 0.85;
 const MUTE_HANDLES_AT = 0.77;
 const SQUARE = 8;
 
-function EdgeView({ id, edge, route, selected, others = () => [], hidden = () => false, related, onPointerDown, onPointerMove, onPointerLeave, onMute, marks, valueHandle, onMuteHandles }) {
+function EdgeView({ id, edge, route, stub = () => false, selected, others = () => [], hidden = () => false, related, onPointerDown, onPointerMove, onPointerLeave, onMute, marks, valueHandle, onMuteHandles }) {
 	const locked = () => handlesMuted(edge(), marks());
-	const d = () => routePath(route(), edgeShape(), id);
+	const d = () => (stub() ? `M ${cap0().x} ${cap0().y} L ${cap().x} ${cap().y}` : routePath(route(), edgeShape(), id));
+	const cap0 = () => routeAt(route(), 0, edgeShape(), id);
 	const dot = () => routeAt(route(), MUTE_AT, edgeShape(), id);
+	const cap = () => routeAt(route(), 1, edgeShape(), id);
 	const square = () => routeAt(route(), MUTE_HANDLES_AT, edgeShape(), id);
 	return h(
 		"g.edge",
-		{ classList: () => ({ selected: selected(), related: related(), muted: !!edge()?.muted, "handles-muted": locked(), reference: !!edge()?.reference, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
+		{ classList: () => ({ stub: stub(), selected: selected(), related: related(), muted: !!edge()?.muted, "handles-muted": locked(), reference: !!edge()?.reference, "focus-hidden": hidden() }), onPointerDown, onPointerMove, onPointerLeave },
 		h("path.edge-hit", { d }),
-		h("path.edge-line", { d, style: () => (others().length && !selected() ? { stroke: others()[0] } : {}), "marker-start": "url(#edge-x)", "marker-end": "url(#edge-arrow)" }),
+		h("path.edge-line", { d, style: () => (others().length && !selected() ? { stroke: others()[0] } : {}), "marker-start": "url(#edge-x)", "marker-end": () => (stub() ? null : "url(#edge-arrow)") }),
+		() => stub() && h("circle.stub-cap", { cx: () => cap().x, cy: () => cap().y, r: 3 })(),
 		h(
 			"circle.edge-mute",
 			{
@@ -1255,7 +1634,7 @@ function EdgeView({ id, edge, route, selected, others = () => [], hidden = () =>
 				},
 				h("title", () => locked() ? "unmute Handles: allow edits through this connection" : "mute Handles: keep the connection, but block edits through it")
 			)()
-	)(); // see ClusterView
+	)(); // see ContainerBox
 }
 
 // A tie: a bar across the bundle of edges passing through it (the ends of the bar come from tieLayout).
@@ -1312,6 +1691,10 @@ function fieldEdits({ id, gestures }) {
 function NodeView({
 	id,
 	node,
+	boxed = () => false,
+	collapsedAway = () => false,
+	folded = () => false,
+	onFold = () => {},
 	position,
 	selected,
 	others = () => [],
@@ -1337,6 +1720,7 @@ function NodeView({
 	setView,
 	outgoing,
 	onTitleDown,
+	onRadial = () => {},
 	onResizeDown,
 	onOutputDown,
 	editor,
@@ -1388,6 +1772,8 @@ function NodeView({
 		"div.node",
 		{
 			"data-id": id,
+			// Right-click anywhere on the node (its title handles its own) targets it for the Radial menu.
+			onPointerDown: (event) => event.button === 2 && onRadial(event),
 			classList: () => ({
 				errored: Boolean(result()?.error),
 				selected: selected(),
@@ -1396,6 +1782,12 @@ function NodeView({
 				spotlit: spotlit(),
 				"has-display": Boolean(component()?.display),
 				"is-frame": isCore(node()?.component, "frame"),
+				// A Container drawn with its box: the box's header stands for its title bar, so the card shows only its fields.
+				"container-card": boxed(),
+				// Inside a collapsed Container: hidden (kept laid out, so its size stays measured).
+				"collapsed-away": collapsedAway(),
+				// Folded: only the title bar shows (click the icon to fold or unfold).
+				folded: folded(),
 				// Resized to a width of its own: a Display may then shrink below its default width.
 				sized: node()?.width != null,
 				pinned: pinned(),
@@ -1406,8 +1798,8 @@ function NodeView({
 				top: `${position().y}px`,
 				"z-index": layer(),
 				width: node()?.width == null ? undefined : `${Math.max(MIN_NODE_WIDTH, node().width)}px`,
-				height: node()?.height == null ? undefined : `${Math.max(nodeMinHeight(nodePorts(), node()?.component), node().height)}px`,
-				"min-height": `${nodeMinHeight(nodePorts(), node()?.component)}px`,
+				height: folded() || node()?.height == null ? undefined : `${Math.max(nodeMinHeight(nodePorts(), node()?.component), node().height)}px`,
+				"min-height": folded() ? undefined : `${nodeMinHeight(nodePorts(), node()?.component)}px`,
 				// Others' selections: a ring of each person's colour (mine, when selected, is the red outline).
 				...(others().length ? { outline: selected() ? undefined : `2px solid ${others()[0]}`, "box-shadow": others().map((colour, i) => `0 0 0 ${2 + 3 * i + (selected() ? 3 : 0)}px ${colour}`).join(", ") } : {}),
 			}),
@@ -1415,7 +1807,11 @@ function NodeView({
 		h(
 			"div.node-title",
 			{ onPointerDown: onTitleDown },
-			() => Icon(component(), 32),
+			h(
+				"button.node-fold",
+				{ title: () => (folded() ? "Unfold" : "Fold to the title bar"), onPointerDown: (event) => event.stopPropagation(), onClick: onFold },
+				() => Icon(component(), 32)
+			),
 			h(
 				Show,
 				{

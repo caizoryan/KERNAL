@@ -15,6 +15,7 @@
 import h from "solid-js/h";
 import { createEffect, createMemo, onCleanup } from "solid-js";
 import { hsvToRgb, parseColour, parseTyped, rgbToHsl, rgbToHsv, toHex } from "/core/colour.js";
+import { parseGradient } from "/core/gradient.js";
 
 const GAP = 12;
 const THUMB = 6; // half a slider thumb: its centre stays this far inside each end of the track (style.css)
@@ -213,7 +214,7 @@ export function colourPicker({ value, edit, hsva }) {
 		} else {
 			const current = value();
 			if (current !== last) {
-				const colour = resolve(current);
+				const colour = resolve(parseGradient(current)?.stops[0].colour ?? current); // a gradient opens at its first stop
 				if (colour) adopt(colour);
 				last = current;
 			}
@@ -229,22 +230,25 @@ export function colourPicker({ value, edit, hsva }) {
 export function colourControl(_field, value, edit) {
 	let popover = null;
 	const close = () => popover?.close();
-	const colour = createMemo(() => resolve(value()));
-	const none = () => colour() == null;
+	// A gradient (linear-gradient(...), radial-gradient(...)) is kept as typed: the swatch shows it,
+	// the field holds its text, and the alpha is off. Picking a colour in the popover replaces it.
+	const gradient = createMemo(() => (parseGradient(value()) ? value() : null));
+	const colour = createMemo(() => (gradient() ? null : resolve(value())));
+	const none = () => colour() == null && !gradient();
 
 	const swatch = h("button.swatch", {
 		type: "button",
 		title: () => value() ?? "none",
 		classList: () => ({ "swatch-none": none() }),
-		style: () => ({ background: none() ? "transparent" : checkered(toHex(colour())) }),
+		style: () => ({ background: none() ? "transparent" : gradient() ? `${gradient()}, var(--checker)` : checkered(toHex(colour())) }),
 		onClick: (event) => {
 			if (popover) return close();
 			popover = openPicker({ anchor: event.currentTarget, value, edit, onClose: () => (popover = null) });
 		},
 	})();
 
-	const shownHex = () => (none() ? "" : hexDigits(colour()));
-	const shownAlpha = () => (none() ? "" : percent(colour().a ?? 1));
+	const shownHex = () => (none() ? "" : gradient() ?? hexDigits(colour()));
+	const shownAlpha = () => (none() || gradient() ? "" : percent(colour().a ?? 1));
 	const keys = (event) => {
 		event.stopPropagation(); // typing is not a Board shortcut
 		if (event.key === "Enter") event.currentTarget.blur();
@@ -259,6 +263,7 @@ export function colourControl(_field, value, edit) {
 		onChange: (event) => {
 			const raw = event.currentTarget.value.trim();
 			if (raw === "") return edit(null);
+			if (parseGradient(raw)) return edit(raw);
 			const read = resolve(raw);
 			if (!read) return (event.currentTarget.value = shownHex());
 			// A typed alpha (8 or 4 hex digits) wins; otherwise the alpha shown stays.
@@ -271,7 +276,7 @@ export function colourControl(_field, value, edit) {
 		spellcheck: false,
 		title: "Opacity",
 		value: shownAlpha,
-		disabled: none,
+		disabled: () => none() || !!gradient(),
 		onKeyDown: keys,
 		onChange: (event) => {
 			const next = parseFloat(event.currentTarget.value);

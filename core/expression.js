@@ -13,6 +13,7 @@
 // like `circle-1a2b3c4d`), an output letters, digits and `_`; anything else is quoted: `@"my node".x`.
 
 import { hslToRgb, parseColour, toHex } from "./colour.js";
+import { parseGradient } from "./gradient.js";
 
 export class ExpressionError extends Error {
 	constructor(message, at, reason = "syntax") {
@@ -358,7 +359,7 @@ export function fitExpressionValue(value, kind) {
 		if (typeof value === "string") return { value };
 		return isNumber(value) ? (Number.isFinite(value) ? { value: asText(value) } : { reason: "value" }) : { reason: "kind" };
 	}
-	if (kind === "colour") return typeof value === "string" && (parseColour(value) || /^[a-z]+$/i.test(value.trim())) ? { value } : { reason: "kind" };
+	if (kind === "colour") return typeof value === "string" && (parseColour(value) || parseGradient(value) || /^[a-z]+$/i.test(value.trim())) ? { value } : { reason: "kind" };
 	return { reason: "kind" };
 }
 

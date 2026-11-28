@@ -17,9 +17,10 @@ export function NumberDisplay({ data, result, edit }) {
 		const startX = event.clientX;
 		let value = start;
 		let moved = false;
-		const move = (moved) => {
-			const step = moved.shiftKey ? 0.01 : 1;
-			value = Number((start + Math.round(moved.clientX - startX) * step).toFixed(2));
+		// (The event isn't named `moved`: that shadowed the flag, so release never committed.)
+		const move = (event) => {
+			const step = event.shiftKey ? 0.01 : 1;
+			value = Number((start + Math.round(event.clientX - startX) * step).toFixed(2));
 			moved = true;
 			edit("value", value, true);
 		};

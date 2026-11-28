@@ -149,3 +149,10 @@ test("a group rotates and scales about its origin, which stays put", () => {
 	const box = markBounds(group);
 	assert.deepEqual(Object.fromEntries(Object.entries(box).map(([side, at]) => [side, Math.round(at)])), { left: 30, top: -30, right: 70, bottom: 70 });
 });
+
+test("a group's opacity fades its marks together, and 1 adds nothing", () => {
+	const base = { marks: [[{ type: "rect", x: 0, y: 0, width: 1, height: 1 }]], x: 0, y: 0, rotation: 0, scale: 1, originX: 0, originY: 0 };
+	assert.equal(group.transform({ ...base, opacity: 0.25 }).marks[0].opacity, 0.25);
+	assert.equal("opacity" in group.transform({ ...base, opacity: 1 }).marks[0], false);
+	assert.equal(group.transform({ ...base, opacity: 2 }).marks[0].opacity, undefined, "1 or more adds nothing");
+});

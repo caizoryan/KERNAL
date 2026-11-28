@@ -48,6 +48,7 @@ import { versionStore } from "./component-versions.js";
 import { fingerprint } from "../library/library.js";
 import { previewTime } from "./documents-page.js";
 import { mergeLibraries } from "../library/library-sync.js";
+import { reconcile } from "../core/radial-arrangement.js";
 
 const EVERY_IDLE = 60_000; // ms between rounds while nobody is using this Local server
 const EVERY_ACTIVE = 10_000; // ms between rounds for ACTIVE_FOR after the Worker was last used
@@ -87,6 +88,13 @@ export class AccountSync extends DurableObject {
 	}
 	#set(key, value) {
 		this.#sql.exec("INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value);
+	}
+	// The Radial menu arrangement's local copy: { arrangement|null, updated } or null (worker/radial-menu.js).
+	radialMenu() {
+		return JSON.parse(this.#get("radial-menu") ?? "null");
+	}
+	setRadialMenu(record) {
+		this.#set("radial-menu", JSON.stringify(record));
 	}
 	#doc = (id) => this.env.DOCUMENT.get(this.env.DOCUMENT.idFromName(id));
 	#row = (id) => this.#sql.exec("SELECT seen, shared FROM docs WHERE id = ?", id).toArray()[0] ?? null;
@@ -182,6 +190,7 @@ export class AccountSync extends DurableObject {
 		if (!owned || !shared) return void this.#set("state", "key refused");
 		this.#set("shared", JSON.stringify(shared));
 		this.#set("state", "synced");
+		await this.#syncRadialMenu().catch(() => {}); // tried again next round; the Documents below do not wait on it
 
 		const store = documentStore(this.env);
 		const ownedIds = new Set(owned.map((entry) => entry.id));
@@ -231,6 +240,27 @@ export class AccountSync extends DurableObject {
 			this.#set("library-synced", String(Date.now()));
 		}
 		return true;
+	}
+
+	// The Radial menu arrangement: one GET; the later `updated` wins and is written to the other side. A reset is a record
+	// (arrangement null) like any edit. A local write goes to the cloud, which stamps its own time; that answer is kept
+	// here so the two sides then agree.
+	async #syncRadialMenu() {
+		const response = await cloudFetch(this.env, "/api/radial-menu");
+		if (!response.ok) throw new Error("radial-menu answered " + response.status);
+		const there = await response.json();
+		const cloud = { arrangement: there.isDefault ? null : there.arrangement, updated: there.updated };
+		const here = this.radialMenu();
+		const action = reconcile(here, cloud);
+		if (action === "pull") this.setRadialMenu(cloud);
+		else if (action === "push") {
+			const sent = here.arrangement
+				? await cloudFetch(this.env, "/api/radial-menu", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ arrangement: here.arrangement }) })
+				: await cloudFetch(this.env, "/api/radial-menu", { method: "DELETE" });
+			if (!sent.ok) throw new Error("radial-menu answered " + sent.status); // e.g. 400: kept here, retried
+			const stored = await sent.json();
+			this.setRadialMenu({ arrangement: stored.isDefault ? null : stored.arrangement, updated: stored.updated });
+		}
 	}
 
 	// --- Documents, on demand ---

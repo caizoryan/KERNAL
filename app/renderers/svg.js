@@ -2,18 +2,23 @@
 // The SVG's size is in pt, so an exported file prints at the marks' true size.
 
 import { colour } from "./colour.js";
+import { parseGradient, gradientGeometry } from "../../core/gradient.js";
+import { markBounds } from "../../core/handles.js";
 import { sourceToDataURL, heightOf } from "../../core/bitmap.js";
 import { layoutText } from "./text-layout.js";
 
 const draw = {
-	circle: ({ x, y, radius, ...style }) => element("circle", { cx: x, cy: y, r: radius, ...paint(style) }),
+	circle: (mark) => element("circle", { cx: mark.x, cy: mark.y, r: mark.radius, ...paint(mark, markBounds(mark)) }),
 
-	rect: ({ x, y, width, height, cornerRadius, ...style }) => element("rect", { x, y, width, height, ...(cornerRadius > 0 && { rx: cornerRadius }), ...paint(style) }),
+	rect: (mark) => {
+		const { x, y, width, height, cornerRadius } = mark;
+		return element("rect", { x, y, width, height, ...(cornerRadius > 0 && { rx: cornerRadius }), ...paint(mark, markBounds(mark)) });
+	},
 
-	line: ({ points, stroke, strokeWeight, lineCap, lineJoin }) =>
+	line: (mark) =>
 		element("polyline", {
-			points: points.map((p) => `${p.x},${p.y}`).join(" "),
-			...paint({ fill: null, stroke, strokeWeight, lineCap, lineJoin }),
+			points: mark.points.map((p) => `${p.x},${p.y}`).join(" "),
+			...paint({ ...mark, fill: null }, markBounds(mark)),
 		}),
 
 	quad: ({ points = [], ...style }) =>
@@ -24,22 +29,24 @@ const draw = {
 						.slice(0, 4)
 						.map((p) => `${p.x},${p.y}`)
 						.join(" "),
-					...paint(style),
+					...paint(style, markBounds({ type: "quad", points: points.slice(0, 4) })),
 			  }),
 
 	polygon: ({ points = [], ...style }) =>
-		points.length < 3 ? "" : element("polygon", { points: points.map((p) => `${p.x},${p.y}`).join(" "), ...paint(style) }),
+		points.length < 3 ? "" : element("polygon", { points: points.map((p) => `${p.x},${p.y}`).join(" "), ...paint(style, markBounds({ type: "polygon", points })) }),
 
 	path: ({ d, x = 0, y = 0, ...style }) =>
-		!d ? "" : element("path", { d, ...((x || y) && { transform: `translate(${x} ${y})` }), ...paint(style) }),
+		// The path's own box, before its translate: the gradient sits in the path's user space.
+		!d ? "" : element("path", { d, ...((x || y) && { transform: `translate(${x} ${y})` }), ...paint(style, markBounds({ type: "path", d })) }),
 
 	// One <text> per line, written at the line's baseline (never dominant-baseline, which
 	// browsers and editors read differently). A mark with Runs gets a <tspan> per segment, each
 	// with its own x, font and fill.
 	text: (mark, measure) => {
 		const styled = Array.isArray(mark.runs) && mark.runs.length > 0;
-		return layoutText(mark, measure)
-			.lines.map(({ baseline, segments }) =>
+		const { lines } = layoutText(mark, measure);
+		const box = textBox(mark, lines);
+		return lines.map(({ baseline, segments }) =>
 				element(
 					"text",
 					{
@@ -49,7 +56,7 @@ const draw = {
 						"font-family": mark.fontFamily ?? "sans-serif",
 						...(mark.fontWeight != null && { "font-weight": mark.fontWeight }),
 						...(mark.fontStyle === "italic" && { "font-style": "italic" }),
-						fill: colour(mark.fill) ?? "none",
+						fill: paintOf(mark.fill, box) ?? "none",
 					},
 					styled
 						? segments
@@ -63,7 +70,7 @@ const draw = {
 											"font-family": segment.fontFamily ?? "sans-serif",
 											...(segment.fontWeight != null && { "font-weight": segment.fontWeight }),
 											...(segment.fontStyle === "italic" && { "font-style": "italic" }),
-											fill: colour(segment.fill) ?? "none",
+											fill: paintOf(segment.fill, box) ?? "none",
 										},
 										escape(segment.text)
 									)
@@ -100,16 +107,47 @@ function clipped(clip, children) {
 	return element("clipPath", { id }, shapes) + element("g", { "clip-path": `url(#${id})` }, children);
 }
 
-function paint({ fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle, fillRule }) {
+// `box` is the mark's { left, top, right, bottom } in its own user space, where a gradient fill or
+// stroke is laid.
+function paint({ fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle, fillRule }, box) {
 	const hasStroke = stroke != null && strokeWeight > 0;
 	return {
-		fill: colour(fill) ?? "none",
+		fill: paintOf(fill, box) ?? "none",
 		...(fillRule === "evenodd" && fill != null && { "fill-rule": "evenodd" }),
-		stroke: hasStroke ? colour(stroke) : "none",
+		stroke: hasStroke ? paintOf(stroke, box) : "none",
 		...(lineJoin && { "stroke-linejoin": lineJoin }),
 		...(lineCap && { "stroke-linecap": lineCap }),
 		...(strokeStyle && { "stroke-dasharray": strokeStyle.join(" ") }),
 		...(hasStroke && { "stroke-width": strokeWeight }),
+	};
+}
+
+// A colour as an SVG paint: a CSS colour as it is, a gradient as url(#…) of a gradient element added
+// to the page's defs. A gradient on a mark with no box paints its first stop's colour.
+let gradients = 0;
+let defs = [];
+function paintOf(value, box) {
+	const gradient = parseGradient(value);
+	if (!gradient) return colour(value);
+	if (!box) return gradient.stops[0].colour;
+	const id = `gradient-${++gradients}`;
+	const stops = gradient.stops.map(({ colour: stopColour, offset }) => element("stop", { offset, "stop-color": stopColour })).join("");
+	const geometry = gradientGeometry(gradient, box);
+	defs.push(element(gradient.type === "radial" ? "radialGradient" : "linearGradient", { id, gradientUnits: "userSpaceOnUse", ...geometry }, stops));
+	return `url(#${id})`;
+}
+
+// The box a text's laid-out lines cover: from the first line's top (an em above its baseline) to the
+// last line's baseline, across its segments.
+function textBox(mark, lines) {
+	const size = mark.fontSize ?? 12;
+	const segments = lines.flatMap((line) => line.segments);
+	if (!segments.length) return null;
+	return {
+		left: Math.min(...lines.map((line) => line.x)),
+		right: Math.max(...lines.map((line) => line.x + line.width)),
+		top: lines[0].baseline - size,
+		bottom: lines.at(-1).baseline,
 	};
 }
 
@@ -140,9 +178,13 @@ const estimate = (text, fontString) => text.length * size(fontString) * 0.5;
 estimate.ascent = (fontString) => size(fontString) * 0.8;
 
 export function renderSVG(marks, { width, height, measure = estimate }) {
+	defs = [];
+	const body = drawAll(marks, measure);
+	const head = defs.length ? element("defs", {}, defs.join("")) : "";
+	defs = [];
 	return element(
 		"svg",
 		{ xmlns: "http://www.w3.org/2000/svg", width: `${width}pt`, height: `${height}pt`, viewBox: `0 0 ${width} ${height}` },
-		drawAll(marks, measure)
+		head + body
 	);
 }

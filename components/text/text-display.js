@@ -1,7 +1,7 @@
 // text's Display: the first few characters of its text, in its font, weight and colour, at a fixed
 // size whatever the mark's real size (see ../preview/helpers.js), on the opposite of its colour.
 import h from "solid-js/h";
-import { SIZE, inverse, paint, received } from "../preview/helpers.js";
+import { SIZE, inverse, paint, received, solid } from "../preview/helpers.js";
 
 const SHOWN = 12; // characters shown before the ellipsis
 
@@ -14,8 +14,8 @@ export function TextPreviewDisplay({ data, result }) {
 		style: () => ({
 			"font-family": received(result, data, "fontFamily") || "sans-serif",
 			"font-weight": received(result, data, "weight") ?? undefined,
-			color: paint(received(result, data, "fill")) === "none" ? "transparent" : received(result, data, "fill"),
-			background: inverse(received(result, data, "fill")) ?? undefined,
+			color: paint(received(result, data, "fill")) === "none" ? "transparent" : solid(received(result, data, "fill")),
+			background: inverse(solid(received(result, data, "fill"))) ?? undefined,
 			"font-size": `${SIZE / 2}px`,
 		}),
 	}, text)();

@@ -1,4 +1,4 @@
-import polygonClipping from "../../vendor/polygon-clipping/polygon-clipping.js";
+import { intersect, unionRings } from "../../core/polygon-ops.js";
 import { markShapes } from "../../core/mark-rings.js";
 
 // Pairwise intersections of the shapes wired in, returned as filled vector marks. Paths,
@@ -27,7 +27,7 @@ export function transform({ marks, fill, precision }, data = {}) {
 	const shapes = markShapes(marks, precision).map(({ rings }) => {
 		const points = rings.flat();
 		const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
-		const geometry = rings.length === 1 ? [rings] : polygonClipping.union(...rings.map((ring) => [ring]));
+		const geometry = rings.length === 1 ? [rings] : unionRings(rings);
 		return { geometry, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
 	});
 	const result = [];
@@ -36,7 +36,7 @@ export function transform({ marks, fill, precision }, data = {}) {
 		for (let j = i + 1; j < shapes.length; j++) {
 			const a = shapes[i], b = shapes[j];
 			if (a.maxX <= b.minX || b.maxX <= a.minX || a.maxY <= b.minY || b.maxY <= a.minY) continue;
-			for (const rings of polygonClipping.intersection(a.geometry, b.geometry)) {
+			for (const rings of intersect(a.geometry, b.geometry)) {
 				if (rings.length === 1) {
 					result.push({ type: "polygon", points: rings[0].slice(0, -1).map(([x, y]) => ({ x, y })), fill: next(), stroke: null });
 				} else {

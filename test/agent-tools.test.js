@@ -156,3 +156,23 @@ test("an agent lists Documents and connected viewers, marking the active browser
 	assert.deepEqual(all[1].view, { selection: ["n1"] });
 	assert.deepEqual((await tools.listViewers({ document: "other" })).map((v) => v.viewer), ["tab-b"]);
 });
+
+test("an agent's container edits get the loaded components injected", async () => {
+	const components = { group: { container: "marks", inputs: { marks: {} }, outputs: { out: {} } }, rect: { inputs: {}, outputs: { out: {} } } };
+	const { documents, views } = await setup();
+	await documents.apply("sketch", {
+		name: "seed",
+		author: "tab-1",
+		operations: [
+			{ type: "insert", path: ["nodes", "g"], value: { component: "group", x: 0, y: 0, data: {} } },
+			{ type: "insert", path: ["nodes", "r"], value: { component: "rect", x: 5, y: 5, data: {} } },
+		],
+	});
+	const tools = createTools({ documents, views, listComponents: async () => ({ components }) });
+	await tools.applyTransaction("sketch", { edit: "addToContainer", args: [["r"], "g"] });
+	assert.equal((await documents.read("sketch")).nodes.r.container, "g");
+	await tools.applyTransaction("sketch", { edit: "moveNodes", args: [["g"], 10, 0] });
+	assert.equal((await documents.read("sketch")).nodes.r.x, 15);
+	await tools.applyTransaction("sketch", { edit: "removeFromContainer", args: [["r"]] });
+	assert.equal((await documents.read("sketch")).nodes.r.container, undefined);
+});

@@ -3,25 +3,27 @@
 
 import { heightOf } from "../../core/bitmap.js";
 import { colour } from "./colour.js";
+import { parseGradient, gradientGeometry } from "../../core/gradient.js";
+import { markBounds } from "../../core/handles.js";
 import { layoutText } from "./text-layout.js";
 
 const draw = {
-	circle(ctx, { x, y, radius, ...style }) {
+	circle(ctx, mark) {
 		ctx.beginPath();
-		ctx.arc(x, y, radius, 0, 2 * Math.PI);
-		paint(ctx, style);
+		ctx.arc(mark.x, mark.y, mark.radius, 0, 2 * Math.PI);
+		paint(ctx, mark, undefined, markBounds(mark));
 	},
 
-	rect(ctx, { x, y, width, height, cornerRadius = 0, ...style }) {
+	rect(ctx, mark) {
 		ctx.beginPath();
-		ctx.roundRect(x, y, width, height, cornerRadius);
-		paint(ctx, style);
+		ctx.roundRect(mark.x, mark.y, mark.width, mark.height, mark.cornerRadius ?? 0);
+		paint(ctx, mark, undefined, markBounds(mark));
 	},
 
-	line(ctx, { points, stroke, strokeWeight, lineCap, lineJoin }) {
+	line(ctx, mark) {
 		ctx.beginPath();
-		points.forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-		paint(ctx, { fill: null, stroke, strokeWeight, lineCap, lineJoin });
+		mark.points.forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+		paint(ctx, { ...mark, fill: null }, undefined, markBounds(mark));
 	},
 
 	quad(ctx, { points = [], ...style }) {
@@ -29,7 +31,7 @@ const draw = {
 		ctx.beginPath();
 		points.slice(0, 4).forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
 		ctx.closePath();
-		paint(ctx, style);
+		paint(ctx, style, undefined, markBounds({ type: "quad", points: points.slice(0, 4) }));
 	},
 
 	polygon(ctx, { points = [], ...style }) {
@@ -37,23 +39,32 @@ const draw = {
 		ctx.beginPath();
 		points.forEach(({ x, y }, i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
 		ctx.closePath();
-		paint(ctx, style);
+		paint(ctx, style, undefined, markBounds({ type: "polygon", points }));
 	},
 
 	path(ctx, { d, x = 0, y = 0, ...style }) {
 		if (!d) return;
 		ctx.translate(x, y);
-		paint(ctx, style, new Path2D(d));
+		paint(ctx, style, new Path2D(d), markBounds({ type: "path", d }));
 	},
 
 	text(ctx, mark) {
 		// Lines are laid out on baselines, so draw on the baseline too. Each segment has its own font and fill.
 		ctx.textBaseline = "alphabetic";
-		for (const { baseline, segments } of layoutText(mark, measureWith(ctx)).lines)
+		const { lines } = layoutText(mark, measureWith(ctx));
+		const box = lines.length
+			? {
+					left: Math.min(...lines.map((line) => line.x)),
+					right: Math.max(...lines.map((line) => line.x + line.width)),
+					top: lines[0].baseline - (mark.fontSize ?? 12),
+					bottom: lines.at(-1).baseline,
+			  }
+			: null;
+		for (const { baseline, segments } of lines)
 			for (const { text, x, font: segmentFont, fill } of segments) {
 				if (!text || fill == null) continue;
 				ctx.font = segmentFont;
-				ctx.fillStyle = colour(fill);
+				ctx.fillStyle = style(ctx, fill, box);
 				ctx.fillText(text, x, baseline);
 			}
 	},
@@ -79,19 +90,36 @@ const draw = {
 	},
 };
 
+// A colour as a canvas fill or stroke style: a CSS colour as it is, a gradient laid over `box` (the
+// mark's { left, top, right, bottom } in the current coordinates). A gradient with no box paints its
+// first stop's colour.
+function style(ctx, value, box) {
+	const gradient = parseGradient(value);
+	if (!gradient) return colour(value);
+	if (!box) return gradient.stops[0].colour;
+	const g = gradientGeometry(gradient, box);
+	const made = gradient.type === "radial" ? ctx.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, g.r) : ctx.createLinearGradient(g.x1, g.y1, g.x2, g.y2);
+	for (const { colour: stopColour, offset } of gradient.stops) {
+		try {
+			made.addColorStop(offset, stopColour);
+		} catch {} // a stop colour the browser can't read is left out
+	}
+	return made;
+}
+
 // Paints the current path, or `path` (a Path2D) when given. `fillRule` "evenodd" fills by the
 // even-odd rule (holes where subpaths overlap); otherwise nonzero, as in SVG.
-function paint(ctx, { fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle, fillRule }, path) {
+function paint(ctx, { fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle, fillRule }, path, box) {
 	ctx.lineJoin = lineJoin ?? "miter";
 	ctx.lineCap = lineCap ?? "butt";
 	ctx.setLineDash(strokeStyle ?? []);
 	if (fill != null) {
-		ctx.fillStyle = colour(fill);
+		ctx.fillStyle = style(ctx, fill, box);
 		const rule = fillRule === "evenodd" ? "evenodd" : "nonzero";
 		path ? ctx.fill(path, rule) : ctx.fill(rule);
 	}
 	if (stroke != null && strokeWeight > 0) {
-		ctx.strokeStyle = colour(stroke);
+		ctx.strokeStyle = style(ctx, stroke, box);
 		ctx.lineWidth = strokeWeight;
 		path ? ctx.stroke(path) : ctx.stroke();
 	}

@@ -25,6 +25,9 @@ export const schema = {
 
 export const handles = "level";
 
+// The input nodes dropped into this node's box are wired into (ADR 0032).
+export const container = "marks";
+
 export const inputs = {
 	width: { kind: "number" },
 	height: { kind: "number" },
