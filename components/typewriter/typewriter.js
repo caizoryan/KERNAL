@@ -4,6 +4,12 @@
 // while typing (not before the first character or after the last); empty, there is none. `count`
 // is how many characters are typed. Wire `text` into a text node's `text`.
 //
+// `typed` is the same count with how far the next character is through its turn as a fraction
+// (3.4: three typed, the fourth 40% along), so something downstream can bring a character in
+// gradually (path-text's `typed` and `fade`). `appear` says when a character joins `text`: "typed"
+// once its turn is over (as `count` counts), "typing" as soon as its turn starts, so it is there
+// to fade in while it is being typed.
+//
 // `irregularity` (0–1) types it like a person: at 0 every character takes the same share of
 // `progress`; above it each takes a share drawn at random (from 0.1 to 1.9 times as long at 1), and
 // a word waits a beat before it starts, as if the typist were finding the next keys. Still all typed
@@ -18,6 +24,7 @@ export const schema = {
 	cursor: { kind: "string", default: "" },
 	irregularity: { kind: "number", default: 0, min: 0, max: 1, step: 0.01 },
 	seed: { kind: "number", default: 1, step: 1 },
+	appear: { kind: "choice", options: ["typed", "typing"], default: "typed" },
 };
 
 export const inputs = {
@@ -31,6 +38,7 @@ export const inputs = {
 export const outputs = {
 	text: { kind: "string" },
 	count: { kind: "number" },
+	typed: { kind: "number" },
 };
 
 export function transform(inputs, data = {}) {
@@ -40,8 +48,13 @@ export function transform(inputs, data = {}) {
 	const ends = finishes(characters, Math.min(1, Math.max(0, Number(p.irregularity) || 0)), Number(p.seed) || 0);
 	let count = 0;
 	while (count < characters.length && progress >= ends[count] - 1e-9) count++;
-	const typing = count > 0 && count < characters.length;
-	return { text: characters.slice(0, count).join("") + (typing && p.cursor ? p.cursor : ""), count };
+	// How far the next character is through its turn, which runs from the previous one's end to its own.
+	const start = count > 0 ? ends[count - 1] : 0;
+	const fraction = count < characters.length ? Math.min(1, Math.max(0, (progress - start) / ((ends[count] - start) || 1))) : 0;
+	const typed = count + fraction;
+	const shown = p.appear === "typing" && fraction > 0 ? count + 1 : count;
+	const typing = shown > 0 && shown < characters.length;
+	return { text: characters.slice(0, shown).join("") + (typing && p.cursor ? p.cursor : ""), count, typed };
 }
 
 // The `progress` at which each character has been typed, rising to 1 at the last.

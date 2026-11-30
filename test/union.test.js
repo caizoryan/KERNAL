@@ -67,3 +67,30 @@ test("copies whose edges almost coincide still merge", () => {
 	const d = union.outline(marks, 1);
 	assert.equal(d.match(/M/g).length, 1);
 });
+
+// ---- padding: the merged outline pushed out (or in) by Clipper's offset.
+const padded = (padding, paddingJoin, ...columns) => union.transform({ marks: columns, precision: 1, padding }, { paddingJoin }).marks[0].d;
+
+test("padding pushes the merged outline out by that many points, with sharp corners by default", () => {
+	const d = padded(2, "miter", [rect(0, 0, 10, 10)], [rect(5, 5, 10, 10)]);
+	assert.equal(d.match(/M/g).length, 1);
+	// The L-shaped union (175) grown by 2 on every side, corners kept square: 19 × 19 less the two 5 × 5 notches.
+	assert.ok(Math.abs(Math.abs(area(d)) - (19 * 19 - 2 * 25)) < 0.01, `area ${area(d)}`);
+});
+
+test("round padding rounds the corners it makes, and shapes padded into each other merge", () => {
+	const square = Math.abs(area(padded(2, "miter", [rect(0, 0, 10, 10)])));
+	const round = Math.abs(area(padded(2, "round", [rect(0, 0, 10, 10)])));
+	// Arcs are short straight pieces inside the true circle, so a little under its area.
+	assert.ok(Math.abs(round - (100 + 4 * 10 * 2 + Math.PI * 4)) < 1.5, `round area ${round}`);
+	assert.ok(round < square);
+	assert.equal(padded(2, "miter", [rect(0, 0, 1, 1), rect(4, 0, 1, 1)]).match(/M/g).length, 1, "3 apart, padded 2: they touch and merge");
+});
+
+test("negative padding shrinks the outline, and a ring padded a little keeps its hole", () => {
+	assert.ok(Math.abs(Math.abs(area(padded(-2, "miter", [rect(0, 0, 10, 10)]))) - 36) < 0.01);
+	const ring = [rect(0, 0, 10, 2), rect(0, 8, 10, 2), rect(0, 0, 2, 10), rect(8, 0, 2, 10)];
+	const d = padded(1, "miter", ring);
+	assert.equal(d.match(/M/g).length, 2);
+	assert.ok(Math.abs(Math.abs(area(d)) - (12 * 12 - 4 * 4)) < 0.01, `area ${area(d)}`);
+});

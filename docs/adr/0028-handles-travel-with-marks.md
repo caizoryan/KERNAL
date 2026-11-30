@@ -31,7 +31,7 @@ Every marks input forwards by default, including a clip's or mask's `mask`, glas
 
 ## Consequences
 
-- A function call is a cut-off point: Handles of a Function's body don't leave its calls. Crossing would be cheap, since a call already evaluates its body, but each placement would have to carry that call's own inputs to draw right, and dragging one would edit the body node every call shares. A per-call "show body Handles" switch can be added later.
+- *Superseded by ADR 0034: Handles now leave function calls.* A function call is a cut-off point: Handles of a Function's body don't leave its calls. Crossing would be cheap, since a call already evaluates its body, but each placement would have to carry that call's own inputs to draw right, and dragging one would edit the body node every call shares. A per-call "show body Handles" switch can be added later.
 - Existing Documents move over when they update to the new component versions: the update edit also removes their Handle edges, and undoing it restores them. Until then, a component version that still declares a `handle` port keeps working by its Handle edges and passes on only its own Handle, so nothing shows twice.
 - A node reached through several marks paths shows a Handle at each, as in ADR 0027.
 - Supersedes ADR 0008's explicit Handle edge and ADR 0027's `handle` inputs and outputs. The closures, placements, levels, pass-through and Entering a group stay.

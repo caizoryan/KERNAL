@@ -44,3 +44,35 @@ test("square beads are squares a bead wide, merging where they overlap", () => {
 	const close = pathText.transform({ marks: [text], path: [{ type: "path", d: "M0 100L300 100" }] }, { spacing: 20, offset: 10, orient: "upright", bead: 1.4, beadShape: "square", precision: 1 });
 	assert.equal(close.beads[0].d.match(/M/g).length, 1, "20 apart they merge into one bar");
 });
+
+// ---- fading in: `typed` from a typewriter brings each letter in over its own turn.
+const typedRun = (typed, extra = {}) => pathText.transform({ marks: [text], path: [{ type: "path", d: "M0 100L300 100" }], typed }, { spacing: 40, offset: 10, orient: "upright", bead: 1.4, beadFill: "#ccc", precision: 1, fade: 1, beadIn: "fade", ...extra });
+
+test("with typed wired, the letter being typed fades in and its bead stands apart until whole", () => {
+	// "AB C": A at 0, B at 1, the space at 2, C at 3. typed 3.25: C a quarter through its turn.
+	const out = typedRun(3.25);
+	assert.deepEqual(out.letters.map((m) => m.opacity), [undefined, undefined, 0.25]);
+	assert.equal(out.beads.length, 2, "the strand of A and B, and C's bead on its own");
+	assert.equal(out.beads[1].opacity, 0.25);
+	assert.equal(out.beads[0].opacity, undefined);
+	const whole = typedRun(4);
+	assert.equal(whole.beads.length, 1);
+	assert.ok(whole.letters.every((m) => m.opacity === undefined));
+});
+
+test("beadIn grow merges a growing bead into the strand, and fade 0 or no typed shows letters whole", () => {
+	const grown = typedRun(3.25, { beadIn: "grow" });
+	assert.equal(grown.beads.length, 1);
+	assert.equal(grown.letters[2].opacity, 0.25);
+	assert.ok(typedRun(3.25, { fade: 0 }).letters.every((m) => m.opacity === undefined));
+	assert.ok(run().letters.every((m) => m.opacity === undefined));
+	const half = typedRun(3.25, { fade: 0.5 });
+	assert.equal(half.letters[2].opacity, 0.5, "fade 0.5: in by halfway through its turn");
+});
+
+test("beadIn static shows each letter and bead whole the moment it is typed, typed wired or not", () => {
+	const out = typedRun(3.25, { beadIn: "static" });
+	assert.equal(out.beads.length, 1);
+	assert.ok(out.letters.every((m) => m.opacity === undefined));
+	assert.equal(out.beads[0].opacity, undefined);
+});
