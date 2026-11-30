@@ -71,3 +71,15 @@ test("the gradient component outputs a gradient its renderers can read", async (
 	assert.deepEqual(parseGradient(run({ via: "red", viaAt: 30 })).stops.map((s) => s.offset), [0, 0.3, 1]);
 	assert.equal(run({ via: "red", viaAt: 50 }), "linear-gradient(90deg, #264653, red, #e9c46a)");
 });
+
+test("the gradient component takes any number of middle stops, set in order of position", async () => {
+	const gradient = await import("../components/gradient/gradient.js");
+	const { evaluate } = await import("../core/evaluate.js");
+	const run = (data) => evaluate({ nodes: { g: { component: "gradient", data } }, edges: {} }, { gradient }).g.outputs.gradient;
+	const out = run({ from: "white", to: "black", via: "red", viaAt: 30, stops: [{ colour: "blue", at: 70 }, { colour: "green", at: 10 }, { at: 40 }] });
+	assert.equal(out, "linear-gradient(90deg, white, green 10%, red 30%, blue 70%, black)");
+	assert.deepEqual(parseGradient(out).stops.map((s) => s.offset), [0, 0.1, 0.3, 0.7, 1]);
+	// Stops alone, without via; a missing position is halfway, kept explicit when there are several.
+	assert.equal(run({ from: "white", to: "black", stops: [{ colour: "red" }, { colour: "blue", at: 80 }] }), "linear-gradient(90deg, white, red 50%, blue 80%, black)");
+	assert.equal(run({ from: "white", to: "black", stops: [{ colour: "red" }] }), "linear-gradient(90deg, white, red, black)");
+});

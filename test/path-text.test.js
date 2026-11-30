@@ -35,3 +35,12 @@ test("tangent turns each letter with the path", () => {
 	assert.equal(turned.letters[0].rotation, 90);
 	assert.equal(turned.beads.length, 0);
 });
+
+test("square beads are squares a bead wide, merging where they overlap", () => {
+	const squares = pathText.transform({ marks: [text], path: [{ type: "path", d: "M0 100L300 100" }] }, { spacing: 40, offset: 10, orient: "upright", bead: 1.4, beadShape: "square", beadFill: "#ccc", precision: 1 });
+	const outlines = squares.beads[0].d.split("M").filter(Boolean);
+	assert.equal(outlines.length, 3, "40 apart, 28-wide squares stand apart");
+	assert.equal(outlines[0].split("L").length, 4, "each a four-cornered outline");
+	const close = pathText.transform({ marks: [text], path: [{ type: "path", d: "M0 100L300 100" }] }, { spacing: 20, offset: 10, orient: "upright", bead: 1.4, beadShape: "square", precision: 1 });
+	assert.equal(close.beads[0].d.match(/M/g).length, 1, "20 apart they merge into one bar");
+});

@@ -15,7 +15,9 @@ import { unionRings } from "../../core/polygon-ops.js";
 // Each line is `leading` points below the last. A line's band (its em box, `offset` taller above
 // and below) is cut by the shapes into gaps; gaps narrower than `minWidth` are skipped, and the rest
 // fill left to right with whole words, each gap one text mark (aligned in its gap by `align`).
-// A word wider than every gap is set alone in the widest gap of the line rather than lost. Text
+// A word wider than every gap is set alone in the widest gap of the line rather than lost.
+// With `break` set to `letters` the lines break between any two letters instead, filling each gap
+// to its edge (spaces at a gap's ends are dropped). Text
 // that does not fit is dropped. Widths are measured with the browser's canvas (estimated at half
 // an em per character elsewhere), like the renderers, so lines break where they draw.
 
@@ -26,6 +28,7 @@ export const schema = {
 	mode: { kind: "choice", options: ["around", "inside"], default: "around" },
 	offset: { kind: "number", default: 8, min: 0 },
 	minWidth: { kind: "number", default: 16, min: 0 },
+	break: { kind: "choice", options: ["words", "letters"], default: "words" },
 	precision: { kind: "number", default: 1, min: 0.05 },
 	text: { kind: "string", default: "", multiline: true, group: "typography" },
 	fontSize: { kind: "number", default: null, min: 0, group: "typography" },
@@ -47,6 +50,7 @@ export const inputs = {
 	marks: { kind: "marks", collect: true, handles: false },
 	text: { kind: "string" },
 	mode: { kind: "choice" },
+	break: { kind: "choice" },
 	offset: { kind: "number" },
 	x: { kind: "number" },
 	y: { kind: "number" },
@@ -219,9 +223,10 @@ export function gaps(rings, top, bottom, { mode, offset = 0, left = -Infinity, r
 
 // ---- setting the lines
 
-// The words and paragraph breaks of the source: { start, end } with `break` for a newline.
-function tokens(source) {
-	return [...source.matchAll(/\n|[^ \n]+/g)].map((m) => ({ start: m.index, end: m.index + m[0].length, break: m[0] === "\n" }));
+// The words (or, by letters, each letter) and paragraph breaks of the source: { start, end } with
+// `break` for a newline. Spaces are never tokens, so a line never starts or ends on one.
+function tokens(source, letters = false) {
+	return [...source.matchAll(letters ? /\n|[^ \n]/gu : /\n|[^ \n]+/g)].map((m) => ({ start: m.index, end: m.index + m[0].length, break: m[0] === "\n" }));
 }
 
 export function wrap(story, p, measure = estimate) {
@@ -254,7 +259,7 @@ export function wrap(story, p, measure = estimate) {
 		bottom = top + Math.max(0, Number(p.height) || 0);
 	}
 
-	const words = tokens(source);
+	const words = tokens(source, p.break === "letters");
 	const marks = [];
 	let next = 0; // the next token to set
 	for (let lineTop = top; lineTop + fontSize <= bottom + 1e-9 && next < words.length; lineTop += leading) {

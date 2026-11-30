@@ -29,6 +29,9 @@ export const EDITS = {
 	renameNode: (document, components, ...args) => renameNode(document, ...args),
 };
 
+// The edits look components up by the name a node gives (e.g. "core/group"); a catalog lists them.
+const byName = (components) => (Array.isArray(components) ? Object.fromEntries(components.map((component) => [component.id, component])) : components);
+
 // `listComponents(name)` answers { components, failures }. `views.get` and `views.all`, and
 // `results.viewers`, may answer directly or with a promise.
 // `library` (optional) is the Account's
@@ -48,7 +51,7 @@ export function createAgentTools({ documents, views, listComponents, results, li
 			let rename;
 			if (edit !== undefined) {
 				if (!Object.hasOwn(EDITS, edit)) throw new Error(`unknown edit "${edit}"; one of ${Object.keys(EDITS).join(", ")}`);
-				const components = (await listComponents?.(name))?.components;
+				const components = byName((await listComponents?.(name))?.components);
 				const built = EDITS[edit](await documents.read(name), components, ...args);
 				transactionName ??= built.name;
 				operations = built.operations;

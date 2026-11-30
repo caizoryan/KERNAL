@@ -95,6 +95,22 @@ _Avoid_: child handle, inner handle, layer
 Double-clicking a selected group (or a Frame wired into this one) selects whichever of its Nested Handles' nodes is under the pointer, one level down. While something inside a group is selected, clicks pick among that group's Nested Handles first, then among the levels above; the Frame outlines each entered group faintly. Esc selects the group one level up, and clears the selection at the top. Nothing about it is stored: how deep a viewer is follows from the selection.
 _Avoid_: drill down, deep select, layers
 
+**Point editing**:
+Changing a path's or polygon's shape by hand, in a path node or in a path, polygon or polyline element of an svg node: moving Anchors and Control points, adding a point on a segment and removing points, turning an Anchor between corner and smooth (paths only), selecting several points to move or remove together, and drawing new paths or closing and opening them with the pen. Double-clicking a path enters it; Esc steps back out. Nothing about it happens while the path's source is wired.
+_Avoid_: vertex editing, node editing (a Node is something else)
+
+**Anchor**:
+A point a path passes through. A smooth Anchor's two Control points stay in line; a corner Anchor's move on their own or are absent.
+_Avoid_: vertex, node
+
+**Control point**:
+A point that pulls a curve segment of a path toward it without the path passing through it.
+_Avoid_: handle (a Handle is something else), tangent
+
+**SVG element**:
+One shape in an svg node's drawing (a path, rect, circle, line, polygon…). Once the svg node is entered, by double-clicking it as a group is entered, its elements can be selected, moved and deleted one by one; only paths, polygons and polylines go on into Point editing.
+_Avoid_: layer, child, shape
+
 **Group move**:
 Dragging one selected node's Handle in a Frame moves every selected node whose movable Handle reaches that Frame, as one edit. Each moves as far as its Handles can edit; the rest stays put. Resizing is never grouped. ⇧ keeps it horizontal or vertical.
 _Avoid_: multi-drag, group drag (a group is a mark)

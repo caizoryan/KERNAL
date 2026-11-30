@@ -321,8 +321,14 @@ export function Board({ document, components, results, transact, preview, view, 
 		for (let up = id; up !== null; up = index.containerOf(up)) if (isCollapsed(up) && index.membersOf(up).length) owner = up;
 		return owner;
 	};
+	// A Container's box, from what shows inside it: its own card, each direct member's card (a folded
+	// node measures as its title bar), and for a member that is itself a Container, that member's box
+	// (just its header when collapsed), worked out the same way. Nodes hidden in a collapsed box keep
+	// their full size on the Board, so they must not count.
 	const boxRect = (id) => {
-		const full = containerBox([id, ...containment().index.descendantsOf(id)], position, size);
+		const { index } = containment();
+		const rects = [{ ...position(id), ...size(id) }, ...index.membersOf(id).map((member) => (index.membersOf(member).length ? boxRect(member) : { ...position(member), ...size(member) }))];
+		const full = boxAround(rects);
 		return isCollapsed(id) ? { x: full.x, y: full.y, width: COLLAPSED_WIDTH, height: COLLAPSED_HEIGHT } : full;
 	};
 	// A folded node (any node but a Container with a box, which collapses its box instead) shows only its
@@ -506,7 +512,8 @@ export function Board({ document, components, results, transact, preview, view, 
 		for (const { id } of list) {
 			if (dragged.has(id)) continue;
 			if (index.containerOf(id) !== null && collapsedOwner(index.containerOf(id)) !== null) continue; // hidden in a collapsed box
-			const box = isCollapsed(id) && index.membersOf(id).length ? boxRect(id) : containerBox([id, ...index.descendantsOf(id).filter((node) => !dragged.has(node))], position, size);
+			const draggingOut = index.descendantsOf(id).some((node) => dragged.has(node));
+			const box = draggingOut ? containerBox([id, ...index.descendantsOf(id).filter((node) => !dragged.has(node) && collapsedOwner(node) === null)], position, size) : boxRect(id);
 			const inside = point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
 			if (inside && box.width * box.height <= hitArea) [hit, hitArea] = [id, box.width * box.height];
 		}
@@ -1575,7 +1582,11 @@ function ContainerBox({ id, rect, z, collapsed, onToggle, dropping, component, s
 
 // The smallest box around the cards of `ids`, plus padding.
 function containerBox(ids, position, size) {
-	const boxes = ids.map((node) => ({ ...position(node), ...size(node) }));
+	return boxAround(ids.map((node) => ({ ...position(node), ...size(node) })));
+}
+
+// The box around `boxes` (each { x, y, width, height }): padding on every side, and room for the header on top.
+function boxAround(boxes) {
 	const left = Math.min(...boxes.map((b) => b.x)) - CONTAINER_PADDING;
 	const top = Math.min(...boxes.map((b) => b.y)) - CONTAINER_PADDING - CONTAINER_HEADER;
 	const right = Math.max(...boxes.map((b) => b.x + b.width)) + CONTAINER_PADDING;

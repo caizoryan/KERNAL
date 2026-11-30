@@ -106,6 +106,8 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 			if (!event.altKey || event.button !== 0 || !editor?.duplicateBelow) return;
 			// A text node being edited keeps its presses for the editor.
 			if (event.target.closest?.("[data-editing]")) return;
+			// ⌥ in a point editor (path / svg) breaks a mirror or pulls a control out: it is the editor's.
+			if (event.target.closest?.(".point-editor")) return;
 			const node = event.target.closest?.("[data-handle-node]")?.dataset.handleNode;
 			if (!node) return;
 			event.preventDefault();

@@ -1,6 +1,7 @@
 import { loadDisplay } from "../../core/display.js";
-import { drag, markBounds, mountBox, moveXY } from "../../core/handles.js";
-import { movePathPoint, pathHandles, scalePath } from "../../core/path-edit.js";
+import { markBounds, mountBox, moveXY } from "../../core/handles.js";
+import { scalePath } from "../../core/path-edit.js";
+import { mountPointEditor } from "../../core/point-editor.js";
 // A path mark: an SVG path `d` (any of M L H V C S Q T A Z, absolute or relative), drawn moved by
 // (x, y). It fills, strokes, or both: arcs, curves and stepped outlines that circles, rects and
 // polygons cannot make.
@@ -74,7 +75,7 @@ export function resizedPath(origin, grip, dx, dy, wired, uniform = false) {
 // The Handle (ADR 0008; movable, ADR 0012): a box over the path's points (endpoints and control points) that moves
 // `x`/`y` and resizes from its grips (resizedPath). Double-clicking the box
 // turns on point editing: a dot on each anchor (round) and curve control point (square) drags that
-// point, rewriting `d` absolute; double-click again, or Escape, to go back. Wired fields are left alone.
+// point, rewriting `d` absolute (core/point-editor.js has the full set: add, remove, smooth, pen); Escape goes back. Wired fields are left alone.
 // Movable (ADR 0012): the pure `move` always moves `x`/`y`; only the mounted box's body drag is
 // disabled while point editing, since that state lives in `mount`.
 const handle = (mark) => ({
@@ -100,37 +101,32 @@ const handle = (mark) => ({
 				resize: (grip) => (origin, dx, dy, event) => resizedPath(origin, grip, dx, dy, wired(), event?.shiftKey),
 			},
 		);
-		const dots = document.createElement("div");
-		dots.className = "handle-dots path-points";
-		root.append(box, dots);
+		root.append(box);
 
+		// Point editing (core/point-editor.js): mounted while editing, gone when it ends.
+		let editor = null;
 		const setEditing = (on) => {
 			editing = on && !wired().includes("d");
 			root.classList.toggle("editing", editing);
+			if (editing && !editor) {
+				editor = mountPointEditor(
+					{ ...ctx, current },
+					{
+						kind: "path",
+						get: () => String(current().d ?? ""),
+						set: (d, live) => ctx.edit({ d }, live),
+						toFrame: (p) => ({ x: p.x + (current().x ?? 0), y: p.y + (current().y ?? 0) }),
+						readOnly: () => wired().includes("d"),
+						onExit: () => setEditing(false),
+					},
+				);
+				root.append(editor);
+			} else if (!editing && editor) {
+				editor.api.destroy();
+				editor = null;
+			}
 		};
 		box.addEventListener("dblclick", (event) => (event.stopPropagation(), setEditing(!editing)));
-		const onKey = (event) => editing && event.key === "Escape" && (event.stopPropagation(), setEditing(false));
-		addEventListener("keydown", onKey, true);
-		ctx.cleanup(() => removeEventListener("keydown", onKey, true));
-
-		ctx.track(() => {
-			const { d = "", x = 0, y = 0 } = current();
-			const points = pathHandles(d);
-			while (dots.children.length > points.length) dots.lastChild.remove();
-			points.forEach((point, i) => {
-				let dot = dots.children[i];
-				if (!dot) {
-					dot = document.createElement("div");
-					dot.addEventListener("pointerdown", (event) =>
-						drag(event, { ...ctx, current }, (origin, dx, dy) => ({ d: movePathPoint(origin.d, dot.point, dx, dy) })),
-					);
-					dots.append(dot);
-				}
-				dot.point = point;
-				dot.className = `handle-dot path-${point.kind}`;
-				Object.assign(dot.style, { left: `${x + point.x}px`, top: `${y + point.y}px` });
-			});
-		});
 		return root;
 	},
 });

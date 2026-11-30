@@ -3085,13 +3085,34 @@ a.icon-button:hover {
 .name-preview { box-sizing: border-box; max-width: calc(100% - 16px); width: fit-content; margin: 8px; padding: 0 8px; background: var(--paper); color: var(--paper-ink); border: 1px solid var(--line); font-size: 20px; overflow-wrap: anywhere; }
 .name-preview.unnamed { opacity: 0.4; }
 
-/* path's Handle: point dots show only while editing (double-click the box). */
-.path-handle .path-points { display: none; }
-.path-handle.editing .path-points { display: block; }
+/* The shared point editor (core/point-editor.js), used by path's Handle (double-click the box) and svg's (level 3).
+   Anchors are round dots, control points square ones joined to their anchor by a line; selected points fill in. */
 .path-handle.editing .handle-box { border-style: dashed; }
 .path-handle.editing .handle-grip { display: none; }
-.handle-dot.path-control { width: 8px; height: 8px; margin: -4px; border-radius: 0; }
+.point-editor { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible; }
+.point-catcher { position: absolute; touch-action: none; cursor: crosshair; }
+.point-editor.pen .point-catcher { cursor: crosshair; }
+.point-editor.readonly { pointer-events: none; }
+.point-editor.readonly .point-dots { opacity: 0.6; }
+.frame .point-lines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; background: none; }
+.point-lines line { stroke: var(--blue); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.point-lines line.rubber { stroke-dasharray: 4 3; opacity: 0.7; }
+.point-marquee { position: absolute; box-sizing: border-box; pointer-events: none; border: calc(var(--rule) / var(--handle-scale, 1)) dashed var(--blue); background: color-mix(in srgb, var(--blue) 10%, transparent); }
+.point-marquee[hidden] { display: none; }
+.handle-dot.path-control { width: calc(8px / var(--handle-scale, 1)); height: calc(8px / var(--handle-scale, 1)); margin: calc(-4px / var(--handle-scale, 1)); border-radius: 0; }
+.handle-dot.path-anchor.selected, .handle-dot.path-control.selected { background: var(--blue); }
+/* svg's Handle: level 1 is the box; from level 2 (entered) the box turns dashed and its grips and rotate dot go. */
+.svg-handle:not(.level-1) > .handle-box { border-style: dashed; }
+.svg-handle:not(.level-1) .handle-grip, .svg-handle:not(.level-1) > .handle-dots { display: none; }
+.svg-elements { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible; }
+.svg-catcher { position: absolute; box-sizing: border-box; touch-action: none; }
+.frame .svg-outlines { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; background: none; pointer-events: none; }
+.svg-element { fill: transparent; stroke: var(--blue); stroke-opacity: 0.35; stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: all; cursor: pointer; }
+.svg-element:hover { stroke-opacity: 0.7; }
+.svg-element.selected { stroke-opacity: 1; stroke-width: 2px; fill: color-mix(in srgb, var(--blue) 12%, transparent); cursor: move; }
+.svg-handle.readonly .svg-element { cursor: default; }
 .columns-handle .handle-grip { display: none; }
+.path-handle.editing .handle-dot-rotate { display: none; }
 .handle-dot-rotate { cursor: grab; }
 .handle-dot-rotate:active { cursor: grabbing; }
 /* Figma's spacing handles: a bar in each gap, the gap striped pink while hovered or dragged, and the value under it. */
@@ -3106,6 +3127,11 @@ a.icon-button:hover {
 .columns-handle.reordering .columns-gaps { display: none; }
 .columns-ghost { position: absolute; box-sizing: border-box; background: rgb(255 0 0 / 0.25); pointer-events: none; }
 .columns-landing { position: absolute; box-sizing: border-box; border: calc(2px / var(--handle-scale, 1)) solid #ff1a1a; box-shadow: 0 0 calc(6px / var(--handle-scale, 1)) #ff1a1a; pointer-events: none; }
+/* rows: the same handle turned on its side. */
+.rows-gap { cursor: ns-resize; }
+.rows-gap .columns-gap-bar { width: calc(var(--unit) * 14); height: calc(var(--unit) * 2); }
+.rows-gap .columns-gap-value { left: 100%; top: 50%; transform: translateY(-50%); margin: 0 0 0 calc(var(--unit) * 6); }
+.columns-grip.rows-grip { width: calc(var(--unit) * 10); height: calc(var(--unit) * 22); transform: translate(calc(-100% - var(--unit) * 4), -50%); }
 
 /* ---- tiny-stroke: a square to draw in, its strokes listed beside it */
 

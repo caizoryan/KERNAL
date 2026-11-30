@@ -3,16 +3,18 @@
 //   the gradient over the checkerboard; for a linear one, a dial from its centre: drag the knob round
 //   to set `angle` (⇧ snaps to 15°)
 //   Linear / Radial, and the angle typed in
-//   a bar with the stops on it: from at the left, to at the right, via where `viaAt` puts it. Click a
-//   stop to pick it, drag via along the bar, double-click the bar to add via there, × drops it
+//   a bar with the stops on it: from at the left, to at the right, via where `viaAt` puts it and each
+//   of `stops` at its `at`. Click a stop to pick it, drag a middle one along the bar, double-click the
+//   bar to add a stop there (via first, then onto `stops`), × drops the picked middle stop
 //   the colour picker (app/colour-picker.js) for the picked stop
 //
 // It shows what the node evaluated with, wired inputs and all; a wired field takes no edit (its stop
 // can be picked to see it, but the picker is dimmed). Drags show live and are one edit when they end.
 
 import h from "solid-js/h";
-import { createEffect, createSignal, untrack } from "solid-js";
+import { createEffect, createSignal, untrack, Index } from "solid-js";
 import { colourPicker, checkered } from "/app/colour-picker.js";
+import { middleStops } from "./gradient-stops.js";
 
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 const present = (value) => value != null && value !== "";
@@ -47,13 +49,26 @@ export function GradientDisplay({ data, result, editFields }) {
 
 	const type = () => (value("type") === "radial" ? "radial" : "linear");
 	const angle = () => (Number.isFinite(Number(value("angle"))) ? Number(value("angle")) : 90);
-	const viaAt = () => clamp(present(value("viaAt")) && Number.isFinite(Number(value("viaAt"))) ? Number(value("viaAt")) : 50, 0, 100);
 	const hasVia = () => present(value("via"));
+	const extra = () => (Array.isArray(value("stops")) ? value("stops") : []);
 	const shown = () => result()?.outputs?.gradient;
+	const percent = (v) => clamp(present(v) && Number.isFinite(Number(v)) ? Number(v) : 50, 0, 100);
 
-	// The stop picked for the colour picker: "from", "via" or "to".
+	// A stop is "from", "to", "via" or an index into `stops`. Its colour, position and edits:
+	const isMiddle = (key) => key === "via" || typeof key === "number";
+	const exists = (key) => (key === "via" ? hasVia() : typeof key === "number" ? key < extra().length : true);
+	const colourOf = (key) => (typeof key === "number" ? extra()[key]?.colour : value(key));
+	const atOf = (key) => (key === "via" ? percent(value("viaAt")) : typeof key === "number" ? percent(extra()[key]?.at) : key === "to" ? 100 : 0);
+	const freeColour = (key) => free(typeof key === "number" ? "stops" : key);
+	const freeAt = (key) => free(key === "via" ? "viaAt" : "stops");
+	const editStop = (index, change, live) => set("stops", extra().map((stop, i) => (i === index ? { ...stop, ...change } : stop)), live);
+	const setColour = (key, hex, live) => (typeof key === "number" ? editStop(key, { colour: hex }, live) : set(key, hex, live));
+	const setAt = (key, at, live) => (key === "via" ? set("viaAt", at, live) : editStop(key, { at }, live));
+	const label = (key) => (typeof key === "number" ? `stop ${key + 1}` : key);
+
+	// The stop picked for the colour picker; one that has gone falls back to from.
 	const [picked, setPicked] = createSignal("from");
-	const pickedField = () => (picked() === "via" && !hasVia() ? "from" : picked());
+	const pickedField = () => (exists(picked()) ? picked() : "from");
 
 	// ---- the gradient and its dial
 	const SVG = "http://www.w3.org/2000/svg";
@@ -122,11 +137,16 @@ export function GradientDisplay({ data, result, editFields }) {
 	});
 
 	// ---- the stop bar
+	// Every stop in order along the bar, as CSS stops.
+	const cssStops = () => {
+		const middle = middleStops({ via: value("via"), viaAt: value("viaAt"), stops: extra() }).map((stop) => `${stop.colour} ${stop.at}%`);
+		return [present(value("from")) ? `${value("from")} 0%` : null, ...middle, present(value("to")) ? `${value("to")} 100%` : null].filter(present);
+	};
 	const bar = h("div.gradient-stops-bar", {
-		title: "Double-click to add a middle stop",
+		title: "Double-click to add a stop",
 		style: () => {
-			const stops = [value("from"), hasVia() ? `${value("via")} ${viaAt()}%` : null, value("to")].filter(present);
-			return { background: stops.length > 1 ? `linear-gradient(to right, ${stops.join(", ")}), var(--checker)` : stops.length ? checkered(stops[0]) : "var(--checker)" };
+			const stops = cssStops();
+			return { background: stops.length > 1 ? `linear-gradient(to right, ${stops.join(", ")}), var(--checker)` : stops.length ? checkered(stops[0].replace(/ [\d.]+%$/, "")) : "var(--checker)" };
 		},
 	})();
 	const fraction = (event) => {
@@ -135,21 +155,34 @@ export function GradientDisplay({ data, result, editFields }) {
 	};
 	bar.addEventListener("dblclick", (event) => {
 		event.stopPropagation();
-		if (hasVia() || !free("via")) return;
 		const at = Math.round(fraction(event) * 100);
-		// A new middle stop starts as the colour already there, so the gradient looks unchanged.
-		const fields = { via: midColour(at / 100) };
-		if (free("viaAt")) fields.viaAt = at;
-		editFields(fields, false);
-		setPicked("via");
+		// A new stop starts as the colour already there, so the gradient looks unchanged.
+		const colour = colourAt(at / 100);
+		if (!hasVia() && free("via")) {
+			const fields = { via: colour };
+			if (free("viaAt")) fields.viaAt = at;
+			editFields(fields, false);
+			setPicked("via");
+		} else if (free("stops")) {
+			set("stops", [...extra(), { colour, at }], false);
+			setPicked(extra().length); // read before the edit lands: the new stop's index
+		}
 	});
-	// The colour of the from–to gradient at `t`, as #rrggbb (via is unset when this runs).
-	const midColour = (t) => {
+	// The colour of the bar's gradient at `t`, as #rrggbb.
+	const colourAt = (t) => {
 		const ctx = globalThis.document.createElement("canvas").getContext("2d");
-		const grad = ctx.createLinearGradient(0, 0, 100, 0);
-		grad.addColorStop(0, value("from") ?? "#000");
-		grad.addColorStop(1, value("to") ?? "#fff");
-		ctx.fillStyle = grad;
+		ctx.fillStyle = "#000";
+		const stops = cssStops();
+		if (stops.length > 1) {
+			const grad = ctx.createLinearGradient(0, 0, 100, 0);
+			for (const stop of stops) {
+				const [, colour, at] = stop.match(/^(.*) ([\d.]+)%$/);
+				try {
+					grad.addColorStop(Number(at) / 100, colour);
+				} catch {}
+			}
+			ctx.fillStyle = grad;
+		} else if (stops.length) ctx.fillStyle = stops[0].replace(/ [\d.]+%$/, "");
 		ctx.fillRect(0, 0, 100, 1);
 		const [r, g, b] = ctx.getImageData(Math.min(99, Math.round(t * 100)), 0, 1, 1).data;
 		return `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
@@ -157,48 +190,56 @@ export function GradientDisplay({ data, result, editFields }) {
 
 	// A place on the bar, which sits inside the stops' 8px side padding (style.css).
 	const along = (percent) => `calc(8px + (100% - 16px) * ${percent / 100})`;
-	const marker = (field, left) => {
+	const marker = (key) => {
 		const element = h("button.gradient-stop", {
 			type: "button",
-			title: field,
-			classList: () => ({ active: pickedField() === field, empty: !present(value(field)), "is-wired": !free(field) }),
-			style: () => ({ left: along(left()), background: present(value(field)) ? checkered(value(field)) : "var(--checker)" }),
+			title: label(key),
+			classList: () => ({ active: pickedField() === key, empty: !present(colourOf(key)), "is-wired": !freeColour(key) }),
+			style: () => ({ left: along(atOf(key)), background: present(colourOf(key)) ? checkered(colourOf(key)) : "var(--checker)" }),
 		})();
 		follow(element, (event, live) => {
-			setPicked(field);
-			if (field !== "via" || !free("viaAt")) return live ? false : undefined;
+			setPicked(key);
+			if (!isMiddle(key) || !freeAt(key)) return live ? false : undefined;
 			if (live && event.type === "pointerdown") return true;
-			set("viaAt", Math.round(fraction(event) * 100), live);
+			setAt(key, Math.round(fraction(event) * 100), live);
 		});
 		return element;
 	};
-	const fromMarker = marker("from", () => 0);
-	const toMarker = marker("to", () => 100);
-	const viaMarker = marker("via", viaAt);
-	const removeVia = h("button.gradient-stop-remove", {
+	// × under the picked middle stop drops it.
+	const removePicked = () => {
+		const key = untrack(pickedField);
+		if (key === "via") set("via", null, false);
+		else if (typeof key === "number") set("stops", extra().filter((_, i) => i !== key), false);
+		setPicked("from");
+	};
+	const removeButton = h("button.gradient-stop-remove", {
 		type: "button",
-		title: "Remove the middle stop",
-		style: () => ({ left: along(viaAt()) }),
-		disabled: () => !free("via"),
+		title: "Remove this stop",
+		style: () => ({ left: along(atOf(pickedField())) }),
+		disabled: () => !freeColour(pickedField()),
 		onPointerDown: (event) => event.stopPropagation(),
-		onClick: () => {
-			set("via", null, false);
-			setPicked("from");
-		},
-	}, "×");
-	const stops = h("div.gradient-stops", [bar, fromMarker, toMarker, () => (hasVia() ? [viaMarker, removeVia] : null)]);
+		onClick: removePicked,
+	}, "×")();
+	const stops = h("div.gradient-stops", [
+		bar,
+		marker("from"),
+		marker("to"),
+		() => (hasVia() ? marker("via") : null),
+		h(Index, { each: extra }, (_, index) => marker(index)),
+		() => (isMiddle(pickedField()) ? removeButton : null),
+	]);
 
 	// ---- the colour picker for the picked stop
 	const picker = colourPicker({
-		value: () => value(pickedField()) ?? null,
-		edit: (hex, live) => set(untrack(pickedField), hex, live),
+		value: () => colourOf(pickedField()) ?? null,
+		edit: (hex, live) => setColour(untrack(pickedField), hex, live),
 	});
 	createEffect(() => {
-		value(pickedField());
+		colourOf(pickedField());
 		picker.sync();
 	});
-	const pickerBox = h("div.gradient-editor-picker", { classList: () => ({ "is-wired": !free(pickedField()) }) }, [
-		h("div.gradient-editor-label", () => `${pickedField()}${free(pickedField()) ? "" : " (wired)"}`),
+	const pickerBox = h("div.gradient-editor-picker", { classList: () => ({ "is-wired": !freeColour(pickedField()) }) }, [
+		h("div.gradient-editor-label", () => `${label(pickedField())}${freeColour(pickedField()) ? "" : " (wired)"}`),
 		picker.element,
 	]);
 

@@ -9,7 +9,8 @@ import { letterMark, measurer, splitLetters } from "../../core/text-letters.js";
 // standing straight; "tangent" turns each with the path. Past an open path's ends the letters carry
 // on straight, the way it was heading; round a closed one they wrap.
 //
-// Behind each letter is a circle `bead` ems across (centred on the letter's middle) in `beadFill`;
+// Behind each letter is a bead `bead` ems across (centred on the letter's middle) in `beadFill`: a
+// circle, or with `beadShape` "square" a square (turned with the letter when `orient` is "tangent");
 // where beads overlap they are merged into one outline, so a string of them reads as one bumpy
 // strand. `marks` is the strand and the letters over it (in the text's own fill); `beads` and
 // `letters` are each alone. Animating `offset` slides the text along the path; typing the text (a
@@ -24,6 +25,7 @@ export const schema = {
 	orient: { kind: "choice", options: ["upright", "tangent"], default: "upright" },
 	bead: { kind: "number", default: 1.4, min: 0, step: 0.05, group: "style" },
 	beadFill: { kind: "colour", default: "#c4c4c4", group: "style" },
+	beadShape: { kind: "choice", options: ["circle", "square"], default: "circle", group: "style" },
 	precision: { kind: "number", default: 1, min: 0.05 },
 };
 
@@ -55,7 +57,13 @@ export function transform(inputs, data = {}, context = {}) {
 		const mark = letterMark(letter, { x, middle: y });
 		return p.orient === "tangent" ? { type: "group", x: 0, y: 0, rotation: (angle * 180) / Math.PI, originX: x, originY: y, marks: [mark] } : mark;
 	});
-	const rings = bead > 0 ? placed.map(({ letter, x, y }) => circle(x, y, (bead * letter.fontSize) / 2, p.precision)) : [];
+	const square = p.beadShape === "square";
+	const rings = bead > 0
+		? placed.map(({ letter, x, y, angle }) => {
+				const half = (bead * letter.fontSize) / 2;
+				return square ? squareRing(x, y, half, p.orient === "tangent" ? angle : 0) : circle(x, y, half, p.precision);
+			})
+		: [];
 	const beads = rings.length ? [{ type: "path", d: toD(unionRings(rings)), fill: p.beadFill, stroke: null, strokeWeight: 0 }] : [];
 	return { marks: [...beads, ...letterMarks], beads, letters: letterMarks, count: letters.length };
 }
@@ -82,6 +90,12 @@ export function walker({ points, closed }) {
 const circle = (cx, cy, radius, precision = 1) => {
 	const pieces = Math.max(16, Math.min(96, Math.ceil((2 * Math.PI * radius) / Math.max(0.5, (precision || 1) * 2))));
 	return Array.from({ length: pieces }, (_, k) => [cx + radius * Math.cos((2 * Math.PI * k) / pieces), cy + radius * Math.sin((2 * Math.PI * k) / pieces)]);
+};
+
+// A square `half` points from its middle to each side, turned `angle` radians.
+const squareRing = (cx, cy, half, angle = 0) => {
+	const cos = Math.cos(angle), sin = Math.sin(angle);
+	return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [cx + half * (u * cos - v * sin), cy + half * (u * sin + v * cos)]);
 };
 
 const r = (value) => Math.round(value * 100) / 100;

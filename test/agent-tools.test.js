@@ -176,3 +176,24 @@ test("an agent's container edits get the loaded components injected", async () =
 	await tools.applyTransaction("sketch", { edit: "removeFromContainer", args: [["r"]] });
 	assert.equal((await documents.read("sketch")).nodes.r.container, undefined);
 });
+
+test("container edits work with the Worker's catalog, a list of components by name", async () => {
+	const components = [
+		{ id: "core/group", container: "marks", schema: {}, inputs: { marks: { kind: "marks", collect: true } }, outputs: { marks: { kind: "marks" } } },
+		{ id: "core/rect", schema: {}, inputs: {}, outputs: { marks: { kind: "marks" } } },
+	];
+	const { documents, views } = await setup();
+	await documents.apply("sketch", {
+		name: "seed",
+		author: "tab-1",
+		operations: [
+			{ type: "insert", path: ["nodes", "g"], value: { component: "core/group", x: 0, y: 0, data: {} } },
+			{ type: "insert", path: ["nodes", "r"], value: { component: "core/rect", x: 5, y: 5, data: {} } },
+		],
+	});
+	const tools = createTools({ documents, views, listComponents: async () => ({ components }) });
+	await tools.applyTransaction("sketch", { edit: "addToContainer", args: [["r"], "g"] });
+	const after = await documents.read("sketch");
+	assert.equal(after.nodes.r.container, "g");
+	assert.ok(Object.values(after.edges).some((edge) => edge.from.node === "r" && edge.to.node === "g" && edge.to.input === "marks"), "r's marks are wired into g");
+});

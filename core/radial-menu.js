@@ -37,7 +37,7 @@ export const DEFAULT_ARRANGEMENT = ring("Radial menu", [
 	]),
 	ring("Structure", [
 		"group", "repeat", "mask", "clip",
-		ring("Layout", ["grid", "columns", "quad-grid"]),
+		ring("Layout", ["grid", "columns", "rows", "quad-grid"]),
 		ring("Variables", ["create-variable", "read-variable"]),
 		ring("Functions", ["create-function", "apply-function", "return"]),
 		"accordion",

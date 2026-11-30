@@ -11,7 +11,7 @@ const vectors = [
 	{ type: "path", d: "M0 0L1 0L0 1Z" },
 	{ type: "rect", x: 0, y: 0, width: 1, height: 1 },
 ];
-const run = (marks, colours, data = {}) => recolour.transform({ marks: [marks], colour: colours, strokeWeight: 3 }, { colour: "white", colourOrder: "ordered", ...data }).marks;
+const run = (marks, colours, data = {}) => recolour.transform({ marks: [marks], colour: colours, strokeWeight: 3 }, { fill: "white", stroke: "white", colourOrder: "ordered", ...data }).marks;
 
 test("recolours vectors in order, using the same fill and stroke and the requested weight", () => {
 	const original = structuredClone(vectors);
@@ -19,6 +19,22 @@ test("recolours vectors in order, using the same fill and stroke and the request
 	assert.deepEqual(marks.map((m) => [m.fill, m.stroke, m.strokeWeight]), [["red", "red", 3], ["blue", "blue", 3], ["red", "red", 3]]);
 	assert.deepEqual(vectors, original);
 	assert.deepEqual(run(vectors, []).map((m) => m.fill), ["white", "white", "white"]);
+});
+
+test("fill and stroke are set separately, each from its own field or wired palette", () => {
+	const recolourWith = (inputs, data) =>
+		recolour.transform({ marks: [vectors], strokeWeight: 2, ...inputs }, { fill: "white", stroke: "white", colourOrder: "ordered", ...data }).marks;
+	assert.deepEqual(recolourWith({}, { fill: "red", stroke: "blue" }).map((m) => [m.fill, m.stroke]), [["red", "blue"], ["red", "blue"], ["red", "blue"]]);
+	assert.deepEqual(recolourWith({}, { fill: null, stroke: "black" }).map((m) => [m.fill, m.stroke]), [[null, "black"], [null, "black"], [null, "black"]]);
+	assert.deepEqual(
+		recolourWith({ fill: ["red", "green"], stroke: [] }, { stroke: "black" }).map((m) => [m.fill, m.stroke]),
+		[["red", "black"], ["green", "black"], ["red", "black"]],
+	);
+	// The older single `colour` input fills in for whichever of fill and stroke is not wired.
+	assert.deepEqual(
+		recolourWith({ colour: ["red"], stroke: ["blue"] }, {}).map((m) => [m.fill, m.stroke]),
+		[["red", "blue"], ["red", "blue"], ["red", "blue"]],
+	);
 });
 
 test("groups retain their transforms, while nested vectors participate in the palette", () => {

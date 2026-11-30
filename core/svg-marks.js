@@ -13,9 +13,9 @@
 // servers (url(#…) gradients and patterns) fall back to black. Not read: text, images, clip paths,
 // masks, filters, markers and percentages.
 
-const SHAPES = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
-const CONTAINERS = new Set(["svg", "g", "a", "switch"]);
-const INHERITED = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "fill-rule", "fill-opacity", "stroke-opacity"];
+export const SHAPES = new Set(["path", "rect", "circle", "ellipse", "line", "polyline", "polygon"]);
+export const CONTAINERS = new Set(["svg", "g", "a", "switch"]);
+export const INHERITED = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "fill-rule", "fill-opacity", "stroke-opacity"];
 const STYLED = [...INHERITED, "opacity", "display", "visibility"];
 
 // --- XML ------------------------------------------------------------------------------------
@@ -72,7 +72,7 @@ const declarations = (text) =>
 
 // A <style> sheet's rules with simple selectors (tag, .class, #id, or a tag with classes), in order.
 // Rules inside @-blocks and selectors with combinators are skipped.
-function parseSheet(text) {
+export function parseSheet(text) {
 	const rules = [];
 	const css = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@[^{]+\{(?:[^{}]*\{[^}]*\})*[^}]*\}/g, "");
 	for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
@@ -95,7 +95,7 @@ const matches = (rule, el) => {
 };
 
 // An element's own styles: presentation attributes, then the sheet, then its `style` attribute.
-function ownStyle(el, sheet) {
+export function ownStyle(el, sheet) {
 	const style = {};
 	for (const key of STYLED) if (el.attrs[key] !== undefined) style[key] = el.attrs[key].trim();
 	for (const rule of sheet) if (matches(rule, el)) Object.assign(style, pick(rule.props));
@@ -112,7 +112,7 @@ const length = (value, fallback = 0) => {
 	return Number.isFinite(n) && !String(value).trim().endsWith("%") ? n : fallback;
 };
 
-const multiply = ([a, b, c, d, e, f], [g, h, i, j, k, l]) => [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
+export const multiply = ([a, b, c, d, e, f], [g, h, i, j, k, l]) => [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
 const IDENTITY = [1, 0, 0, 1, 0, 0];
 
 // A `transform` attribute as one affine matrix [a, b, c, d, e, f], or null when it is the identity
@@ -141,7 +141,7 @@ export function parseTransform(text) {
 
 // --- Marks ----------------------------------------------------------------------------------
 
-const DEFAULTS = { fill: "black", stroke: "none", "stroke-width": "1", "fill-rule": "nonzero", "fill-opacity": "1", "stroke-opacity": "1" };
+export const DEFAULTS = { fill: "black", stroke: "none", "stroke-width": "1", "fill-rule": "nonzero", "fill-opacity": "1", "stroke-opacity": "1" };
 
 // A paint value as a colour, or null for none. currentColor and paint servers fall back to black.
 const paintOf = (value) => {
@@ -152,7 +152,7 @@ const paintOf = (value) => {
 };
 
 // The style fields a mark carries, from its resolved style.
-function markStyle(style, { fills = true } = {}) {
+export function markStyle(style, { fills = true } = {}) {
 	let fill = fills ? paintOf(style.fill) : null;
 	let stroke = paintOf(style.stroke);
 	const strokeWeight = length(style["stroke-width"], 1);
@@ -180,7 +180,7 @@ const pointPairs = (text) => {
 };
 
 // A shape element as a mark (without opacity), or null when it draws nothing.
-function shapeMark(el, style) {
+export function shapeMark(el, style) {
 	const a = el.attrs;
 	const paint = (options) => markStyle(style, options);
 	switch (el.name) {
@@ -277,18 +277,43 @@ export function viewBoxOf(root) {
 	return width > 0 && height > 0 ? { x: 0, y: 0, width, height } : { x: 0, y: 0, width: 100, height: 100 };
 }
 
-export function svgMarks(source) {
-	const tree = parseXML(source);
-	const root = find(tree, (el) => el.name === "svg");
-	if (!root) return { marks: [], viewBox: null };
+// The root <svg> element of a parsed tree (the first one, depth first), or null.
+export const rootSvg = (tree) => find(tree, (el) => el.name === "svg");
+
+// The lookups a walk needs from a tree: its root <svg>, ids and <style> sheet.
+export function styleContext(tree) {
+	const root = rootSvg(tree);
 	const ids = new Map();
 	const sheets = [];
-	visit(root, (el) => {
-		if (el.attrs.id !== undefined && !ids.has(el.attrs.id)) ids.set(el.attrs.id, el);
-		if (el.name === "style") sheets.push(el.text);
-	});
-	const ctx = { root, ids, sheet: parseSheet(sheets.join("\n")) };
-	return { marks: walk(root, DEFAULTS, ctx, new Set()), viewBox: viewBoxOf(root) };
+	if (root)
+		visit(root, (el) => {
+			if (el.attrs.id !== undefined && !ids.has(el.attrs.id)) ids.set(el.attrs.id, el);
+			if (el.name === "style") sheets.push(el.text);
+		});
+	return { root, ids, sheet: parseSheet(sheets.join("\n")) };
+}
+
+// The marks and viewBox of a parsed element tree (see `parseXML`).
+export function marksOfTree(tree) {
+	const ctx = styleContext(tree);
+	if (!ctx.root) return { marks: [], viewBox: null };
+	return { marks: walk(ctx.root, DEFAULTS, ctx, new Set()), viewBox: viewBoxOf(ctx.root) };
+}
+
+export const svgMarks = (source) => marksOfTree(parseXML(source));
+
+const escapeText = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const escapeAttr = (text) => escapeText(text).replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// An element tree back to SVG text.
+export function serializeXML(tree) {
+	const write = (el) => {
+		const attrs = Object.entries(el.attrs ?? {}).map(([key, value]) => ` ${key}="${escapeAttr(String(value))}"`).join("");
+		const text = el.text && el.text.trim() ? escapeText(el.text) : "";
+		const inner = text + (el.children ?? []).map(write).join("");
+		return inner ? `<${el.name}${attrs}>${inner}</${el.name}>` : `<${el.name}${attrs}/>`;
+	};
+	return tree.name === "#root" ? tree.children.map(write).join("") : write(tree);
 }
 
 function find(el, test) {

@@ -81,3 +81,14 @@ test("nothing to set or nothing to fill inside gives no marks", () => {
 	assert.deepEqual(run({ shape: [], text: "" }), []);
 	assert.deepEqual(run({ shape: [], text: "hello" }, { mode: "inside" }, { wired: ["text"] }), []);
 });
+
+test("break letters: lines break mid-word, fill their gap and keep every letter in order", () => {
+	const text = "abcdefghij klmnopqrst uvwxyz";
+	const inputs = { shape: [], text, x: 0, y: 0, width: 40, height: 300, fontSize: 10 };
+	const byWord = run(inputs, {}, { wired: ["text"] });
+	const byLetter = run(inputs, { break: "letters" }, { wired: ["text"] });
+	// At 5 points a letter, a 40 point line holds 8 letters: words of 10 overflow alone.
+	assert.ok(byWord.some((m) => m.text === "abcdefghij"));
+	assert.deepEqual(byLetter.map((m) => m.text), ["abcdefgh", "ij klmno", "pqrst uv", "wxyz"]);
+	assert.equal(byLetter.map((m) => m.text).join("").replace(/ /g, ""), text.replace(/ /g, ""));
+});

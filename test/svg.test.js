@@ -55,3 +55,51 @@ test("the rotate dot turns about the centre", () => {
 	// From straight above the centre (50, 25) round to its right: a quarter turn clockwise.
 	close(svg.turnedSvg(fields, { x: 50, y: -25 }, 50, 50, []), { rotation: 100 });
 });
+
+test("the drawing is the node's tree while the text is the one it was written as, else the text parsed", async () => {
+	const { parseXML, serializeXML } = await import("../core/svg-marks.js");
+	const text = '<svg viewBox="0 0 100 100"><rect width="10" height="10" fill="red"/></svg>';
+	const edited = { ...parseXML(text) };
+	edited.children = [{ ...edited.children[0], children: [] }];
+	const typed = serializeXML(edited);
+	const data = { tree: edited, treeOf: typed };
+	assert.equal(svg.treeFor(typed, data), edited);
+	// The text moved on (typed, pasted or wired in): an import.
+	assert.notEqual(svg.treeFor(text, data), edited);
+	assert.notEqual(svg.treeFor(typed, data, true), edited);
+	assert.equal(svg.transform({ svg: typed, width: 10 }, data).marks.length, 0);
+	assert.equal(svg.transform({ svg: text, width: 10 }, data).marks.length, 1);
+});
+
+test("the placement carries viewBox units to the Frame, scaled, turned about the box centre and moved", () => {
+	const at = (m, x, y) => ({ x: m[0] * x + m[2] * y + m[4], y: m[1] * x + m[3] * y + m[5] });
+	const m = svg.placementMatrix({ x: 10, y: 20, width: 200, rotation: 0 }, { x: 0, y: 0, width: 100, height: 50 });
+	close(at(m, 100, 50), { x: 210, y: 120 });
+	const turned = svg.placementMatrix({ x: 0, y: 0, width: 200, rotation: 90 }, { x: 0, y: 0, width: 100, height: 100 });
+	// A quarter turn about the centre (100, 100): the top-left corner goes to the top-right.
+	close(at(turned, 0, 0), { x: 200, y: 0 });
+});
+
+test("a new path joins the end of the root svg with the last element's paint, else a black hairline", async () => {
+	const { parseXML } = await import("../core/svg-marks.js");
+	const tree = parseXML('<svg viewBox="0 0 10 10"><g><rect width="1" height="1" fill="red"/></g></svg>');
+	assert.deepEqual(svg.rootAddress(tree), [0]);
+	assert.deepEqual(svg.newPathStyle(tree, null), { stroke: "black", "stroke-width": "1", fill: "none" });
+	assert.equal(svg.newPathStyle(tree, [0, 0, 0]).fill, "red");
+	const added = svg.withNewPath(tree, "M0 0L1 1", svg.newPathStyle(tree, null));
+	assert.deepEqual(added.address, [0, 1]);
+	assert.equal(added.tree.children[0].children[1].attrs.d, "M0 0L1 1");
+});
+
+test("writing geometry edits d or points; closing renames a polyline; an emptied path goes", async () => {
+	const { parseXML } = await import("../core/svg-marks.js");
+	const tree = parseXML('<svg><path d="M0 0L5 5"/><polyline points="0,0 5,5 9,0"/></svg>');
+	assert.equal(svg.writeGeometry(tree, [0, 0], "M1 1L2 2").children[0].children[0].attrs.d, "M1 1L2 2");
+	assert.equal(svg.writeGeometry(tree, [0, 0], "").children[0].children.length, 1);
+	const points = svg.geometryOf(tree.children[0].children[1]);
+	assert.equal(points.length, 3);
+	const closed = svg.writeGeometry(tree, [0, 1], points, { closed: true }).children[0].children[1];
+	assert.equal(closed.name, "polygon");
+	assert.equal(closed.attrs.points, "0,0 5,5 9,0");
+	assert.ok(svg.editableName("polygon") && !svg.editableName("rect"));
+});

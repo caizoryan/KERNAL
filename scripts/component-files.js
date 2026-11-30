@@ -45,8 +45,9 @@ export async function readComponents(dir) {
 		const path = join(dir, file);
 		try {
 			const url = `${pathToFileURL(path)}?v=${(await stat(path)).mtimeMs}`;
-			const { id, schema = {}, inputs = {}, outputs = {} } = await import(url);
-			components.push({ id, schema, inputs, outputs });
+			const { id, schema = {}, inputs = {}, outputs = {}, container } = await import(url);
+			// `container`: the input dropped nodes are wired into (ADR 0032), which the agent's Container edits need.
+			components.push({ id, schema, inputs, outputs, ...(container ? { container } : {}) });
 		} catch (error) {
 			failures[componentName(file)] = `${file} failed to load: ${error.message}`;
 		}
