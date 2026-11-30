@@ -139,6 +139,22 @@ _Avoid_: history, journal
 Reverting your Account's most recent not-yet-undone transaction, by time, from any of your tabs, agents or Local server, as a new transaction. A field someone else has changed since keeps their value.
 _Avoid_: rollback, revert
 
+**Log position**:
+A point in the Log, and the Document as it was there, rebuilt by the server from the Document's copy (ADR 0035). The History slider moves through Log positions; looking at one leaves the Board read-only and never moves another Viewer's Board.
+_Avoid_: snapshot (which is storage), revision, checkpoint
+
+**Restore**:
+Making the Document, or one node, as it was at a Log position, by applying the difference as one new transaction. It never rewinds the Log, so it can be undone. Restoring the whole Document brings back the component versions it used then; restoring one node keeps the current ones.
+_Avoid_: revert, rollback
+
+**Branch**:
+A Document made from another at a Log position, sharing its Log up to there, and recording which Document and position it came from. It has its own name, Owner and sharing, can be branched itself (so Branches form a tree), and can be merged into the Document it came from, or updated from it, after a preview.
+_Avoid_: fork, copy, Duplicate (which is for components and shares no history)
+
+**Named version**:
+A Log position given a name, kept in the Document, and marked on the History slider.
+_Avoid_: tag, checkpoint, snapshot
+
 ### Accounts and sharing
 
 **Account**:

@@ -5,7 +5,8 @@
 //
 // A connection is any opaque value the host chooses (a socket, a connection id); the room only
 // passes it back to `send(connection, message)`. Messages sent, as in the websocket protocol:
-//   { type: "document", document, log, position }   on connect (log: the `recent` latest entries)
+//   { type: "document", document, log, position, timeline?, canEdit? } on connect (`log`: latest entries)
+//   A merge broadcast also carries `log` and `timeline` replacing the old Log order.
 //   { type: "view", view }                           on connect: the Viewer's last view state, or null
 //   { type: "presence", people }                    who has the Document open, as { username, selection } (one per Account,
 //                                                    selections of its tabs joined), whenever that changes and on connect.
@@ -23,6 +24,7 @@ import { applyTransaction, applyWithInverse } from "../core/operations.js";
 import { createViewStates } from "./view-states.js";
 import { cameraOf } from "../core/follow.js";
 import { diff } from "./diff.js";
+import { planHistoryRestore } from "./history-restore.js";
 
 const DOCUMENT = "document"; // the single key view states are held under: a room holds one Document
 
@@ -58,23 +60,27 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		return loading;
 	}
 
+	function serialize(loaded, run) {
+		const result = loaded.applying.then(run);
+		loaded.applying = result.catch(() => {});
+		return result;
+	}
+
 	// Transactions commit one at a time, in arrival order. `describe` runs at the Transaction's turn
 	// and returns { id?, name, author, operations, rename?, undoes?, redoes? }. The committed entry
 	// goes to every connection; a rename moves every Viewer's selection with it (ADR 0002).
 	async function commit(describe) {
 		const loaded = await open();
-		const committed = loaded.applying.then(async () => {
-			const transaction = describe(loaded);
+		const entry = await serialize(loaded, async () => {
+			const transaction = await describe(loaded);
 			const { document, inverse } = applyWithInverse(loaded.document, transaction.operations);
-			const entry = JSON.parse(JSON.stringify({ position: loaded.log.length + 1, ...transaction, inverse })); // exactly what a restart will read back
+			const entry = JSON.parse(JSON.stringify({ position: loaded.log.length + 1, time: Date.now(), ...transaction, inverse })); // exactly what a restart will read back
 			await storage.appendLog(entry);
 			loaded.document = document;
 			loaded.log.push(entry);
 			track(loaded, entry);
 			return entry;
 		});
-		loaded.applying = committed.catch(() => {});
-		const entry = await committed;
 		if (entry.rename) {
 			views.rename(DOCUMENT, entry.rename.from, entry.rename.to);
 			announce();
@@ -82,6 +88,21 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		for (const connection of connections.keys()) send(connection, { type: "transaction", entry });
 		changed();
 		return entry;
+	}
+
+	function adoptMerge(loaded, { before, after, log }, name) {
+		const previousPosition = loaded.log.length;
+		loaded.document = after;
+		loaded.log.splice(0, loaded.log.length, ...log);
+		retrack(loaded);
+		const operations = diff(before, after);
+		const timeline = storage.historyTimeline?.();
+		if (operations.length || previousPosition !== log.length || timeline) {
+			const entry = { position: log.length, name, author: "sync", operations, inverse: [] };
+			const message = { type: "transaction", entry, ...(timeline && { timeline, log: log.slice(-recent) }) };
+			for (const connection of connections.keys()) send(connection, message);
+		}
+		changed();
 	}
 
 	// One entry per Account here: the selections of all its tabs joined. Viewers' other view state stays theirs.
@@ -162,9 +183,11 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 
 	async function snapshot() {
 		const loaded = await open();
-		const logPosition = loaded.log.length;
-		await storage.saveSnapshot({ logPosition, document: loaded.document });
-		loaded.snapshotted = Math.max(loaded.snapshotted, logPosition);
+		await serialize(loaded, async () => {
+			const logPosition = loaded.log.length;
+			await storage.saveSnapshot({ logPosition, document: loaded.document });
+			loaded.snapshotted = logPosition;
+		});
 	}
 
 	const room = {
@@ -174,11 +197,12 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		// A Viewer connects: it is sent the Document, the recent Log and its view state. `viewer` names
 		// the Viewer (it keeps its view state across connections); `viewport` seeds a real Viewer's view.
 		// `account` ({ username }) makes the Viewer a person others see here; headless Viewers are not.
-		async connect(connection, { viewer, headless = false, viewport, account } = {}) {
+		async connect(connection, { viewer, headless = false, viewport, account, canEdit } = {}) {
 			const loaded = await open();
 			viewer = String(viewer ?? "anonymous");
 			connections.set(connection, viewer);
-			send(connection, { type: "document", document: loaded.document, log: loaded.log.slice(-recent), position: loaded.log.at(-1)?.position ?? 0 });
+			send(connection, { type: "document", document: loaded.document, log: loaded.log.slice(-recent), position: loaded.log.length,
+				...(canEdit !== undefined && { canEdit }), ...(storage.historyTimeline && { timeline: storage.historyTimeline() }) });
 			if (!headless && Number.isInteger(viewport?.width) && Number.isInteger(viewport?.height) && viewport.width > 0 && viewport.height > 0) {
 				views.set(DOCUMENT, viewer, { ...views.get(DOCUMENT, viewer), viewport });
 			}
@@ -249,6 +273,24 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		// `rename` ({ from, to }) marks a node rename, so Viewers' view state can follow it.
 		apply: ({ id, name, author, operations, rename }) => commit(() => ({ id, name, author, operations, ...(rename && { rename }) })),
 
+		// Server-side edits planned against the Document at their turn in the commit queue.
+		applyComputed: (describe) => commit(({ document }) => describe(document)),
+
+		async restoreHistory({ position, node, author, componentShape }) {
+			let dropped;
+			await commit(async (loaded) => {
+				const past = storage.documentAtPosition(position);
+				const plan = await planHistoryRestore(loaded.document, past, { node, componentShape });
+				dropped = plan.dropped;
+				const time = position && storage.historyTimeline?.()[position - 1]?.time;
+				const date = new Date(time);
+				const when = time && Number.isFinite(date.getTime()) ? date.toISOString() : `Log position ${position}`;
+				const name = `${node === undefined ? "restore" : `restore ${node}`} to ${when}`;
+				return { name, author, operations: plan.operations };
+			});
+			return { dropped };
+		},
+
 		// Appends the inverse of the latest not-yet-undone Transaction.
 		undo: (author) =>
 			commit((loaded) => {
@@ -273,6 +315,20 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		views: () => views.all(DOCUMENT),
 
 		snapshot,
+
+		async copyForHistoryMerge() {
+			const loaded = await open();
+			return serialize(loaded, () => storage.save());
+		},
+
+		async mergeHistory(bytes, options, name) {
+			const loaded = await open();
+			return serialize(loaded, async () => {
+				const { merged, ...result } = await storage.mergeHistory(bytes, options);
+				if (merged) adoptMerge(loaded, merged, name);
+				return result;
+			});
+		},
 
 		// Calls `listener` after every change to the Document; returns a function that stops it.
 		onChange(listener) {
@@ -304,23 +360,10 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 						}
 						return;
 					}
-					const merging = loaded.applying.then(async () => {
+					await serialize(loaded, async () => {
 						const merged = await session.receive(bytes);
-						if (!merged) return null;
-						loaded.document = merged.after;
-						loaded.log.splice(0, loaded.log.length, ...merged.log);
-						retrack(loaded); // the merged Log, in time order, gives each Account's undo order afresh
-						return merged;
+						if (merged) adoptMerge(loaded, merged, "merge");
 					});
-					loaded.applying = merging.catch(() => {});
-					const merged = await merging;
-					if (!merged) return;
-					const operations = diff(merged.before, merged.after);
-					if (operations.length) {
-						const entry = { position: loaded.log.at(-1)?.position ?? 0, name: "merge", author: "sync", operations, inverse: [] };
-						for (const connection of connections.keys()) send(connection, { type: "transaction", entry });
-					}
-					changed();
 				},
 			};
 		},

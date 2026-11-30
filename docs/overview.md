@@ -11,6 +11,17 @@ The same Worker runs locally or in the cloud. It holds the Document, while conne
 - [Components and reference ports](components.md) covers how values move between components.
 - [Architecture decisions](./adr/) records why the system works the way it does, including decisions that were later superseded.
 
+## Working with Document history
+
+Open **History** on the Board and move the slider to see the Document after an earlier Transaction. This changes only your view: collaborators can keep editing. The past is read-only. Move the slider to the end to return to the live Document.
+
+- **Restore** applies the past state to the live Document as a *new* Transaction. Undo reverses it. Restoring the whole Document also restores its component versions; restoring one node brings back its data and incoming edges while keeping the current component version. Fields no longer in its Schema are reported and left out.
+- **Branch from here** creates a separately owned Document with the history up to the chosen position. Use the Branch picker to switch Documents. A Branch remains usable if the original is deleted.
+- **Merge into original** sends changes from a Branch to its parent; **Update from original** brings changes the other way. Review the changes and conflicts before accepting. You need edit access to the Document receiving changes.
+- Use a **Named version** to find a position again. Names are shared with everyone who can view the Document; editors can add or remove them.
+
+Agents can read the same historical states with [`get_document` and `get_log`](mcp.md), without opening a Board.
+
 ## A map of the repository
 
 | Directory | What lives there |

@@ -14,9 +14,28 @@
 
 import * as Automerge from "@automerge/automerge";
 import { EMPTY_DOCUMENT } from "../room/memory-storage.js";
+import { overlappingChanges } from "../room/diff.js";
+
+const HISTORY_CACHE_INTERVAL = 25;
+const MAX_CACHED_DOCUMENTS = 8;
 
 export function createAutomergeStorage(persistence) {
 	let copy = null; // the Automerge document, once loaded or created
+	let history = null;
+
+	function historyIndex() {
+		const tip = Automerge.getHeads(copy).join();
+		// A merge can insert earlier Log entries, so cached positions belong to one set of tip heads.
+		if (history?.tip !== tip) history = { tip, ...logPositions(copy), documents: new Map() };
+		return history;
+	}
+
+	function positionHeads(n) {
+		if (!copy || !Number.isInteger(n) || n < 0) throw new RangeError("invalid Log position");
+		const { positions } = historyIndex();
+		if (n >= positions.length) throw new RangeError("invalid Log position");
+		return positions[n];
+	}
 
 	async function loadCopy() {
 		const { base, changes } = await persistence.read();
@@ -44,6 +63,46 @@ export function createAutomergeStorage(persistence) {
 			return { snapshot: { logPosition: log.length, document: Automerge.toJS(copy) }, log };
 		},
 
+		// Compact track metadata, oldest first; array index + 1 is the Log position.
+		historyTimeline() {
+			const frontier = new Set();
+			const timeline = [];
+			for (const change of orderedChanges(copy)) {
+				for (const dep of change.deps) frontier.delete(dep);
+				frontier.add(change.hash);
+				const entry = parse(change.message);
+				if (entry) timeline.push({ author: entry.author, time: entry.time ?? change.time * 1000, interleaved: frontier.size > 1 });
+			}
+			return timeline;
+		},
+
+		// Synchronous lookups on the loaded copy. Position 0 is before the first Log entry.
+		headsAtPosition(n) {
+			return positionHeads(n).slice();
+		},
+
+		// The earliest prefix containing these changes; a merge can interleave other changes in it.
+		positionOfHeads(heads) {
+			if (!copy || !Array.isArray(heads)) return null;
+			const { byHash } = historyIndex();
+			let position = 0;
+			for (const head of heads) {
+				if (!byHash.has(head)) return null;
+				position = Math.max(position, byHash.get(head));
+			}
+			return position;
+		},
+
+		documentAtPosition(n) {
+			const heads = positionHeads(n);
+			if (history.documents.has(n)) return structuredClone(history.documents.get(n));
+			const document = Automerge.toJS(Automerge.view(copy, heads));
+			if (n % HISTORY_CACHE_INTERVAL !== 0) return document;
+			if (history.documents.size >= MAX_CACHED_DOCUMENTS) history.documents.delete(history.documents.keys().next().value);
+			history.documents.set(n, document);
+			return structuredClone(document);
+		},
+
 		// Applies the entry's Operations as one Automerge change carrying the entry, and stores it.
 		// Throws, leaving the copy as it was, if an Operation does not apply.
 		async appendLog(entry) {
@@ -63,6 +122,35 @@ export function createAutomergeStorage(persistence) {
 		async saveSnapshot() {
 			copy ??= await loadCopy();
 			await persistence.replace(Automerge.save(copy));
+		},
+
+		// The room holds its write queue while previewing or accepting, so target heads cannot
+		// change between the token check and persistence. Preview never consumes the live copy.
+		async mergeHistory(bytes, { branchHeads, token, sign }) {
+			const source = Automerge.load(bytes);
+			if (!Automerge.hasHeads(copy, branchHeads) || !Automerge.hasHeads(source, branchHeads)) {
+				return { status: 409, message: "these Documents no longer share their branch point" };
+			}
+			const targetHeads = Automerge.getHeads(copy).sort();
+			const sourceHeads = Automerge.getHeads(source).sort();
+			const expected = await sign(targetHeads, sourceHeads);
+			if (token !== undefined && token !== expected) return { status: 409, message: "the Documents changed since the preview; preview again" };
+
+			const before = Automerge.toJS(copy);
+			if (token === undefined) {
+				const shared = latestSharedHeads(copy, source, branchHeads);
+				const base = Automerge.toJS(Automerge.view(copy, shared));
+				const conflicts = overlappingChanges(base, Automerge.toJS(source), before);
+				const next = Automerge.merge(Automerge.clone(copy), source);
+				return { preview: { before, after: Automerge.toJS(next), conflicts, token: expected } };
+			}
+
+			if (Automerge.hasHeads(copy, sourceHeads)) return {};
+			const next = Automerge.merge(Automerge.clone(copy), source);
+			const merged = { before, after: Automerge.toJS(next), log: entries(next) };
+			await persistence.replace(Automerge.save(next)); // fold into a chunkable base, not one potentially large incremental row
+			copy = next;
+			return { merged };
 		},
 
 		// A session with one peer copy, over the Automerge sync protocol. `generate()` is the next
@@ -114,6 +202,7 @@ export function createAutomergeStorage(persistence) {
 		// Forgets the in-memory copy (the stored one was removed or replaced behind this).
 		forget() {
 			copy = null;
+			history = null;
 		},
 
 		// The whole copy as bytes (null when there is none), and the heads it is at.
@@ -137,29 +226,67 @@ export function createAutomergeStorage(persistence) {
 // The Log entries in a copy, oldest first: the message of every change that carries one.
 export function entries(copy) {
 	const log = [];
-	for (const change of inOrder(Automerge.getAllChanges(copy).map((change) => Automerge.decodeChange(change)))) {
+	for (const change of orderedChanges(copy)) {
 		const entry = parse(change.message);
 		if (entry) log.push(entry);
 	}
 	return log;
 }
 
+// Previous updates may already have shared changes beyond the branch point. Those edits are
+// common history, not new conflicts. Use the frontier of changes both copies actually know.
+function latestSharedHeads(target, source, branchHeads) {
+	const shared = Automerge.getChangesMetaSince(target, branchHeads).filter(({ hash }) => Automerge.hasHeads(source, [hash]));
+	const heads = new Set([...branchHeads, ...shared.map(({ hash }) => hash)]);
+	for (const { deps } of shared) for (const dependency of deps) heads.delete(dependency);
+	return [...heads].sort();
+}
+
+function logPositions(copy) {
+	const positions = [];
+	const byHash = new Map();
+	const heads = new Set();
+	for (const change of orderedChanges(copy)) {
+		// Take the frontier before each logged change, including unlogged changes such as the seed.
+		if (parse(change.message)) positions.push([...heads].sort());
+		for (const dep of change.deps) heads.delete(dep);
+		heads.add(change.hash);
+		byHash.set(change.hash, positions.length);
+	}
+	positions.push([...heads].sort());
+	return { positions, byHash };
+}
+
+function orderedChanges(copy) {
+	return inOrder(Automerge.getAllChanges(copy).map((change) => Automerge.decodeChange(change)));
+}
+
 // Changes with every change after the ones it depends on; among those ready at once, the earlier
 // time first, ties by hash. The same set of changes gives the same order in every copy, so two
 // merged copies hold equal Logs (the order Automerge hands them back in can differ).
 function inOrder(changes) {
-	const waiting = new Map(changes.map((change) => [change.hash, change]));
-	const done = new Set();
-	const ordered = [];
-	while (waiting.size) {
-		let next = null;
-		for (const change of waiting.values()) {
-			if (!change.deps.every((dep) => done.has(dep))) continue;
-			if (!next || change.time < next.time || (change.time === next.time && change.hash < next.hash)) next = change;
+	const children = new Map();
+	const remaining = new Map();
+	const ready = [];
+	for (const change of changes) {
+		if (!change.deps.length) ready.push(change);
+		remaining.set(change.hash, change.deps.length);
+		for (const dep of change.deps) {
+			if (!children.has(dep)) children.set(dep, []);
+			children.get(dep).push(change);
 		}
-		waiting.delete(next.hash);
-		done.add(next.hash);
+	}
+	const ordered = [];
+	while (ready.length) {
+		// Only concurrent changes compete; in a linear Log there is never a sort or rescan.
+		if (ready.length > 1) ready.sort((a, b) => b.time - a.time || (a.hash < b.hash ? 1 : -1));
+		const next = ready.pop();
 		ordered.push(next);
+		for (const child of children.get(next.hash) ?? []) {
+			const count = remaining.get(child.hash) - 1;
+			remaining.set(child.hash, count);
+			if (count === 0) ready.push(child);
+		}
 	}
 	return ordered;
 }

@@ -75,6 +75,9 @@ test("a merge reaches each room's Viewers as one Transaction of the difference, 
 	assert.equal(l.length, 1);
 	assert.equal(c.length, 1);
 	assert.equal(l[0].name, "merge");
+	assert.equal(l[0].position, 4);
+	await local.room.connect("new-tab", { viewer: "after-merge" });
+	assert.equal(local.sent.find((m) => m.connection === "new-tab" && m.type === "document").position, 4);
 	assert.deepEqual(l[0].operations.map((operation) => operation.path), [["nodes", "b"]]);
 	assert.deepEqual(c[0].operations.map((operation) => operation.path).sort(), [["nodes", "a"], ["nodes", "a2"]]);
 });

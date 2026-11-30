@@ -39,7 +39,7 @@ export function createViewerResults({ documents, views, headless, timeout = 2000
 			}
 	};
 	const request = async (client, method, params) => {
-		const position = (await documents.log(client.document)).at(-1)?.position ?? 0;
+		const position = (await documents.log(client.document)).length;
 		checkOpen();
 		return new Promise((resolve, reject) => {
 			const id = randomUUID();

@@ -105,7 +105,7 @@ const RESIZE_DIRECTIONS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
 // The node a Reference marker selects: its source, or the first node an Expression reads.
 const sourceNode = (from) => (isExpressionSource(from) ? expressionReferences(from.expression).find((ref) => ref.node !== undefined)?.node : from.node);
 
-export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, people = () => [], username = null, cursors = () => ({}), cursor = () => {}, viewer = null, followed = () => null, camera = () => null, stopFollowing = () => {}, arrangement = () => DEFAULT_ARRANGEMENT }) {
+export function Board({ document, components, results, transact, preview, view, setView, undo = () => {}, redo = () => {}, allowEdit = () => true, people = () => [], username = null, cursors = () => ({}), cursor = () => {}, viewer = null, followed = () => null, camera = () => null, stopFollowing = () => {}, arrangement = () => DEFAULT_ARRANGEMENT }) {
 	const others = createMemo(() => otherSelections(people(), username));
 	const pointers = createMemo(() => otherCursors(cursors(), { viewer, username }));
 	const pointerIds = createMemo(() => pointers().map((pointer) => pointer.viewer), [], { equals: (a, b) => a.length === b.length && a.every((id, i) => id === b[i]) });
@@ -1403,6 +1403,7 @@ export function Board({ document, components, results, transact, preview, view, 
 			fallback: () =>
 				Palette({
 					openCommandBar: () => openCommandBar(),
+					allowEdit,
 					spotlight,
 					spotlightLocked,
 					setSpotlightLocked: (spotlightLocked) => changeView(lockSpotlightView, spotlightLocked),
@@ -1499,14 +1500,16 @@ function ViewLevel({ level, setLevel, focus, setFocus, mode }) {
 }
 
 // Saves what is on screen now, without the panels, as this Document's preview on the Documents page.
-function PreviewButton() {
+function PreviewButton(allowEdit) {
 	const [state, setState] = createSignal("idle"); // idle | saving | saved | failed
 	const name = decodeURIComponent(location.pathname.split("/")[2] ?? "");
 	const save = async () => {
+		if (!allowEdit()) return;
 		setState("saving");
 		globalThis.document.body.classList.add("capturing");
 		try {
 			const { data } = await screenshotView();
+			if (!allowEdit()) return;
 			const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 			const response = await fetch(`/api/documents/${encodeURIComponent(name)}/preview`, { method: "POST", headers: { "content-type": "image/png" }, body: bytes });
 			if (!response.ok) throw new Error(await response.text());
@@ -1529,14 +1532,14 @@ function PreviewButton() {
 
 // The top-left corner: back to the Documents page, + for the command bar (where nodes are added),
 // the preview image, and the Spotlight's lock.
-function Palette({ openCommandBar, spotlight = () => null, spotlightLocked = () => true, setSpotlightLocked = () => {} }) {
+function Palette({ openCommandBar, allowEdit, spotlight = () => null, spotlightLocked = () => true, setSpotlightLocked = () => {} }) {
 	return h(
 		"div.palette",
 		{ onPointerDown: (event) => event.stopPropagation() },
 		h("div.palette-buttons",
 			h("a.icon-button.back-button", { href: "/", title: "Back to Documents", "aria-label": "Back to Documents" }, BACK()),
 			h("button.icon-button", { onClick: openCommandBar, title: "Add a node or run a command (⌘K)", "aria-label": "Open the command bar" }, PLUS()),
-			PreviewButton(),
+			PreviewButton(allowEdit),
 			// The Spotlight's lock, shown while a Frame is spotlit.
 			h(Show, { when: spotlight }, () =>
 				h(

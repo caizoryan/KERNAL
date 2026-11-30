@@ -1,6 +1,6 @@
 // The agent tools in the Worker: the shared tools (agent/tools.js) over Document Durable Objects,
 // addressed by Document id. Nothing here holds state; every call goes to the Document's object.
-// In the cloud `account` is the caller, and a tool reaches only the Documents that Account owns.
+// In the cloud `account` is the caller, and a tool reaches only Documents that Account may access.
 
 import { createAgentTools as createTools } from "../agent/tools.js";
 import { libraryFor } from "./library-object.js";
@@ -21,7 +21,7 @@ export function createAgentTools(env, account) {
 		return env.DOCUMENT.get(env.DOCUMENT.idFromName(String(id)));
 	};
 	const documents = {
-		read: async (id) => (await mine(id)).read(),
+		read: async (id, position) => (await mine(id)).read(position),
 		log: async (id) => (await mine(id)).log(),
 		apply: async (id, transaction) => (await mine(id, "edit")).apply(env.MODE === "cloud" ? { ...transaction, author: account.username } : transaction),
 		undo: async (id, author) => (await mine(id, "edit")).undo(env.MODE === "cloud" ? account.username : author),

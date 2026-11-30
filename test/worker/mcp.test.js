@@ -95,6 +95,46 @@ test("an agent reads a Document by id and its edit appears live in an open tab",
 	watcher.close();
 });
 
+test("get_document advertises an optional nonnegative integer position and rejects invalid values", async (t) => {
+	const id = await create();
+	const mcp = await agent();
+	t.after(() => mcp.close());
+
+	const { tools } = await mcp.client.listTools();
+	const { inputSchema } = tools.find((tool) => tool.name === "get_document");
+	assert.deepEqual(inputSchema.required, ["document"]);
+	assert.equal(inputSchema.properties.position.type, "integer");
+	assert.equal(inputSchema.properties.position.minimum, 0);
+	for (const position of [-1, 0.5, "1", null, true]) {
+		await assert.rejects(mcp.call("get_document", { document: id, position }), /position must be a nonnegative integer/);
+	}
+});
+
+test("get_document reads Log positions without a tab and leaves the Log unchanged", async (t) => {
+	const id = await create();
+	const mcp = await agent();
+	t.after(() => mcp.close());
+	const read = async (args = {}) => (await mcp.call("get_document", { document: id, ...args })).value;
+
+	const initial = await read();
+	const { value: first } = await mcp.call("apply_transaction", { document: id, ...addNumber("n1") });
+	const afterFirst = await read();
+	const { value: second } = await mcp.call("apply_transaction", {
+		document: id,
+		name: "set number",
+		operations: [{ type: "set", path: ["nodes", "n1", "data", "value"], value: 9 }],
+	});
+	const current = await read();
+
+	assert.deepEqual(await read({ position: 0 }), initial);
+	assert.deepEqual(await read({ position: first.position }), afterFirst);
+	assert.deepEqual(await read({ position: second.position }), current);
+	assert.notDeepEqual(afterFirst, current);
+	await assert.rejects(read({ position: second.position + 1 }), /position/i);
+	assert.deepEqual(await read(), current);
+	assert.deepEqual((await mcp.call("get_log", { document: id })).value, [first, second]);
+});
+
 test("an agent lists the Documents by id, with their labels", async () => {
 	const [first, second] = [await create(), await create()];
 	const mcp = await agent();
@@ -129,6 +169,7 @@ test("an agent applies a named edit, cannot author as a tab, and cannot read a D
 	assert.equal((await mcp.call("get_document", { document: id })).value.nodes.n1.x, 1);
 	await assert.rejects(mcp.call("apply_transaction", { document: id, author: "tab-1", operations: [] }), /tab-/);
 	await assert.rejects(mcp.call("get_document", { document: "f".repeat(32) }), /no Document/);
+	await assert.rejects(mcp.call("get_document", { document: "f".repeat(32), position: 0 }), /no Document/);
 	await mcp.close();
 });
 

@@ -3,7 +3,7 @@
 
 import h from "solid-js/h";
 import { render } from "solid-js/web";
-import { Show, createEffect, createSignal } from "solid-js";
+import { Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { createEvaluator } from "/core/evaluate.js";
 import { loadComponents, withIcon } from "./components.js";
 import { createVersionedComponents } from "./versioned-components.js";
@@ -14,6 +14,7 @@ import { connect } from "./channel.js";
 import { Board } from "./board.js";
 import { DEFAULT_ARRANGEMENT } from "/core/radial-menu.js";
 import { Activity } from "./activity.js";
+import { HistorySlider } from "./history-slider.js";
 import { Presence } from "./presence.js";
 import { stillHere } from "/core/follow.js";
 import { UpdateOffers } from "./update-offers.js";
@@ -127,10 +128,17 @@ render(() => {
 	let loadedIds = {};
 	// The versions the Document needs now: those it holds, and the newest on offer for a node whose
 	// component it does not hold (yet).
-	const needed = () => {
-		const held = { ...document()?.components };
-		for (const node of Object.values(document()?.nodes ?? {})) if (!(node.component in held) && offered[node.component]) held[node.component] = offered[node.component];
+	const [offersRevision, setOffersRevision] = createSignal(0);
+	const needed = createMemo(() => {
+		offersRevision();
+		const shown = document();
+		const held = { ...shown?.components };
+		for (const node of Object.values(shown?.nodes ?? {})) if (!(node.component in held) && offered[node.component]) held[node.component] = offered[node.component];
 		return held;
+	}, {}, { equals: (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((name) => a[name] === b[name]) });
+	const matchingVersions = () => {
+		generation();
+		return !versioned || Object.entries(needed()).every(([name, id]) => loadedIds[name] === id);
 	};
 	let syncing = Promise.resolve();
 	const syncVersions = () =>
@@ -183,6 +191,7 @@ render(() => {
 		(reloading ??= (async () => {
 			if (versioned) {
 				Object.assign(offered, await versionLoader.latest());
+				setOffersRevision((n) => n + 1);
 				await syncVersions();
 				await fillOffered();
 				return { components: Object.keys(components), failures: { ...failures } };
@@ -198,11 +207,15 @@ render(() => {
 		})().finally(() => {
 			reloading = null;
 		}));
-	channel.onRequest(inspectBrowser({ channel, components, results, reload }));
+	const inspect = inspectBrowser({ channel, components, results, reload });
+	channel.onRequest((message) => {
+		if (channel.lookingBack()) throw new Error("the Board is viewing History; go live to inspect the current Document");
+		return inspect(message);
+	});
 	// Only the managed headless client exposes the view setter used for restoring a viewer's view.
 	if (new URLSearchParams(location.search).has("headless")) window.__publisherSetView = setView;
-	if (versioned) createEffect(() => (document()?.components, syncVersions()));
-	createEffect(() => document() && versionsReady() && evaluator.update(document()));
+	if (versioned) createEffect(() => (needed(), syncVersions()));
+	createEffect(() => document() && versionsReady() && matchingVersions() && evaluator.update(document()));
 	createEffect(() => evaluator.setTime(clock.time()));
 	const [following, setFollowing] = createSignal(null); // the username whose camera this tab follows
 	createEffect(() => {
@@ -210,7 +223,8 @@ render(() => {
 		if (who && !stillHere(who, channel.people())) setFollowing(null);
 	});
 	createEffect(() => channel.follow(following()));
-	const ready = () => document() && view() !== undefined && versionsReady();
+	const hasView = () => Boolean(document() && view() !== undefined);
+	const ready = () => hasView() && versionsReady() && matchingVersions();
 	createEffect(() => {
 		window.__publisherReady = Boolean(ready());
 		if (!ready()) return;
@@ -221,11 +235,21 @@ render(() => {
 			fillOffered(); // the add menu's components, once the Board shows rather than before
 		}
 	});
-	return h(Show, { when: () => (ready() ? generation() : 0), keyed: true }, () => [
-		Board({ document, components, results, transact: place, preview, view, setView, undo, redo, people: channel.people, username, cursors: channel.cursors, cursor: channel.cursor, viewer, followed: following, camera: channel.camera, stopFollowing: () => setFollowing(null), arrangement }),
+	// Both Shows are made here, under the render root, by calling the thunks `h` returns. Returned
+	// uncalled in an array, they would be made inside the one effect that inserts the array: the first
+	// time either Show's value changed, that effect would run again, dispose both, and get the same
+	// dead Shows back from the thunks (they build once), leaving the Board unmounted for good.
+	// Their children take a parameter so Show builds them untracked.
+	const board = h(Show, { when: () => ready() && `${generation()}:${channel.lookingBack()}`, keyed: true }, (_key) => {
+		let mounted = true;
+		onCleanup(() => { mounted = false; });
+		return Board({ document, components, results, transact: (...args) => mounted && place(...args), preview: (...args) => mounted && preview(...args), view, setView, undo, redo, allowEdit: channel.editAllowed, people: channel.people, username, cursors: channel.cursors, cursor: channel.cursor, viewer, followed: following, camera: channel.camera, stopFollowing: () => setFollowing(null), arrangement });
+	})();
+	const panels = h(Show, { when: hasView }, (_shown) => [
 		Presence({ people: channel.people, username, following, setFollowing }),
-		versioned ? UpdateOffers({ documentId: name }) : null,
-		Activity({ recent, connected, refused: channel.refused, author: viewer, username }),
+		versioned ? UpdateOffers({ documentId: name, allowEdit: channel.editAllowed }) : null,
+		Activity({ recent, connected, refused: channel.refused, author: viewer, username, lookingBack: channel.lookingBack, history: HistorySlider({ channel, documentId: name }) }),
 		Transport(),
-	]);
+	])();
+	return [board, panels];
 }, globalThis.document.body);

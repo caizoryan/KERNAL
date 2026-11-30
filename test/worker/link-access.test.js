@@ -130,6 +130,23 @@ test("signed out, a view link opens the Board and the Document but takes no edit
 	assert.equal((await visitor.fetch(`/api/documents/${id}/reload-components`, { method: "POST" })).status, 401);
 });
 
+test("a view-only visitor can read history without moving another tab off the live Document", async () => {
+	const { owner, id } = await trio("hist");
+	await owner.fetch(`/api/documents/${id}/link`, LINK("view"));
+	const editor = await open(owner, id, "editor");
+	const visitor = await open(stranger(), id, "visitor");
+	const initial = await ready(visitor);
+	await ready(editor);
+	editor.send(txn("added"));
+	await until(() => count(visitor, "transaction"), "the live edit");
+	visitor.send({ type: "history", position: initial.position, id: "past" });
+	const past = await until(() => visitor.messages.find((m) => m.id === "past"), "the past Document");
+	assert.deepEqual(past, { type: "history", id: "past", position: initial.position, document: initial.document });
+	visitor.send({ type: "history", position: initial.position + 2, id: "invalid" });
+	assert.equal((await until(() => visitor.messages.find((m) => m.id === "invalid"), "out of range")).type, "rejected");
+	assert.equal(count(editor, "history"), 0);
+});
+
 test("signed out, an edit link shows the Document and says to sign in to edit", async () => {
 	const { owner, id } = await trio("lc");
 	await owner.fetch(`/api/documents/${id}/link`, LINK("edit"));

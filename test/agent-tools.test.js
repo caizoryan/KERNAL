@@ -80,6 +80,13 @@ test("an agent undoes the latest edit and reads the recent Log with authors", as
 	);
 });
 
+test("get_log reports positions in the merged Log, not positions from the authors' original copies", async () => {
+	const entries = [{ position: 1 }, { position: 2 }, { position: 2 }];
+	const tools = createAgentTools({ documents: { log: async () => entries } });
+	assert.deepEqual(await tools.getLog("merged", { limit: 2 }), [{ position: 2 }, { position: 3 }]);
+	assert.equal(entries[2].position, 2);
+});
+
 test("an agent reads one viewer's view state, or every viewer's", async () => {
 	const { tools, views } = await setup();
 	await views.set("sketch", "tab-1", { pan: { x: 10, y: 20 }, zoom: 2, selection: ["n1"], panels: {} });

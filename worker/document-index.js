@@ -3,22 +3,35 @@
 // table with an owner): the Worker only calls create, list, has, rename and touch.
 
 import { DurableObject } from "cloudflare:workers";
+import { branchRow, storedBranch } from "./branch-metadata.js";
+
+const ROW = "id, name, created, updated, branched_from";
 
 export class DocumentIndex extends DurableObject {
 	#sql = this.ctx.storage.sql;
 
 	constructor(ctx, env) {
 		super(ctx, env);
-		this.#sql.exec("CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, name TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL)");
+		this.#sql.exec("CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, name TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, branched_from TEXT)");
+		if (!this.#sql.exec("PRAGMA table_info(documents)").toArray().some(({ name }) => name === "branched_from")) this.#sql.exec("ALTER TABLE documents ADD COLUMN branched_from TEXT");
 	}
 
-	create(id, name) {
+	create(id, name, branch) {
 		const now = new Date().toISOString();
-		this.#sql.exec("INSERT INTO documents (id, name, created, updated) VALUES (?, ?, ?, ?)", id, name, now, now);
+		this.#sql.exec("INSERT INTO documents (id, name, created, updated, branched_from) VALUES (?, ?, ?, ?, ?)", id, name, now, now, storedBranch(branch));
 	}
 
 	list() {
-		return this.#sql.exec("SELECT id, name, created, updated FROM documents ORDER BY created, id").toArray();
+		return this.#sql.exec(`SELECT ${ROW} FROM documents ORDER BY created, id`).toArray().map(branchRow);
+	}
+
+	get(id) {
+		const row = this.#sql.exec(`SELECT ${ROW} FROM documents WHERE id = ?`, id).toArray()[0];
+		return row ? branchRow(row) : null;
+	}
+
+	visibleIds(ids) {
+		return this.#sql.exec("SELECT id FROM documents WHERE id IN (SELECT value FROM json_each(?))", JSON.stringify(ids)).toArray().map(({ id }) => id);
 	}
 
 	has(id) {
@@ -35,9 +48,10 @@ export class DocumentIndex extends DurableObject {
 		this.#sql.exec("DELETE FROM documents WHERE id = ?", id);
 	}
 
-	// A Document made elsewhere (the cloud) is known here under its id; does nothing if it already is.
-	adopt(id, name) {
-		if (!this.has(id)) this.create(id, name);
+	// A Document made in the cloud is known here under its id. Refresh its branch metadata on every pull.
+	adopt(id, name, branch) {
+		if (!this.has(id)) this.create(id, name, branch);
+		else if (branch !== undefined) this.#sql.exec("UPDATE documents SET branched_from = ? WHERE id = ?", storedBranch(branch), id);
 	}
 
 	// The Document changed just now.

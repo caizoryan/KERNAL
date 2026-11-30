@@ -7,7 +7,7 @@ import h from "solid-js/h";
 import { For, Show, createResource, createSignal } from "solid-js";
 import { versionLabel } from "./version-label.js";
 
-export function UpdateOffers({ documentId, fetchJson = (url, init) => fetch(url, init).then((response) => (response.ok ? response.json() : [])).catch(() => []) }) {
+export function UpdateOffers({ documentId, allowEdit = () => true, fetchJson = (url, init) => fetch(url, init).then((response) => (response.ok ? response.json() : [])).catch(() => []) }) {
 	const base = `/api/documents/${documentId}`;
 	const [found] = createResource(() => fetchJson(`${base}/component-offers`));
 	const [gone, setGone] = createSignal([]);
@@ -25,7 +25,7 @@ export function UpdateOffers({ documentId, fetchJson = (url, init) => fetch(url,
 					h(
 						"li",
 						h("span", `${offer.component} has a newer version (${versionLabel(offer)}).`),
-						h("button", { onClick: () => send(`${base}/components/${offer.component}`, { version: offer.to, mode: "update" }).then(() => hide(offer.component)) }, "Update"),
+						h("button", { onClick: () => allowEdit() && send(`${base}/components/${offer.component}`, { version: offer.to, mode: "update" }).then(() => hide(offer.component)) }, "Update"),
 						h("button", { onClick: () => send(`${base}/component-offers/not-now`, { components: [offer.component] }).then(() => hide(offer.component)) }, "Not now"),
 					),
 				),

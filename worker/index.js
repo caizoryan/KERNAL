@@ -42,12 +42,15 @@ import { docsRoute } from "./docs.js";
 import { handleVersionRoute } from "./component-versions.js";
 import { handleLibraryRoute } from "./library-object.js";
 import { handleTrust } from "./trust.js";
+import { mergeHistoryRoute } from "./merge-history.js";
 import { handleRadialMenu } from "./radial-menu.js";
+import { namedVersionRoutes } from "./named-versions.js";
 import { versionTreeRoutes } from "./version-tree.js";
 
 import { documentsPage, fontsPage, createDocument } from "./documents-page.js";
 import { accessTo, accessToOrLocal, accessSummary, sharingRoutes } from "./sharing.js";
 import { trashRoutes, purgeExpired } from "./trash.js";
+import { branchRoutes } from "./branches.js";
 import { identify, isCloud } from "./identity.js";
 import { createAuth, chooseUsername, signInMethods } from "./auth.js";
 import { devLastLink } from "./email.js";
@@ -137,6 +140,12 @@ export default {
 			};
 			const summary = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/access$/);
 			if (!account) {
+				if (request.method === "GET") {
+					const namedVersions = await namedVersionRoutes(request, env, null);
+					if (namedVersions) return namedVersions;
+				}
+				const branches = await branchRoutes(request, env, null);
+				if (branches) return branches;
 				const board = pathname.match(/^\/d\/([^/]+)$/)?.[1];
 				const named = summary?.[1] ?? board ?? (pathname === "/ws" ? url.searchParams.get("document") : null);
 				const mine = isCloud(env) && ID.test(named ?? "") ? await accessToOrLocal(env, named, null) : null;
@@ -158,12 +167,18 @@ export default {
 
 			const shared = await sharingRoutes(request, env, account);
 			if (shared) return shared;
+			const branches = await branchRoutes(request, env, account);
+			if (branches) return branches;
 			const trashed = await trashRoutes(request, env, account);
 			if (trashed) return trashed;
 			const trust = await handleTrust(request, env, account);
 			if (trust) return trust;
+			const historyMerge = await mergeHistoryRoute(request, env, account);
+			if (historyMerge) return historyMerge;
 			const radialMenu = await handleRadialMenu(request, env, account);
 			if (radialMenu) return radialMenu;
+			const namedVersions = await namedVersionRoutes(request, env, account);
+			if (namedVersions) return namedVersions;
 			if (pathname === "/settings") return asset(env, request, "/app/settings.html");
 
 			const page = await documentsPage(request, env, account);
@@ -180,6 +195,18 @@ export default {
 
 			const tree = await versionTreeRoutes(request, env, account);
 			if (tree) return tree;
+
+			const restoreHistory = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/restore-history$/);
+			if (restoreHistory) {
+				if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+				const id = restoreHistory[1];
+				const mine = await accessToOrLocal(env, id, account);
+				if (!mine) return new Response("no such Document", { status: 404 });
+				if (!mine.can.edit) return new Response("this Document is read-only", { status: 403 });
+				return document(id).fetch(`http://document/restore-history?document=${id}`, {
+					method: "POST", headers: { "x-account-username": account.username }, body: request.body,
+				});
+			}
 
 			const reload = pathname.match(/^\/api\/documents\/([0-9a-f]{32})\/reload-components$/);
 			if (reload && request.method === "POST") return (await accessToOrLocal(env, reload[1], account))?.can.edit ? document(reload[1]).fetch("http://document/reload-components", { method: "POST" }) : new Response("no such Document", { status: 404 });

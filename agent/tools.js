@@ -42,7 +42,7 @@ export function createAgentTools({ documents, views, listComponents, results, li
 		// The cloud Worker only: makes an empty Document owned by the caller.
 		...(createDocument && { createDocument: (name) => createDocument(name) }),
 
-		getDocument: (name) => documents.read(name),
+		getDocument: (name, position) => documents.read(name, position),
 
 		// Either explicit `operations`, or one of the Board's edits by name with its arguments after
 		// the Document, e.g. { edit: "moveNodes", args: [["n1"], 10, 0] }.
@@ -74,7 +74,11 @@ export function createAgentTools({ documents, views, listComponents, results, li
 		undo: async (name, { author } = {}) => documents.undo(name, agent(author)),
 
 		// The most recent `limit` Log entries, oldest first.
-		getLog: async (name, { limit = 20 } = {}) => (await documents.log(name)).slice(-limit),
+		getLog: async (name, { limit = 20 } = {}) => {
+			const log = await documents.log(name);
+			const recent = log.slice(-limit);
+			return recent.map((entry, i) => ({ ...entry, position: log.length - recent.length + i + 1 }));
+		},
 
 		// One viewer's view state (null if it has none), or every viewer's, keyed by viewer.
 		getViewState: async (name, { viewer } = {}) => (viewer === undefined ? views.all(name) : views.get(name, viewer)),

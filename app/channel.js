@@ -13,6 +13,8 @@ import { applyCursor, createCursorSender } from "/core/cursors.js";
 import { renameInView, receiveView } from "/core/view-state.js";
 
 const RECENT = 20;
+const HISTORY_DEBOUNCE = 120;
+const HISTORY_TIMEOUT = 15000;
 
 // `viewer` identifies this tab: it authors the tab's transactions and keys its view state.
 // `username` is the signed-in Account's, in the cloud: the server then authors this tab's
@@ -21,7 +23,21 @@ const RECENT = 20;
 export function connect(name, viewer, username = null) {
 	const usernameNow = typeof username === "function" ? username : () => username;
 	const author = viewer;
-	const [document, setDocument] = createSignal(null);
+	const [liveDocument, setLiveDocument] = createSignal(null);
+	const [livePosition, setLivePosition] = createSignal(-1);
+	const [timeline, setTimeline] = createSignal([]);
+	const [canEdit, setCanEdit] = createSignal(false);
+	const [historyPosition, setHistoryPosition] = createSignal(null);
+	const [historical, setHistorical] = createSignal(null);
+	const [historyError, setHistoryError] = createSignal(null);
+	const [blockedEdit, setBlockedEdit] = createSignal(0);
+	const lookingBack = () => historyPosition() !== null;
+	const document = () => historical()?.document ?? liveDocument();
+	const displayedPosition = () => historical()?.position ?? livePosition();
+	const historyPending = () => lookingBack() && (historical()?.position !== historyPosition() || staleHistory());
+	const [staleHistory, setStaleHistory] = createSignal(false);
+	let historyRequest = null;
+	let historyTimer = null;
 	const [recent, setRecent] = createSignal([]); // latest Log entries, newest last
 	const [connected, setConnected] = createSignal(false);
 	const [people, setPeople] = createSignal([]); // who has the Document open, with their selections; read only, never applied to this view
@@ -31,19 +47,18 @@ export function connect(name, viewer, username = null) {
 	const [view, setView] = createSignal(undefined); // undefined until the server answers; null if it has none
 	let sendViewTimer = null;
 	let requestHandler = null;
-	let position = -1;
 	const waiting = new Set();
 	const settle = () => {
-		if (!document() || view() === undefined) return;
+		if (!liveDocument() || view() === undefined) return;
 		for (const waiter of waiting)
-			if (position >= waiter.position) {
+			if (livePosition() >= waiter.position) {
 				clearTimeout(waiter.timer);
 				waiting.delete(waiter);
 				waiter.resolve();
 			}
 	};
 	const model = createOptimisticDocument();
-	const show = () => setDocument(model.shown());
+	const show = () => setLiveDocument(model.shown());
 
 	// A renamed node keeps its place in this viewer's View state (ADR 0002); the server has moved its copy.
 	const followRename = (from, to) => {
@@ -78,6 +93,54 @@ export function connect(name, viewer, username = null) {
 		if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
 	};
 
+	function cancelHistoryRequest() {
+		clearTimeout(historyTimer);
+		historyTimer = null;
+		historyRequest = null;
+	}
+
+	function goLive(error = null) {
+		cancelHistoryRequest();
+		batch(() => {
+			setHistoryError(error);
+			setHistoryPosition(null);
+			setHistorical(null);
+			setStaleHistory(false);
+			if (view()?.historyPosition != null) updateView({ ...view(), historyPosition: null });
+		});
+	}
+
+	function requestHistory() {
+		cancelHistoryRequest();
+		const position = historyPosition();
+		if (!connected() || position === null) return;
+		historyTimer = setTimeout(() => {
+			const id = `history-${crypto.randomUUID()}`;
+			historyRequest = id;
+			send({ type: "history", id, position });
+			historyTimer = setTimeout(() => goLive("The Log position did not arrive."), HISTORY_TIMEOUT);
+		}, HISTORY_DEBOUNCE);
+	}
+
+	function seek(position) {
+		if (!Number.isInteger(position) || position < 0 || position > livePosition()) return;
+		if (position === livePosition()) return goLive();
+		batch(() => {
+			setHistoryError(null);
+			setHistoryPosition(position);
+			model.preview(null);
+			show();
+			updateView({ ...view(), historyPosition: position });
+		});
+		requestHistory();
+	}
+
+	function editAllowed() {
+		if (!lookingBack()) return true;
+		setBlockedEdit((n) => n + 1);
+		return false;
+	}
+
 	const tabHidden = () => globalThis.document?.hidden === true;
 
 	function open() {
@@ -110,6 +173,7 @@ export function connect(name, viewer, username = null) {
 	}
 
 	async function receive({ data, target }) {
+		if (target && target !== socket) return;
 		const message = JSON.parse(data);
 		if (message.type === "request") {
 			try {
@@ -134,28 +198,60 @@ export function connect(name, viewer, username = null) {
 			setPeople(message.people ?? []);
 			return;
 		}
+		if (message.type === "access") return void setCanEdit(message.canEdit);
+		if (message.type === "history" || (message.type === "rejected" && message.id?.startsWith("history-"))) {
+			if (message.id !== historyRequest) return;
+			cancelHistoryRequest();
+			if (message.type === "rejected") return goLive(message.message);
+			batch(() => {
+				setHistorical({ document: message.document, position: message.position });
+				setStaleHistory(false);
+			});
+			return;
+		}
 		if (message.type === "document") {
 			model.confirm(message.document);
-			position = message.position ?? message.log?.at(-1)?.position ?? 0;
-			setRecent(message.log ?? []);
+			batch(() => {
+				setLivePosition(message.position ?? message.log?.at(-1)?.position ?? 0);
+				setRecent(message.log ?? []);
+				setTimeline(message.timeline ?? []);
+				if (message.canEdit !== undefined) setCanEdit(message.canEdit);
+				show();
+			});
 		} else if (message.type === "view") {
-			if (reconnecting && view() !== undefined) send({ type: "view", view: view() });
-			else setView(message.view);
+			batch(() => {
+				if (reconnecting && view() !== undefined) send({ type: "view", view: view() });
+				else setView(message.view);
+				const position = view()?.historyPosition;
+				if (Number.isInteger(position) && position >= 0 && position < livePosition()) {
+					setHistoryPosition(position);
+					setStaleHistory(true);
+					requestHistory();
+				} else if (lookingBack() || position != null) goLive();
+			});
 			reconnecting = false;
-			settle();
-			return;
 		} else if (message.type === "transaction") {
 			const { own, before, after } = model.receive(message.entry);
-			position = message.entry.position;
 			// This tab's own rename already moved its view when it was sent; any other (or an undo) moves it now.
 			batch(() => {
-				if (!own && view()) {
+				setLivePosition(message.entry.position);
+				if (!own && view() && !lookingBack()) {
 					const me = usernameNow();
 					const mine = me !== null && message.entry.author === me;
 					const next = receiveView(view(), after, message.entry, mine ? me : viewer, before);
 					if (next !== view()) updateView(next);
 				}
-				setRecent([...recent().slice(-(RECENT - 1)), message.entry]);
+				setRecent(message.log ?? [...recent().slice(-(RECENT - 1)), message.entry]);
+				if (message.timeline) {
+					setTimeline(message.timeline);
+					if (lookingBack()) {
+						if (historyPosition() >= livePosition()) goLive();
+						else {
+							setStaleHistory(true);
+							requestHistory();
+						}
+					}
+				} else setTimeline([...timeline(), { author: message.entry.author, time: message.entry.time }]);
 				show();
 			});
 			settle();
@@ -170,7 +266,6 @@ export function connect(name, viewer, username = null) {
 			settle();
 			return;
 		}
-		show();
 		settle();
 	}
 
@@ -193,6 +288,7 @@ export function connect(name, viewer, username = null) {
 	}
 
 	function closed(event, opened = true) {
+		cancelHistoryRequest();
 		setConnected(false);
 		setPeople([]);
 		setCursors({});
@@ -228,7 +324,7 @@ export function connect(name, viewer, username = null) {
 			requestHandler = handler;
 		},
 		waitForPosition(target) {
-			if (position >= target && document() && view() !== undefined) return Promise.resolve();
+			if (livePosition() >= target && liveDocument() && view() !== undefined) return Promise.resolve();
 			return new Promise((resolve, reject) => {
 				const waiter = { position: target, resolve, reject };
 				waiter.timer = setTimeout(() => {
@@ -239,6 +335,18 @@ export function connect(name, viewer, username = null) {
 			});
 		},
 		document,
+		livePosition,
+		timeline,
+		canEdit,
+		lookingBack,
+		displayedPosition,
+		historyPosition,
+		historyPending,
+		historyError,
+		blockedEdit,
+		editAllowed,
+		seek,
+		goLive: () => goLive(),
 		recent,
 		connected,
 		refused,
@@ -258,6 +366,7 @@ export function connect(name, viewer, username = null) {
 
 		// Shows a gesture's operations locally without sending them; null clears it.
 		preview(operations) {
+			if (operations?.length && !editAllowed()) return;
 			model.preview(operations);
 			show();
 		},
@@ -266,6 +375,7 @@ export function connect(name, viewer, username = null) {
 		// viewer's selection with the node at once; the server does the same for every viewer's view.
 		// While disconnected the transaction is refused (and any preview cleared): it would only be dropped on reconnect.
 		transact(transactionName, operations, { rename } = {}) {
+			if (!editAllowed()) return;
 			if (!connected()) {
 				console.warn("transaction not sent, disconnected:", transactionName);
 				model.preview(null);
@@ -281,9 +391,9 @@ export function connect(name, viewer, username = null) {
 			send({ type: "transaction", transaction });
 		},
 
-		undo: () => send({ type: "undo", author }),
-		redo: () => send({ type: "redo", author }),
-		snapshot: () => send({ type: "snapshot" }),
+		undo: () => { if (!lookingBack()) send({ type: "undo", author }); },
+		redo: () => { if (!lookingBack()) send({ type: "redo", author }); },
+		snapshot: () => { if (editAllowed()) send({ type: "snapshot" }); },
 
 		view,
 

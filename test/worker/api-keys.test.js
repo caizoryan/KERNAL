@@ -205,11 +205,13 @@ test("a key edits what its Account may edit and no more: edit Role yes, view Rol
 
 	const asViewer = await agent(await makeKey(viewer));
 	assert.equal((await asViewer.call("get_document", { document: id })).value.nodes.n1.data.value, 3);
+	assert.deepEqual((await asViewer.call("get_document", { document: id, position: 0 })).value.nodes, {});
 	await assert.rejects(asViewer.call("apply_transaction", { document: id, ...addNumber("n2") }), /view access/);
 	await assert.rejects(asViewer.call("undo", { document: id }), /view access/);
 
 	const asStranger = await agent(await makeKey(stranger));
 	await assert.rejects(asStranger.call("get_document", { document: id }), /no such Document/);
+	await assert.rejects(asStranger.call("get_document", { document: id, position: 0 }), /no such Document/);
 	await assert.rejects(asStranger.call("apply_transaction", { document: id, ...addNumber("n3") }), /no such Document/);
 	for (const mcp of [asEditor, asViewer, asStranger]) await mcp.close();
 });

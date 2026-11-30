@@ -4,7 +4,7 @@
 // websocket is connected (green) or not (red).
 
 import h from "solid-js/h";
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createEffect, createSignal } from "solid-js";
 import { authorLabel } from "./author-label.js";
 
 const SHOWN = 8;
@@ -19,9 +19,10 @@ const remembered = () => {
 };
 
 // `username`: the signed-in Account's, when there are accounts (the cloud); authors are then usernames.
-export function Activity({ recent, connected, refused = () => false, author, username }) {
+export function Activity({ recent, connected, refused = () => false, author, username, history, lookingBack }) {
 	const shown = () => recent().slice(-SHOWN).reverse();
 	const [folded, setFolded] = createSignal(remembered());
+	createEffect(() => { if (lookingBack()) setFolded(false); });
 	const toggle = () => {
 		setFolded(!folded());
 		try {
@@ -30,20 +31,21 @@ export function Activity({ recent, connected, refused = () => false, author, use
 	};
 	return h(
 		Show,
-		{ when: () => shown().length > 0 },
+		{ when: () => Boolean(history) || shown().length > 0 },
 		() =>
 			h(
 				"div.activity",
 				{ classList: () => ({ folded: folded() }) },
 				h(
 					"button.activity-toggle",
-					{ onClick: toggle, title: () => (folded() ? "Show recent edits" : "Hide recent edits") },
+					{ onClick: toggle, title: () => (folded() ? "Show History" : "Hide History") },
 					h("span.activity-connection", { classList: () => ({ connected: connected() }), title: () => (connected() ? "Connected" : refused() ? "Disconnected: this Document is gone, or you no longer have access to it" : "Disconnected") }),
-					() => (folded() ? "log ▸" : "log ▾"),
+					() => (folded() ? "History ▸" : "History ▾"),
 				),
+				h("div", { hidden: folded }, history),
 				h(
 					Show,
-					{ when: () => !folded() },
+					{ when: () => !folded() && shown().length > 0 },
 					() =>
 						h(
 							"ol",

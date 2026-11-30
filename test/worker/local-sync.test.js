@@ -207,6 +207,86 @@ test("a Document created offline appears in the cloud on reconnect", async () =>
 	await hasNodes(cloudUrl, id, ada, "offlineNode");
 });
 
+const branchesPath = (id) => `/api/documents/${id}/branches`;
+const branchWith = (name, position) => ({ method: "POST", ...json({ name, position }) });
+
+test("a viewer can branch past history without inheriting ownership or sharing", async () => {
+	const original = await bea.create("branch source");
+	await edit(cloudUrl, original, "beforeBranch", bea);
+	await edit(cloudUrl, original, "afterBranch", bea);
+	assert.equal((await ada.fetch(branchesPath(original), branchWith("denied"))).status, 404);
+	await bea.fetch(`/api/documents/${original}/link`, { method: "PUT", ...json({ link: "view" }) });
+	assert.equal((await fetch(at(cloudUrl, branchesPath(original)), branchWith("signed out"))).status, 401);
+	assert.equal((await ada.fetch(branchesPath(original), branchWith("bad", 99))).status, 400);
+	const response = await ada.fetch(branchesPath(original), branchWith("experiment", 1));
+	assert.equal(response.status, 201, await response.clone().text());
+	const { id } = await response.json();
+	const tree = await ada.json(branchesPath(id));
+	const branch = tree.branches.find((entry) => entry.id === id);
+	assert.equal(branch.name, "experiment");
+	assert.equal(branch.canEdit, true);
+	assert.equal(tree.branches.find((entry) => entry.id === original).canEdit, false);
+	assert.equal(branch.branchedFrom.document, original);
+	assert.equal(tree.branchPosition, 1);
+
+	// A branch shares the original's actual Automerge changes, not just their plain Document.
+	const { DOCUMENT } = await server.getWorker("local-publisher").getEnv();
+	const copy = async (id) => Automerge.load(new Uint8Array(await (await DOCUMENT.get(DOCUMENT.idFromName(id)).fetch("http://document/copy")).arrayBuffer()));
+	const originalCopy = await copy(original);
+	const branchCopy = await copy(id);
+	assert.deepEqual(Automerge.getHeads(branchCopy), branch.branchedFrom.heads);
+	assert.equal(Automerge.getAllChanges(branchCopy).length, 2, "the seed and first Transaction only");
+	assert.ok(Automerge.hasHeads(originalCopy, Automerge.getHeads(branchCopy)));
+	assert.deepEqual(Object.keys(Automerge.merge(branchCopy, originalCopy).nodes).sort(), ["afterBranch", "beforeBranch"]);
+	assert.deepEqual(Object.keys(await nodes(cloudUrl, id, ada)), ["beforeBranch"]);
+
+	const { id: nested } = await ada.json(branchesPath(id), branchWith("nested"));
+	assert.deepEqual(new Set((await ada.json(branchesPath(original))).branches.map(({ id }) => id)), new Set([original, id, nested]));
+	assert.deepEqual((await bea.json(branchesPath(original))).branches.map(({ id }) => id), [original]);
+	assert.deepEqual((await (await fetch(at(cloudUrl, branchesPath(original)))).json()).branches.map(({ id }) => id), [original]);
+	await ada.fetch(`/api/documents/${id}/people`, { method: "POST", ...json({ who: "sync-bea", role: "view" }) });
+	const shared = (await bea.json("/api/documents/shared")).find((entry) => entry.id === id);
+	assert.equal(shared.role, "view");
+	assert.deepEqual(shared.branchedFrom, branch.branchedFrom);
+	assert.deepEqual(new Set((await bea.json(branchesPath(original))).branches.map(({ id }) => id)), new Set([original, id]));
+	await bea.fetch(`/api/documents/${original}/link`, { method: "PUT", ...json({ link: "off" }) });
+	const hidden = await ada.json(branchesPath(id));
+	assert.equal(hidden.branches.find((entry) => entry.id === id).parentUnavailable, true);
+	assert.ok(!JSON.stringify(hidden).includes(original));
+	assert.ok(!JSON.stringify(await ada.json("/api/documents/details")).includes(original));
+	await bea.fetch(`/api/documents/${original}`, { method: "DELETE" });
+	assert.deepEqual(Object.keys(await nodes(cloudUrl, id, ada)), ["beforeBranch"]);
+	assert.equal((await ada.json(branchesPath(id))).branches.find((entry) => entry.id === id).parentUnavailable, true);
+});
+
+test("a Branch syncs its origin metadata and historical copy in both directions", async () => {
+	const original = await ada.create("original for sync");
+	await edit(cloudUrl, original, "common", ada);
+	await edit(cloudUrl, original, "cloudTip", ada);
+	const { id: pulled } = await ada.json(branchesPath(original), branchWith("cloud Branch", 1));
+	assert.equal((await syncNow()).state, "synced");
+	assert.equal((await localDocuments()).find((entry) => entry.id === pulled).branchedFrom.document, original);
+	assert.deepEqual(Object.keys(await storedNodes(pulled)), ["common"]);
+	assert.equal((await (await fetch(at(localUrl, branchesPath(pulled)))).json()).branchPosition, 1);
+
+	let pushed;
+	await connection(false);
+	try {
+		const response = await fetch(at(localUrl, branchesPath(original)), branchWith("offline Branch", 1));
+		assert.equal(response.status, 201, await response.clone().text());
+		pushed = (await response.json()).id;
+		await edit(localUrl, pushed, "localBranchEdit");
+		assert.ok(!(await ada.json("/api/documents/details")).some((entry) => entry.id === pushed));
+	} finally {
+		await connection(true);
+	}
+	assert.equal((await syncNow()).state, "synced");
+	const saved = (await ada.json("/api/documents/details")).find((entry) => entry.id === pushed);
+	assert.equal(saved.name, "offline Branch");
+	assert.equal(saved.branchedFrom.document, original);
+	assert.deepEqual(Object.keys(await nodes(cloudUrl, pushed, ada)).sort(), ["common", "localBranchEdit"]);
+});
+
 test("losing edit while offline saves the offline edits as a new Document, rebuilds the original from the cloud, and tells the person", async () => {
 	const id = await bea.create("bea's board");
 	assert.equal((await bea.fetch(`/api/documents/${id}/people`, { method: "POST", ...json({ who: "sync-ada", role: "edit" }) })).status, 201);

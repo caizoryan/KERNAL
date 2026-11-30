@@ -17,6 +17,7 @@
 //   GET   /fonts/<file>                a listed font file, from R2
 
 import { documentStore } from "./document-store.js";
+import { validBranchParent, visibleBranchRows } from "./branch-metadata.js";
 import { accessTo, listShared } from "./sharing.js";
 import { isCloud } from "./identity.js";
 
@@ -31,11 +32,11 @@ export const previewTime = (object) => {
 	return Number.isFinite(kept) && kept > 0 ? kept : object.uploaded.getTime();
 };
 
-const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+export const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 const text = (message, status) => new Response(message, { status, headers: { "content-type": "text/plain" } });
 
 // A label as typed: trimmed, never empty, not absurdly long. Returns null when it is not text.
-function label(value) {
+export function label(value) {
 	if (typeof value !== "string") return null;
 	return value.trim().slice(0, MAX_NAME) || null;
 }
@@ -63,18 +64,25 @@ export async function documentsPage(request, env, account) {
 	const store = documentStore(env);
 
 	if (pathname === "/api/documents" && method === "POST") {
-		const sent = await body(request);
+		const sent = (await body(request)) ?? {};
 		const given = sent.name;
 		// A Local server registers a Document it made offline under its own id (ADR 0022). Only the row: the content arrives by sync.
 		if (sent.id !== undefined) {
 			if (!isCloud(env) || typeof sent.id !== "string" || !ID.test(sent.id)) return text("a Document id is 32 hex characters, in the cloud", 400);
-			if (!(await store.register(sent.id, account.id, label(given) ?? "Untitled"))) return text("that id is taken", 409);
+			const { branchedFrom } = sent;
+			if (branchedFrom !== undefined && (!account.apiKey || !validBranchParent(branchedFrom, sent.id))) return text("invalid Branch metadata for account sync", 400);
+			const branch = branchedFrom ? { branchedFrom: { document: branchedFrom.document, heads: branchedFrom.heads } } : undefined;
+			if (!(await store.register(sent.id, account.id, label(given) ?? "Untitled", branch))) return text("that id is taken", 409);
 			return Response.json({ id: sent.id }, { status: 201 });
 		}
 		return Response.json({ id: await createDocument(env, account, label(given) ?? "Untitled") }, { status: 201 });
 	}
 	if (pathname === "/api/documents" && method === "GET") return Response.json((await store.list(account.id)).map((entry) => entry.id));
-	if (pathname === "/api/documents/details" && method === "GET") return Response.json(await store.list(account.id), { headers: { "cache-control": "no-store" } });
+	if (pathname === "/api/documents/details" && method === "GET") {
+		const rows = await store.list(account.id);
+		const alsoVisible = !isCloud(env) && rows.some(({ branchedFrom }) => branchedFrom) ? await listShared(env, account) : [];
+		return Response.json(await visibleBranchRows(store, rows, account, alsoVisible), { headers: { "cache-control": "no-store" } });
+	}
 	if (pathname === "/api/documents/previews" && method === "GET") {
 		const visible = new Set((await store.list(account.id)).map((entry) => entry.id));
 		if (isCloud(env)) for (const { id } of await listShared(env, account)) visible.add(id);

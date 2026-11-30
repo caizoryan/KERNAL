@@ -13,6 +13,7 @@
   "dependencies": {
     "@automerge/automerge": "3.5.0",
     "@modelcontextprotocol/sdk": "1.31.0",
+    "acorn": "^8.19.0",
     "better-auth": "1.7.25"
   },
   "devDependencies": {

@@ -14,6 +14,7 @@
 
 import { access } from "./access.js";
 import { documentStore } from "./document-store.js";
+import { branchRow, visibleBranchRows } from "./branch-metadata.js";
 import { isCloud } from "./identity.js";
 import { syncOf } from "./account-sync.js";
 
@@ -24,28 +25,29 @@ const LINKS = ["off", "view", "edit"];
 // What `account` may do with Document `id`: { owner: boolean, role, can } (can: Access's answer), or
 // null when the Document does not exist or they may not even view it (a 404 for them either way).
 // In Local mode the room, not the index, says a Document does not exist (the websocket gets "no Document").
-export const accessToOrLocal = async (env, id, account) => (isCloud(env) ? accessTo(env, id, account) : { owner: true, role: "edit", link: "off", can: access({ owner: true, signedIn: true }) });
+export const accessToOrLocal = async (env, id, account, options) => (isCloud(env) ? accessTo(env, id, account, options) : { owner: true, role: "edit", link: "off", can: access({ owner: true, signedIn: true }) });
 
 // `account` is null for someone signed out (who may still view through a link). An API key is an
 // Account with `apiKey: true` (identify, worker/identity.js): it never gains access through a link,
-// whatever the caller passes, so the Document's link access is reported as "off" for it.
-export async function accessTo(env, id, account) {
+// whatever the caller passes. A caller also cannot use link access for an id the server derived.
+export async function accessTo(env, id, account, { allowLink = true } = {}) {
 	if (!isCloud(env)) return account && (await documentStore(env).owns(id, account.id)) ? { owner: true, role: "edit", link: "off", can: access({ owner: true, signedIn: true }) } : null;
 	const row = await env.DB.prepare("SELECT d.owner AS owner, d.link AS link, r.role AS role FROM documents d LEFT JOIN roles r ON r.document = d.id AND r.account = ? WHERE d.id = ? AND d.deleted_at IS NULL").bind(account?.id ?? null, id).first();
 	if (!row) return null;
 	const apiKey = account?.apiKey === true;
 	const owner = Boolean(account) && row.owner === account.id;
-	const can = access({ owner, role: row.role, link: row.link, signedIn: Boolean(account), apiKey });
-	return can.view ? { owner, role: owner ? "edit" : row.role, link: apiKey ? "off" : row.link, can } : null;
+	const link = allowLink && !apiKey ? row.link : "off";
+	const can = access({ owner, role: row.role, link, signedIn: Boolean(account), apiKey });
+	return can.view ? { owner, role: owner ? "edit" : row.role, link, can } : null;
 }
 
 // The Roles of an Account: the Documents shared with them, newest first.
 export async function listShared(env, account) {
 	if (!isCloud(env)) return (await syncOf(env)?.sharedList()) ?? []; // a Local server shows what the cloud last said
 	const { results } = await env.DB.prepare(
-		'SELECT d.id AS id, d.name AS name, d.created AS created, d.updated AS updated, u.username AS owner, r.role AS role FROM roles r JOIN documents d ON d.id = r.document JOIN "user" u ON u.id = d.owner WHERE r.account = ? AND d.deleted_at IS NULL ORDER BY r.created DESC, d.id'
+		'SELECT d.id AS id, d.name AS name, d.created AS created, d.updated AS updated, d.branched_from, u.username AS owner, r.role AS role FROM roles r JOIN documents d ON d.id = r.document JOIN "user" u ON u.id = d.owner WHERE r.account = ? AND d.deleted_at IS NULL ORDER BY r.created DESC, d.id'
 	).bind(account.id).all();
-	return results;
+	return visibleBranchRows(documentStore(env), results.map(branchRow), account);
 }
 
 // Tells the Document's room an Account's Role is now `role` (null: none), so open connections follow.

@@ -57,8 +57,18 @@ const TOOLS = [
 		name: "get_document",
 		description:
 			"Read a Document: nodes keyed by id ({ component, x, y, data }), edges keyed by id ({ from: { node, output }, to: { node, input }, order }; `order` is a key giving the order of the edges into one input, sorted as strings, and an edge inserted without one goes last), variables and functions.",
-		inputSchema: { type: "object", properties: { document: documentName }, required: ["document"] },
-		call: (tools, { document }) => tools.getDocument(document),
+		inputSchema: {
+			type: "object",
+			properties: {
+				document: documentName,
+				position: { type: "integer", minimum: 0, description: "Read after the first N Log entries (0 is before any entries). Omit for the current Document." },
+			},
+			required: ["document"],
+		},
+		call: (tools, { document, position }) => {
+			if (position !== undefined && (!Number.isInteger(position) || position < 0)) throw new Error("position must be a nonnegative integer");
+			return tools.getDocument(document, position);
+		},
 	},
 	{
 		name: "get_log",

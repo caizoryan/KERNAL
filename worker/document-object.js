@@ -12,6 +12,9 @@
 // work (snapshot + `updated`, saving view states, idle close of the peer link, its retry) is one alarm for the earliest
 // of the `dues` kept in storage.
 //
+// A tab may send { type: "history", id, position }; only it receives { type: "history", id, position, document }
+// or { type: "rejected", id, message }. The live Document and Log are unchanged.
+//
 // The agent tools reach a Document through this object's methods (Workers RPC): read, apply, undo, log,
 // view, views, viewers, getOutputs, screenshot, exportFrame, reloadComponents. Outputs and screenshots are
 // asked of a connected tab only (ADR 0014): with none, "no viewer connected".
@@ -44,6 +47,9 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { createDocumentRoom } from "../room/document-room.js";
+import { namedVersionRequest } from "./named-versions.js";
+import { HistoryNodeMissing, HistorySchemaMissing } from "../room/history-restore.js";
+import { historyComponentShape } from "./history-component-shape.js";
 import { createViewerResults } from "../agent/viewer-results.js";
 import { createDurableStorage } from "./do-storage.js";
 import { access } from "./access.js";
@@ -61,7 +67,7 @@ const RETRY_FIRST = 2_000; // ms before the first reconnect to a peer that dropp
 const RETRY_MAX = 300_000;
 const GRACE = 30_000; // ms the link to the cloud stays after the last tab left or the last agent call (env SYNC_GRACE_MS)
 const KEEP_VIEWS = 200;
-const VIEW_ONLY_MAY = new Set(["subscribe", "response", "view", "cursor"]);
+const VIEW_ONLY_MAY = new Set(["subscribe", "response", "view", "cursor", "history"]);
 const DOCUMENT = "document"; // what the results service calls this object's one Document
 
 export class DocumentObject extends DurableObject {
@@ -105,9 +111,31 @@ export class DocumentObject extends DurableObject {
 	}
 
 	// The agent tools' view of the Document (Workers RPC: methods on the class, not fields).
-	read() {
+	read(position) {
 		this.#wake();
-		return this.#room.read();
+		return position === undefined ? this.#room.read() : this.#documentAtPosition(position);
+	}
+	async #documentAtPosition(position) {
+		await this.#room.ready();
+		return this.#storage.documentAtPosition(position);
+	}
+	async cloneAtPosition(position) {
+		if (!(await this.#storage.exists())) return null;
+		await this.#room.ready();
+		let heads;
+		try {
+			heads = position === undefined ? Automerge.getHeads(this.#storage.copy()) : this.#storage.headsAtPosition(position);
+		} catch (error) {
+			if (error instanceof RangeError) return { error: error.message };
+			throw error;
+		}
+		const view = Automerge.view(this.#storage.copy(), heads);
+		return { heads, bytes: Automerge.save(Automerge.clone(view)) };
+	}
+	async branchPosition(heads) {
+		if (!(await this.#storage.exists())) return null;
+		await this.#room.ready();
+		return this.#storage.positionOfHeads(heads);
 	}
 	log() {
 		this.#wake();
@@ -158,6 +186,35 @@ export class DocumentObject extends DurableObject {
 	reloadComponents() {
 		return this.#results.reloadComponents(DOCUMENT);
 	}
+
+	copyForHistoryMerge() {
+		return this.#room.copyForHistoryMerge().catch((error) => {
+			if (error.message === "no Document") return null;
+			throw error;
+		});
+	}
+
+	async mergeHistory(bytes, { branchId, parentId, branchHeads, direction, accountId, token }) {
+		const kv = this.ctx.storage.kv;
+		let secret = kv.get("merge-history-secret");
+		if (!secret) {
+			secret = crypto.getRandomValues(new Uint8Array(32));
+			kv.put("merge-history-secret", secret);
+		}
+		const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+		const sign = async (targetHeads, sourceHeads) => {
+			const data = new TextEncoder().encode(JSON.stringify([branchId, parentId, branchHeads, direction, accountId, targetHeads, sourceHeads]));
+			const signature = await crypto.subtle.sign("HMAC", key, data);
+			return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+		};
+		const name = direction === "merge" ? "merge branch" : "update branch";
+		try {
+			return await this.#room.mergeHistory(bytes, { branchHeads, token, sign }, name);
+		} catch (error) {
+			if (error.message === "no Document") return { status: 404, message: "no such Document" };
+			throw error;
+		}
+	}
 	// For tests and diagnosis: `instance` changes whenever the object was evicted and woke again.
 	status() {
 		this.#instance ??= crypto.randomUUID();
@@ -173,6 +230,10 @@ export class DocumentObject extends DurableObject {
 			this.ctx.storage.kv.put("id", named);
 		}
 		if (pathname === "/status") return Response.json(this.status());
+		if (pathname === "/named-versions") {
+			this.#wake();
+			return namedVersionRequest(request, this.#room, this.#storage);
+		}
 		if (pathname === "/sync") {
 			if (request.headers.get("upgrade") !== "websocket") return new Response("expected a websocket", { status: 426 });
 			const { 0: client, 1: server } = new WebSocketPair();
@@ -202,6 +263,24 @@ export class DocumentObject extends DurableObject {
 		if (pathname === "/create") {
 			await this.#storage.create();
 			return new Response(null, { status: 204 });
+		}
+		if (pathname === "/restore-history" && request.method === "POST") {
+			const body = await request.json().catch(() => null);
+			if (!Number.isInteger(body?.position) || body.position < 0) return new Response("invalid Log position", { status: 400 });
+			if (body.node !== undefined && (typeof body.node !== "string" || !body.node.length)) return new Response("invalid node", { status: 400 });
+			this.#wake();
+			try {
+				return Response.json(await this.#room.restoreHistory({
+					position: body.position, node: body.node,
+					author: request.headers.get("x-account-username"),
+					componentShape: (document, component) => historyComponentShape(this.env, document, component),
+				}));
+			} catch (error) {
+				if (error instanceof RangeError) return new Response(error.message, { status: 400 });
+				if (error instanceof HistoryNodeMissing || error.message === "no Document") return new Response(error.message, { status: 404 });
+				if (error instanceof HistorySchemaMissing) return new Response(error.message, { status: 422 });
+				throw error;
+			}
 		}
 		if (pathname === "/reload-components") {
 			const reloaded = await this.reloadComponents().catch((error) => (error.code === "VIEWER_UNAVAILABLE" ? { viewers: [] } : Promise.reject(error)));
@@ -258,7 +337,10 @@ export class DocumentObject extends DurableObject {
 				const headless = message.headless === true;
 				socket.serializeAttachment({ ...who, viewer, headless });
 				this.#results.attach(socket, DOCUMENT, viewer, headless, who.account ?? null);
-				await this.#room.connect(socket, { viewer, headless, viewport: message.viewport, account: who.username ? { username: who.username } : undefined });
+				await this.#room.connect(socket, { viewer, headless, viewport: message.viewport, account: who.username ? { username: who.username } : undefined, canEdit: who.canEdit });
+			} else if (message.type === "history") {
+				const document = await this.#documentAtPosition(message.position);
+				send(socket, { type: "history", id: message.id, position: message.position, document });
 			} else if (message.type === "response") {
 				this.#results.respond(socket, message);
 			} else {
@@ -269,7 +351,7 @@ export class DocumentObject extends DurableObject {
 				await this.#room.receive(socket, who.username ? authoredBy(who.username, message) : message);
 			}
 		} catch (error) {
-			send(socket, { type: "rejected", id: message.transaction?.id, message: error.message });
+			send(socket, { type: "rejected", id: message.type === "history" ? message.id : message.transaction?.id, message: error.message });
 		}
 	}
 
@@ -599,7 +681,10 @@ export class DocumentObject extends DurableObject {
 				else if (role !== undefined) continue;
 				const may = this.#mayDo(who);
 				if (!may.view) socket.close(4403, "your access to this Document was removed");
-				else socket.serializeAttachment({ ...who, canEdit: may.edit });
+				else {
+				socket.serializeAttachment({ ...who, canEdit: may.edit });
+				if (who.canEdit !== may.edit) send(socket, { type: "access", canEdit: may.edit });
+			}
 			} else if (role !== undefined && who.account === account) {
 				// Peers syncing with a key: removed closes the sync, view or edit sets whether their changes are taken.
 				if (role === "view" || role === "edit") socket.serializeAttachment({ ...who, canEdit: role === "edit" });

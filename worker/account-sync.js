@@ -46,7 +46,7 @@ import { cloudConfigured, cloudFetch } from "./cloud-link.js";
 import { libraryFor } from "./library-object.js";
 import { versionStore } from "./component-versions.js";
 import { fingerprint } from "../library/library.js";
-import { previewTime } from "./documents-page.js";
+import { newId, previewTime } from "./documents-page.js";
 import { mergeLibraries } from "../library/library-sync.js";
 import { reconcile } from "../core/radial-arrangement.js";
 
@@ -59,7 +59,6 @@ const SWEEP_EVERY = 300_000; // ms between asking every Document whether it hold
 const PREVIEWS_EVERY = 600_000; // ms between preview syncs when nothing else suggests one (one R2 head per Document in the cloud)
 const LIBRARY_ACTIVE_GAP = 30_000;
 const ONCE_BATCH = 4; // Documents synced at the same time
-const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 
 export class AccountSync extends DurableObject {
 	#sql = this.ctx.storage.sql;
@@ -194,26 +193,30 @@ export class AccountSync extends DurableObject {
 
 		const store = documentStore(this.env);
 		const ownedIds = new Set(owned.map((entry) => entry.id));
-		const sharedIds = new Set(shared.map((entry) => entry.id));
+		const sharedById = new Map(shared.map((entry) => [entry.id, entry]));
+		const sharedIds = new Set(sharedById.keys());
 
 		for (const entry of owned) {
-			await store.adopt(entry.id, entry.name);
+			await store.adopt(entry.id, entry.name, entry);
 			await store.rename(entry.id, entry.name);
 			this.#mark(entry.id, 1, 0);
 		}
-		for (const { id } of await store.list()) {
+		for (const { id, name, branchedFrom } of await store.list()) {
 			if (ownedIds.has(id)) continue;
 			const row = this.#row(id);
 			if (row?.shared) {
-				if (sharedIds.has(id)) this.#mark(id, 1, 1);
-				else if (row.seen) await this.#gone(id);
+				const entry = sharedById.get(id);
+				if (entry) {
+					await store.adopt(id, entry.name, entry);
+					await store.rename(id, entry.name);
+					this.#mark(id, 1, 1);
+				} else if (row.seen) await this.#gone(id);
 				else await this.#drop(id);
 			} else if (row?.seen) {
 				await this.#gone(id); // it was in the cloud, and is not now: deleted
 			} else {
 				// Made here, never seen in the cloud: register it under its id; its content follows by sync.
-				const name = (await store.list()).find((entry) => entry.id === id)?.name ?? "Untitled";
-				const made = await cloudFetch(this.env, "/api/documents", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, name }) });
+				const made = await cloudFetch(this.env, "/api/documents", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, name, branchedFrom }) });
 				if (made.ok) this.#mark(id, 1, 0);
 				else if (made.status !== 409) throw new Error("could not register a Document: " + made.status);
 			}
@@ -508,7 +511,7 @@ export class AccountSync extends DurableObject {
 			if (await store.owns(id)) return true;
 		}
 		if (!entry) return false;
-		await store.adopt(id, entry.name);
+		await store.adopt(id, entry.name, entry);
 		this.#mark(id, 1, 1);
 		const result = await this.#once(id); // fetched now; the tab's own connection then keeps it live
 		if (result.state === "refused") {

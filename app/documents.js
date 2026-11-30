@@ -7,6 +7,7 @@
 
 import { ThemeSwitch } from "./theme.js"; // also opens the list in the chosen colour theme
 import { shareDialog } from "./share-dialog.js";
+import { groupDocuments } from "./document-groups.js";
 
 const head = document.querySelector(".documents-head");
 const switcher = ThemeSwitch();
@@ -98,6 +99,8 @@ if (me?.mode !== "cloud") {
 }
 
 const grid = document.querySelector(".document-grid");
+const sharedGrid = document.querySelector(".documents-shared");
+const sharedTitle = document.querySelector(".documents-shared-title");
 const form = document.querySelector(".documents-new");
 const search = document.querySelector(".documents-search");
 const sort = document.querySelector(".documents-sort select");
@@ -219,6 +222,7 @@ function card(entry) {
 
 // The list, loaded again after a sync: a failed list (a server error is plain text) says so on the page instead of throwing on parse.
 const documents = [];
+let shared = [];
 const items = new Map();
 let listError;
 // The preview times of the latest ask: a card made now attaches its image when they arrive.
@@ -234,7 +238,7 @@ async function loadDocuments({ listed, previews } = askDocuments()) {
 	}
 	documents.splice(0, documents.length, ...(await listed.json()));
 	items.clear();
-	for (const entry of documents) items.set(entry, card(entry));
+	for (const entry of [...documents, ...shared]) items.set(entry, card(entry));
 	show();
 }
 const orders = {
@@ -243,11 +247,25 @@ const orders = {
 	name: (a, b) => a.name.localeCompare(b.name),
 };
 
-// Every word typed must appear in the name. The chosen sort is remembered in this browser.
+function renderGroup({ entry, children }) {
+	const item = items.get(entry);
+	item.querySelector(":scope > .document-branches")?.remove();
+	if (children.length) {
+		const list = Object.assign(document.createElement("ul"), { className: "document-branches", ariaLabel: `Branches of ${entry.name}` });
+		list.append(...children.map(renderGroup));
+		item.append(list);
+	}
+	return item;
+}
+
+// Every word typed must appear in the name. Shared roots keep their newest-first order.
 function show() {
 	const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-	const shown = documents.filter(({ name }) => words.every((word) => name.toLowerCase().includes(word))).sort(orders[sort.value]);
-	grid.replaceChildren(...shown.map((entry) => items.get(entry)));
+	const matches = ({ name }) => words.every((word) => name.toLowerCase().includes(word));
+	const shown = groupDocuments([...documents.filter(matches).sort(orders[sort.value]), ...shared.filter(matches)]);
+	grid.replaceChildren(...shown.filter(({ entry }) => !entry.role).map(renderGroup));
+	sharedGrid.replaceChildren(...shown.filter(({ entry }) => entry.role).map(renderGroup));
+	sharedGrid.hidden = sharedTitle.hidden = sharedGrid.children.length === 0;
 	empty.hidden = shown.length > 0;
 }
 try {
@@ -265,14 +283,10 @@ const sharedAsked = me?.mode === "cloud" ? fetch("/api/documents/shared").then((
 showTrash();
 await loadDocuments(firstAsk);
 
-// Documents shared with me (cloud): listed apart, newest first, opening like my own.
 if (sharedAsked) {
-	const shared = await sharedAsked;
-	if (shared.length) {
-		const list = document.querySelector(".documents-shared");
-		list.append(...shared.map((entry) => card(entry)));
-		list.hidden = document.querySelector(".documents-shared-title").hidden = false;
-	}
+	shared = await sharedAsked;
+	for (const entry of shared) items.set(entry, card(entry));
+	show();
 }
 
 // The trash (cloud): what I deleted in the last 30 days, each restorable.
