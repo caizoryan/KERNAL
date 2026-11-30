@@ -88,7 +88,7 @@ _Avoid_: controller, gizmo, bounding box (which is only one kind of Handle)
 A Handle that can say how its node moves by a given offset, which lets it join a group move.
 
 **Nested Handle**:
-A Handle whose marks reach a Frame through a group or another Frame. The group (or Frame) passes it on with its own Handle, so it reaches the outer Frame inside it, drawn and dragged through the group's move, rotation and scale (its grips and dots keep their usual size). Groups nest, so a Handle can be several groups deep; one that reaches a Frame by several paths shows at each. Effects and repeats pass Handles straight through without becoming a level, so a Handle whose marks go through a glow stands where it would without the glow. Handles don't leave a function call.
+A Handle whose marks reach a Frame through a group or another Frame. The group (or Frame) passes it on with its own Handle, so it reaches the outer Frame inside it, drawn and dragged through the group's move, rotation and scale (its grips and dots keep their usual size). Groups nest, so a Handle can be several groups deep; one that reaches a Frame by several paths shows at each. Effects and repeats pass Handles straight through without becoming a level, so a Handle whose marks go through a glow stands where it would without the glow. Handles leave a function call too, one placement for each call, each reading its node's inputs as that call evaluated them; dragging one edits the body node every call shares (ADR 0034).
 _Avoid_: child handle, inner handle, layer
 
 **Entering a group**:

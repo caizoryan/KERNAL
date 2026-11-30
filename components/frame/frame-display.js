@@ -15,7 +15,7 @@ import { renderMarks, exportRaster, measureWith } from "../../app/renderers/canv
 import { renderSVG } from "../../app/renderers/svg.js";
 import { font } from "../../app/renderers/text-layout.js";
 import { canvasSurface } from "./canvas-surface.js";
-import { applyMatrix, drag, enterAt, enteredKeys, framePlacements, groupMoveFields, innerMatrix, invert, matrixScale, pickAt } from "../../core/handles.js";
+import { applyMatrix, drag, enterAt, enteredKeys, framePlacements, groupMoveFields, innerMatrix, invert, matrixScale, pickAt, placementInputs } from "../../core/handles.js";
 
 const measure = measureWith(document.createElement("canvas").getContext("2d"));
 
@@ -158,7 +158,7 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 			const seen = new Set();
 			return handles()
 				.filter(({ node, handle }) => selected.includes(node) && handle.move && !seen.has(node) && seen.add(node))
-				.map(({ node, handle, matrix }) => ({ node, handle, matrix, origin: { ...editor.results()[node]?.inputs }, wired: editor.blockedInputs?.(node) ?? editor.results()[node]?.wired ?? [] }));
+				.map((placement) => ({ node: placement.node, handle: placement.handle, matrix: placement.matrix, origin: { ...placementInputs(placement, editor.results()) }, wired: editor.blockedInputs?.(placement.node) ?? editor.results()[placement.node]?.wired ?? [] }));
 		});
 		drag(event, { current: () => participants, point, edit: editor.editMany(), dragging }, (all, dx, dy, e) => groupMoveFields(all, dx, dy, { axisLock: e?.shiftKey }));
 	};
@@ -193,7 +193,8 @@ export function FrameDisplay({ id, data, result, editor, backdrop = false }) {
 					const nestedScale = () => scale() * matrixScale(matrix());
 					const root = handle.mount({
 						data: () => editor.data(node),
-						inputs: () => editor.results()[node]?.inputs ?? {},
+						// A Handle that left a function call reads its inputs as that call evaluated them (ADR 0034).
+						inputs: () => placementInputs(placed(key) ?? { node }, editor.results()),
 						wired: () => editor.blockedInputs?.(node) ?? editor.results()[node]?.wired ?? [],
 						connected: () => editor.results()[node]?.wired ?? [],
 						edit: editor.editFor(node),

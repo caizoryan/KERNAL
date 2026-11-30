@@ -1,4 +1,5 @@
 import polygonClipping from "../vendor/polygon-clipping/polygon-clipping.js";
+import { EndType, FillRule, JoinType, inflatePathsD, unionD } from "../vendor/clipper2/clipper2.js";
 
 // Union and intersection of polygons (polygon-clipping's geometry: a polygon is a list of rings,
 // each ring a list of [x, y]), made robust for shapes in motion.
@@ -66,3 +67,39 @@ export const union = (...geometries) => robust("union", geometries, geometries.f
 
 // `a` with `b` taken out (both multipolygons); `a` unchanged when no grid settles it.
 export const difference = (a, b) => robust("difference", [a, b], a);
+
+// ---- Offsetting (Clipper2, vendored in /vendor/clipper2). polygon-clipping can merge but not
+// offset; Clipper does both, on integer coordinates, so it doesn't share polygon-clipping's trouble
+// with nearly coincident edges.
+
+const JOINS = { miter: JoinType.Miter, round: JoinType.Round, bevel: JoinType.Bevel };
+// Clipper works to this many decimal places of a point.
+const DECIMALS = 3;
+
+const signedArea = (ring) => {
+	let area = 0;
+	for (let i = 0; i < ring.length; i++) {
+		const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length];
+		area += ax * by - bx * ay;
+	}
+	return area / 2;
+};
+
+// The rings ([[x, y], …], each its own shape) merged into one outline and pushed `padding` points
+// outward (inward when negative), as rings ([[x, y], …], not closed): outlines and the holes in
+// them, wound opposite ways, so SVG's nonzero rule keeps the holes open. Every ring counts as filled
+// whichever way it winds, as `unionRings` has it. `join` shapes the corners the offset makes:
+// "miter" (sharp, cut off past `miterLimit` paddings out), "round" (arcs off the true circle by at
+// most `tolerance` points) or "bevel".
+export function offsetRings(rings, padding, { join = "miter", miterLimit = 4, tolerance = 0.1 } = {}) {
+	const paths = rings
+		.filter((ring) => ring.length >= 3)
+		.map((ring) => {
+			const path = ring.map(([x, y]) => ({ x, y }));
+			return signedArea(ring) < 0 ? path.reverse() : path;
+		});
+	if (!paths.length) return [];
+	const merged = unionD(paths, null, FillRule.NonZero, DECIMALS);
+	const grown = padding ? inflatePathsD(merged, padding, JOINS[join] ?? JoinType.Miter, EndType.Polygon, miterLimit, DECIMALS, tolerance) : merged;
+	return grown.map((path) => path.map(({ x, y }) => [x, y]));
+}

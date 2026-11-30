@@ -12,7 +12,7 @@ import * as repeat from "../components/repeat.js";
 import * as shader from "../components/shader/shader.js";
 import { evaluate } from "../core/evaluate.js";
 import {
-	applyMatrix, enterAt, enteredKeys, framePlacements, groupMatrix, groupMoveFields, invert, markBounds, matrixScale, multiply, nudgeParticipants, parentSelection, pickAt, placementHit,
+	applyMatrix, enterAt, enteredKeys, framePlacements, groupMatrix, groupMoveFields, invert, markBounds, matrixScale, multiply, nudgeParticipants, parentSelection, pickAt, placementHit, placementInputs,
 } from "../core/handles.js";
 
 const components = { circle, rect, group, frame, recolour, repeat, shader };
@@ -300,21 +300,54 @@ test("Handles travel through a Variable, read by a Reference or a reader", () =>
 	assert.deepEqual(framePlacements(results.g2).map(({ node }) => node), ["c"]);
 });
 
-test("a function call is a black box: the Handles of its body don't leave it", () => {
-	const doc = {
-		nodes: {
-			entry: { component: "create-function", data: { name: "dot", args: ["x"] } },
-			c: { component: "circle", data: { x: 10, y: 10, radius: 10 } },
-			ret: { component: "return", data: {} },
-			call: { component: "apply-function", data: { name: "dot" } },
-			n: { component: "number", data: { value: 10 } },
-			f: { component: "frame", data: {} },
-		},
-		edges: Object.fromEntries([edge("entry", "x", "c", "x"), edge("c", "marks", "ret", "marks"), edge("n", "value", "call", "x"), edge("call", "marks", "f", "marks")]),
-	};
-	const results = evaluate(doc, kit);
-	assert.equal(results.f.outputs.marks.length, 1, "the call's marks arrive");
-	assert.deepEqual(framePlacements(results.f), []);
+// ---- ADR 0034: Handles cross function calls, each call's copy reading that call's inputs.
+const kaleidoscope = await import("../components/kaleidoscope.js");
+// Function "dot": circle c with x from the argument, returned; two calls with x 10 and 30.
+const dotDoc = (extra = {}, extraEdges = []) => ({
+	nodes: {
+		entry: { component: "create-function", data: { name: "dot", args: ["x"] } },
+		c: { component: "circle", data: { x: 10, y: 10, radius: 10 } },
+		ret: { component: "return", data: {} },
+		a: { component: "apply-function", data: { name: "dot" } },
+		b: { component: "apply-function", data: { name: "dot" } },
+		na: { component: "number", data: { value: 10 } },
+		nb: { component: "number", data: { value: 30 } },
+		f: { component: "frame", data: {} },
+		...extra,
+	},
+	edges: Object.fromEntries([
+		edge("entry", "x", "c", "x"), edge("c", "marks", "ret", "marks"),
+		edge("na", "value", "a", "x"), edge("nb", "value", "b", "x"),
+		...extraEdges,
+	]),
+});
+
+test("a body's Handles leave each call, one placement per call, reading that call's inputs", () => {
+	const results = evaluate(dotDoc({}, [edge("a", "marks", "f", "marks"), edge("b", "marks", "f", "marks")]), { ...kit });
+	const placements = framePlacements(results.f);
+	assert.deepEqual(placements.map(({ node }) => node), ["c", "c"]);
+	assert.equal(new Set(placements.map(({ key }) => key)).size, 2, "each call's copy has its own key");
+	assert.deepEqual(placements.map((p) => placementInputs(p, results).x), [10, 30]);
+	assert.equal(placementInputs({ node: "c" }, results).x, 10, "outside a call, the Board's own result");
+});
+
+test("Muted Handles on the edge after a call hide that call's Handles alone", () => {
+	const [[id, marks]] = [edge("a", "marks", "f", "marks")];
+	const results = evaluate(dotDoc({}, [[id, { ...marks, handlesMuted: true }], edge("b", "marks", "f", "marks")]), kit);
+	assert.deepEqual(framePlacements(results.f).map((p) => placementInputs(p, results).x), [30]);
+});
+
+test("a kaleidoscope places each call's Handles on its own copy, and a nudge moves the shared body node once", () => {
+	const doc = dotDoc({ k: { component: "kaleidoscope", data: { count: 2, radius: 0, centreX: 0, centreY: 0 } } }, [
+		edge("a", "marks", "k", "marks"), edge("b", "marks", "k", "marks"), edge("k", "marks", "f", "marks"),
+	]);
+	const results = evaluate(doc, { ...kit, kaleidoscope });
+	const inner = framePlacements(results.f).filter(({ node }) => node === "c");
+	assert.equal(inner.length, 2);
+	assert.notDeepEqual(inner[0].matrix, inner[1].matrix, "the second copy is turned half round");
+	const nudge = nudgeParticipants(results, ["c"], {});
+	assert.equal(nudge.length, 1);
+	assert.equal(nudge[0].origin.x, 10);
 });
 
 test("an input can opt out of passing Handles on", () => {
@@ -355,7 +388,6 @@ test("updating to a version without a handle port drops that component's Handle 
 });
 
 // ---- Levels that place each wire somewhere of its own.
-const kaleidoscope = await import("../components/kaleidoscope.js");
 const columns = await import("../components/columns.js");
 
 test("a kaleidoscope places each wire's Handles on the first copy that draws it, and is entered like a group", () => {

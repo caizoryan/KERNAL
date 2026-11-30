@@ -222,6 +222,7 @@ function evaluateNode(id, node, components, edges, results, options) {
 	const failing = expressionFailures(id, components[node.component], edges, results);
 	const result = failing.length ? { ...evaluated, broken: failing } : evaluated;
 	const handles = forwardedHandles(id, node, components[node.component], edges, results, result);
+	if (result.callHandles) delete result.callHandles;
 	return handles ? { ...result, handles } : result;
 }
 
@@ -240,7 +241,8 @@ function evaluateOutputs(id, node, components, edges, results, options) {
 		}
 		if (component.relation === "function-entry") return { outputs: {}, inputs, wired: [] };
 		if (component.relation === "function-call") {
-			return { outputs: callFunction(data.name, inputs, document, components, results, { ...options, owner: options.owner ?? id, ownerComponent: options.ownerComponent ?? node.component }), inputs, wired };
+			const call = callFunction(data.name, inputs, document, components, results, { ...options, owner: options.owner ?? id, ownerComponent: options.ownerComponent ?? node.component });
+			return { outputs: call.outputs, inputs, wired, ...(call.handles && { callHandles: call.handles }) };
 		}
 		// Only a component that declares `time` sees it, so every other transform is pure in its
 		// inputs and data alone and need not re-run as the Clock advances.
@@ -292,10 +294,12 @@ function ownHandleApart(component, outputs) {
 //           its own Handle on top;
 //   "level" inside its own Handle, as its `children` (a group, a Frame);
 //   "none"  not at all: only its own Handle leaves.
-// A node passing through passes them on as they are. A function call is a black box: none leave it.
+// A node passing through passes them on as they are. A function call passes on the Handles that
+// reach its return node, each output's from the return input of the same name (see `callFunction`).
 // A component that declares a `handle` port forwards only its own Handle, as Handle edges did.
 function forwardedHandles(id, node, component, edges, results, result) {
-	if (!component || component.relation === "function-call" || component.relation === "function-entry") return undefined;
+	if (component?.relation === "function-call") return result.callHandles;
+	if (!component || component.relation === "function-entry") return undefined;
 	if (declaresHandlePort(component)) return result.outputs?.handle ? { marks: [{ node: id, handle: result.outputs.handle }] } : undefined;
 	if (component.relation === "variable-reader") {
 		const writer = edges.find((edge) => edge.variable && edge.to.node === id);
@@ -444,7 +448,25 @@ function callFunction(name, inputs, document, components, outerResults, options)
 	const cycle = Object.values(results).find((result) => result.error?.includes("cycle"));
 	if (cycle) throw new Error(cycle.error);
 	if (returned?.error) throw new Error(returned.error);
-	return returned?.outputs ?? {};
+	return { outputs: returned?.outputs ?? {}, handles: callHandles(definition.return, nested, components, results, options.owner) };
+}
+
+// The Handles leaving a call (ADR 0034): for each input of the return node, the Handles arriving
+// along its live edges (Muted Handles and all, as `forwardedHandles` reads them), leaving on the
+// call's output of that name. Each output's list is wrapped in a pass-through Handle carrying this
+// call's `results`, so a Frame reads a body node's inputs as this call evaluated them rather than
+// as the body evaluates on its own. Undefined when none arrive.
+function callHandles(returnId, document, components, results, call) {
+	const out = {};
+	for (const edge of evaluationEdges(document, components)) {
+		if (edge.to.node !== returnId || edge.dependency || edge.variable || edge.from.output === undefined) continue;
+		if (handlesMuted(edge, true)) continue;
+		const arriving = results[edge.from.node]?.handles?.[edge.from.output];
+		if (arriving?.length) (out[edge.to.input] ??= []).push(...arriving);
+	}
+	const entries = Object.entries(out);
+	if (!entries.length) return undefined;
+	return Object.fromEntries(entries.map(([output, children]) => [output, [{ node: call, handle: { passThrough: true, children, results } }]]));
 }
 
 const argsOf = (node) => (Array.isArray(node?.data?.args) ? node.data.args.filter((arg) => typeof arg === "string" && arg) : []);

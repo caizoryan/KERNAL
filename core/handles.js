@@ -43,10 +43,11 @@ export function nudgeParticipants(results, selection, options) {
 	const seen = new Set();
 	const out = [];
 	for (const result of Object.values(results ?? {})) {
-		for (const { node, handle, matrix } of framePlacements(result)) {
+		for (const placement of framePlacements(result)) {
+			const { node, handle, matrix } = placement;
 			if (!chosen.has(node) || seen.has(node) || !handle?.move) continue;
 			seen.add(node);
-			out.push({ node, handle, matrix, origin: results[node]?.inputs ?? {}, wired: blockedHandleInputs(results, node, options) });
+			out.push({ node, handle, matrix, origin: placementInputs(placement, results), wired: blockedHandleInputs(results, node, options) });
 		}
 	}
 	return out;
@@ -99,30 +100,36 @@ export function groupMatrix({ x = 0, y = 0, rotation = 0, scale = 1, scaleX = 1,
 // carries only `children` and, when its marks move, `matrix`: it has no place of its own, so its
 // children stand where it would, at the same level. A Frame flattens what it receives into
 // placements, one per path a Handle takes to it, parents before children:
-// { key, node, handle, parent, parentNode, depth, matrix }, where `key` is the node ids along the
-// path, `parent` the parent placement's key (null at the top) and `matrix` carries the Handle's
-// points to the Frame's. A path met twice is kept once.
+// { key, node, handle, parent, parentNode, depth, matrix, results? }, where `key` is the node ids
+// along the path, `parent` the parent placement's key (null at the top) and `matrix` carries the
+// Handle's points to the Frame's. A Handle that left a function call (ADR 0034) passed through one
+// carrying that call's `results`: its placement keeps them, to read its node's inputs from, and its
+// key holds the call's id so each call's copy is its own. A path met twice is kept once.
 export function placementsOf(entries) {
 	const out = [];
 	const seen = new Set();
-	const walk = (list, parent, matrix) => {
+	const walk = (list, parent, matrix, results, prefix) => {
 		for (const { node, handle } of list ?? []) {
 			if (!handle) continue;
 			if (handle.passThrough) {
-				walk(handle.children, parent, handle.matrix ? multiply(matrix, handle.matrix) : matrix);
+				const call = handle.results ? `${prefix}${node}:` : prefix;
+				walk(handle.children, parent, handle.matrix ? multiply(matrix, handle.matrix) : matrix, handle.results ?? results, call);
 				continue;
 			}
-			const key = parent ? `${parent.key}/${node}` : node;
+			const key = `${parent ? `${parent.key}/` : ""}${prefix}${node}`;
 			if (seen.has(key)) continue;
 			seen.add(key);
-			const placement = { key, node, handle, parent: parent?.key ?? null, parentNode: parent?.node ?? null, depth: parent ? parent.depth + 1 : 0, matrix };
+			const placement = { key, node, handle, parent: parent?.key ?? null, parentNode: parent?.node ?? null, depth: parent ? parent.depth + 1 : 0, matrix, ...(results && { results }) };
 			out.push(placement);
-			if (handle.children?.length) walk(handle.children, placement, innerMatrix(placement));
+			if (handle.children?.length) walk(handle.children, placement, innerMatrix(placement), results, "");
 		}
 	};
-	walk(entries, null, IDENTITY);
+	walk(entries, null, IDENTITY, null, "");
 	return out;
 }
+
+// The inputs a placement's Handle reads: its call's, when it left one, else the Board's.
+export const placementInputs = (placement, results) => (placement?.results ?? results)?.[placement?.node]?.inputs ?? {};
 
 // A moved-by-(x, y) matrix.
 export const translation = (x = 0, y = 0) => [1, 0, 0, 1, x, y];
