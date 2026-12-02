@@ -1,2 +1,10 @@
-// The engine (@lp/engine): placeholder.
-export const engine = "engine";
+// The engine (@lp/engine): the pure core. No DOM, no platform imports, no dependencies.
+export * from "./operations.js";
+export * from "./expression.js";
+export * from "./graph.js";
+export * from "./evaluate.js";
+export * from "./edits.js";
+export * from "./containers.js";
+export * from "./edge-order.js";
+export * from "./view-state.js";
+export * as colour from "./colour.js";

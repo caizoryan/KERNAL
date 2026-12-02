@@ -1,0 +1,111 @@
+// Containers: nodes whose Board box holds other nodes (ADR 0032, GLOSSARY: Container, Stub). DOM-free.
+// Membership is a field on the member, `nodes.<id>.container`; a Container holds no list. Everything
+// here is derived from the Document and never throws on a malformed one.
+
+// The name of the input a component's dropped nodes are wired into, from its
+// `export const container = "marks"`; null for a component that is not a Container.
+export const dropInputOf = (component) => (typeof component?.container === "string" && component.container ? component.container : null);
+
+// What the Document's memberships mean. Returns { containerOf(id), membersOf(id), descendantsOf(id), isContainer(id) }:
+//  - containerOf(id): the id of the Container `id` is a member of, or null.
+//  - membersOf(id): the direct members of `id`, in Document node order.
+//  - descendantsOf(id): every member of `id`, its members' members and so on, never `id` itself.
+//  - isContainer(id): whether the node exists and its component names a drop input.
+// A membership is honoured only when its target node exists, is a Container (its component has a
+// drop input; with `components` left out that check is skipped and only existence counts), and it
+// does not close a loop. Loops can arrive by merging Documents (each side was valid alone). Every
+// membership on a loop is honoured except one: the link out of the loop's smallest node id (code-unit
+// order), so the result does not depend on where the walk started, and that node is shown loose.
+export function containerIndex(document, components) {
+	const nodes = document?.nodes ?? {};
+	const isContainer = (id) => {
+		const node = Object.hasOwn(nodes, id) ? nodes[id] : undefined;
+		if (!node) return false;
+		return components ? dropInputOf(components[node.component]) !== null : true;
+	};
+	const parent = new Map();
+	for (const [id, node] of Object.entries(nodes)) {
+		const target = node?.container;
+		if (typeof target === "string" && target !== id && isContainer(target)) parent.set(id, target);
+	}
+	// Each node has at most one parent, so loops are disjoint: find each and drop its smallest member's link.
+	const settled = new Set();
+	for (const start of parent.keys()) {
+		const walk = [];
+		const at = new Map();
+		let id = start;
+		while (id !== undefined && !settled.has(id) && !at.has(id)) {
+			at.set(id, walk.length);
+			walk.push(id);
+			id = parent.get(id);
+		}
+		if (id !== undefined && at.has(id)) {
+			const loop = walk.slice(at.get(id));
+			parent.delete(loop.reduce((least, member) => (member < least ? member : least)));
+		}
+		for (const member of walk) settled.add(member);
+	}
+	const members = new Map();
+	for (const id of Object.keys(nodes)) {
+		const target = parent.get(id);
+		if (target !== undefined) members.set(target, [...(members.get(target) ?? []), id]);
+	}
+	const descendantsOf = (id) => {
+		const found = [];
+		const queue = [...(members.get(id) ?? [])];
+		while (queue.length) {
+			const next = queue.shift();
+			found.push(next);
+			queue.push(...(members.get(next) ?? []));
+		}
+		return found;
+	};
+	return { containerOf: (id) => parent.get(id) ?? null, membersOf: (id) => [...(members.get(id) ?? [])], descendantsOf, isContainer };
+}
+
+// Whether `edge` is a Stub: it runs from a node into the drop input of the Container that node is a
+// member of. Worked out from the Document, never stored. Pass `index` (from containerIndex) to reuse it.
+export function isStub(document, components, edge, index = containerIndex(document, components)) {
+	const container = index.containerOf(edge?.from?.node);
+	if (container === null || edge.to?.node !== container) return false;
+	return edge.to.input === dropInputOf(components?.[document.nodes[container]?.component]);
+}
+
+// Puts nodes into Container `container` (sets their `container` field), as one transaction. Throws
+// when `container` is missing/not a Container, a node is missing, or a membership would close a loop.
+export function addToContainer(document, components, ids, container) {
+	const index = containerIndex(document, components);
+	if (!document.nodes[container]) throw new Error(`no node "${container}"`);
+	if (!index.isContainer(container)) throw new Error(`"${container}" is not a Container`);
+	const pending = new Map();
+	const operations = [];
+	for (const id of [...new Set(ids)]) {
+		const node = document.nodes[id];
+		if (!node) throw new Error(`no node "${id}"`);
+		for (let up = container; up !== null && up !== undefined; up = pending.has(up) ? pending.get(up) : index.containerOf(up)) {
+			if (up === id) throw new Error(`"${id}" can't go into "${container}": that would make a loop`);
+		}
+		pending.set(id, container);
+		if (node.container !== container) operations.push({ type: node.container === undefined ? "insert" : "set", path: ["nodes", id, "container"], value: container });
+	}
+	return { name: "add to container", operations };
+}
+
+// Takes nodes out of their Containers: removes each `container` field. Non-members are skipped.
+export function removeFromContainer(document, ids) {
+	const operations = [...new Set(ids)].filter((id) => document.nodes[id]?.container !== undefined).map((id) => ({ type: "remove", path: ["nodes", id, "container"] }));
+	return { name: "remove from container", operations };
+}
+
+// Groups nodes: inserts group node `id` at (x, y) and makes `ids` its members. Nodes that all sat in
+// one Container take the group there with them.
+export function groupNodes(document, components, ids, { id, x = 0, y = 0, component = "core/group" }) {
+	if (document.nodes[id]) throw new Error(`"${id}" is taken`);
+	const members = [...new Set(ids)].filter((node) => document.nodes[node]);
+	const parents = new Set(members.map((node) => document.nodes[node].container ?? null));
+	const parent = parents.size === 1 ? [...parents][0] : null;
+	const group = { component, x, y, data: {}, ...(parent !== null ? { container: parent } : {}) };
+	const withGroup = { ...document, nodes: { ...document.nodes, [id]: group } };
+	const into = addToContainer(withGroup, components, members, id);
+	return { name: "group", operations: [{ type: "insert", path: ["nodes", id], value: group }, ...into.operations] };
+}
