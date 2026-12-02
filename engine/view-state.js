@@ -38,7 +38,7 @@ const oneOf = (list, value, name) => {
 export const panView = (view, pan) => ({ ...view, pan });
 export const resetView = (view) => ({ ...view, pan: { x: 0, y: 0 }, zoom: 1 });
 
-// Zooms to `target` (clamped 0.1 to 4) keeping the board point under `point` (screen px) fixed.
+// Zooms to `target` (clamped 0.1 to 4) keeping the Board point `point` (Board coordinates, not screen px) where it is on screen.
 export function zoomView(view, point, target) {
 	const { pan, zoom } = viewWithDefaults(view);
 	const next = Math.min(4, Math.max(0.1, target));

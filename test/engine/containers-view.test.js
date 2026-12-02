@@ -101,3 +101,19 @@ test("View selection, spotlight, zoom, history, pruning and rename", () => {
 	assert.equal(pruned.spotlight, null);
 	assert.equal(E.pruneView(E.viewWithDefaults(), { nodes: {}, edges: {} }).selection.nodes.length, 0);
 });
+
+test("dropIntoContainer adds a Stub per node, moving a member re-wires it, pullOutOfContainer takes the Stub too", () => {
+	const kinds = { "core/group": { container: "marks", schema: { marks: { kind: "marks", collect: true } } }, "t/leaf": { outputs: { marks: { kind: "marks" } } }, "t/data": { outputs: { value: { kind: "number" } } } };
+	const d = doc({ g: n("core/group"), h: n("core/group"), a: n(), v: n("t/data") });
+	const dropped = E.applyOperations(d, E.dropIntoContainer(d, kinds, ["a", "v"], "g", { alloc: E.idAllocator({}, () => "x") }).operations).document;
+	assert.equal(dropped.nodes.a.container, "g");
+	assert.equal(dropped.nodes.v.container, "g");
+	assert.deepEqual(Object.values(dropped.edges).map((e) => [e.from, e.to.node, e.to.input]), [[{ node: "a", output: "marks" }, "g", "marks"]]); // data has no marks output: a member without a Stub
+	assert.ok(Object.values(dropped.edges)[0].order);
+
+	const moved = E.applyOperations(dropped, E.dropIntoContainer(dropped, kinds, ["a"], "h").operations).document;
+	assert.deepEqual(Object.values(moved.edges).map((e) => e.to.node), ["h"]);
+	const out = E.applyOperations(moved, E.pullOutOfContainer(moved, kinds, ["a"]).operations).document;
+	assert.equal(out.nodes.a.container, undefined);
+	assert.deepEqual(out.edges, {});
+});

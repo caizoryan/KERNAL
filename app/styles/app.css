@@ -1,34 +1,10 @@
-/* Page shell and the Board surface. Tokens come from tokens.css; each later surface adds its own sheet. */
+/* Page shell. Tokens come from tokens.css; the editor (Board, panels, Inspector, menus) is editor.css. */
 
-html, body { margin: 0; height: 100%; background: var(--background); color: var(--ink); font-family: var(--font); font-size: var(--font-size); }
+html, body { margin: 0; height: 100%; background: var(--background); color: var(--ink); font-family: var(--font); font-size: var(--font-size); line-height: 1.4; }
 #root { height: 100%; }
 .notice, .documents { padding: calc(var(--space) * 4); }
 .documents a { color: var(--ink); }
 
-.board {
-	position: relative;
-	height: 100%;
-	overflow: hidden;
-	background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
-	background-size: 24px 24px;
-}
-.board-world { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
-
-.node {
-	position: absolute;
-	box-sizing: border-box;
-	background: var(--node-marks);
-	border: var(--node-border) solid var(--line);
-	border-radius: var(--radius-large);
-	box-shadow: var(--shadow);
-	overflow: hidden;
-}
-.node.broken { outline: 2px solid var(--red); }
-.node-title { display: flex; justify-content: space-between; gap: var(--space); padding: var(--space); }
-.node-id { color: var(--muted); }
-.node-body { padding: 0 var(--space) var(--space); }
-.frame-display { display: block; background: var(--paper); }
-.node-issue { padding: 0 var(--space) var(--space); color: var(--red); }
-
 .trust-prompt ul { padding-left: calc(var(--space) * 2); }
 .trust-prompt .actions { display: flex; justify-content: flex-end; gap: var(--space); }
+.trust-prompt { max-width: 460px; }

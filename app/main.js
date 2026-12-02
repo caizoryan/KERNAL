@@ -1,5 +1,5 @@
 // Boots the page: one /api/bootstrap call, then the Document named by the URL (/d/<id> or ?doc=<id>) over its WebSocket,
-// the components it holds, the evaluation loop, and the Board. Without a Document it lists the Account's.
+// the components it holds, the evaluation loop, and the editor. Without a Document it lists the Account's.
 import { render } from "solid-js/web";
 import h from "solid-js/h";
 import { createEffect, createMemo, createSignal, on, onCleanup, Show, For } from "solid-js";
@@ -12,7 +12,7 @@ import { createComponentLoader } from "./components.js";
 import { askToTrust } from "./trust-prompt.js";
 import { createEvaluation } from "./evaluation.js";
 import { createViewerHandler } from "./viewer-rpc.js";
-import { Board } from "./board.js";
+import { Editor } from "./editor.js";
 
 const report = (message) => toast({ title: message, type: "error" });
 // Reports each distinct message once, however often the same failure comes back (a reload, another Transaction).
@@ -25,7 +25,7 @@ function DocumentList({ documents }) {
 	return el("main.documents", h("h1", "Documents"), h("ul", h(For, { each: () => documents }, (doc) => el("li", h("a", { href: `/d/${doc.id}` }, doc.name)))));
 }
 
-function DocumentPage({ id }) {
+function DocumentPage({ id, core }) {
 	const store = openDocument(id);
 	store.channel.onError(report);
 	const [components, setComponents] = createSignal({});
@@ -52,13 +52,13 @@ function DocumentPage({ id }) {
 	createEffect(() => (timed() ? clock.play() : clock.pause()));
 	store.channel.onRequest(createViewerHandler({ evaluation, document: store.document }));
 	onCleanup(() => store.channel.close());
-	return el(Show, { when: () => !store.refused(), fallback: h("main.notice", "This Document is gone, or you no longer have access to it.") }, () => Board({ store, evaluation, failures }));
+	return el(Show, { when: () => !store.refused(), fallback: h("main.notice", "This Document is gone, or you no longer have access to it.") }, () => Editor({ store, evaluation, components, failures, core }));
 }
 
 async function start() {
 	const id = documentIdFromUrl();
 	const boot = await bootstrap(id);
-	const page = id ? (boot.document ? () => DocumentPage({ id }) : () => el("main.notice", "No such Document for you.")) : () => DocumentList({ documents: boot.documents });
+	const page = id ? (boot.document ? () => DocumentPage({ id, core: boot.core }) : () => el("main.notice", "No such Document for you.")) : () => DocumentList({ documents: boot.documents });
 	render(() => [page(), h("ui-toast-region")], document.getElementById("root"));
 }
 

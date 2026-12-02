@@ -1,0 +1,12 @@
+# Workers Assets headers. The shell and the browser modules are not content-addressed, so the browser revalidates them on every
+# load (an ETag answers 304); /versions/<id>/ is served by the Worker, immutable.
+/index.html
+  Cache-Control: no-cache
+/app/*
+  Cache-Control: no-cache
+/engine/*
+  Cache-Control: no-cache
+/sdk/*
+  Cache-Control: no-cache
+/components/*
+  Cache-Control: no-cache

@@ -117,6 +117,13 @@ test("a dropped socket reconnects with doubling backoff; a close of 4403 is fina
 	assert.equal(channel.state().refused, true);
 });
 
+test("a reconnect does not send a View state the tab never had (the server's null)", () => {
+	const { listeners, receive, sent } = setup();
+	listeners.close({ code: 1006 });
+	receive({ type: "view", view: null });
+	assert.equal(sent.some((message) => message.type === "view"), false);
+});
+
 test("component loader: untrusted makers are asked about once, trusted, then imported; declined ones do not run", async () => {
 	const listing = [{ name: "core/rect", version: "v1", owner: "core", trusted: true }, { name: "bob/spin", version: "v2", owner: "bob", trusted: false }];
 	const imported = [];

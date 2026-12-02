@@ -108,7 +108,7 @@ export function createChannel({ url, createSocket = (u) => new WebSocket(u), onC
 				break;
 			case "view":
 				// After a reconnect this tab's own View state is newer than the server's copy.
-				if (reconnecting && state.view !== undefined) send({ type: "view", view: state.view });
+				if (reconnecting && state.view != null) send({ type: "view", view: state.view });
 				else state.view = message.view;
 				reconnecting = false;
 				break;

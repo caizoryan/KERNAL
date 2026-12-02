@@ -2,6 +2,10 @@
 // Membership is a field on the member, `nodes.<id>.container`; a Container holds no list. Everything
 // here is derived from the Document and never throws on a malformed one.
 
+import { insert, remove } from "./operations.js";
+import { withEdgeOrder } from "./edge-order.js";
+import { idAllocator } from "./edits.js";
+
 // The name of the input a component's dropped nodes are wired into, from its
 // `export const container = "marks"`; null for a component that is not a Container.
 export const dropInputOf = (component) => (typeof component?.container === "string" && component.container ? component.container : null);
@@ -94,6 +98,47 @@ export function addToContainer(document, components, ids, container) {
 // Takes nodes out of their Containers: removes each `container` field. Non-members are skipped.
 export function removeFromContainer(document, ids) {
 	const operations = [...new Set(ids)].filter((id) => document.nodes[id]?.container !== undefined).map((id) => ({ type: "remove", path: ["nodes", id, "container"] }));
+	return { name: "remove from container", operations };
+}
+
+// A node's output that can feed a Container's drop input: the output named like it, else the first output of its kind.
+const dropOutputOf = (component, input, kind) => {
+	const outputs = component?.outputs ?? {};
+	if (kind === undefined) return undefined;
+	return Object.hasOwn(outputs, input) && outputs[input]?.kind === kind ? input : Object.keys(outputs).find((name) => outputs[name]?.kind === kind);
+};
+
+// What a Board drop does: puts nodes into Container `container` (addToContainer) and wires each one's marks into its
+// drop input with a Stub, as one transaction. A node leaving another Container loses that Stub. Nodes with no output of
+// the drop input's kind become members without a Wire.
+export function dropIntoContainer(document, components, ids, container, { alloc = idAllocator(document.edges) } = {}) {
+	const { operations } = addToContainer(document, components, ids, container);
+	const index = containerIndex(document, components);
+	const input = dropInputOf(components[document.nodes[container].component]);
+	const kind = components[document.nodes[container].component].schema?.[input]?.kind;
+	const stubsOf = (id, into, to) => Object.entries(document.edges).filter(([, edge]) => edge.from?.node === id && edge.to?.node === into && edge.to.input === to);
+	for (const id of new Set(ids)) {
+		const before = index.containerOf(id);
+		if (before !== null && before !== container) {
+			const left = dropInputOf(components[document.nodes[before].component]);
+			for (const [edgeId] of stubsOf(id, before, left)) operations.push(remove(["edges", edgeId]));
+		}
+		const output = dropOutputOf(components[document.nodes[id].component], input, kind);
+		if (output !== undefined && stubsOf(id, container, input).length === 0) operations.push(insert(["edges", alloc("edge-")], { from: { node: id, output }, to: { node: container, input } }));
+	}
+	return { name: "add to container", operations: withEdgeOrder(document, operations) };
+}
+
+// What pulling nodes off their Container does: removeFromContainer, and each one's Stub goes with it.
+export function pullOutOfContainer(document, components, ids) {
+	const { operations } = removeFromContainer(document, ids);
+	const index = containerIndex(document, components);
+	for (const id of new Set(ids)) {
+		const container = index.containerOf(id);
+		if (container === null) continue;
+		const input = dropInputOf(components[document.nodes[container].component]);
+		for (const [edgeId, edge] of Object.entries(document.edges)) if (edge.from?.node === id && edge.to?.node === container && edge.to.input === input) operations.push(remove(["edges", edgeId]));
+	}
 	return { name: "remove from container", operations };
 }
 
