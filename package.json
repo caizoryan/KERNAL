@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node scripts/seed-fonts.js .local-state && wrangler d1 migrations apply DB --local --persist-to .local-state && wrangler dev --port 4173 --persist-to .local-state",
+    "start": "node scripts/core-manifest.js && node scripts/seed-fonts.js .local-state && wrangler d1 migrations apply DB --local --persist-to .local-state && wrangler dev --port 4173 --persist-to .local-state",
     "test": "node --test \"test/**/*.test.js\""
   },
   "dependencies": {

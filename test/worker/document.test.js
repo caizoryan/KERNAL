@@ -58,7 +58,7 @@ test("a Transaction from one tab reaches the other, and an undo too", async () =
 	const ann = await tab("ann", "tab-ann");
 	const bob = await tab("bob", "tab-bob");
 	const opened = await ann.next("document");
-	assert.deepEqual(opened.document, { nodes: {}, edges: {} });
+	assert.deepEqual(opened.document, { nodes: {}, edges: {}, components: {} });
 	assert.equal(opened.canEdit, true);
 
 	ann.send({ type: "transaction", transaction: { id: "t1", ...add("n1") } });

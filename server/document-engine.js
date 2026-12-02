@@ -8,7 +8,7 @@ import * as Automerge from "@automerge/automerge";
 import { applyOperations } from "../engine/operations.js";
 import { checkOperations, checkRename } from "../engine/shape.js";
 
-const EMPTY_DOCUMENT = { nodes: {}, edges: {} };
+const EMPTY_DOCUMENT = { nodes: {}, edges: {}, components: {} };
 
 // Two paths name the same field, or one holds the other.
 const related = (a, b) => a.slice(0, Math.min(a.length, b.length)).every((key, i) => key === b[i]);
