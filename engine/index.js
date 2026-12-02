@@ -7,4 +7,5 @@ export * from "./edits.js";
 export * from "./containers.js";
 export * from "./edge-order.js";
 export * from "./view-state.js";
+export * from "./shape.js";
 export * as colour from "./colour.js";
