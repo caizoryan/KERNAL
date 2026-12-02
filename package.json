@@ -3,17 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node scripts/seed-fonts.js .local-state && wrangler dev --port 4173 --persist-to .local-state --env-file .cloud-link.env",
-    "worker": "npm start",
-    "test:worker": "node --test test/worker/*.test.js",
-    "test": "node --test \"test/**/*.test.js\"",
-    "worker:cloud": "node scripts/seed-fonts.js .local-state-cloud && wrangler d1 migrations apply DB --local --persist-to .local-state-cloud && wrangler dev --persist-to .local-state-cloud --var MODE:cloud --var DEV_EMAIL:1 --var BETTER_AUTH_SECRET:dev-only-secret-change-nothing-here-0123456789",
-    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy --var MODE:cloud --var BASE_URL:https://local-publisher.caizo.workers.dev --var EMAIL_FROM:onboarding@resend.dev && node scripts/warm-core.js https://local-publisher.caizo.workers.dev"
+    "start": "node scripts/seed-fonts.js .local-state && wrangler d1 migrations apply DB --local --persist-to .local-state && wrangler dev --port 4173 --persist-to .local-state",
+    "test": "node --test \"test/**/*.test.js\""
   },
   "dependencies": {
     "@automerge/automerge": "3.5.0",
     "@modelcontextprotocol/sdk": "1.31.0",
-    "acorn": "^8.19.0",
     "better-auth": "1.7.25"
   },
   "devDependencies": {

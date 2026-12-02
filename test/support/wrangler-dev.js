@@ -37,7 +37,7 @@ export async function wranglerDev(state, { vars = {}, port } = {}) {
 		});
 	for (let tries = 0; tries < 300; tries++) {
 		try {
-			if ((await fetch(`${url}/api/components`)).ok) return { port, url, stop };
+			if ((await fetch(`${url}/api/health`)).ok) return { port, url, stop };
 		} catch {}
 		await new Promise((resolve) => setTimeout(resolve, 200));
 	}

@@ -1,9 +1,12 @@
-# Serve the app, its modules, and the public documentation assets.
+# Serve the shell page, the browser modules, and public assets only.
 *
+!/index.html
 !/app/
 !/app/**
-!/core/
-!/core/**
+!/engine/
+!/engine/**
+!/sdk/
+!/sdk/**
 !/vendor/
 !/vendor/**
 !/components/

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Local Publisher</title>
+		<link rel="stylesheet" href="/vendor/ui-sdk/web.css" />
+		<script type="importmap">
+			{
+				"imports": {
+					"@ui-sdk/web": "/vendor/ui-sdk/web.js",
+					"@lp/sdk/": "/sdk/",
+					"@lp/engine/": "/engine/",
+					"solid-js": "/vendor/solid/solid.js",
+					"solid-js/web": "/vendor/solid/web.js",
+					"solid-js/h": "/vendor/solid/h.js"
+				}
+			}
+		</script>
+		<script type="module">
+			import "@ui-sdk/web";
+		</script>
+	</head>
+	<body>
+		<ui-button id="hello">UI SDK button</ui-button>
+		<div id="root"></div>
+		<script type="module" src="/app/main.js"></script>
+	</body>
+</html>
