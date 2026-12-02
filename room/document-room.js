@@ -25,6 +25,7 @@ import { createViewStates } from "./view-states.js";
 import { cameraOf } from "../core/follow.js";
 import { diff } from "./diff.js";
 import { planHistoryRestore } from "./history-restore.js";
+import { assertHeadsAt } from "./history-precondition.js";
 
 const DOCUMENT = "document"; // the single key view states are held under: a room holds one Document
 
@@ -276,9 +277,10 @@ export function createDocumentRoom({ storage, send, recent = 20, accounts = fals
 		// Server-side edits planned against the Document at their turn in the commit queue.
 		applyComputed: (describe) => commit(({ document }) => describe(document)),
 
-		async restoreHistory({ position, node, author, componentShape }) {
+		async restoreHistory({ position, node, author, componentShape, expectedHeads }) {
 			let dropped;
 			await commit(async (loaded) => {
+				assertHeadsAt(storage, position, expectedHeads);
 				const past = storage.documentAtPosition(position);
 				const plan = await planHistoryRestore(loaded.document, past, { node, componentShape });
 				dropped = plan.dropped;

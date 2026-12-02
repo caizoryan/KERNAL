@@ -28,6 +28,7 @@
 //   GET  /sync              websocket upgrade for a peer room: binary Automerge sync messages. The Worker takes one from
 //                           a Local Worker's peer (no key) and, in the cloud, from an API key (x-role says edit or view: a
 //                           view-only peer that sends changes is closed with 4403; a deleted Document or removed access, 4404)
+//   POST /share-core        Local: makes the Core versions this Document holds known to the cloud, and the cloud's here (ADR 0036)
 //   POST /sync-once         Local: syncs with the cloud's copy once (connect, exchange until both have the same heads or 15 s, close);
 //                           { state: "synced" | "live" | "offline" | "timeout" | "refused", code?, unsynced? }
 //   POST /reset             forgets this copy and rebuilds it from the cloud (the Account lost edit); body keeps the id
@@ -48,13 +49,14 @@
 import { DurableObject } from "cloudflare:workers";
 import { createDocumentRoom } from "../room/document-room.js";
 import { namedVersionRequest } from "./named-versions.js";
-import { HistoryNodeMissing, HistorySchemaMissing } from "../room/history-restore.js";
-import { historyComponentShape } from "./history-component-shape.js";
+import { HistoryNodeMissing, HistorySchemaMissing, HistorySchemaStale } from "../room/history-restore.js";
+import { restoreComponentShape, suppliedShape } from "./history-component-shape.js";
+import { StaleHistoryPosition, sameHeads, validExpectedHeads } from "../room/history-precondition.js";
 import { createViewerResults } from "../agent/viewer-results.js";
 import { createDurableStorage } from "./do-storage.js";
 import { access } from "./access.js";
 import { documentStore } from "./document-store.js";
-import { coreVersions } from "./component-versions.js";
+import { coreVersions, versionStore } from "./component-versions.js";
 import { withHeldComponents, withOwnedCoreNames, repairBareCoreNames } from "../core/component-versions.js";
 import { cloudFetch, cloudPeer, cloudConfigured } from "./cloud-link.js";
 import * as Automerge from "@automerge/automerge";
@@ -119,7 +121,7 @@ export class DocumentObject extends DurableObject {
 		await this.#room.ready();
 		return this.#storage.documentAtPosition(position);
 	}
-	async cloneAtPosition(position) {
+	async cloneAtPosition(position, expectedHeads) {
 		if (!(await this.#storage.exists())) return null;
 		await this.#room.ready();
 		let heads;
@@ -129,6 +131,7 @@ export class DocumentObject extends DurableObject {
 			if (error instanceof RangeError) return { error: error.message };
 			throw error;
 		}
+		if (expectedHeads && !sameHeads(heads, expectedHeads)) return { stale: new StaleHistoryPosition().message };
 		const view = Automerge.view(this.#storage.copy(), heads);
 		return { heads, bytes: Automerge.save(Automerge.clone(view)) };
 	}
@@ -244,6 +247,12 @@ export class DocumentObject extends DurableObject {
 			return new Response(null, { status: 101, webSocket: client });
 		}
 		if (pathname === "/sync-once") return Response.json(await this.#syncOnce());
+		if (pathname === "/share-core") {
+			// The account sync's sweep after the cloud's Core changed (ADR 0036): what it refused before may be deployed now.
+			this.#coreRefused.clear();
+			await this.#shareCoreVersions();
+			return new Response(null, { status: 204 });
+		}
 		if (pathname === "/unsynced") return Response.json({ unsynced: await this.#unsynced() });
 		if (pathname === "/copy") {
 			const bytes = await this.#storage.save();
@@ -270,15 +279,18 @@ export class DocumentObject extends DurableObject {
 			if (body.node !== undefined && (typeof body.node !== "string" || !body.node.length)) return new Response("invalid node", { status: 400 });
 			this.#wake();
 			try {
+				const supplied = suppliedShape(body.schema);
 				return Response.json(await this.#room.restoreHistory({
-					position: body.position, node: body.node,
+					position: body.position, node: body.node, expectedHeads: validExpectedHeads(body.expectedHeads),
 					author: request.headers.get("x-account-username"),
-					componentShape: (document, component) => historyComponentShape(this.env, document, component),
+					componentShape: (document, component) => restoreComponentShape(this.env, document, component, supplied),
 				}));
 			} catch (error) {
 				if (error instanceof RangeError) return new Response(error.message, { status: 400 });
+				if (error instanceof StaleHistoryPosition || error instanceof HistorySchemaStale) return new Response(error.message, { status: 409 });
 				if (error instanceof HistoryNodeMissing || error.message === "no Document") return new Response(error.message, { status: 404 });
-				if (error instanceof HistorySchemaMissing) return new Response(error.message, { status: 422 });
+				// The browser can read the held version's Schema (after Trust) and send it back.
+				if (error instanceof HistorySchemaMissing) return new Response(error.message, { status: 422, headers: { "X-History-Schema-Required": "1" } });
 				throw error;
 			}
 		}
@@ -340,7 +352,8 @@ export class DocumentObject extends DurableObject {
 				await this.#room.connect(socket, { viewer, headless, viewport: message.viewport, account: who.username ? { username: who.username } : undefined, canEdit: who.canEdit });
 			} else if (message.type === "history") {
 				const document = await this.#documentAtPosition(message.position);
-				send(socket, { type: "history", id: message.id, position: message.position, document });
+				// The heads let a later history action prove the position still names this state.
+				send(socket, { type: "history", id: message.id, position: message.position, document, heads: this.#storage.headsAtPosition(message.position) });
 			} else if (message.type === "response") {
 				this.#results.respond(socket, message);
 			} else {
@@ -508,6 +521,7 @@ export class DocumentObject extends DurableObject {
 	#markDirty() {
 		const was = this.#dirty;
 		this.#setDirty(true);
+		if (cloudPeer(this.env) && this.#document) this.ctx.waitUntil(this.#shareCoreVersions());
 		if (!was && !(this.#peer && this.#peer !== "connecting")) this.#report();
 	}
 
@@ -553,6 +567,7 @@ export class DocumentObject extends DurableObject {
 			socket.accept();
 			link = socket;
 			this.#peer = socket;
+			this.ctx.waitUntil(this.#shareCoreVersions());
 			const session = this.#session(socket, { remember: true });
 			socket.addEventListener("message", ({ data }) => {
 				this.#failures = 0;
@@ -570,11 +585,54 @@ export class DocumentObject extends DurableObject {
 		}
 	}
 
+	// The Core versions this Document holds, made known on both sides (ADR 0036). Each server publishes Core from its own
+	// history, so a version held here may be one the cloud never made, though it has the same code, and the other way
+	// round: one the cloud lacks is uploaded (it takes it when the files are a Core version of its own), one this server
+	// lacks is fetched. An id known on both sides is remembered and not asked about again; one the cloud refuses (Core code
+	// it was never deployed with) is asked about again only once this object starts afresh.
+	#coreRefused = new Set();
+	#sharingCore = null;
+	#shareCoreVersions() {
+		this.#sharingCore ??= this.#shareCore().catch(() => {}).finally(() => (this.#sharingCore = null));
+		return this.#sharingCore;
+	}
+	async #shareCore() {
+		const held = (await this.#room.read())?.components;
+		if (!held || typeof held !== "object") return;
+		const known = new Set(JSON.parse(this.ctx.storage.kv.get("coreShared") ?? "[]"));
+		const store = versionStore(this.env);
+		let added = false;
+		for (const [component, id] of Object.entries(held)) {
+			if (!component.startsWith("core/") || typeof id !== "string" || known.has(id) || this.#coreRefused.has(id)) continue;
+			const record = await store.version(id);
+			if (record) {
+				if (!(await cloudFetch(this.env, `/api/versions/${id}`)).ok) {
+					const files = {};
+					for (const path of Object.keys(record.files)) files[path] = await store.file(id, path);
+					const sent = await cloudFetch(this.env, "/api/library/versions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ record, files }) });
+					if (!sent.ok) {
+						if (sent.status === 403) this.#coreRefused.add(id);
+						continue;
+					}
+				}
+			} else {
+				const got = await cloudFetch(this.env, `/api/library/versions/${id}`);
+				if (!got.ok) continue;
+				const { record: theirs, files } = await got.json();
+				await store.importVersion(theirs, files);
+			}
+			known.add(id);
+			added = true;
+		}
+		if (added) this.ctx.storage.kv.put("coreShared", JSON.stringify([...known]));
+	}
+
 	// Syncs once with the cloud's copy, then lets go: connect, exchange messages until the other copy has the same heads
 	// as this one (or ONCE_TIMEOUT), close. The account sync does this for every Document that needs it and is not open here.
 	async #syncOnce() {
 		if (!cloudPeer(this.env) || !this.#document) return { state: "off" };
 		if (this.#peer && this.#peer !== "connecting") return { state: "live", unsynced: await this.#unsynced() };
+		await this.#shareCoreVersions();
 		let response;
 		try {
 			response = await cloudFetch(this.env, `/sync?document=${this.#document}`, { headers: { upgrade: "websocket" } });

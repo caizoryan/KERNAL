@@ -5,12 +5,14 @@ const groups = [
 		["/docs", "docs/overview.md", "A node-graph tool for making graphics, on your machine or in the cloud.", "Overview"],
 		["/docs/principles", "docs/principles.md", "What the project is trying to make possible, and the rules that guide it."],
 		["/docs/glossary", "GLOSSARY.md", "The language of Documents, graphs, and graphics.", "Glossary"],
+		["/docs/features", "docs/features.md", "Everything the tool does today, apart from the components: the graph, the Board, editing, history, sharing, sync and agents.", "Features"],
 	]],
 	["Working with the graph", [
 		["/docs/components", "docs/components.md", "How components pass values, marks, and handles through a graph."],
 		["/docs/mcp", "docs/mcp.md", "How agents use MCP to read and edit a Document."],
 	]],
 	["Architecture", [
+		["/docs/history", "docs/history.md", "How the architecture changed, decision by decision, from the first plan to today.", "How we got here"],
 		["/docs/adr", null, "The decisions behind the system, in the order they were made.", "Decision records"],
 	]],
 	["Repository notes", [

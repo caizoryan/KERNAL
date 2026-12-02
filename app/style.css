@@ -12,6 +12,11 @@ body {
 	background-position: -19px -19px;
 }
 
+/* Holds the panels beside the Board only so each gets its own insert (app/main.js); no box of its own. */
+.panels {
+	display: contents;
+}
+
 button,
 input,
 select,
@@ -960,6 +965,15 @@ input[type="range"]:hover::-moz-range-thumb {
 	background: var(--panel);
 }
 
+.history-track {
+	touch-action: none;
+	cursor: ew-resize;
+}
+
+.history-track .history-range {
+	pointer-events: none;
+}
+
 .history-interleaved {
 	top: -2px;
 	width: 4px;
@@ -978,15 +992,22 @@ input[type="range"]:hover::-moz-range-thumb {
 	background: var(--panel);
 }
 
-.history-marker[data-kind="branch"] {
-	border-radius: 0;
-	transform: translateX(-50%) rotate(45deg);
+.history-marker[data-kind="branch"],
+.history-marker[data-kind="fork"] {
+	top: 9px;
+	width: 2px;
+	height: 13px;
+	border: none;
+	border-radius: 1px;
+	background: var(--ink);
+	transform: translateX(-50%) rotate(35deg);
 }
 
 .history-legend {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 2px var(--space);
+	color: var(--muted);
 }
 
 .history-swatch {
@@ -1011,12 +1032,142 @@ input[type="range"]:hover::-moz-range-thumb {
 	list-style: none;
 }
 
-.activity-toggle {
+.activity .activity-toggle {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 	border: none;
 	background: none;
+	box-shadow: none;
 	padding: 0;
 	font-size: inherit;
+	font-weight: bold;
 	color: var(--ink);
+}
+
+.activity .activity-toggle:hover,
+.activity .activity-toggle:active {
+	background: none;
+	transform: none;
+}
+
+/* A disclosure chevron: points right when folded, down when open. */
+.history-chevron {
+	display: inline-block;
+	width: 5px;
+	height: 5px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+	transition: transform 0.12s;
+}
+
+[aria-expanded="true"] > .history-chevron {
+	transform: rotate(45deg) translate(-1px, -1px);
+}
+
+.activity-toggle .activity-connection {
+	margin: 0;
+}
+
+/* The log: chunks of work, newest first, each folding to one line. */
+.history-log,
+.history-chunk-entries {
+	margin: var(--space-small) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.history-log button {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	padding: 1px 4px;
+	border: none;
+	border-radius: var(--radius);
+	background: none;
+	box-shadow: none;
+	text-align: left;
+}
+
+.history-log button:hover {
+	background: var(--field-hover);
+}
+
+.history-log button:active {
+	transform: none;
+}
+
+.history-chunk-head {
+	color: var(--muted);
+}
+
+.history-chunk.holds > .history-chunk-head {
+	color: var(--ink);
+}
+
+.history-chunk-when {
+	flex: 1;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.history-chunk-authors {
+	display: flex;
+	gap: 2px;
+}
+
+.history-chunk-authors .history-swatch {
+	margin: 0;
+}
+
+.history-chunk-size,
+.history-log-position {
+	margin-left: auto;
+	font-variant-numeric: tabular-nums;
+	color: var(--muted);
+}
+
+.history-chunk-entries {
+	margin: 0 0 var(--space-small) 6px;
+	padding-left: 8px;
+	border-left: var(--rule) solid var(--field-line);
+}
+
+.history-log-entry.ahead {
+	opacity: 0.45;
+}
+
+.history-log-entry.current > button {
+	background: var(--field);
+	box-shadow: inset 0 0 0 var(--rule) var(--field-line);
+}
+
+.history-log-author {
+	color: var(--blue);
+}
+
+.history-log-entry.agent .history-log-author {
+	color: var(--red);
+	font-weight: bold;
+}
+
+.history-log-marker > button {
+	font-style: italic;
+	color: var(--muted);
+}
+
+.history-log-glyph {
+	width: 1em;
+	text-align: center;
+	font-style: normal;
+	color: var(--ink);
+}
+
+.history-log-more > button {
+	color: var(--muted);
 }
 
 .activity-connection {
@@ -1201,18 +1352,78 @@ button.button:disabled {
 .document-grid li {
 	position: relative;
 }
-.document-branches {
+/* Branches: a chevron on the card opens them beside it, a list the card's height that scrolls. */
+.document-grid li.has-branches {
+	grid-column: span 2;
 	display: grid;
+	grid-template-columns: 1fr 1fr;
 	gap: var(--space-small);
-	margin: var(--space-small) 0 0;
-	padding-inline-start: var(--space-small);
-	border-inline-start: var(--rule) solid var(--field-line);
+	--beside: calc(50% + var(--space-small) / 2); /* the card's buttons stay on the card */
+}
+.document-branch-toggle {
+	position: absolute;
+	left: var(--space-small);
+	top: var(--space-small);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 6px;
+	border-radius: 999px;
+	font-size: var(--font-size-small);
+	color: var(--muted);
+}
+.document-branch-chevron {
+	width: 5px;
+	height: 5px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(-45deg);
+}
+.document-branch-toggle[aria-expanded="true"] .document-branch-chevron {
+	transform: rotate(135deg);
+}
+.document-grid .document-branches {
+	/* Sized by the card beside it, never growing the row. */
+	height: 0;
+	min-height: 100%;
+	box-sizing: border-box;
+	overflow: auto;
+	margin: 0;
+	padding: 4px;
 	list-style: none;
+	background: var(--node-marks);
+	border: var(--rule) solid var(--field-line);
+	border-radius: var(--radius-large);
+	box-shadow: var(--shadow-small);
+}
+.document-branches li {
+	position: static;
+}
+.document-branch {
+	display: flex;
+	flex-direction: column;
+	padding: 4px 8px;
+	padding-left: calc(8px + var(--depth, 0) * 12px);
+	border-radius: var(--radius);
+	color: var(--ink);
+	text-decoration: none;
+}
+.document-branch:hover {
+	background: var(--field-hover);
+}
+.document-branch strong {
+	font-weight: normal;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.document-branch small {
+	color: var(--muted);
 }
 .document-rename {
 	position: absolute;
 	top: var(--space-small);
-	right: var(--space-small);
+	right: calc(var(--beside, 0px) + var(--space-small));
 	opacity: 0;
 }
 .document-grid li:hover > .document-rename,
@@ -3676,7 +3887,7 @@ a.icon-button:hover {
 .document-share {
 	position: absolute;
 	top: var(--space-small);
-	right: calc(var(--space-small) + 4.5rem);
+	right: calc(var(--beside, 0px) + var(--space-small) + 4.5rem);
 	opacity: 0;
 }
 .document-grid li:hover > .document-share,
@@ -3746,8 +3957,7 @@ a.icon-button:hover {
 }
 
 .history-action-buttons,
-.history-action-form,
-.history-action-names li {
+.history-action-form {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -3781,11 +3991,91 @@ a.icon-button:hover {
 	padding-inline-start: var(--space);
 	overflow-wrap: anywhere;
 }
-.history-action-names {
+/* A Log position: an outlined number. */
+.history-position {
+	display: inline-block;
+	min-width: 1.6em;
+	padding: 0 6px;
+	border: var(--rule) solid var(--field-line);
+	border-radius: 999px;
+	font-size: var(--font-size-small);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+	color: var(--muted);
+}
+.history-action-body ul.history-action-names {
 	list-style: none;
+	padding: 0;
+}
+.history-action-names li {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
 }
 .history-action-names li + li {
-	margin-top: var(--space-small);
+	margin-top: 4px;
+}
+.history-action-names .history-name {
+	text-align: left;
+}
+.history-action-names .history-remove {
+	margin-left: auto;
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: var(--muted);
+	opacity: 0;
+}
+.history-action-names li:hover .history-remove,
+.history-action-names .history-remove:focus-visible {
+	opacity: 1;
+}
+.history-action-names .history-remove:hover {
+	color: var(--red);
+}
+.history-action-names .history-name + .history-position {
+	margin-left: auto;
+}
+/* Branches: a tree with connecting lines. */
+.history-action-body ul.history-tree,
+.history-tree ul {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+.history-tree ul {
+	margin-left: 6px;
+}
+.history-tree ul > li {
+	position: relative;
+	padding-left: 16px;
+	border-left: var(--rule) solid var(--field-line);
+}
+.history-tree ul > li:last-child {
+	border-left-color: transparent;
+}
+.history-tree ul > li::before {
+	content: "";
+	position: absolute;
+	left: calc(-1 * var(--rule));
+	top: 0;
+	width: 12px;
+	height: 0.8em;
+	border-left: var(--rule) solid var(--field-line);
+	border-bottom: var(--rule) solid var(--field-line);
+	border-bottom-left-radius: 4px;
+}
+.history-tree-row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-small);
+	padding: 2px 0;
+}
+.history-tree-row small {
+	color: var(--muted);
+}
+.history-tree-row .history-position {
+	margin-left: auto;
 }
 .history-action-form input {
 	flex: 1;
@@ -3840,7 +4130,7 @@ a.icon-button:hover {
 .document-trash {
 	position: absolute;
 	top: calc(var(--space-small) + 2rem);
-	right: var(--space-small);
+	right: calc(var(--beside, 0px) + var(--space-small));
 	opacity: 0;
 }
 .document-grid li:hover > .document-trash,

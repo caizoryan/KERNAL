@@ -55,7 +55,8 @@ export function libraryFor(env, account) {
 //   GET  /api/library/versions/<id>        { record, files: { path: text } }  one version, to bring it over
 //   POST /api/library/versions             { record, files }  stores a version made elsewhere; refused (403) unless the caller
 //                                          is its author: an API key could otherwise pass off code as another Account's
-//                                          and get around Trust (ADR 0023)
+//                                          and get around Trust (ADR 0023). A Core version is taken from anyone, when its files
+//                                          are a Core version this server published (ADR 0036)
 export async function handleLibraryRoute(request, env, account) {
 	const { pathname } = new URL(request.url);
 	const sync = pathname.match(/^\/api\/library\/(state|versions)(?:\/([0-9a-f]{64}))?$/);
@@ -91,7 +92,12 @@ async function syncRoute(request, env, account, what, id) {
 	}
 	if (what === "versions" && !id && method === "POST") {
 		const { record, files } = await request.json().catch(() => ({}));
-		if (record?.author !== account.username) return text("a version can only be uploaded by its author", 403);
+		if (record?.author === "core" && typeof record.component === "string") {
+			// A Core version another server published (ADR 0036): taken only when its files are a Core version published here,
+			// so what it holds is this deploy's own code under another id.
+			await coreVersions(env);
+			if (!(await versionStore(env).coreVersionWith(record.component, record.files))) return text("no Core version here has these files", 403);
+		} else if (record?.author !== account.username) return text("a version can only be uploaded by its author", 403);
 		try {
 			return json(await versionStore(env).importVersion(record, files));
 		} catch (error) {

@@ -45,6 +45,17 @@ test("square beads are squares a bead wide, merging where they overlap", () => {
 	assert.equal(close.beads[0].d.match(/M/g).length, 1, "20 apart they merge into one bar");
 });
 
+test("diamond beads are diamonds with their tips a bead apart", () => {
+	const out = pathText.transform({ marks: [text], path: [{ type: "path", d: "M0 100L300 100" }] }, { spacing: 40, offset: 10, orient: "upright", bead: 1.4, beadShape: "diamond", precision: 1 });
+	const outlines = out.beads[0].d.split("M").filter(Boolean);
+	assert.equal(outlines.length, 3, "40 apart, 28-wide diamonds stand apart");
+	const points = outlines[0].replace("Z", "").split("L").map((pair) => pair.split(" ").map(Number));
+	assert.equal(points.length, 4, "each a four-cornered outline");
+	const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+	assert.equal(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), "as tall as it is wide");
+	assert.ok(points.some(([x, y]) => y === 100 && x === Math.min(...xs)), "a tip, not a side, at the left");
+});
+
 // ---- fading in: `typed` from a typewriter brings each letter in over its own turn.
 const typedRun = (typed, extra = {}) => pathText.transform({ marks: [text], path: [{ type: "path", d: "M0 100L300 100" }], typed }, { spacing: 40, offset: 10, orient: "upright", bead: 1.4, beadFill: "#ccc", precision: 1, fade: 1, beadIn: "fade", ...extra });
 

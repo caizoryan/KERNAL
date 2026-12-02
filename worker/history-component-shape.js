@@ -5,6 +5,7 @@ import { parse } from "acorn";
 import catalog from "./generated/component-catalog.json";
 import coreBundle from "./generated/core-bundle.json";
 import { mainFile, versionStore } from "./component-versions.js";
+import { HistorySchemaStale } from "../room/history-restore.js";
 
 const builtIn = new Map(catalog.components.map((spec) => [spec.id, spec]));
 const keys = (object) => new Set(Object.keys(object ?? {}));
@@ -12,9 +13,34 @@ const coreShape = (component, core) => ({
 	component, fields: keys(core.schema), inputs: core.inputs === "ANY" ? "ANY" : typeof core.inputs === "string" ? null : keys(core.inputs),
 });
 
+const heldName = (document, name) => !name.includes("/") && Object.hasOwn(document.components ?? {}, `core/${name}`) ? `core/${name}` : name;
+
+// A viewer's reading of a held version's Schema keys: { component, version, fields, inputs }
+// (inputs "ANY" or a list). Null when absent; RangeError when malformed.
+export function suppliedShape(schema) {
+	if (schema === undefined) return null;
+	const names = (list) => Array.isArray(list) && list.every((key) => typeof key === "string");
+	if (!schema || typeof schema.component !== "string" || typeof schema.version !== "string" || !names(schema.fields) || !(schema.inputs === "ANY" || names(schema.inputs))) {
+		throw new RangeError("invalid schema");
+	}
+	return schema;
+}
+
+// The server's own reading wins. When it cannot read the Schema, a viewer's reading is used only
+// if it is of the version the Document holds at the moment of the Restore.
+export async function restoreComponentShape(env, document, name, supplied) {
+	const shape = await historyComponentShape(env, document, name);
+	if (shape?.fields || !supplied || typeof name !== "string") return shape;
+	const component = heldName(document, name);
+	if (supplied.component !== component || supplied.version !== document.components?.[component]) {
+		throw new HistorySchemaStale(`the held version of ${component} changed; read its Schema again`);
+	}
+	return { component, fields: new Set(supplied.fields), inputs: supplied.inputs === "ANY" ? "ANY" : new Set(supplied.inputs) };
+}
+
 export async function historyComponentShape(env, document, name) {
 	if (typeof name !== "string") return null;
-	const component = !name.includes("/") && Object.hasOwn(document.components ?? {}, `core/${name}`) ? `core/${name}` : name;
+	const component = heldName(document, name);
 	const held = document.components?.[component];
 	const coreName = component.startsWith("core/") ? component.slice(5) : !component.includes("/") ? component : null;
 	const core = builtIn.get(coreName);

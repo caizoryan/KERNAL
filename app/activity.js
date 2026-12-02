@@ -1,4 +1,5 @@
-// Recent edits: the latest Log entries with who made them, so agent edits stand out on the Board.
+// The History panel: a title that folds it, over the History slider and log (app/history-slider.js).
+// Without a slider it lists the latest Log entries with who made them, so agent edits stand out.
 // Browser tabs author as "tab-…"; any other author is an agent. Sits above the Clock and folds down
 // to its header; folded or not is remembered per browser. A dot in the header shows whether the
 // websocket is connected (green) or not (red).
@@ -38,14 +39,15 @@ export function Activity({ recent, connected, refused = () => false, author, use
 				{ classList: () => ({ folded: folded() }) },
 				h(
 					"button.activity-toggle",
-					{ onClick: toggle, title: () => (folded() ? "Show History" : "Hide History") },
+					{ onClick: toggle, "aria-expanded": () => String(!folded()), title: () => (folded() ? "Show History" : "Hide History") },
+					h("span.history-chevron", { "aria-hidden": "true" }),
+					"History",
 					h("span.activity-connection", { classList: () => ({ connected: connected() }), title: () => (connected() ? "Connected" : refused() ? "Disconnected: this Document is gone, or you no longer have access to it" : "Disconnected") }),
-					() => (folded() ? "History ▸" : "History ▾"),
 				),
 				h("div", { hidden: folded }, history),
 				h(
 					Show,
-					{ when: () => !folded() && shown().length > 0 },
+					{ when: () => !history && !folded() && shown().length > 0 },
 					() =>
 						h(
 							"ol",

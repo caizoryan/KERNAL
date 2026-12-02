@@ -1,3 +1,5 @@
+import { requestHistoryRestore } from "./history-restore.js";
+
 const documentPath = (id) => `/d/${encodeURIComponent(id)}`;
 const record = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const keysOf = (left, right) => [...new Set([...Object.keys(left ?? {}), ...Object.keys(right ?? {})])];
@@ -26,7 +28,9 @@ function treeOf(branches) {
 	return roots;
 }
 
-export function mountHistoryActions(container, { getState, goLive, seek, setMarkers = () => {}, request = fetch, navigate = (id) => location.assign(documentPath(id)) }) {
+// `readSchema(component)` reads the live held version's Schema keys in the browser (after Trust), for a
+// Restore of one node whose Schema the server cannot read.
+export function mountHistoryActions(container, { getState, goLive, seek, setMarkers = () => {}, readSchema, request = fetch, navigate = (id) => location.assign(documentPath(id)) }) {
 	const dom = container.ownerDocument;
 	const element = (tag, props = {}, ...children) => {
 		const node = Object.assign(dom.createElement(tag), props);
@@ -35,6 +39,16 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 	};
 	const text = (tag, textContent, props = {}) => element(tag, { ...props, textContent });
 	const button = (label, click) => element("button", { type: "button", textContent: label, onclick: click });
+	// A Log position as a small outlined number.
+	const pill = (position = null) => {
+		const span = element("span", { className: "history-position" });
+		const set = (value) => {
+			span.textContent = Number.isInteger(value) ? String(value) : "…";
+			span.title = Number.isInteger(value) ? `Log position ${value}` : "Waiting for this Log position";
+		};
+		set(position);
+		return Object.assign(span, { set });
+	};
 	const status = () => {
 		const p = element("p", { className: "history-action-status" });
 		p.setAttribute("role", "status");
@@ -75,6 +89,7 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 		const branch = branches.value?.branchPosition;
 		const next = [
 			...(Number.isInteger(branch) ? [mark(branch, "Branch point", "branch")] : []),
+			...(branches.value?.forks ?? []).filter(({ position }) => Number.isInteger(position)).map(({ position, name }) => mark(position, name, "fork")),
 			...(names.value ?? []).filter(({ position }) => Number.isInteger(position)).map(({ position, name }) => mark(position, name, "named")),
 		];
 		const signature = JSON.stringify(next);
@@ -133,17 +148,21 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 		}
 	}
 
+	// A past position carries the heads it named when shown, so the server refuses it once a merge has moved it.
+	const atHeads = (state) => (state.position !== state.livePosition && state.heads ? { expectedHeads: state.heads } : {});
+
 	function shownPosition(state) {
 		return !state.pending && state.document && Number.isInteger(state.position) && state.position >= 0;
 	}
 
 	function restore(node = null) {
 		const state = getState();
-		const { documentId, position, livePosition, canEdit } = state;
+		const { documentId, position, livePosition, canEdit, document: shown } = state;
 		if (!shownPosition(state) || position === livePosition || !canEdit) return;
+		const body = { position, ...atHeads(state), ...(node === null ? {} : { node }) };
 		const label = node === null ? "the whole Document" : `node “${node}”`;
 		const apply = button("Restore", () => act(async () => {
-			const { dropped } = await json(documentId, "restore-history", { position, ...(node === null ? {} : { node }) });
+			const { dropped } = await requestHistoryRestore(request, documentId, body, shown, readSchema);
 			if (getState().documentId !== documentId) return;
 			goLive();
 			dialog.close();
@@ -154,19 +173,20 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 		});
 	}
 
+	// A name field, the Log position it applies to, and its submit button.
 	function nameForm(label, submit) {
 		const input = element("input", { placeholder: label, required: true });
 		input.setAttribute("aria-label", label);
 		const save = text("button", submit, { type: "submit" });
-		const form = element("form", { className: "history-action-form" }, input, save);
-		return { form, input, save };
+		const at = pill();
+		const form = element("form", { className: "history-action-form" }, input, at, save);
+		return { form, input, save, at };
 	}
 
 	function showBranches(focusName = false) {
 		const list = element("div");
 		const relationship = text("p", "");
-		const { form, input, save } = nameForm("Branch name", "Create Branch");
-		const positionLabel = text("small", "");
+		const { form, input, save, at } = nameForm("Branch name", "Create Branch");
 		const merge = button("Merge into original", () => preview("merge"));
 		const update = button("Update from original", () => preview("update"));
 		const mergeButtons = element("div", { className: "history-action-buttons" }, merge, update);
@@ -177,32 +197,41 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 			const name = input.value.trim();
 			if (!name || !shownPosition(state)) return;
 			act(async () => {
-				const { id } = await json(state.documentId, "branches", { name, position: state.position });
+				const { id } = await json(state.documentId, "branches", { name, position: state.position, ...atHeads(state) });
 				if (getState().documentId === state.documentId) navigate(id);
 			});
+		};
+		// Where a Branch left its original, when that is this Document (its children) or this Document itself.
+		const forkedAt = (row) => {
+			const id = getState().documentId;
+			if (row.id === id) return branches.value?.branchPosition;
+			if (row.branchedFrom?.document === id) return branches.value?.forks?.find((fork) => fork.id === row.id)?.position;
 		};
 		const item = ({ row, children }) => {
 			const entry = row.id === getState().documentId
 				? text("strong", row.name)
 				: text("a", row.name, { href: documentPath(row.id) });
 			if (row.id === getState().documentId) entry.setAttribute("aria-current", "page");
-			const li = element("li", {}, entry);
-			if (row.parentUnavailable) li.append(" — Original unavailable (deleted or not shared)");
+			const label = element("div", { className: "history-tree-row" }, entry);
+			if (row.parentUnavailable) label.append(text("small", "Original unavailable (deleted or not shared)"));
+			const position = forkedAt(row);
+			if (Number.isInteger(position)) label.append(pill(position));
+			const li = element("li", {}, label);
 			if (children.length) li.append(element("ul", {}, ...children.map(item)));
 			return li;
 		};
-		show("Branches", [list, relationship, mergeButtons, positionLabel, form], () => {
+		show("Branches", [list, relationship, mergeButtons, form], () => {
 			const state = getState();
 			const rows = branches.value?.branches ?? [];
 			const current = rows.find(({ id }) => id === state.documentId);
 			const parent = rows.find(({ id }) => id === current?.branchedFrom?.document);
-			const treeKey = JSON.stringify([rows, branches.error?.message]);
+			const treeKey = JSON.stringify([rows, branches.value?.forks, branches.value?.branchPosition, branches.error?.message]);
 			if (treeKey !== lastTree) {
 				lastTree = treeKey;
 				const tree = treeOf(rows);
 				list.replaceChildren();
 				if (branches.error) list.append(text("p", branches.error.message));
-				if (tree.length) list.append(element("ul", {}, ...tree.map(item)));
+				if (tree.length) list.append(element("ul", { className: "history-tree" }, ...tree.map(item)));
 				else if (!branches.error) list.append(text("p", branches.value ? "No Branches to show." : "Loading Branches…"));
 			}
 			relationship.hidden = !parent;
@@ -211,7 +240,7 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 			merge.hidden = !parent?.canEdit;
 			update.hidden = !state.canEdit;
 			merge.disabled = update.disabled = busy;
-			positionLabel.textContent = shownPosition(state) ? `Make a Branch from Log position ${state.position}.` : "Waiting for this Log position…";
+			at.set(shownPosition(state) ? state.position : null);
 			save.disabled = busy || !shownPosition(state);
 		});
 		load(branches, true);
@@ -265,9 +294,8 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 
 	function showNames() {
 		const list = element("div");
-		const { form, input, save } = nameForm("Version name", "Name this version");
-		const positionLabel = text("small", "");
-		const editor = element("div", {}, positionLabel, form);
+		const { form, input, save, at } = nameForm("Version name", "Name this version");
+		const editor = element("div", {}, form);
 		let lastList;
 		const write = (value, onSuccess) => {
 			const { documentId, canEdit } = getState();
@@ -287,7 +315,7 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 			event.preventDefault();
 			const state = getState();
 			const name = input.value.trim();
-			if (name && shownPosition(state)) write({ name, position: state.position }, () => (input.value = ""));
+			if (name && shownPosition(state)) write({ name, position: state.position, ...atHeads(state) }, () => (input.value = ""));
 		};
 		show("Named versions", [list, editor], () => {
 			const state = getState();
@@ -299,12 +327,15 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 						dialog.close();
 						seek(position);
 					});
-					const li = element("li", {}, jump, text("small", `Log position ${position}`));
+					jump.className = "history-name";
+					const li = element("li", {}, jump);
 					if (state.canEdit) {
 						const remove = button("Remove", () => write({ remove: name }));
+						remove.className = "history-remove";
 						remove.setAttribute("aria-label", `Remove named version ${name}`);
 						li.append(remove);
 					}
+					li.append(pill(position));
 					return li;
 				});
 				list.replaceChildren();
@@ -314,7 +345,7 @@ export function mountHistoryActions(container, { getState, goLive, seek, setMark
 			}
 			for (const button of list.querySelectorAll("button")) button.disabled = busy;
 			editor.hidden = !state.canEdit;
-			positionLabel.textContent = shownPosition(state) ? `Name Log position ${state.position}.` : "Waiting for this Log position…";
+			at.set(shownPosition(state) ? state.position : null);
 			save.disabled = busy || !shownPosition(state);
 		});
 		load(names, true);

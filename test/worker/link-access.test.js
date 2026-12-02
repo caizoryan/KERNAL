@@ -141,7 +141,9 @@ test("a view-only visitor can read history without moving another tab off the li
 	await until(() => count(visitor, "transaction"), "the live edit");
 	visitor.send({ type: "history", position: initial.position, id: "past" });
 	const past = await until(() => visitor.messages.find((m) => m.id === "past"), "the past Document");
-	assert.deepEqual(past, { type: "history", id: "past", position: initial.position, document: initial.document });
+	const { heads, ...shown } = past;
+	assert.deepEqual(shown, { type: "history", id: "past", position: initial.position, document: initial.document });
+	assert.ok(Array.isArray(heads) && heads.length > 0, "the heads that position names");
 	visitor.send({ type: "history", position: initial.position + 2, id: "invalid" });
 	assert.equal((await until(() => visitor.messages.find((m) => m.id === "invalid"), "out of range")).type, "rejected");
 	assert.equal(count(editor, "history"), 0);
@@ -277,4 +279,50 @@ test("a view-only Viewer's cursor is relayed to the others, named by its Account
 	assert.deepEqual(cursors(watcher)[1], { type: "cursor", viewer: "tab-g", username: null, at: { x: 1, y: 2 } });
 	assert.equal(count(visitor, "rejected"), 0);
 	for (const tab of [watcher, viewer, visitor]) tab.socket.close();
+});
+
+test("a link to one Document reveals no other link-only Document through the branch picker or merge/update", async () => {
+	const { owner, other: visitor, id: a } = await trio("branchlink");
+	const branch = async (from, name) => {
+		const made = await owner.fetch(`/api/documents/${from}/branches`, { method: "POST", ...json({ name }) });
+		assert.equal(made.status, 201, await made.clone().text());
+		return (await made.json()).id;
+	};
+	const b = await branch(a, "B"); // link stays off
+	const c = await branch(a, "C");
+	const d = await branch(b, "D");
+	for (const id of [a, c, d]) assert.equal((await owner.fetch(`/api/documents/${id}/link`, LINK("edit"))).status, 200);
+	const all = [a, b, c, d];
+	const tree = async (who, id) => {
+		const response = await who.fetch(`/api/documents/${id}/branches`);
+		return { status: response.status, text: await response.text() };
+	};
+
+	// The Owner sees the whole tree from any Branch.
+	const whole = JSON.parse((await tree(owner, c)).text);
+	assert.deepEqual(whole.branches.map((row) => row.id).sort(), [...all].sort());
+
+	for (const who of [visitor, stranger()]) {
+		for (const id of [a, c, d]) {
+			const { status, text } = await tree(who, id);
+			assert.equal(status, 200, text);
+			const { branches, branchPosition, forks } = JSON.parse(text);
+			assert.deepEqual(branches.map((row) => row.id), [id], `only ${id} through its own link`);
+			assert.deepEqual(forks, []);
+			assert.equal(branchPosition, null);
+			if (id !== a) assert.deepEqual([branches[0].parentUnavailable, branches[0].branchedFrom], [true, undefined]);
+			for (const hidden of all.filter((other) => other !== id)) assert.ok(!text.includes(hidden), `${hidden} leaked through ${id}'s picker`);
+		}
+		assert.equal((await tree(who, b)).status, 404, "a Branch with its link off");
+	}
+
+	// Merge and Update never reach the other side through a link, whichever side has one.
+	for (const id of [b, c, d]) {
+		for (const direction of ["merge", "update"]) {
+			const response = await visitor.fetch(`/api/documents/${id}/merge-history`, { method: "POST", ...json({ direction }) });
+			const text = await response.text();
+			assert.equal(response.status, 404, `${direction} from ${id}: ${text}`);
+			for (const hidden of all.filter((other) => other !== id)) assert.ok(!text.includes(hidden));
+		}
+	}
 });

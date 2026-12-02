@@ -118,7 +118,7 @@ test("a missing or inaccessible original leaves the Branch in the picker without
 	} : undefined);
 	await settle();
 	ui.click("Branches");
-	assert.match(ui.dialog.textContent, /Still here — Original unavailable \(deleted or not shared\)/);
+	assert.match(ui.dialog.textContent, /Still here.*Original unavailable \(deleted or not shared\)/);
 	assert.ok(ui.findButton("Merge into original", ui.dialog).hidden);
 	assert.deepEqual(ui.markers.at(-1), [{ position: 0, label: "Branch point", kind: "branch" }]);
 });

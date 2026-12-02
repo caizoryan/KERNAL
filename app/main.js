@@ -7,6 +7,7 @@ import { Show, createEffect, createMemo, createSignal, onCleanup } from "solid-j
 import { createEvaluator } from "/core/evaluate.js";
 import { loadComponents, withIcon } from "./components.js";
 import { createVersionedComponents } from "./versioned-components.js";
+import { readHeldRestoreSchema } from "./history-restore.js";
 import { withHeldComponents } from "/core/component-versions.js";
 import { createTrustGate, notRunFailures } from "/core/trust.js";
 import { askToTrust } from "./trust-prompt.js";
@@ -91,6 +92,8 @@ const trustGate = versioned
 		})
 	: null;
 const { document, recent, connected, transact, preview, undo, redo, snapshot, view, setView } = channel;
+// Restoring one node whose Schema only its (Trusted) code can declare: read it from the version the live Document holds.
+const restoreSchema = versioned ? (component) => readHeldRestoreSchema(channel.liveDocument()?.components ?? {}, component, { trustGate, versionLoader }) : undefined;
 addEventListener("resize", () => {
 	if (view() !== undefined) setView({ ...view(), viewport: { width: innerWidth, height: innerHeight } });
 });
@@ -235,21 +238,25 @@ render(() => {
 			fillOffered(); // the add menu's components, once the Board shows rather than before
 		}
 	});
-	// Both Shows are made here, under the render root, by calling the thunks `h` returns. Returned
-	// uncalled in an array, they would be made inside the one effect that inserts the array: the first
-	// time either Show's value changed, that effect would run again, dispose both, and get the same
-	// dead Shows back from the thunks (they build once), leaving the Board unmounted for good.
-	// Their children take a parameter so Show builds them untracked.
+	// `h` returns thunks that build once. A thunk built inside an effect that runs again is disposed
+	// with it, and the thunk then hands back the same dead element. Solid inserts an array through one
+	// effect that builds and tracks every item in it, so nothing here goes into an array unbuilt:
+	// - Both Shows are built now, under the render root.
+	// - Their children take a parameter, so Show builds them untracked and owns them.
+	// - The panels are children of one element, which gives each its own insert: a Board remount
+	//   (scrubbing History, a new component version) or Presence appearing never rebuilds the others.
 	const board = h(Show, { when: () => ready() && `${generation()}:${channel.lookingBack()}`, keyed: true }, (_key) => {
 		let mounted = true;
 		onCleanup(() => { mounted = false; });
 		return Board({ document, components, results, transact: (...args) => mounted && place(...args), preview: (...args) => mounted && preview(...args), view, setView, undo, redo, allowEdit: channel.editAllowed, people: channel.people, username, cursors: channel.cursors, cursor: channel.cursor, viewer, followed: following, camera: channel.camera, stopFollowing: () => setFollowing(null), arrangement });
 	})();
-	const panels = h(Show, { when: hasView }, (_shown) => [
-		Presence({ people: channel.people, username, following, setFollowing }),
-		versioned ? UpdateOffers({ documentId: name, allowEdit: channel.editAllowed }) : null,
-		Activity({ recent, connected, refused: channel.refused, author: viewer, username, lookingBack: channel.lookingBack, history: HistorySlider({ channel, documentId: name }) }),
-		Transport(),
-	])();
+	const panels = h(Show, { when: hasView }, (_shown) =>
+		h("div.panels",
+			Presence({ people: channel.people, username, following, setFollowing }),
+			versioned ? UpdateOffers({ documentId: name, allowEdit: channel.editAllowed }) : null,
+			Activity({ recent, connected, refused: channel.refused, author: viewer, username, lookingBack: channel.lookingBack, history: HistorySlider({ channel, documentId: name, author: viewer, username, readSchema: restoreSchema }) }),
+			Transport(),
+		)(),
+	)();
 	return [board, panels];
 }, globalThis.document.body);

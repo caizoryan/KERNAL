@@ -247,12 +247,41 @@ const orders = {
 	name: (a, b) => a.name.localeCompare(b.name),
 };
 
+// A Document with Branches shows them only on request: a chevron on its card opens a list beside the
+// card (the card's own height, scrolling), each Branch a row linking to it, nested Branches indented.
+const opened = new Set();
+function branchRows(children, depth = 0) {
+	return children.flatMap(({ entry, children }) => {
+		const link = Object.assign(document.createElement("a"), { className: "document-branch", href: `/d/${encodeURIComponent(entry.id ?? entry.name)}` });
+		link.style.setProperty("--depth", depth);
+		link.append(Object.assign(document.createElement("strong"), { textContent: entry.name }), line(ago(entry.updated), `updated ${new Date(entry.updated).toLocaleString()}`));
+		const row = document.createElement("li");
+		row.append(link);
+		return [row, ...branchRows(children, depth + 1)];
+	});
+}
 function renderGroup({ entry, children }) {
 	const item = items.get(entry);
+	const key = entry.id ?? entry.name;
 	item.querySelector(":scope > .document-branches")?.remove();
-	if (children.length) {
-		const list = Object.assign(document.createElement("ul"), { className: "document-branches", ariaLabel: `Branches of ${entry.name}` });
-		list.append(...children.map(renderGroup));
+	item.querySelector(":scope > .document-branch-toggle")?.remove();
+	const count = (groups) => groups.reduce((sum, group) => sum + 1 + count(group.children), 0);
+	const open = children.length > 0 && opened.has(key);
+	item.classList.toggle("has-branches", open);
+	if (!children.length) return item;
+	const toggle = Object.assign(document.createElement("button"), { type: "button", className: "document-branch-toggle", title: open ? "hide Branches" : "show Branches" });
+	toggle.setAttribute("aria-expanded", String(open));
+	toggle.append(String(count(children)), Object.assign(document.createElement("span"), { className: "document-branch-chevron" }));
+	toggle.addEventListener("click", () => {
+		if (opened.has(key)) opened.delete(key);
+		else opened.add(key);
+		renderGroup({ entry, children });
+	});
+	item.append(toggle);
+	if (open) {
+		const list = Object.assign(document.createElement("ul"), { className: "document-branches" });
+		list.setAttribute("aria-label", `Branches of ${entry.name}`);
+		list.append(...branchRows(children));
 		item.append(list);
 	}
 	return item;

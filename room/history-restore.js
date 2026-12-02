@@ -3,6 +3,8 @@ import { isNamedVersionKey } from "./named-versions.js";
 
 export class HistoryNodeMissing extends Error {}
 export class HistorySchemaMissing extends Error {}
+// The viewer read a Schema for a component version the Document no longer holds.
+export class HistorySchemaStale extends Error {}
 
 export async function planHistoryRestore(current, past, { node, componentShape }) {
 	if (node === undefined) return { operations: diff(current, past).filter(({ path }) => !isNamedVersionKey(path[0])), dropped: [] };

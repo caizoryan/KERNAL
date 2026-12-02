@@ -63,7 +63,8 @@ export function createAutomergeStorage(persistence) {
 			return { snapshot: { logPosition: log.length, document: Automerge.toJS(copy) }, log };
 		},
 
-		// Compact track metadata, oldest first; array index + 1 is the Log position.
+		// Compact track metadata, oldest first; array index + 1 is the Log position. `name` labels the
+		// History log's rows, so the whole Log can be read without sending every entry's operations.
 		historyTimeline() {
 			const frontier = new Set();
 			const timeline = [];
@@ -71,7 +72,7 @@ export function createAutomergeStorage(persistence) {
 				for (const dep of change.deps) frontier.delete(dep);
 				frontier.add(change.hash);
 				const entry = parse(change.message);
-				if (entry) timeline.push({ author: entry.author, time: entry.time ?? change.time * 1000, interleaved: frontier.size > 1 });
+				if (entry) timeline.push({ author: entry.author, time: entry.time ?? change.time * 1000, interleaved: frontier.size > 1, ...(entry.name && { name: entry.name }) });
 			}
 			return timeline;
 		},

@@ -49,9 +49,14 @@ export class DocumentIndex extends DurableObject {
 	}
 
 	// A Document made in the cloud is known here under its id. Refresh its branch metadata on every pull.
+	// A row that says nothing about branches leaves the link alone: a Branch never stops being one, and
+	// a cloud without Branches (older code) lists every row without it, which would wipe links made here.
+	// A parent the cloud hides from this Account doesn't replace one known here either.
 	adopt(id, name, branch) {
-		if (!this.has(id)) this.create(id, name, branch);
-		else if (branch !== undefined) this.#sql.exec("UPDATE documents SET branched_from = ? WHERE id = ?", storedBranch(branch), id);
+		if (!this.has(id)) return void this.create(id, name, branch);
+		if (!branch?.branchedFrom && !branch?.parentUnavailable) return;
+		if (!branch.branchedFrom && this.get(id)?.branchedFrom) return;
+		this.#sql.exec("UPDATE documents SET branched_from = ? WHERE id = ?", storedBranch(branch), id);
 	}
 
 	// The Document changed just now.

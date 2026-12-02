@@ -221,3 +221,54 @@ test("a version uploaded under someone else's name is refused, and a made-up one
 	assert.equal((await fetch(at(cloudUrl, "/api/library/state"))).status, 401, "no key, no Library");
 	assert.equal((await fetch(at(cloudUrl, "/api/library/versions"), { method: "POST", ...json({ record, files: {} }) })).status, 401);
 });
+
+// ADR 0036: each server publishes Core from its own history, so a Core version a Document holds may be one only one side made.
+const sha256 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+// `files` as a Core version of `component` whose id has a parent in it, as Core versions had before ADR 0036, stored on a side.
+async function oldCoreVersion(side, component, files, parent) {
+	const { createVersionStore } = await import("../../library/version-store.js");
+	const { createR2Blobs } = await import("../../worker/r2-blobs.js");
+	const hashes = {};
+	for (const path of Object.keys(files).sort()) hashes[path] = await sha256(files[path]);
+	const record = { id: await sha256(JSON.stringify([component, parent, "core", hashes])), component, parent, author: "core", time: 1, files: hashes };
+	const { COMPONENT_FILES } = await server.getWorker(side).getEnv();
+	await createVersionStore({ blobs: createR2Blobs(COMPONENT_FILES) }).importVersion(record, files);
+	return record;
+}
+const coreFilesOf = async (base, component) => {
+	const { id } = (await (await fetch(at(base, "/api/component-versions"))).json())[component];
+	return (await (await cloudApi(`/api/library/versions/${id}`)).json()).files;
+};
+
+test("a Core version a Local Document holds reaches the cloud when the cloud has the same code, and one the cloud holds reaches here", async () => {
+	const files = await coreFilesOf(cloudUrl, "core/add");
+	const madeHere = await oldCoreVersion("local", "core/add", files, "b".repeat(64));
+	assert.equal((await cloudApi(`/api/versions/${madeHere.id}`)).status, 404, "the cloud never made it");
+
+	const { id } = await (await fetch(at(localUrl, "/api/documents"), { method: "POST", ...json({ name: "holds an old Core add" }) })).json();
+	await here.call("apply_transaction", { document: id, edit: "addNode", args: [{ id: "n1", component: "core/add", x: 0, y: 0 }] });
+	await here.call("apply_transaction", { document: id, operations: [{ type: "set", path: ["components", "core/add"], value: madeHere.id }] });
+	await syncNow();
+	await until(async () => (await cloudApi(`/api/versions/${madeHere.id}`)).ok, "the cloud to have the Local server's Core version");
+	assert.deepEqual((await (await cloudApi(`/api/library/versions/${madeHere.id}`)).json()).files, files);
+
+	// The other way: a cloud Document holds a Core version this server never made.
+	const madeThere = await oldCoreVersion("local-publisher", "core/add", files, "c".repeat(64));
+	const there = (await (await cloudApi("/api/documents", { method: "POST", ...json({ name: "cloud holds an old Core add" }) })).json()).id;
+	await cloud.call("apply_transaction", { document: there, edit: "addNode", args: [{ id: "n1", component: "core/add", x: 0, y: 0 }] });
+	await cloud.call("apply_transaction", { document: there, operations: [{ type: "set", path: ["components", "core/add"], value: madeThere.id }] });
+	await syncNow();
+	await until(async () => (await fetch(at(localUrl, `/api/versions/${madeThere.id}`))).ok, "this server to have the cloud's Core version");
+});
+
+test("a Core version whose code the cloud was never deployed with is refused", async () => {
+	const files = { ...(await coreFilesOf(cloudUrl, "core/add")) };
+	const main = Object.keys(files).find((path) => path.endsWith(".js"));
+	files[main] += "\n// changed here only\n";
+	const hashes = {};
+	for (const path of Object.keys(files).sort()) hashes[path] = await sha256(files[path]);
+	const record = { id: await sha256(JSON.stringify(["core", "core/add", hashes])), component: "core/add", parent: null, author: "core", time: 1, files: hashes };
+	const sent = await cloudApi("/api/library/versions", { method: "POST", ...json({ record, files }) });
+	assert.equal(sent.status, 403);
+	assert.equal((await cloudApi(`/api/versions/${record.id}`)).status, 404);
+});

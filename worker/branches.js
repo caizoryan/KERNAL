@@ -4,6 +4,7 @@ import { accessTo, listShared } from "./sharing.js";
 import { redactBranchParent } from "./branch-metadata.js";
 import { syncOf } from "./account-sync.js";
 import { isCloud } from "./identity.js";
+import { validExpectedHeads } from "../room/history-precondition.js";
 
 const document = (env, id) => env.DOCUMENT.get(env.DOCUMENT.idFromName(id));
 const unknown = () => new Response("no such Document", { status: 404 });
@@ -20,7 +21,11 @@ export async function branchRoutes(request, env, account) {
 		const branches = rows.map((row) => redactBranchParent(row, ids));
 		const heads = branches.find((row) => row.id === id).branchedFrom?.heads;
 		const branchPosition = heads ? await document(env, id).branchPosition(heads) : null;
-		return Response.json({ branches, branchPosition }, { headers: { "cache-control": "no-store" } });
+		// Where each direct child Branch left this Document's Log, drawn as forks on the History track.
+		const children = branches.filter((row) => row.branchedFrom?.document === id && row.branchedFrom.heads);
+		const forks = (await Promise.all(children.map(async ({ id: child, name, branchedFrom }) => ({ id: child, name, position: await document(env, id).branchPosition(branchedFrom.heads) }))))
+			.filter(({ position }) => Number.isInteger(position));
+		return Response.json({ branches, branchPosition, forks }, { headers: { "cache-control": "no-store" } });
 	}
 	if (request.method !== "POST") return new Response("method not allowed", { status: 405, headers: { allow: "GET, POST" } });
 	if (!account) return new Response("sign in to make a Branch", { status: 401 });
@@ -31,9 +36,16 @@ export async function branchRoutes(request, env, account) {
 	if (!name) return new Response("a Branch needs a name", { status: 400 });
 	const { position } = sent;
 	if (position !== undefined && (!Number.isInteger(position) || position < 0)) return new Response("invalid Log position", { status: 400 });
-	const clone = await document(env, id).cloneAtPosition(position);
+	let expectedHeads;
+	try {
+		expectedHeads = validExpectedHeads(sent.expectedHeads);
+	} catch (error) {
+		return new Response(error.message, { status: 400 });
+	}
+	const clone = await document(env, id).cloneAtPosition(position, expectedHeads);
 	if (!clone) return unknown();
 	if (clone.error) return new Response(clone.error, { status: 400 });
+	if (clone.stale) return new Response(clone.stale, { status: 409 });
 	const child = newId();
 	const adopted = await document(env, child).fetch(`http://document/adopt?document=${child}`, { method: "POST", body: clone.bytes });
 	if (!adopted.ok) return new Response("could not save Branch", { status: 500 });

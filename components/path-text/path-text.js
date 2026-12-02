@@ -10,7 +10,8 @@ import { letterMark, measurer, splitLetters } from "../../core/text-letters.js";
 // on straight, the way it was heading; round a closed one they wrap.
 //
 // Behind each letter is a bead `bead` ems across (centred on the letter's middle) in `beadFill`: a
-// circle, or with `beadShape` "square" a square (turned with the letter when `orient` is "tangent");
+// circle, or with `beadShape` "square" a square or "diamond" a diamond, its corners a bead apart
+// (either turned with the letter when `orient` is "tangent");
 // where beads overlap they are merged into one outline, so a string of them reads as one bumpy
 // strand. `marks` is the strand and the letters over it (in the text's own fill); `beads` and
 // `letters` are each alone. Animating `offset` slides the text along the path; typing the text (a
@@ -32,7 +33,7 @@ export const schema = {
 	orient: { kind: "choice", options: ["upright", "tangent"], default: "upright" },
 	bead: { kind: "number", default: 1.4, min: 0, step: 0.05, group: "style" },
 	beadFill: { kind: "colour", default: "#c4c4c4", group: "style" },
-	beadShape: { kind: "choice", options: ["circle", "square"], default: "circle", group: "style" },
+	beadShape: { kind: "choice", options: ["circle", "square", "diamond"], default: "circle", group: "style" },
 	fade: { kind: "number", default: 1, min: 0, max: 1, step: 0.05 },
 	beadIn: { kind: "choice", options: ["fade", "grow", "static"], default: "fade" },
 	precision: { kind: "number", default: 1, min: 0.05 },
@@ -70,11 +71,11 @@ export function transform(inputs, data = {}, context = {}) {
 		if (amount < 1) mark.opacity = amount;
 		return p.orient === "tangent" ? { type: "group", x: 0, y: 0, rotation: (angle * 180) / Math.PI, originX: x, originY: y, marks: [mark] } : mark;
 	});
-	const square = p.beadShape === "square";
+	const corners = CORNERS[p.beadShape];
 	const grow = p.beadIn === "grow";
 	const ring = ({ letter, x, y, angle }, size = 1) => {
 		const half = (bead * letter.fontSize * size) / 2;
-		return square ? squareRing(x, y, half, p.orient === "tangent" ? angle : 0) : circle(x, y, half, p.precision);
+		return corners ? cornerRing(corners, x, y, half, p.orient === "tangent" ? angle : 0) : circle(x, y, half, p.precision);
 	};
 	// Whole beads (and, growing, the ones still growing) merge into the strand; fading ones stand apart.
 	const merged = bead > 0 ? placed.filter(({ amount }) => amount > 0 && (amount >= 1 || grow)).map((at) => ring(at, grow ? at.amount : 1)) : [];
@@ -131,10 +132,16 @@ const circle = (cx, cy, radius, precision = 1) => {
 	return Array.from({ length: pieces }, (_, k) => [cx + radius * Math.cos((2 * Math.PI * k) / pieces), cy + radius * Math.sin((2 * Math.PI * k) / pieces)]);
 };
 
-// A square `half` points from its middle to each side, turned `angle` radians.
-const squareRing = (cx, cy, half, angle = 0) => {
+// Corners of the straight-sided bead shapes, a unit from the middle to each side (square) or tip (diamond).
+const CORNERS = {
+	square: [[-1, -1], [1, -1], [1, 1], [-1, 1]],
+	diamond: [[0, -1], [1, 0], [0, 1], [-1, 0]],
+};
+
+// A shape's `corners` scaled by `half` points about its middle, turned `angle` radians.
+const cornerRing = (corners, cx, cy, half, angle = 0) => {
 	const cos = Math.cos(angle), sin = Math.sin(angle);
-	return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [cx + half * (u * cos - v * sin), cy + half * (u * sin + v * cos)]);
+	return corners.map(([u, v]) => [cx + half * (u * cos - v * sin), cy + half * (u * sin + v * cos)]);
 };
 
 const r = (value) => Math.round(value * 100) / 100;

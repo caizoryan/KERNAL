@@ -5,9 +5,12 @@
 //   file content     files/<hash>          the text, stored once however many versions hold it
 //   Core heads       heads/core            { bundle, latest: { "core/<name>": id } }, and per component
 //                    heads/core/<name>     the id of its newest version
+//   Core by files    core-files/core/<name>/<hash of its files>   the id of the Core version holding exactly those files
 //
 // A version's id is a hash of its component, parent, author and files (not the time), so making the
-// same version twice is making it once: two servers publishing the same Core at once agree.
+// same version twice is making it once. A Core version's id leaves the parent out (ADR 0036): every
+// server publishes Core from its own history (a Local server makes one at each edit under `wrangler dev`,
+// the cloud one per deploy), so only without it do the same files have the same id everywhere.
 // The paths of `files` are what a browser asks for under /versions/<id>/components/<path>.
 
 const sha256 = async (text) =>
@@ -47,6 +50,13 @@ export async function coreHashes(core) {
 	return { hashed, bundle: await sha256(JSON.stringify(hashed)) };
 }
 
+const filesKey = (hashes) => sha256(JSON.stringify(Object.keys(hashes).sort().map((path) => [path, hashes[path]])));
+
+// The id of a version with these file hashes. Core's is of its files alone (see the header).
+const idOf = (component, parent, author, hashes) => sha256(JSON.stringify(author === "core" ? ["core", component, hashes] : [component, parent, author, hashes]));
+// The id a Core version was given before ADR 0036, its parent included: such versions stay, and are still brought over.
+const parentedId = (component, parent, author, hashes) => sha256(JSON.stringify([component, parent, author, hashes]));
+
 export function createVersionStore({ blobs, now = Date.now }) {
 	const versionsSeen = remember(2000);
 	const filesSeen = remember(4_000_000, (text) => text.length + 64);
@@ -70,7 +80,7 @@ export function createVersionStore({ blobs, now = Date.now }) {
 			hashes[path] = hash;
 			if ((await blobs.get(`files/${hash}`)) === null) await blobs.put(`files/${hash}`, files[path]);
 		}
-		const id = await sha256(JSON.stringify([component, parent, author, hashes]));
+		const id = await idOf(component, parent, author, hashes);
 		const existing = await json(`versions/${id}`);
 		if (existing) return existing;
 		const record = { id, component, parent, author, time: now(), files: hashes };
@@ -93,8 +103,9 @@ export function createVersionStore({ blobs, now = Date.now }) {
 			hashes[path] = await sha256(files[path]);
 		}
 		if (JSON.stringify(Object.keys(record.files).sort()) !== JSON.stringify(Object.keys(hashes)) || Object.keys(hashes).some((path) => record.files[path] !== hashes[path])) throw bad("its files do not match");
-		const id = await sha256(JSON.stringify([record.component, record.parent, record.author, hashes]));
-		if (id !== record.id) throw bad("its id does not match its content");
+		const id = record.id;
+		const matches = id === (await idOf(record.component, record.parent, record.author, hashes)) || (record.author === "core" && id === (await parentedId(record.component, record.parent, record.author, hashes)));
+		if (!matches) throw bad("its id does not match its content");
 		const existing = await json(`versions/${id}`);
 		if (existing) return existing;
 		for (const path of Object.keys(hashes)) if ((await blobs.get(`files/${hashes[path]}`)) === null) await blobs.put(`files/${hashes[path]}`, files[path]);
@@ -117,6 +128,25 @@ export function createVersionStore({ blobs, now = Date.now }) {
 		return hash === undefined ? null : fileText(hash);
 	}
 
+	// The id of a Core version of `component` this store published itself whose files are exactly `hashes` ({ path: hash }),
+	// or null. What lets the cloud take a Core version a Local server made (ADR 0036): the code is the cloud's own Core,
+	// only the id differs. Found by its files (written at publish), else by walking back from the newest, for versions
+	// published before that was kept.
+	async function coreVersionWith(component, hashes) {
+		if (!component.startsWith("core/") || !hashes || typeof hashes !== "object") return null;
+		const key = await filesKey(hashes);
+		const indexed = await blobs.get(`core-files/${component}/${key}`);
+		if (indexed !== null) return indexed;
+		let at = await blobs.get(`heads/${component}`);
+		for (let steps = 0; at && steps < 10_000; steps++) {
+			const record = await version(at);
+			if (!record || record.author !== "core") return null;
+			if ((await filesKey(record.files)) === key) return record.id;
+			at = record.parent;
+		}
+		return null;
+	}
+
 	// Turns the Core components found in the repo (`{ name: { path: text } }`) into versions of
 	// `core/<name>`: one whose parent is the component's previous Core version when its files
 	// changed, none when they did not. Resolves `{ "core/<name>": id }`, the newest of each.
@@ -136,11 +166,14 @@ export function createVersionStore({ blobs, now = Date.now }) {
 			const record = previous ? await version(previous) : null;
 			const unchanged = record && JSON.stringify(record.files) === JSON.stringify(hashed[name]);
 			latest[component] = unchanged ? record.id : (await makeVersion({ component, parent: record?.id ?? null, author: "core", files: core[name] })).id;
-			if (!unchanged) await blobs.put(`heads/${component}`, latest[component]);
+			if (!unchanged) {
+				await blobs.put(`core-files/${component}/${await filesKey(hashed[name])}`, latest[component]);
+				await blobs.put(`heads/${component}`, latest[component]);
+			}
 		}
 		await blobs.put("heads/core", JSON.stringify({ bundle, latest }));
 		return latest;
 	}
 
-	return { makeVersion, importVersion, version, file, publishCore };
+	return { makeVersion, importVersion, version, file, publishCore, coreVersionWith };
 }

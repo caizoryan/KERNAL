@@ -1,3 +1,4 @@
+import { assertHeadsAt } from "./history-precondition.js";
 const PREFIX = "namedVersions:";
 
 // Independent root keys let distinct names merge, even when neither copy had any names before diverging.
@@ -13,14 +14,17 @@ export function namedVersions(document, storage) {
 	return versions.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
 }
 
-export function namedVersionTransaction(document, storage, { name, position, remove }, author) {
+export function namedVersionTransaction(document, storage, { name, position, expectedHeads, remove }, author) {
 	const key = PREFIX + name;
 	if (remove) {
 		if (!Object.hasOwn(document, key)) throw new NamedVersionError("no such Named version", 404);
 		return { name: `remove Named version ${name}`, author, operations: [{ type: "remove", path: [key] }] };
 	}
 	if (Object.hasOwn(document, key)) throw new NamedVersionError("that Named version already exists", 409);
-	const heads = storage.headsAtPosition(position);
+	// No position names the live tip.
+	const at = position ?? storage.historyTimeline().length;
+	assertHeadsAt(storage, at, expectedHeads);
+	const heads = storage.headsAtPosition(at);
 	return { name: `name version ${name}`, author, operations: [{ type: "insert", path: [key], value: heads }] };
 }
 

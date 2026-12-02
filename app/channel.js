@@ -34,6 +34,8 @@ export function connect(name, viewer, username = null) {
 	const lookingBack = () => historyPosition() !== null;
 	const document = () => historical()?.document ?? liveDocument();
 	const displayedPosition = () => historical()?.position ?? livePosition();
+	// The heads the shown Log position named when it arrived (none while live).
+	const displayedHeads = () => historical()?.heads ?? null;
 	const historyPending = () => lookingBack() && (historical()?.position !== historyPosition() || staleHistory());
 	const [staleHistory, setStaleHistory] = createSignal(false);
 	let historyRequest = null;
@@ -204,7 +206,7 @@ export function connect(name, viewer, username = null) {
 			cancelHistoryRequest();
 			if (message.type === "rejected") return goLive(message.message);
 			batch(() => {
-				setHistorical({ document: message.document, position: message.position });
+				setHistorical({ document: message.document, position: message.position, heads: message.heads ?? null });
 				setStaleHistory(false);
 			});
 			return;
@@ -251,7 +253,7 @@ export function connect(name, viewer, username = null) {
 							requestHistory();
 						}
 					}
-				} else setTimeline([...timeline(), { author: message.entry.author, time: message.entry.time }]);
+				} else setTimeline([...timeline(), { author: message.entry.author, time: message.entry.time, ...(message.entry.name && { name: message.entry.name }) }]);
 				show();
 			});
 			settle();
@@ -335,11 +337,13 @@ export function connect(name, viewer, username = null) {
 			});
 		},
 		document,
+		liveDocument,
 		livePosition,
 		timeline,
 		canEdit,
 		lookingBack,
 		displayedPosition,
+		displayedHeads,
 		historyPosition,
 		historyPending,
 		historyError,

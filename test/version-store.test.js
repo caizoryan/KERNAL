@@ -11,6 +11,7 @@ const setup = () => {
 	const blobs = createMemoryBlobs();
 	return { blobs, store: createVersionStore({ blobs, now: () => 1000 }) };
 };
+const sha256 = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 const fileKeys = (blobs) => blobs.keys().filter((key) => key.startsWith("files/"));
 
 test("a version records the component, its parent, who made it, when, and its files", async () => {
@@ -60,7 +61,7 @@ test("publishing Core makes a version per component, whose parent is the previou
 	assert.equal(second["core/mul"], first["core/mul"], "an unchanged component makes no version");
 });
 
-test("publishing the same Core again changes nothing, and a component brought back has its old version as parent", async () => {
+test("publishing the same Core again changes nothing, and a component brought back is its old version again", async () => {
 	const { store, blobs } = setup();
 	const files = { add: { "add.js": "A" } };
 	const first = await store.publishCore(files);
@@ -68,9 +69,51 @@ test("publishing the same Core again changes nothing, and a component brought ba
 	assert.deepEqual(await store.publishCore(files), first);
 	assert.equal(blobs.keys().length, keys, "nothing new was stored");
 	const changed = await store.publishCore({ add: { "add.js": "B" } });
+	assert.equal((await store.version(changed["core/add"])).parent, first["core/add"]);
 	const back = await store.publishCore(files);
-	assert.equal((await store.version(back["core/add"])).parent, changed["core/add"], "a version is made, whose parent is the one before");
-	assert.notEqual(back["core/add"], first["core/add"]);
+	assert.equal(back["core/add"], first["core/add"], "a Core version's id is of its files, so the same files are the same version");
+});
+
+test("two servers that published Core through different histories give the same files the same id (ADR 0036)", async () => {
+	const cloud = setup().store;
+	const local = setup().store;
+	await local.publishCore({ add: { "add.js": "draft 1" } });
+	await local.publishCore({ add: { "add.js": "draft 2" } });
+	const here = await local.publishCore({ add: { "add.js": "A" } });
+	const there = await cloud.publishCore({ add: { "add.js": "A" } });
+	assert.equal(here["core/add"], there["core/add"]);
+	assert.notEqual((await local.version(here["core/add"])).parent, null, "each keeps its own parent");
+	assert.equal((await cloud.version(there["core/add"])).parent, null);
+});
+
+test("a Core version is found by its files, among those this store published", async () => {
+	const { store, blobs } = setup();
+	const first = await store.publishCore({ add: { "add.js": "A" }, mul: { "mul.js": "M" } });
+	const second = await store.publishCore({ add: { "add.js": "B" }, mul: { "mul.js": "M" } });
+	const hashesOf = async (id) => (await store.version(id)).files;
+	assert.equal(await store.coreVersionWith("core/add", await hashesOf(first["core/add"])), first["core/add"]);
+	assert.equal(await store.coreVersionWith("core/add", await hashesOf(second["core/add"])), second["core/add"]);
+	assert.equal(await store.coreVersionWith("core/mul", await hashesOf(first["core/add"])), null, "another component's files");
+	assert.equal(await store.coreVersionWith("core/add", { "add.js": "0".repeat(64) }), null);
+	const made = await store.makeVersion({ component: "ada/add", parent: null, author: "ada", files: { "add.js": "A" } });
+	assert.equal(await store.coreVersionWith("ada/add", made.files), null, "only Core");
+	// Versions published before the files were indexed are found by walking back from the newest.
+	const older = createMemoryBlobs();
+	for (const key of blobs.keys().filter((key) => !key.startsWith("core-files/"))) await older.put(key, await blobs.get(key));
+	const fresh = createVersionStore({ blobs: older });
+	assert.equal(await fresh.coreVersionWith("core/add", await hashesOf(first["core/add"])), first["core/add"]);
+});
+
+test("a Core version made before ADR 0036, its parent in its id, is still brought over", async () => {
+	const files = { "add.js": "A" };
+	const hashes = { "add.js": await sha256("A") };
+	const parent = "a".repeat(64);
+	const id = await sha256(JSON.stringify(["core/add", parent, "core", hashes]));
+	const record = { id, component: "core/add", parent, author: "core", time: 5, files: hashes };
+	const { store } = setup();
+	assert.deepEqual(await store.importVersion(record, files), record);
+	const ada = { ...record, author: "ada", id: await sha256(JSON.stringify(["ada", "core/add", hashes])) };
+	await assert.rejects(setup().store.importVersion(ada, files), /does not match/, "only Core's id may leave out the parent");
 });
 
 test("the repo's own components publish as Core, each version holding its folder", async () => {

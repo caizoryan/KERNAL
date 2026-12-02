@@ -13,6 +13,8 @@
 //     sync. A Document that needs nothing is not touched, so the cloud's copy of it stays asleep;
 //   - registers a Document made here (offline) in the cloud under its own id (POST /api/documents { id, name }), after which
 //     it syncs like the rest;
+//   - after a deploy changed the cloud's Core (and on the first round), asks every Document to upload the Core versions it
+//     holds that the cloud lacks (ADR 0036), so a Document made here loads in the cloud though nobody edits it here again;
 //   - drops a copy the cloud no longer lists (deleted, or access removed) and one whose sync answers 404 / closes 4404 (found by
 //     the one-shot sync, or by the live link of a Document that is open);
 //   - when the cloud refuses a copy's changes (4403: the Account lost edit) or the Document was deleted while this copy held
@@ -225,6 +227,7 @@ export class AccountSync extends DurableObject {
 			if (!(await store.owns(id))) this.#sql.exec("DELETE FROM docs WHERE id = ?", id);
 		}
 		const synced = await this.#syncDocuments(new Map([...owned, ...shared].map((entry) => [entry.id, entry.updated ?? ""])), sharedIds, manual);
+		await this.#sweepCore().catch(() => {}); // tried again next round
 
 		try {
 			await this.#syncPreviews(new Set([...ownedIds, ...sharedIds]), manual || synced > 0);
@@ -299,6 +302,24 @@ export class AccountSync extends DurableObject {
 			);
 		}
 		return count;
+	}
+
+	// --- Core versions (ADR 0036) ---
+
+	// When the cloud's Core is not what it was at the last sweep (a deploy; the first round with this code), every Document
+	// here is asked to make the Core versions it holds known to the cloud. A Document does that by itself when it changes or
+	// syncs, but one only looked at in the cloud does neither, and a version the cloud refused before may be deployed now.
+	async #sweepCore() {
+		const response = await cloudFetch(this.env, "/api/component-versions");
+		if (!response.ok) throw new Error("/api/component-versions answered " + response.status);
+		const offered = await response.json();
+		const seen = JSON.stringify(Object.keys(offered).sort().map((component) => [component, offered[component].id]));
+		if (this.#get("core-swept") === seen) return;
+		const ids = this.#sql.exec("SELECT id FROM docs WHERE seen = 1").toArray().map((row) => row.id);
+		for (let at = 0; at < ids.length; at += ONCE_BATCH) {
+			await Promise.all(ids.slice(at, at + ONCE_BATCH).map((id) => this.#doc(id).fetch(`http://document/share-core?document=${id}`, { method: "POST" })));
+		}
+		this.#set("core-swept", seen);
 	}
 
 	// --- previews ---
