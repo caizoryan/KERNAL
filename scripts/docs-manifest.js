@@ -14,6 +14,7 @@ const groups = [
 	["Architecture", [
 		["/docs/history", "docs/history.md", "How the architecture changed, decision by decision, from the first plan to today.", "How we got here"],
 		["/docs/adr", null, "The decisions behind the system, in the order they were made.", "Decision records"],
+		["/docs/autopsy-findings", "docs/autopsy-findings.md", "Codebase autopsy, deep-module abstractions, and clean-sheet rewrite blueprint.", "Autopsy & rewrite"],
 	]],
 	["Repository notes", [
 		["/docs/agents/domain", "docs/agents/domain.md"],
