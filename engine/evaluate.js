@@ -7,7 +7,8 @@
 //
 //   evaluateGraph(compiled, { document, components, args, resources, time, prev })
 //     -> { outputs, handles, results, args, resources, time }
-//   results[id] = { component, inputs, data, outputs, broken: [{ edge, input, reason, message }], cyclic? }
+//   results[id] = { component, inputs, data, outputs, broken: [{ edge, input, reason, message }], cyclic?, error? }
+//   (`error`: the message of a transform that threw; the node then delivers no outputs and the rest of the graph runs on.)
 //
 // Early cut-off: a node whose inputs and data are shallow-equal to `prev` (and, if its component has
 // `time`, whose time is unchanged) is not run; its previous outputs object is reused, so nodes
@@ -67,18 +68,31 @@ export function evaluateGraph(compiled, { document, components = compiled.compon
 
 		let out;
 		let handle;
+		let failure;
 		if (before && before.component === component && before.inputs === inputs && before.data === stableData && timeSame && before.passThrough === !!node.passThrough) {
 			out = before.outputs;
 			handle = prev.handles?.[id];
+			failure = before.error;
 		} else {
 			const ctx = { id, time, args, resources };
-			const fresh = node.passThrough ? inputs : component.transform ? component.transform(inputs, stableData, ctx) : {};
-			out = before && shallowEqual(before.outputs, fresh) ? before.outputs : fresh;
-			handle = component.handle ? component.handle(inputs, stableData, out, ctx) : undefined;
+			try {
+				const fresh = node.passThrough ? inputs : component.transform ? component.transform(inputs, stableData, ctx) : {};
+				out = before && shallowEqual(before.outputs, fresh) ? before.outputs : fresh;
+			} catch (error) {
+				out = {}; // one broken node never breaks the graph (principle 8): it shows its error and delivers nothing
+				failure = error?.message ?? String(error);
+			}
+			if (failure === undefined && component.handle) {
+				try {
+					handle = component.handle(inputs, stableData, out, ctx);
+				} catch (error) {
+					failure = error?.message ?? String(error); // its outputs are still good
+				}
+			}
 		}
 		outputs[id] = out;
 		if (handle !== undefined) handles[id] = handle;
-		results[id] = { component, inputs, data: stableData, outputs: out, passThrough: !!node.passThrough, broken: broken.length ? broken : EMPTY_BROKEN };
+		results[id] = { component, inputs, data: stableData, outputs: out, passThrough: !!node.passThrough, broken: broken.length ? broken : EMPTY_BROKEN, ...(failure && { error: failure }) };
 	}
 	return { outputs, handles, results, args, resources, time };
 }

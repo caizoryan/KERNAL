@@ -184,3 +184,22 @@ test("recompile reuses the graph when components are left undefined", () => {
 	const g = compileGraph(d);
 	assert.equal(recompile(g, d, d), g);
 });
+
+test("a transform that throws breaks only its node: it reports the error and delivers nothing", () => {
+	const broken = { ...comps, "t/boom": { schema: {}, transform: () => { throw new Error("boom"); } } };
+	const d = deepFreeze({ nodes: { a: n("t/num", { value: 4 }), boom: n("t/boom"), sum: n("t/add") }, edges: { e1: wire("a", "sum"), e2: wire("boom", "sum") } });
+	const g = compileGraph(d, broken);
+	const first = evaluateGraph(g, { document: d, components: broken });
+	assert.equal(first.results.boom.error, "boom");
+	assert.equal(first.outputs.sum.value, 4);
+	const again = evaluateGraph(g, { document: d, components: broken, prev: first });
+	assert.equal(again.results.boom.error, "boom");
+});
+
+test("a handle that throws keeps the node's good outputs and reports the error", () => {
+	const c = { "t/h": { schema: { value: { kind: "number", default: 3 } }, transform: (i, d) => ({ value: d.value }), handle: () => { throw new Error("bad handle"); } } };
+	const d = deepFreeze({ nodes: { a: n("t/h") }, edges: {} });
+	const r = evaluateGraph(compileGraph(d, c), { document: d, components: c });
+	assert.equal(r.outputs.a.value, 3);
+	assert.equal(r.results.a.error, "bad handle");
+});

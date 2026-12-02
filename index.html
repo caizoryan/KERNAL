@@ -5,10 +5,13 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Local Publisher</title>
 		<link rel="stylesheet" href="/vendor/ui-sdk/web.css" />
+		<link rel="stylesheet" href="/app/styles/tokens.css" />
+		<link rel="stylesheet" href="/app/styles/app.css" />
 		<script type="importmap">
 			{
 				"imports": {
 					"@ui-sdk/web": "/vendor/ui-sdk/web.js",
+					"@ui-sdk/web/": "/vendor/ui-sdk/web/",
 					"@lp/sdk/": "/sdk/",
 					"@lp/engine/": "/engine/",
 					"solid-js": "/vendor/solid/solid.js",
@@ -22,7 +25,6 @@
 		</script>
 	</head>
 	<body>
-		<ui-button id="hello">UI SDK button</ui-button>
 		<div id="root"></div>
 		<script type="module" src="/app/main.js"></script>
 	</body>

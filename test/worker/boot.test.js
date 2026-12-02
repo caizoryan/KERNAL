@@ -41,3 +41,26 @@ test("vendored web.js is JavaScript", async () => {
 	assert.equal(res.status, 200);
 	assert.match(res.headers.get("content-type"), /javascript/);
 });
+
+test("/api/bootstrap gives the account, trust, Core's offers and the Document list in one call", async () => {
+	const { id } = await (await fetch(`${server.url}/api/documents`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Poster" }) })).json();
+	const boot = await (await fetch(`${server.url}/api/bootstrap`)).json();
+	assert.deepEqual(boot.account, { id: "local", name: "local" });
+	assert.deepEqual(boot.trusted, []);
+	assert.deepEqual(boot.documents.map((doc) => doc.id), [id]);
+	assert.deepEqual(Object.keys(boot.core).sort(), ["core/frame", "core/number", "core/rect"]);
+	assert.match(boot.core["core/rect"].version, /^[0-9a-f]{64}$/);
+	assert.deepEqual(Object.keys(boot.core["core/rect"].manifest.schema), ["x", "y", "width", "height", "cornerRadius", "fill", "stroke", "strokeWeight"]);
+	assert.equal((await (await fetch(`${server.url}/versions/${boot.core["core/rect"].version}/rect.js`)).text()).includes("export const transform"), true);
+});
+
+test("/api/bootstrap?document names the Document and the Role, or null; /d/<id> serves the shell", async () => {
+	const { id } = (await (await fetch(`${server.url}/api/bootstrap`)).json()).documents[0];
+	const boot = await (await fetch(`${server.url}/api/bootstrap?document=${id}`)).json();
+	assert.deepEqual(boot.document, { id, name: "Poster", role: "owner" });
+	assert.equal(boot.documents, undefined);
+	assert.equal((await (await fetch(`${server.url}/api/bootstrap?document=nope`)).json()).document, null);
+	const page = await fetch(`${server.url}/d/${id}`);
+	assert.match(page.headers.get("content-type"), /text\/html/);
+	assert.match(await page.text(), /<script type="importmap">/);
+});

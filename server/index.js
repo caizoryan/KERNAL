@@ -78,6 +78,24 @@ const routes = [
 		const row = await env.DB.prepare("select count(*) as count from documents").first();
 		return Response.json({ ok: true, documents: row.count, count: row.count });
 	} },
+	// Everything a page needs to start, in one call: who is signed in, who they trust, the component versions Core
+	// offers (name -> { version, manifest }), and either the Documents they own or, with ?document=<id>, that
+	// Document's name and their Role on it (null when they have none).
+	{ method: "GET", path: "/api/bootstrap", policy: "account", async handler({ env, account, url }) {
+		const versions = versionsOf(env);
+		const core = {};
+		for (const [name, version] of Object.entries(await versions.coreHeads())) core[name] = { version, manifest: (await versions.get(version))?.manifest ?? null };
+		const { results: trust } = await env.DB.prepare("select trusted from trust where account = ? order by created").bind(account.id).all();
+		const body = { account, mode: env.MODE, trusted: trust.map((row) => row.trusted), core };
+		const id = url.searchParams.get("document");
+		if (id === null) body.documents = (await env.DB.prepare("select id, name, created, updated, link from documents where owner = ? and deleted_at is null order by created").bind(account.id).all()).results;
+		else {
+			const role = await permission(env, account, id);
+			const row = role && (await env.DB.prepare("select name from documents where id = ?").bind(id).first());
+			body.document = row ? { id, name: row.name, role } : null;
+		}
+		return Response.json(body);
+	} },
 	{ method: "GET", path: "/api/documents", policy: "account", async handler({ env, account }) {
 		const { results } = await env.DB.prepare("select id, name, created, updated, link from documents where owner = ? and deleted_at is null order by created").bind(account.id).all();
 		return Response.json({ documents: results });
@@ -223,7 +241,7 @@ export default {
 			}
 		}
 		if (/^\/(api|ws|versions)\//.test(pathname)) return Response.json({ error: "not found" }, { status: 404 });
-		if (pathname === "/") {
+		if (pathname === "/" || /^\/d\/[^/]+$/.test(pathname)) { // the shell page; /d/<id> is a Document, opened by app/main.js
 			const url = new URL(request.url);
 			url.pathname = "/index.html";
 			return env.ASSETS.fetch(new Request(url, request));

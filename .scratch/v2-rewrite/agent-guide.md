@@ -32,6 +32,7 @@ Zero build step (ADR 0004): plain ES modules the browser runs as written, via th
 ## Code style (match v1's voice)
 
 - Tabs for indentation, double quotes, semicolons, ES modules, named exports.
+- Solid `h()`: a bare `h(...)` is lazy and its parent's insert disposes the effects it owns when it re-runs. Build the root of every `For`/`Show`/component body with `el(...)` from `app/ui/el.js` (`h(...)()`); pass reactive values as `() =>` props/children.
 - Each file starts with a 1–3 line comment saying what it is and who uses it. Functions with non-obvious contracts get a short comment saying *what* and *why* in domain terms, not a narration of the code. No commented-out code, no TODO litter.
 - Small deep modules: a narrow public interface hiding real work. Prefer one function that does the job over a class hierarchy or options-bag framework.
 - One way to do each thing. Before adding a helper, grep for an existing one.
