@@ -124,8 +124,23 @@ export function renderMarks(canvas, marks, { width, height, scale, background = 
 	drawMarks(ctx, marks, options);
 }
 
-// type: "image/png" or "image/jpeg" (no transparency, so white behind it). Resolves a Blob.
-export function exportRaster(marks, { width, height, dpi, type }) {
+function imageSources(marks = []) {
+	return marks.flatMap((mark) => {
+		if (!mark) return [];
+		if (mark.type === "image" && !mark.source && mark.src) return [mark.src];
+		if (mark.type === "group") return imageSources(mark.marks);
+		return [];
+	});
+}
+
+// type: "image/png" or "image/jpeg" (no transparency, so white behind it). Resolves a Blob after external images load.
+export async function exportRaster(marks, { width, height, dpi, type }) {
+	await Promise.all(imageSources(marks).map((src) => new Promise((done) => {
+		const img = imageFor(src);
+		if (!img || img.complete) return done();
+		img.addEventListener("load", done, { once: true });
+		img.addEventListener("error", done, { once: true });
+	})));
 	const canvas = document.createElement("canvas");
 	renderMarks(canvas, marks, { width, height, scale: dpi / 72, background: type === "image/jpeg" ? "white" : null });
 	return new Promise((done) => canvas.toBlob(done, type, 0.95));

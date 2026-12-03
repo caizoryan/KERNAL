@@ -18,11 +18,11 @@ const transform = (matrix) => `matrix(${matrix.join(",")})`;
 const DUPLICATE_GAP = 30; // between a node and the copy ⌥ on its Handle makes, on the Board
 const equalKeys = (a, b) => a.length === b.length && a.every((key, i) => key === b[i]);
 
-export function FrameStage({ canvas, picture, store, evaluation, id }) {
+export function FrameStage({ canvas, picture, store, evaluation, id, scale: stageScale }) {
 	const placements = createMemo(() => framePlacements(evaluation()?.results[id]));
 	const selection = createMemo(() => store.view().selection.nodes);
 	const mounted = createMemo(() => placements().filter(({ node, handle, matrix }) => handle.mount && invert(matrix) && selection().includes(node)).map(({ key }) => key), [], { equals: equalKeys });
-	const scale = createMemo(() => store.view().zoom);
+	const scale = stageScale ?? createMemo(() => store.view().zoom);
 	const pick = (node, options) => store.updateView((view) => pickView(view, { nodes: [node], edges: [] }, options));
 	const editMany = handleEdit(store, evaluation, "move selection");
 	let stage;

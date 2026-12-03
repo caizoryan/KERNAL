@@ -4,45 +4,69 @@
 import h from "solid-js/h";
 import { el } from "./ui/el.js";
 import { Show, createEffect, createMemo, createSignal, onCleanup, onMount } from "solid-js";
-import { addNodeOnEdges, collapseView, connectMatching, mergeInto, passThroughNodes, swapNodes, applyOperations, copyNodes, duplicateNodes, filterView, groupNodes, idAllocator, insert, modeView, panelsView, pasteNodes, pullOutOfContainer, resetView, selectView, toggleFilter, toggleSpotlightView, zoomView, FOCUS_FILTERS, WIRE_FILTERS } from "../engine/index.js";
+import { addNodeOnEdges, collapseView, connectMatching, lockSpotlightView, mergeInto, passThroughNodes, replaceNodes, swapNodes, applyOperations, copyNodes, duplicateNodes, filterView, groupNodes, idAllocator, insert, modeView, panelsView, pasteNodes, pullOutOfContainer, resetView, selectView, spotlightView, toggleFilter, toggleSpotlightView, zoomView, FOCUS_FILTERS, WIRE_FILTERS } from "../engine/index.js";
 import { toast } from "@ui-sdk/web/toast.js";
 import { Board, deleteSelection } from "./board.js";
 import { Inspector } from "./inspector.js";
 import { Outline } from "./outline.js";
-import { commandFor, commandList, radialMenu, rankCommands } from "./commands.js";
-import { DEAD_ZONE, RING_RADIUS, wedgeCentre } from "./radial-geometry.js";
+import { commandFor, commandList, DEFAULT_ARRANGEMENT, rankCommands, resolveCommand, ringAt } from "./commands.js";
+import * as radialGesture from "./radial-geometry.js";
+import { RadialMenu } from "./radial-menu.js";
+import { ConnectBar } from "./connect-bar.js";
+import { Presence } from "./presence.js";
 import { ComponentIcon } from "./component-icon.js";
 import { moduleUrl } from "./components.js";
 import { Icon } from "./icons.js";
-import { addIntoFrameTransaction, frameSourcePlacement, toBoard } from "./board/gestures.js";
-import { boardLayout, FRAME } from "./board/layout.js";
+import { addIntoFrameTransaction, connectTransaction, frameSourcePlacement, toBoard } from "./board/gestures.js";
+import { boardLayout, FRAME, portsOf } from "./board/layout.js";
 import { ThemeSwitch } from "./theme.js";
 import { frameKeys } from "./frame-keys.js";
 import { ClockBar } from "./clock-bar.js";
 import { HistoryPanel } from "./history-panel.js";
+import { UpdateOffers } from "./update-offers.js";
 import { EdgeShapeSwitch } from "./edge-shape.js";
 
 const cycle = (list, current) => list[(list.indexOf(current) + 1) % list.length];
 const typing = (target) => target?.closest?.("input, textarea, select, [contenteditable]");
 
 // core: what the server offers ({ "core/x": { version } }), so a Document can add a component it does not hold yet.
-export function Editor({ id, store, evaluation, components, failures, core, chrome }) {
-	const [radial, setRadial] = createSignal(false);
+export function Editor({ id, store, evaluation, components, failures, core, chrome, account }) {
+	const [radial, setRadial] = createSignal(null);
 	const [bar, setBar] = createSignal(false);
 	const [frameBar, setFrameBar] = createSignal(false); // the bar opened by ⏎ on a lone Frame: only what can go into it
+	const [barFilter, setBarFilter] = createSignal(null); // optional Set/Array of command ids from radial "More…"
+	const [connectOpen, setConnectOpen] = createSignal(false);
+	const [following, setFollowing] = createSignal(null);
 	const keys = frameKeys(store, evaluation);
 	onCleanup(keys.dispose);
+	createEffect(() => store.follow?.(following()));
+	createEffect(() => {
+		const cam = store.camera?.();
+		const target = following();
+		if (!target || !cam || cam.account !== target) return;
+		store.updateView((v) => (v.pan.x === cam.pan.x && v.pan.y === cam.pan.y && v.zoom === cam.zoom ? v : { ...v, pan: cam.pan, zoom: cam.zoom }));
+	});
 	const view = store.view;
 	const offered = createMemo(() => ({ ...Object.fromEntries(Object.keys(core).map((name) => [name, true])), ...Object.fromEntries(Object.keys(store.document()?.components ?? {}).map((name) => [name, true])) }));
-	const commands = createMemo(() => commandList(offered()));
+	const selected = () => view().selection.nodes.filter((id) => store.document()?.nodes[id]);
+	const commands = createMemo(() => commandList(offered(), { nodes: selected(), edges: view().selection.edges, spotlight: view().spotlight }));
 	const commandIcon = (id, size) => {
 		if (!id.startsWith("add:")) return Icon(id, size);
 		const name = id.slice(4);
 		return ComponentIcon({ name: () => name, component: () => components()[name], version: () => store.document()?.components?.[name], size });
 	};
-	// ⏎ on a lone Frame lists only the components that can go into it.
-	const barCommands = () => (frameBar() ? commands().filter((c) => c.id.startsWith("add:") && marksOut(c.id.slice(4))) : commands());
-	const selected = () => view().selection.nodes.filter((id) => store.document()?.nodes[id]);
+	const wedgeIcon = (wedge) => {
+		if (wedge.kind === "ring") return Icon(wedge.label, 28);
+		if (wedge.kind === "selection") return Icon("Selection", 28);
+		if (wedge.kind === "more") return Icon("More", 28);
+		return commandIcon(wedge.id, 28);
+	};
+	// ⏎ on a lone Frame lists only the components that can go into it; radial "More…" lists its overflow ids.
+	const barCommands = () => {
+		if (frameBar()) return commands().filter((c) => c.id.startsWith("add:") && marksOut(c.id.slice(4)));
+		if (barFilter()) return commands().filter((c) => barFilter().includes(c.id));
+		return commands();
+	};
 	const change = (fn) => store.updateView(fn);
 	const send = (tx) => tx.operations.length && store.transact(tx.name, tx.operations);
 
@@ -56,7 +80,7 @@ export function Editor({ id, store, evaluation, components, failures, core, chro
 		return !rest.length && !view().selection.edges.length && store.document()?.nodes[only]?.component === FRAME ? only : null;
 	};
 
-	function addNode(name) {
+	function addNode(name, { shift = false, at: boardAt } = {}) {
 		const document = store.document();
 		const short = name.split("/")[1];
 		let n = 1;
@@ -64,17 +88,25 @@ export function Editor({ id, store, evaluation, components, failures, core, chro
 		const id = `${short}${n}`;
 		const edges = view().selection.edges;
 		const missing = document.components?.[name] === undefined && core[name] ? [insert(["components", name], core[name].version)] : [];
-		// With wires selected, the new node goes in the middle of them: A → B becomes A → new → B (v1's addNodeOnEdges).
+		// With wires selected, the new node goes in the middle of them (⇧ makes one per wire).
 		if (edges.length) {
 			const numbered = idAllocator(document.nodes).numbered;
-			const spliced = addNodeOnEdges(document, specs(), edges, { component: name, name: () => numbered(short) });
+			const spliced = addNodeOnEdges(document, specs(), edges, { component: name, name: () => numbered(short), each: shift });
 			if (spliced) {
 				store.transact(spliced.transaction.name, [...missing, ...spliced.transaction.operations]);
 				return change((v) => selectView(v, { nodes: spliced.ids, edges: [] }));
 			}
 		}
+		// With ⇧ held and nodes selected, replace them while keeping compatible data & wires.
+		if (shift && selected().length) {
+			const replaced = replaceNodes(document, specs(), selected(), { component: name });
+			if (replaced) {
+				store.transact(replaced.transaction.name, [...missing, ...replaced.transaction.operations]);
+				return change((v) => selectView(v, { nodes: replaced.ids, edges: [] }));
+			}
+		}
 		const frame = marksOut(name) ? loneFrame() : null;
-		const centre = boardCentre({ x: -80, y: -40 });
+		const centre = boardAt ?? boardCentre({ x: -80, y: -40 });
 		const at = frame ? frameSourcePlacement(document.nodes[frame], frameSources(document, frame)) : centre;
 		const operations = [...missing, insert(["nodes", id], { component: name, x: Math.round(at.x), y: Math.round(at.y), data: {} })];
 		const into = frame && addIntoFrameTransaction(document, specs(), frame, { id, name, operations });
@@ -172,6 +204,10 @@ export function Editor({ id, store, evaluation, components, failures, core, chro
 		copy,
 		paste,
 		group,
+		connect: () => {
+			if (selected().length !== 2) throw new Error("select two nodes");
+			setConnectOpen(true);
+		},
 		swap: () => pair((document, nodes) => swapNodes(document, specs(), nodes), "these two have no wires that fit each other"),
 		merge: () => pair((document, nodes) => mergeInto(document, specs(), nodes), "only two nodes of one component merge, onto inputs that are free", true),
 		"connect-matching": () => pair((document, nodes) => connectMatching(document, specs(), leftToRight(document, nodes)), "no ports of the same name fit"),
@@ -190,7 +226,13 @@ export function Editor({ id, store, evaluation, components, failures, core, chro
 		"pull-out": () => send(pullOutOfContainer(store.document(), components(), selected())),
 		"mode-graph": () => change((v) => modeView(v, "graph")),
 		"mode-tune": () => change((v) => modeView(v, "tune")),
-		spotlight: () => selected().length && change((v) => toggleSpotlightView(v, selected()[0])),
+		spotlight: () => change((v) => {
+			const frame = selected().find((id) => store.document()?.nodes[id]?.component === FRAME);
+			if (frame) return toggleSpotlightView(v, frame);
+			if (selected().length) return toggleSpotlightView(v, selected()[0]);
+			return spotlightView(v, null);
+		}),
+		"spotlight-lock": () => change((v) => lockSpotlightView(v, !v.spotlightLocked)),
 		wires: () => change((v) => filterView(v, { wires: cycle(WIRE_FILTERS, v.filters.wires) })),
 		ports: () => change((v) => toggleFilter(v, "ports")),
 		"frames-only": () => change((v) => toggleFilter(v, "framesOnly")),
@@ -200,24 +242,160 @@ export function Editor({ id, store, evaluation, components, failures, core, chro
 		"toggle-outline": () => change((v) => panelsView(v, { outline: !v.panels.outline })),
 		"reset-view": () => change(resetView),
 	};
-	const perform = (id) => {
-		setRadial(false);
+	const perform = (id, options = {}) => {
+		radialClose?.();
 		setBar(false);
+		setBarFilter(null);
 		const failed = (error) => toast({ title: error.message, type: "error" });
 		try {
-			if (id.startsWith("add:")) addNode(id.slice(4));
-			else Promise.resolve(actions[id]?.()).catch(failed); // copy, paste and group may wait on the clipboard or a module
+			if (id.startsWith("add:")) addNode(id.slice(4), options);
+			else Promise.resolve(actions[id]?.(options)).catch(failed); // copy, paste and group may wait on the clipboard or a module
 		} catch (error) {
 			failed(error);
 		}
 	};
 
+	// Radial Menu marking-menu session (v1 app/board.js): drag across RING_RADIUS to open nested Rings, release to run
+	// or enter click-mode if released inside the dead zone. Supports right-click hold, Q hold, and R click-mode.
+	let radialClose = null;
+	onCleanup(() => radialClose?.());
+	function openRadial(origin, { clickMode = false, onClose } = {}) {
+		radialClose?.();
+		const rect = board.getBoundingClientRect();
+		const boardAt = toBoard(view(), { x: rect.left, y: rect.top }, origin);
+		const ringOf = (path) => ringAt(DEFAULT_ARRANGEMENT, path, commands());
+		let state = radialGesture.start({ count: ringOf([]).wedges.length, childCount: (path) => ringOf(path)?.wedges.length ?? null });
+		let clicking = false;
+		let closed = false;
+		const local = (e) => ({ x: e.clientX - origin.x, y: e.clientY - origin.y });
+		const show = () => {
+			const open = state.rings.map((ring) => ring.wedge);
+			const levels = state.rings.map((ring, depth) => ({ centre: ring.centre, ring: ringOf(open.slice(0, depth)), wedge: ring.wedge }));
+			setRadial({ at: origin, levels });
+		};
+		const wedgeAt = (path) => ringOf(path.slice(0, -1))?.wedges[path.at(-1)];
+		const run = (path, shift) => {
+			const wedge = wedgeAt(path);
+			if (!wedge || wedge.dimmed) return;
+			if (wedge.kind === "more") {
+				setBarFilter(wedge.rest ?? null);
+				setBar(true);
+				return;
+			}
+			if (wedge.kind !== "command") return;
+			const command = resolveCommand(commands(), wedge.id);
+			if (command) perform(command.id, { shift, at: boardAt });
+		};
+		const hover = (e) => {
+			state = radialGesture.hover(state, local(e));
+			show();
+		};
+		const press = (e) => {
+			e.stopPropagation();
+			e.preventDefault();
+			const result = radialGesture.click(state, local(e), { shift: e.shiftKey });
+			if (result.outcome !== "close" && wedgeAt(result.path)?.dimmed) return;
+			if (result.outcome === "open") {
+				state = result.state;
+				return show();
+			}
+			session.close();
+			if (result.outcome === "run") run(result.path, result.shift);
+		};
+		const escape = (e) => {
+			if (e.key !== "Escape") return;
+			e.stopPropagation();
+			e.preventDefault();
+			session.close();
+		};
+		globalThis.addEventListener("keydown", escape, true);
+		const enterClickMode = () => {
+			clicking = true;
+			globalThis.addEventListener("pointermove", hover);
+			globalThis.addEventListener("pointerdown", press, true);
+		};
+		const session = {
+			move(dx, dy) {
+				if (closed || clicking) return;
+				state = radialGesture.move(state, { x: dx, y: dy });
+				show();
+			},
+			release({ shift = false } = {}) {
+				if (closed || clicking) return;
+				const result = radialGesture.release(state, { shift });
+				if (result.outcome === "click-mode") return enterClickMode();
+				session.close();
+				if (result.outcome === "run") run(result.path, result.shift);
+			},
+			close() {
+				if (closed) return;
+				closed = true;
+				globalThis.removeEventListener("keydown", escape, true);
+				globalThis.removeEventListener("pointermove", hover);
+				globalThis.removeEventListener("pointerdown", press, true);
+				if (radialClose === session.close) radialClose = null;
+				setRadial(null);
+				onClose?.();
+			},
+		};
+		radialClose = session.close;
+		show();
+		if (clickMode) enterClickMode();
+		return session;
+	}
+
+	function openRadialByDrag(event, { nodes = [], edges = [] } = {}) {
+		event.stopPropagation();
+		const inside = nodes.some((id) => selected().includes(id)) || edges.some((id) => view().selection.edges.includes(id));
+		if (!inside && (nodes.length || edges.length)) change((v) => selectView(v, { nodes, edges }));
+		const origin = { x: event.clientX, y: event.clientY };
+		const session = openRadial(origin);
+		const onMove = (e) => session.move(e.clientX - origin.x, e.clientY - origin.y);
+		const cleanup = () => {
+			globalThis.removeEventListener("pointermove", onMove);
+			globalThis.removeEventListener("pointerup", onUp);
+			globalThis.removeEventListener("pointercancel", onCancel);
+		};
+		const onUp = (e) => {
+			cleanup();
+			session.move(e.clientX - origin.x, e.clientY - origin.y);
+			session.release({ shift: e.shiftKey });
+		};
+		const onCancel = () => {
+			cleanup();
+			session.close();
+		};
+		globalThis.addEventListener("pointermove", onMove);
+		globalThis.addEventListener("pointerup", onUp);
+		globalThis.addEventListener("pointercancel", onCancel);
+	}
+
+	function openRadialByKey(origin) {
+		const onMove = (e) => session.move(e.clientX - origin.x, e.clientY - origin.y);
+		const onUp = (e) => {
+			if (e.key.toLowerCase() !== "q") return;
+			stop();
+			session.release({ shift: e.shiftKey });
+		};
+		const stop = () => {
+			globalThis.removeEventListener("pointermove", onMove);
+			globalThis.removeEventListener("keyup", onUp);
+			globalThis.removeEventListener("blur", session.close);
+		};
+		const session = openRadial(origin, { onClose: stop });
+		globalThis.addEventListener("pointermove", onMove);
+		globalThis.addEventListener("keyup", onUp);
+		globalThis.addEventListener("blur", session.close);
+	}
+
 	onMount(() => {
 		const keydown = (event) => {
-			if (event.defaultPrevented || radial() || bar() || typing(event.target) || event.target.closest?.("[role=dialog]")) return;
-			if ((event.key === "k" && (event.metaKey || event.ctrlKey)) || event.key === "/") return event.preventDefault(), setBar(true);
-			if (event.key === "r" && !event.metaKey && !event.ctrlKey) return event.preventDefault(), openRadial();
-			if (event.key === "Enter" && !event.metaKey && !event.ctrlKey && loneFrame() && store.canEdit()) return event.preventDefault(), setFrameBar(true), setBar(true);
+			if (event.defaultPrevented || radial() || bar() || connectOpen() || typing(event.target) || event.target.closest?.("[role=dialog]")) return;
+			if (event.key === "Escape" && following()) return event.preventDefault(), setFollowing(null);
+			if ((event.key === "k" && (event.metaKey || event.ctrlKey)) || event.key === "/") return event.preventDefault(), setBarFilter(null), setBar(true);
+			if (event.key.toLowerCase() === "q" && !event.metaKey && !event.ctrlKey && !event.repeat) return event.preventDefault(), openRadialByKey(lastPointer);
+			if (event.key === "r" && !event.metaKey && !event.ctrlKey) return event.preventDefault(), openRadial(lastPointer, { clickMode: true });
+			if (event.key === "Enter" && !event.metaKey && !event.ctrlKey && loneFrame() && store.canEdit()) return event.preventDefault(), setFrameBar(true), setBarFilter(null), setBar(true);
 			if (keys.press(event)) return event.preventDefault();
 			const command = commandFor(commands(), event);
 			if (command) event.preventDefault(), perform(command.id);
@@ -226,14 +404,35 @@ export function Editor({ id, store, evaluation, components, failures, core, chro
 		onCleanup(() => globalThis.document.removeEventListener("keydown", keydown));
 	});
 
-	// Right-click anywhere on the Board opens the Radial Menu there; R opens it at the last place the pointer was.
 	let lastPointer = { x: globalThis.innerWidth / 2, y: globalThis.innerHeight / 2 };
-	const openRadial = (at = lastPointer) => (menu.place(at), setRadial(true));
-	const board = Board({ store, evaluation, components, failures });
-	const menu = RadialMenu({ open: radial, setOpen: setRadial, commands, perform, commandIcon });
+	const board = Board({ store, evaluation, components, failures, onRadial: openRadialByDrag, account, onUserCamera: () => setFollowing(null) });
 	board.addEventListener("pointermove", (event) => (lastPointer = { x: event.clientX, y: event.clientY }));
-	// After the event: the dialog would take this very contextmenu for an outside press and close at once.
-	board.addEventListener("contextmenu", (event) => setTimeout(openRadial, 0, { x: event.clientX, y: event.clientY }));
+	const connectNodes = createMemo(() => {
+		if (!connectOpen()) return null;
+		const pairIds = selected();
+		if (pairIds.length !== 2) return null;
+		const doc = store.document();
+		const [fromId, toId] = leftToRight(doc, pairIds);
+		const connectedTo = new Set(Object.values(doc.edges ?? {}).filter((e) => e.to?.node === toId).map((e) => e.to.input));
+		const fromPorts = portsOf(specs()[doc.nodes[fromId]?.component], evaluation()?.results[fromId], doc.nodes[fromId]?.data).outputs;
+		const toPorts = portsOf(specs()[doc.nodes[toId]?.component], evaluation()?.results[toId], doc.nodes[toId]?.data).inputs.map((p) => ({ ...p, connected: connectedTo.has(p.name) }));
+		return { fromId, toId, from: { label: fromId, outputs: fromPorts }, to: { label: toId, inputs: toPorts } };
+	});
+	const commitConnectPairs = (pairs) => {
+		const target = connectNodes();
+		if (!target) return;
+		let doc = store.document();
+		const alloc = idAllocator(doc.edges);
+		const ops = [];
+		for (const [outName, inName] of pairs) {
+			const tx = connectTransaction(doc, specs(), { node: target.fromId, name: outName }, { node: target.toId, name: inName }, alloc);
+			if (tx.operations.length) {
+				ops.push(...tx.operations);
+				doc = applyOperations(doc, tx.operations).document;
+			}
+		}
+		if (ops.length) store.transact("connect", ops);
+	};
 	const outline = createMemo(() => view().panels.outline);
 	const inspector = createMemo(() => view().panels.inspector);
 	// The panels float over the full-width Board: <ui-resizable> lays the Outline, a clear middle and the Inspector out across it,
@@ -242,68 +441,54 @@ export function Editor({ id, store, evaluation, components, failures, core, chro
 		const sized = (size, ...children) => h("ui-resizable-panel", { "default-size": size, "min-size": "240px" }, ...children);
 		return el(
 			"ui-resizable.panels",
-			...(outline() ? [sized("300px", Outline({ store, components })), h("ui-resizable-handle", { "aria-label": "Resize Outline" })] : []),
+			...(outline() ? [sized("300px", Outline({ store, components, evaluation })), h("ui-resizable-handle", { "aria-label": "Resize Outline" })] : []),
 			h("ui-resizable-panel.clear", { "min-size": 10 }),
-			...(inspector() ? [h("ui-resizable-handle", { "aria-label": "Resize Inspector" }), sized("354px", Inspector({ store, components, evaluation }))] : []),
+			...(inspector() ? [h("ui-resizable-handle", { "aria-label": "Resize Inspector" }), sized("354px", Inspector({ store, components, evaluation, onReveal: (nodeId) => board.revealNode(nodeId) }))] : []),
 		);
 	});
-	return el("div.editor", board, () => panels(), ...Chrome({ view, perform, canEdit: store.canEdit, chrome, openCommands: () => setBar(true), toggleHistory: () => change((v) => panelsView(v, { history: !v.panels.history })) }),
-		ClockBar(), h(Show, { when: () => id && view().panels.history }, () => HistoryPanel({ id, store })), menu, CommandBar({ open: bar, setOpen: (open) => (setBar(open), open || setFrameBar(false)), commands: barCommands, perform, commandIcon, placeholder: () => (frameBar() ? `Add into ${loneFrame()}…` : "Add a component or run an action…") }));
+	return el("div.editor", board, () => panels(), ...Chrome({ view, perform, canEdit: store.canEdit, canEditLive: store.canEditLive, account, chrome, openCommands: () => (setBarFilter(null), setBar(true)), toggleHistory: () => change((v) => panelsView(v, { history: !v.panels.history })) }),
+		Presence({ people: store.people, account, following, setFollowing }),
+		UpdateOffers({ id, store, core }),
+		ClockBar(), h(Show, { when: () => Boolean(id) }, () => HistoryPanel({ id, store, account })), RadialMenu({ menu: radial, wedgeIcon }),
+		ConnectBar({ nodes: connectNodes, close: () => setConnectOpen(false), connect: commitConnectPairs }),
+		CommandBar({ open: bar, setOpen: (open) => (setBar(open), open || (setFrameBar(false), setBarFilter(null))), commands: barCommands, perform, commandIcon, placeholder: () => (frameBar() ? `Add into ${loneFrame()}…` : "Add a component or run an action…") }));
 }
 
 const tool = (perform, id, label, pressed, extra = {}) => h("button.tool", { type: "button", "aria-pressed": pressed, "on:click": () => perform(id), ...extra }, label);
 
 // The chrome floats over the Board as v1's did: Outline and Spotlight top left, edge shape, theme and Inspector top right, the mode
 // switch (v1's glyphs: ✎ edit, ≡ tune) bottom centre, the view filters bottom right.
-function Chrome({ view, perform, canEdit, chrome, openCommands, toggleHistory }) {
-	const f = () => view().filters;
-	const mode = (id, glyph, title, name) => h("button", { type: "button", title, "aria-label": title, "aria-pressed": () => view().mode === name, "on:click": () => perform(id) }, glyph);
+function Chrome({ view, perform, canEdit, canEditLive, account, chrome, openCommands, toggleHistory }) {
+	const f = createMemo(() => view().filters, undefined, { equals: (a, b) => a === b || (a.wires === b.wires && a.ports === b.ports && a.framesOnly === b.framesOnly && a.bareFrames === b.bareFrames && a.focus === b.focus) });
+	const modeName = createMemo(() => view().mode);
+	const spot = createMemo(() => view().spotlight !== null);
+	const spotLocked = createMemo(() => view().spotlightLocked);
+	const outlineOpen = createMemo(() => view().panels.outline);
+	const inspectorOpen = createMemo(() => view().panels.inspector);
+	const historyOpen = createMemo(() => view().panels.history);
+	const mode = (id, glyph, title, name) => h("button", { type: "button", title, "aria-label": title, "aria-pressed": () => modeName() === name, "on:click": () => perform(id) }, glyph);
 	return [
-		el("div.card.chrome-left", chrome, h("button.tool", { type: "button", title: "Add a component or run an action", "aria-label": "Open command bar", "on:click": openCommands }, Icon("add", 14)), h("button.tool", { type: "button", "aria-pressed": () => view().panels.history, "on:click": toggleHistory }, "History"), tool(perform, "toggle-outline", "Outline", () => view().panels.outline), tool(perform, "spotlight", "Spotlight", () => view().spotlight !== null), h("span.view-only", () => (canEdit() ? "" : "view only"))),
-		el("div.card.chrome-right", EdgeShapeSwitch(), ThemeSwitch(), tool(perform, "toggle-inspector", "Inspector", () => view().panels.inspector)),
+		el("div.card.chrome-left", chrome, h("button.tool", { type: "button", title: "Add a component or run an action", "aria-label": "Open command bar", "on:click": openCommands }, Icon("add", 14)), h("button.tool", { type: "button", "aria-pressed": historyOpen, "on:click": toggleHistory }, "History"), tool(perform, "toggle-outline", "Outline", outlineOpen), tool(perform, "spotlight", "Spotlight", spot), h(Show, { when: spot }, () => h("button.tool.spotlight-lock", { type: "button", "aria-pressed": () => !spotLocked(), "aria-label": () => (spotLocked() ? "Spotlight locked" : "Spotlight unlocked"), title: () => (spotLocked() ? "Spotlight locked: clicks pass through. Click to unlock Handles." : "Spotlight unlocked: Handles work. Click to lock."), "on:click": () => perform("spotlight-lock") }, () => Icon(spotLocked() ? "locked" : "unlocked", 13))), h("span.view-only", () => (canEdit() ? "" : "view only"))),
+		h(Show, { when: () => !canEditLive() }, () => el("div.link-banner", account ? "You have view-only access to this Document." : ["View only — ", h("a", { href: `/sign-in?next=${encodeURIComponent(location.pathname + location.search)}` }, "Sign in to edit")])),
+		el("div.card.chrome-right", EdgeShapeSwitch(), ThemeSwitch(), tool(perform, "toggle-inspector", "Inspector", inspectorOpen)),
 		el("div.mode-switch", mode("mode-graph", "✎", "Graph mode: edit (G)", "graph"), mode("mode-tune", "≡", "Tune mode: Frames only; click one to list what feeds it (T)", "tune")),
 		el("div.card.view-filters", tool(perform, "wires", () => `Wires: ${f().wires}`, () => f().wires !== "none"), tool(perform, "ports", "Ports", () => f().ports), tool(perform, "frames-only", "Frames only", () => f().framesOnly), tool(perform, "bare-frames", "Bare frames", () => f().bareFrames), tool(perform, "focus", () => `Focus: ${f().focus}`, () => f().focus !== "all")),
 	];
 }
 
-// The Radial Menu (v1's picture): a translucent disc where it was opened, a ring of wedges (icon and label), a dashed dead zone
-// that steps back. A group wedge opens its Ring; a Command wedge runs it. In a dialog, so Escape and an outside press close it.
-function RadialMenu({ open, setOpen, commands, perform, commandIcon }) {
-	const menu = createMemo(() => radialMenu(commands()));
-	const [path, setPath] = createSignal([]); // the group wedges chosen so far
-	createEffect(() => open() && setPath([]));
-	const ring = () => path().reduce((ring, index) => ring.wedges[index], menu());
-	const back = () => (path().length ? setPath(path().slice(0, -1)) : setOpen(false));
-	const pick = (wedge, index) => (wedge.wedges ? setPath([...path(), index]) : perform(wedge.id));
-	let content;
-	const dialog = el(
-		"ui-dialog",
-		{ open, "on:openchange": (e) => setOpen(e.detail.value) },
-		h(
-			"ui-dialog-content.radial",
-			{ ref: (node) => (content = node) },
-			h("ui-dialog-title.sr-only", "Radial menu"),
-			h("div.radial-disc", { style: { width: `${2 * RING_RADIUS}px`, height: `${2 * RING_RADIUS}px` } }),
-			h("button.radial-dead", { type: "button", "aria-label": "Back", style: { width: `${2 * DEAD_ZONE}px`, height: `${2 * DEAD_ZONE}px` }, "on:click": back }),
-			() => ring().wedges.map((wedge, index, all) => {
-				const centre = wedgeCentre(index, all.length, (DEAD_ZONE + RING_RADIUS) / 2);
-				return h("button.radial-wedge", { type: "button", classList: { ring: Boolean(wedge.wedges) }, style: { left: `${centre.x}px`, top: `${centre.y}px` }, "on:click": () => pick(wedge, index) }, commandIcon(wedge.id ?? wedge.label, 28), h("span.radial-label", wedge.label));
-			}),
-		),
-	);
-	// Where the disc opens: set on the element, not through a signal, so opening stays a single change.
-	return Object.assign(dialog, { place: (at) => (content.style.left = `${at.x}px`, content.style.top = `${at.y}px`) });
-}
+// Command bar component (Radial Menu moved to app/radial-menu.js).
 
 // The command bar (v1's): type to find a component to add or an action to run, ↑ ↓ to choose, ⏎ to run, Esc to close.
 function CommandBar({ open, setOpen, commands, perform, commandIcon, placeholder }) {
 	let input;
+	let shiftRun = false;
 	const [query, setQuery] = createSignal("");
 	// The bar ranks its own list (rankCommands: Adds first), so the SDK's fuzzy filter is off.
 	const shown = createMemo(() => rankCommands(commands(), query()));
 	// Each opening starts from an empty query, as v1's bar did.
 	createEffect(() => {
 		if (!open() || !input) return;
+		shiftRun = false;
 		input.value = "";
 		setQuery("");
 		input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -316,10 +501,23 @@ function CommandBar({ open, setOpen, commands, perform, commandIcon, placeholder
 			h("ui-dialog-title.sr-only", "Commands"),
 			h(
 				"ui-command",
-				{ "prop:filter": false, "on:action": (e) => perform(e.detail.value) },
-				h("ui-command-input", h("input", { ref: (node) => (input = node), "aria-label": "Search commands", placeholder, "on:input": (e) => setQuery(e.currentTarget.value) })),
+				{
+					"prop:filter": false,
+					"on:action": (e) => {
+						const shift = shiftRun;
+						shiftRun = false;
+						perform(e.detail.value, { shift });
+					},
+				},
+				h("ui-command-input", h("input", {
+					ref: (node) => (input = node),
+					"aria-label": "Search commands",
+					placeholder,
+					"on:keydown": (e) => { if (e.key === "Enter") shiftRun = e.shiftKey; },
+					"on:input": (e) => setQuery(e.currentTarget.value),
+				})),
 				h("ui-command-list", () => (shown().length ? shown().map((c) => h("ui-command-item", { value: c.id, keywords: c.keywords ?? c.label }, h("span.command-kind", c.kind), commandIcon(c.id, 20), h("span.command-label", c.label), c.shortcut ? h("kbd", c.shortcut.replace("mod", "⌘").replace("shift+", "⇧").replace("alt+", "⌥").replace("backspace", "Del").toUpperCase()) : null)) : h("p.command-empty", "Nothing matches"))),
-				h("div.command-hint", "↑ ↓ choose · ⏎ run · Esc close"),
+				h("div.command-hint", "↑ ↓ choose · ⏎ run · ⇧⏎ replace/per-wire · Esc close"),
 			),
 		),
 	);

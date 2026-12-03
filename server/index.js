@@ -95,6 +95,10 @@ const routes = [
 		}
 		return Response.json(body);
 	} },
+	{ method: "GET", path: "/new", policy: "account", async handler({ env, account, url }) {
+		const created = await createDocument(env, account, "Untitled");
+		return Response.redirect(new URL(`/d/${created.id}`, url), 302);
+	} },
 	{ method: "GET", path: "/api/documents", policy: "account", async handler({ env, account }) {
 		return Response.json({ documents: await listDocuments(env, account) });
 	} },

@@ -5,7 +5,9 @@ import { toast } from "@ui-sdk/web/toast.js";
 import { api } from "./ui/api.js";
 import { el } from "./ui/el.js";
 import { button, input, submit, select } from "./ui/forms.js";
-import { choose, current, THEMES } from "./theme.js";
+import { choose, current, THEMES, ThemeSwitch } from "./theme.js";
+import { groupDocuments } from "./document-groups.js";
+import { ShareDialog } from "./sharing.js";
 import { SyncButton } from "./sync-button.js";
 
 const title = "Local Publisher";
@@ -44,8 +46,58 @@ function Layout(page, heading, ...children) {
 		h("h1", heading), ...children);
 }
 
-function DocumentCard(doc, reload) {
+const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+function ago(iso) {
+	const seconds = (Date.parse(iso) - Date.now()) / 1000;
+	if (!Number.isFinite(seconds)) return "";
+	for (const [unit, size, next] of [["minute", 60, 3600], ["hour", 3600, 86400], ["day", 86400, 7 * 86400]]) {
+		if (Math.abs(seconds) < next) return relative.format(Math.round(seconds / size), unit);
+	}
+	return day.format(new Date(iso));
+}
+
+// A 4 × 4 mosaic of pastel squares deterministic from the Document id (v1 app/documents.js).
+function Mosaic(key = "") {
+	let seed = [...String(key)].reduce((acc, ch) => Math.imul(acc ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
+	const next = () => ((seed = Math.imul(seed ^ (seed >>> 15), 2246822507) >>> 0), seed / 2 ** 32);
+	const base = next() * 360;
+	const cells = [];
+	for (let y = 0; y < 4; y++) {
+		for (let x = 0; x < 4; x++) {
+			const hue = (base + (next() - 0.5) * 140 + 360) % 360;
+			cells.push(h("rect", { x, y, width: 1, height: 1, fill: `hsl(${hue.toFixed(0)} ${(45 + next() * 30).toFixed(0)}% ${(80 + next() * 10).toFixed(0)}%)` }));
+		}
+	}
+	return h("svg", { viewBox: "0 0 4 4", "shape-rendering": "crispEdges", "aria-hidden": "true" }, ...cells);
+}
+
+const branchCount = (groups) => groups.reduce((sum, group) => sum + 1 + branchCount(group.children), 0);
+
+function branchRows(children, depth = 0) {
+	return children.flatMap(({ entry, children: nested }) => [
+		el(
+			"li",
+			h(
+				"a.document-branch",
+				{ href: docUrl(entry.id), style: { "--depth": depth } },
+				h("strong", entry.name),
+				h("small", { title: `updated ${new Date(entry.updated).toLocaleString()}` }, ago(entry.updated)),
+			),
+		),
+		...branchRows(nested, depth + 1),
+	]);
+}
+
+function DocumentCard(group, reload, { shared = false } = {}) {
+	const doc = group.entry;
+	const children = group.children;
 	const [renaming, setRenaming] = createSignal(false);
+	const [draftName, setDraftName] = createSignal(doc.name);
+	const [sharing, setSharing] = createSignal(false);
+	const [confirmed, confirmTrash] = createSignal(false);
+	const [branchesOpen, setBranchesOpen] = createSignal(false);
+	const [imgError, setImgError] = createSignal(false);
 	const rename = action(async (data) => {
 		await api(`/api/documents/${doc.id}`, { method: "PATCH", body: { name: field(data, "name") } });
 		setRenaming(false);
@@ -55,45 +107,193 @@ function DocumentCard(doc, reload) {
 		await api(`/api/documents/${doc.id}`, { method: "DELETE" });
 		reload();
 	});
-	const [confirmed, confirmTrash] = createSignal(false);
-	return el("article.document-card",
-		h("a.document-card-link", { href: docUrl(doc.id) },
-			h("div.document-thumbnail", doc.previewedAt && h("img", { loading: "lazy", alt: "", src: `/api/documents/${doc.id}/preview?v=${encodeURIComponent(doc.previewedAt)}` })),
-			h("strong", doc.name),
-			h("span.page-muted", [doc.role !== "owner" ? `${doc.owner} · ${doc.role} · ` : "", date(doc.updated)])),
-		el(Show, { when: renaming, fallback: h("div.page-actions",
-			doc.role !== "view" && button("Rename", { "on:click": () => setRenaming(true) }),
-			doc.role === "owner" && button("Move to Trash", { "on:click": () => confirmTrash(true) }),
-		) }, () => form(rename, input("name", "Document name", { value: doc.name, maxlength: 160 }), submit("Save name", rename.pending), button("Cancel", { "on:click": () => setRenaming(false) }))),
-		el("ui-alert-dialog", { open: confirmed, "on:openchange": (event) => confirmTrash(event.detail.open) },
-			h("ui-alert-dialog-content",
+	return el(
+		"li",
+		{ classList: () => ({ "has-branches": children.length > 0 && branchesOpen() }) },
+		h(
+			"a.document-card",
+			{ href: docUrl(doc.id) },
+			() => (doc.previewedAt && !imgError()
+				? h("img", { loading: "lazy", alt: "", src: `/api/documents/${doc.id}/preview?v=${encodeURIComponent(doc.previewedAt)}`, "on:error": () => setImgError(true) })
+				: Mosaic(doc.id)),
+			h(
+				"span",
+				h("strong", doc.name),
+				h("small", { title: `updated ${new Date(doc.updated).toLocaleString()}` }, [shared ? `${doc.owner} · ${doc.role} · ` : "", ago(doc.updated)]),
+			),
+		),
+		children.length > 0
+			? h(
+					"button.document-branch-toggle",
+					{
+						type: "button",
+						title: () => (branchesOpen() ? "hide Branches" : "show Branches"),
+						"aria-expanded": () => String(branchesOpen()),
+						"on:click": () => setBranchesOpen(!branchesOpen()),
+					},
+					String(branchCount(children)),
+					h("span.document-branch-chevron"),
+				)
+			: null,
+		h(Show, { when: () => children.length > 0 && branchesOpen() }, () =>
+			el("ul.document-branches", { "aria-label": `Branches of ${doc.name}` }, ...branchRows(children)),
+		),
+		doc.role !== "view"
+			? h("button.document-share", { type: "button", title: "who has access", "on:click": () => setSharing(true) }, "share")
+			: null,
+		doc.role === "owner"
+			? h("button.document-rename", { type: "button", title: "rename this Document", "on:click": () => (setDraftName(doc.name), setRenaming(true)) }, "rename")
+			: null,
+		doc.role === "owner"
+			? h("button.document-trash", { type: "button", title: "move to the trash", "on:click": () => confirmTrash(true) }, "delete")
+			: null,
+		ShareDialog({ id: doc.id, open: sharing, setOpen: setSharing }),
+		el(
+			"ui-dialog",
+			{ open: renaming, "on:openchange": (event) => setRenaming(event.detail.open) },
+			h(
+				"ui-dialog-content",
+				h("ui-dialog-title", "Rename Document"),
+				form(
+					rename,
+					input("name", "Document name", { value: draftName, maxlength: 160 }),
+					h("div.page-actions", button("Cancel", { "on:click": () => setRenaming(false) }), submit("Save", rename.pending)),
+				),
+			),
+		),
+		el(
+			"ui-alert-dialog",
+			{ open: confirmed, "on:openchange": (event) => confirmTrash(event.detail.open) },
+			h(
+				"ui-alert-dialog-content",
 				h("ui-alert-dialog-title", "Move Document to Trash?"),
 				h("ui-alert-dialog-description", `${doc.name} can be restored for 30 days.`),
-				h("div.page-actions",
+				h(
+					"div.page-actions",
 					h("ui-alert-dialog-close", { action: "cancel" }, button("Cancel")),
-					h("ui-alert-dialog-close", { action: "confirm" }, button("Move to Trash", { "on:click": () => trash.run(), disabled: trash.pending }, "destructive"))))));
+					h("ui-alert-dialog-close", { action: "confirm" }, button("Move to Trash", { "on:click": () => trash.run(), disabled: trash.pending }, "destructive")),
+				),
+			),
+		),
+	);
 }
 
-export function DocumentsPage() {
+const SORT_KEY = "documents-sort";
+const readSort = () => {
+	try {
+		const saved = localStorage.getItem(SORT_KEY);
+		return ["updated", "created", "name"].includes(saved) ? saved : "updated";
+	} catch {
+		return "updated";
+	}
+};
+
+export function DocumentsPage({ account, mode } = {}) {
 	const [documents, { refetch: reloadDocuments }] = createResource(() => api("/api/documents").then((body) => body.documents));
 	const [sync] = createResource(() => api("/api/sync"));
 	const [trash, { refetch: reloadTrash }] = createResource(() => api("/api/documents/trash").then((body) => body.documents));
+	const [query, setQuery] = createSignal("");
+	const [sortBy, setSortBy] = createSignal(readSort());
+	const matching = () => {
+		const words = query().trim().toLowerCase().split(/\s+/).filter(Boolean);
+		return (documents() ?? []).filter((doc) => words.every((w) => (doc.name ?? "").toLowerCase().includes(w)));
+	};
+	const sortedOwned = () =>
+		[...matching().filter(({ role }) => role === "owner")].sort((a, b) => {
+			if (sortBy() === "name") return (a.name ?? "").localeCompare(b.name ?? "");
+			if (sortBy() === "created") return String(b.created ?? "").localeCompare(String(a.created ?? ""));
+			return String(b.updated ?? "").localeCompare(String(a.updated ?? ""));
+		});
+	const ownedRoots = () => groupDocuments(sortedOwned());
+	const sharedRoots = () => groupDocuments(matching().filter(({ role }) => role !== "owner"));
 	const create = action(async (data) => go(docUrl((await api("/api/documents", { body: { name: field(data, "name") } })).id)));
-	const reload = () => { reloadDocuments(); reloadTrash(); };
+	const reload = () => {
+		reloadDocuments();
+		reloadTrash();
+	};
 	const restore = action(async (id) => {
 		await api(`/api/documents/${id}/restore`, { body: {} });
 		reload();
 	});
-	return Layout("/documents", "Documents",
-		h(Show, { when: () => sync()?.configured }, () => el("div.page-actions", SyncButton({ done: reload }))),
-		form(create, input("name", "New Document", { placeholder: "Untitled", maxlength: 160 }), submit("Create Document", create.pending)),
-		h("h2", "Owned by you"),
-		h("div.document-grid", h(For, { each: () => documents()?.filter(({ role }) => role === "owner"), fallback: h("p.page-muted", () => documents.loading ? "Loading Documents…" : "No Documents yet.") }, (doc) => DocumentCard(doc, reload))),
-		h("h2", "Shared with you"),
-		h("div.document-grid", h(For, { each: () => documents()?.filter(({ role }) => role !== "owner"), fallback: h("p.page-muted", "No shared Documents.") }, (doc) => DocumentCard(doc, reload))),
-		h("ui-collapsible", h("ui-collapsible-trigger", h("button", { type: "button" }, "Trash")),
-			h("ui-collapsible-content", h("ul.page-list", h(For, { each: trash, fallback: h("li.page-muted", "Trash is empty.") }, (doc) =>
-				el("li", h("span", doc.name, h("small.page-muted", `Restorable until ${date(doc.expires)}`)), button("Restore", { "on:click": () => restore.run(doc.id), disabled: restore.pending })))))));
+	const signOut = action(async () => {
+		await api("/api/auth/sign-out", { body: {} });
+		go("/sign-in");
+	});
+	return el(
+		"main.documents",
+		h(
+			"header.documents-head",
+			h("h1", h("a.button", { href: "/" }, "Documents")),
+			h("a.button", { href: "/docs" }, "Docs ↗"),
+			mode === "cloud"
+				? el(
+						"span.documents-account",
+						h("a.button", { href: "/account", title: "account settings: API keys" }, account?.name ?? "account"),
+						h("a.button", { href: "/settings" }, "trust"),
+						h("button.button", { type: "button", disabled: signOut.pending, "on:click": () => signOut.run() }, "sign out"),
+					)
+				: h("a.button", { href: "/settings" }, "trust"),
+			ThemeSwitch(),
+		),
+		h(Show, { when: () => sync()?.configured }, () =>
+			el(
+				"div.sync-notes",
+				h("p.sync-note", "Cloud sync is set up. ", SyncButton({ done: reload })),
+			),
+		),
+		el(
+			"div.documents-bar",
+			h("input.documents-search", { type: "search", placeholder: "search", "aria-label": "Search Documents", value: query, "on:input": (e) => setQuery(e.currentTarget.value) }),
+			h(
+				"label.documents-sort",
+				"sort by ",
+				h(
+					"select",
+					{
+						value: sortBy,
+						"on:change": (e) => {
+							const next = e.currentTarget.value;
+							setSortBy(next);
+							try {
+								localStorage.setItem(SORT_KEY, next);
+							} catch {}
+						},
+					},
+					h("option", { value: "updated" }, "last updated"),
+					h("option", { value: "created" }, "created"),
+					h("option", { value: "name" }, "name"),
+				),
+			),
+			h(
+				"form.documents-new",
+				{
+					"on:submit": (event) => {
+						event.preventDefault();
+						create.run(new FormData(event.currentTarget), event.currentTarget);
+					},
+				},
+				h("input", { name: "name", placeholder: "new Document name", maxlength: 160, required: true }),
+				h("button", { type: "submit", disabled: create.pending }, "Create"),
+			),
+		),
+		h("ul.document-grid", h(For, { each: ownedRoots }, (group) => DocumentCard(group, reload))),
+		h(Show, { when: () => sharedRoots().length > 0 }, () => [
+			h("h2.documents-shared-title", "Shared with me"),
+			el("ul.document-grid.documents-shared", h(For, { each: sharedRoots }, (group) => DocumentCard(group, reload, { shared: true }))),
+		]),
+		h(Show, { when: () => (trash() ?? []).length > 0 }, () => [
+			h("h2.documents-trash-title", "Trash"),
+			el(
+				"ul.documents-trash",
+				h(For, { each: trash }, (doc) =>
+					el("li", h("strong", doc.name), h("small", `gone ${day.format(new Date(doc.expires))}`), h("button", { type: "button", disabled: restore.pending, "on:click": () => restore.run(doc.id) }, "restore")),
+				),
+			),
+		]),
+		h(Show, { when: () => !documents.loading && ownedRoots().length === 0 && sharedRoots().length === 0 }, () =>
+			h("p.documents-empty", "No Documents match."),
+		),
+	);
 }
 
 export function AccountPage({ account, email, mode }) {

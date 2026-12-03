@@ -1,3 +1,0 @@
-- color doesnt have hex in inspector
-- cmd + i should also switch positions
-- color should have alpha

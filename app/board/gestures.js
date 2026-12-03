@@ -8,9 +8,48 @@ import { componentInput } from "../../engine/handles.js";
 // A client point as Board coordinates, given the surface's top-left (`origin`) and the View state's pan and zoom.
 export const toBoard = (view, origin, point) => ({ x: (point.x - origin.x - view.pan.x) / view.zoom, y: (point.y - origin.y - view.pan.y) / view.zoom });
 
-// The zoom after a wheel turn of `deltaY` px: smooth, and the same step back as forward. A mouse wheel notch reports ±100 and a
-// pinch a few, so the delta is capped to keep a notch to a small step (v1's).
-export const wheelZoom = (zoom, deltaY) => zoom * Math.exp(-Math.max(-10, Math.min(10, deltaY)) * 0.01);
+// The zoom factor after a wheel turn of `deltaY` px: smooth, and the same step back as forward. A mouse wheel notch reports ±100
+// and a pinch a few, so the delta is capped to keep a notch to a small step (v1's).
+export const wheelZoomFactor = (deltaY) => Math.exp(-Math.max(-10, Math.min(10, deltaY)) * 0.01);
+export const wheelZoom = (zoom, deltaY) => zoom * wheelZoomFactor(deltaY);
+
+// Coalesces high-frequency wheel / trackpad pinch bursts to at most one reactive camera flush per animation frame.
+export function createWheelBatcher({ onFlush, schedule = (fn) => globalThis.requestAnimationFrame(fn), cancel = (id) => globalThis.cancelAnimationFrame(id) }) {
+	let frame = 0;
+	let dx = 0;
+	let dy = 0;
+	let factor = 1;
+	let clientX = 0;
+	let clientY = 0;
+	const reset = () => {
+		frame = 0;
+		dx = 0;
+		dy = 0;
+		factor = 1;
+	};
+	return {
+		push({ deltaX = 0, deltaY = 0, zoom = false, clientX: x = 0, clientY: y = 0 }) {
+			if (zoom) {
+				factor *= wheelZoomFactor(deltaY);
+				clientX = x;
+				clientY = y;
+			} else {
+				dx -= deltaX;
+				dy -= deltaY;
+			}
+			if (frame) return;
+			frame = schedule(() => {
+				const pending = { dx, dy, factor, clientX, clientY };
+				reset();
+				onFlush(pending);
+			});
+		},
+		stop() {
+			if (frame) cancel(frame);
+			reset();
+		},
+	};
+}
 
 // The rectangle between two points, whichever way it was dragged.
 export const rectBetween = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });

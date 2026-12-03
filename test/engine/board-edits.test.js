@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addNodeOnEdges, swapNodes, mergeInto, connectMatching, passThroughNodes, resizeNode, applyTransaction, idAllocator } from "../../engine/index.js";
+import { addNodeOnEdges, swapNodes, mergeInto, connectMatching, passThroughNodes, replaceNodes, resizeNode, applyTransaction, idAllocator } from "../../engine/index.js";
 import { deepFreeze } from "../support/freeze.js";
 
 const components = {
@@ -69,4 +69,23 @@ test("passThroughNodes toggles, and resizeNode sets layout bounds", () => {
 	assert.equal(applyTransaction(on, passThroughNodes(on, ["a", "b"])).nodes.a.passThrough, undefined);
 	assert.deepEqual(applyTransaction(d, resizeNode(d, "a", { width: 300, height: 200 })).nodes.a, { ...d.nodes.a, width: 300, height: 200 });
 	assert.throws(() => resizeNode(d, "a", { width: 0 }), /invalid/);
+});
+
+test("replaceNodes replaces selected nodes while keeping compatible data fields and wires", () => {
+	const comps = {
+		...components,
+		"t/rect": { schema: { x: { kind: "number" }, width: { kind: "number" } }, inputs: { x: { kind: "number" }, width: { kind: "number" } }, outputs: { marks: { kind: "marks" } } },
+		"t/circle": { schema: { x: { kind: "number" }, radius: { kind: "number" } }, inputs: { x: { kind: "number" }, radius: { kind: "number" } }, outputs: { marks: { kind: "marks" } } },
+	};
+	const d = deepFreeze({
+		nodes: { n: node("t/num"), r: { component: "t/rect", x: 10, y: 20, data: { x: 42, width: 99 } }, f: node("t/frame") },
+		edges: { e1: w("n", "value", "r", "x"), e2: w("n", "value", "r", "width"), e3: w("r", "marks", "f", "marks") },
+	});
+	const { transaction, ids } = replaceNodes(d, comps, ["r"], { component: "t/circle", alloc: alloc(d) });
+	assert.deepEqual(ids, ["circle1"]);
+	const after = applyTransaction(d, transaction);
+	assert.equal(after.nodes.r, undefined);
+	assert.deepEqual(after.nodes.circle1.data, { x: 42 });
+	const wires = Object.values(after.edges).map((e) => `${e.from.node}.${e.from.output}>${e.to.node}.${e.to.input}`).sort();
+	assert.deepEqual(wires, ["circle1.marks>f.marks", "n.value>circle1.x"]);
 });

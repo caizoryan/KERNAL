@@ -22,7 +22,7 @@ export function framePicture(evaluation, id) {
 export const samePicture = (a, b) => a.width === b.width && a.height === b.height && a.background === b.background && a.renderer === b.renderer && a.dpi === b.dpi && a.marks === b.marks;
 
 // picture() -> framePicture's answer, as a memo with `samePicture` so it redraws only when it differs.
-export function FrameDisplay({ picture, store, evaluation, id }) {
+export function FrameDisplay({ picture, store, evaluation, id, backdrop = false, scale: stageScale }) {
 	const canvas = el("canvas.frame-display");
 	const svg = el("div.frame-svg");
 	const image = el("div.frame-image", canvas, svg);
@@ -41,5 +41,6 @@ export function FrameDisplay({ picture, store, evaluation, id }) {
 		renderMarks(canvas, marks, { width, height, scale, background, redraw: () => renderMarks(canvas, marks, { width, height, scale, background }) });
 	});
 	if (!store) return canvas;
-	return el("div.frame-picture", FrameStage({ canvas: image, picture, store, evaluation, id }), FrameTools({ id, picture, store }));
+	const stage = FrameStage({ canvas: image, picture, store, evaluation, id, scale: stageScale });
+	return backdrop ? stage : el("div.frame-picture", stage, FrameTools({ id, picture, store }));
 }

@@ -12,7 +12,7 @@ const roles = [["view", "Can view"], ["edit", "Can edit"]];
 const links = [["off", "Off"], ...roles];
 const fail = (error) => toast({ title: error.message, type: "error" });
 
-function ShareDialog({ id, open, setOpen }) {
+export function ShareDialog({ id, open, setOpen }) {
 	const base = `/api/documents/${id}`;
 	const [people, { refetch }] = createResource(open, () => api(`${base}/people`).catch((error) => { fail(error); setOpen(false); }));
 	const [role, setRole] = createSignal("view");

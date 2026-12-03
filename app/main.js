@@ -54,9 +54,10 @@ function DocumentPage({ id, core, account, mode, cloudSync, fork }) {
 		}
 	}));
 	const evaluation = createEvaluation({ document: store.document, components, clock, onError: reportOnce });
-	// The Clock runs only while some node declares `time`.
+	// Pause the Clock when no node declares `time` or the Document closes; the user controls Play/Pause.
 	const timed = createMemo(() => (evaluation()?.compiled.timedNodes.length ?? 0) > 0);
-	createEffect(() => (timed() ? clock.play() : clock.pause()));
+	createEffect(() => { if (!timed()) clock.pause(); });
+	onCleanup(() => clock.pause());
 	store.channel.onRequest(createViewerHandler({ evaluation, document: store.document }));
 	onCleanup(() => store.channel.close());
 	const historyActive = () => store.view().historyPosition != null;
@@ -73,7 +74,7 @@ function DocumentPage({ id, core, account, mode, cloudSync, fork }) {
 		await api(`/api/documents/${id}/preview`, { method: "PUT", body: blob });
 	};
 	return el(Show, { when: () => !store.refused(), fallback: h("main.notice", "This Document is gone, or you no longer have access to it.") },
-		() => Editor({ id, store, evaluation, components, failures, core, chrome: AccountChrome({ id, account, mode, cloudSync, store, preview, historyActive }) }));
+		() => Editor({ id, store, evaluation, components, failures, core, account, chrome: AccountChrome({ id, account, mode, cloudSync, store, preview, historyActive }) }));
 }
 
 const signIn = () => location.replace(`/sign-in?next=${encodeURIComponent(location.pathname + location.search)}`);
@@ -96,7 +97,7 @@ async function pageFor() {
 	if (!identity.account) { signIn(); return null; }
 	if (path === "/settings") return SettingsPage;
 	if (path === "/account") return () => AccountPage(identity);
-	return DocumentsPage;
+	return () => DocumentsPage(identity);
 }
 
 async function start() {

@@ -19,6 +19,9 @@ export function controlFor(spec = {}) {
 			return "colour";
 		case "boolean":
 			return "switch";
+		case "array":
+		case "object":
+			return "json";
 		default:
 			return "wire";
 	}

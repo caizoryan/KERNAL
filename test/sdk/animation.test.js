@@ -35,3 +35,19 @@ test("Rows and columns share placement, moving each item by its own bounds", () 
 	assert.equal(dropIndex(rows, "y", 0, 25), 1);
 	assert.equal(dropIndex(columns, "x", 1, -30), 0);
 });
+
+test("keyframes skips unsafe track names, clamps editOutput time, and updates outgoing wires on track rename/remove", async () => {
+	const [keyframes, trackOps] = await Promise.all([import("../../components/core/keyframes/keyframes.js"), import("../../sdk/keyframe-tracks.js")]);
+	const tracks = [{ name: "__proto__", keys: [{ t: 0, value: 99 }] }, { name: "x", keys: [{ t: 0, value: 0 }, { t: 2, value: 20 }] }];
+	assert.deepEqual(keyframes.outputPorts({ tracks }), { x: { kind: "number" } });
+	assert.deepEqual(keyframes.transform({}, { tracks, duration: 2 }, { time: 1 }), { x: 10 });
+	const edit = keyframes.editOutput("x", 50, { inputs: {}, data: { tracks, duration: 2, after: "hold" }, wired: [], time: 5, stored: { tracks } });
+	const merged = edit.merge(tracks, new Map([[1, 50]]));
+	assert.equal(merged[1].keys.at(-1).t, 2);
+	assert.equal(merged[1].keys.at(-1).value, 50);
+	const edges = [["e1", { from: { node: "k", output: "x" }, to: { node: "r", input: "x" } }]];
+	const renamed = trackOps.renameTrack(tracks, 1, "pos", edges);
+	assert.deepEqual(renamed.operations, [{ type: "set", path: ["edges", "e1", "from", "output"], value: "pos" }]);
+	const removed = trackOps.removeTrack(tracks, 1, edges);
+	assert.deepEqual(removed.operations, [{ type: "remove", path: ["edges", "e1"] }]);
+});

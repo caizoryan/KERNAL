@@ -1,6 +1,8 @@
 // A component Display can draw or edit its node using Viewer-owned resources.
 
 import { createMemo, createRenderEffect, onCleanup } from "solid-js";
+import { isExpressionSource } from "../engine/expression.js";
+import { handleOperations, routeHandleEdits } from "../engine/handles.js";
 import { clock } from "./clock.js";
 import { handleEdit } from "./handle-edit.js";
 import { renderMarks } from "./renderers/canvas.js";
@@ -20,7 +22,17 @@ export function NodeDisplay({ id, display, store, evaluation, style }) {
 	const wired = createMemo(() => result()?.wired ?? NO_FIELDS, NO_FIELDS, {
 		equals: (a, b) => a.length === b.length && a.every((name, i) => name === b[i]),
 	});
+	const outgoing = () => Object.entries(store.document()?.edges ?? {}).filter(([, edge]) => !isExpressionSource(edge.from) && edge.from?.node === id);
 	const editFields = handleEdit(store, evaluation, "edit display");
+	const edit = (fields, name = "edit display", extra = []) => {
+		if (!extra.length) return handleEdit(store, evaluation, name)({ [id]: fields }, { commit: true });
+		if (!store.canEdit()) return;
+		const document = store.base();
+		if (!document) return;
+		const routed = routeHandleEdits(evaluation(), document, { [id]: fields }, { playing: clock.playing() });
+		const ops = handleOperations(document, routed, (node) => evaluation()?.results[node]?.component?.schema);
+		if (ops.length || extra.length) store.transact(name, [...ops, ...extra]);
+	};
 	let stopDrag;
 	onCleanup(() => {
 		stopDrag?.();
@@ -29,13 +41,13 @@ export function NodeDisplay({ id, display, store, evaluation, style }) {
 	const root = el("div.node-body.node-display", { style, "on:pointerdown": (event) => event.stopPropagation() });
 	try {
 		const inner = display({
-			data, inputs, outputs, result, wired, clock,
+			data, inputs, outputs, result, wired, outgoing, clock,
 			track: createRenderEffect,
 			cleanup: onCleanup,
 			paintMarks: renderMarks,
 			drag(event, options) {
 				if (!store.canEdit() || stopDrag) return;
-				stopDrag = useDrag(event.currentTarget, event, {
+				stopDrag = useDrag(root, event, {
 					...options,
 					onEnd(sample, end) {
 						stopDrag = undefined;
@@ -43,7 +55,7 @@ export function NodeDisplay({ id, display, store, evaluation, style }) {
 					},
 				});
 			},
-			edit: (fields, name = "edit display") => handleEdit(store, evaluation, name)({ [id]: fields }, { commit: true }),
+			edit,
 			preview: (fields) => editFields({ [id]: fields }),
 			commit: (fields) => editFields({ [id]: fields }, { commit: true }),
 			cancel: () => editFields({}, { cancel: true }),

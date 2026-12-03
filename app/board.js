@@ -4,15 +4,17 @@
 //   .board  surface   .board-world  pan/zoom applied   .node[data-node-id]  a node   .port[data-node][data-port][data-side]
 import h from "solid-js/h";
 import { el } from "./ui/el.js";
-import { createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { collapseView, containerIndex, duplicateNodes, passThroughNodes, resizeNode, panView, pickView, zoomView, removeNodes, remove, renameNode, insert, set, toggleFlag } from "../engine/index.js";
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { collapseView, containerIndex, duplicateNodes, expressionReferences, isExpressionSource, passThroughNodes, resizeNode, panView, pickView, spotlightView, zoomView, removeNodes, remove, renameNode, insert, set, toggleFlag } from "../engine/index.js";
 import { toast } from "@ui-sdk/web/toast.js";
 import { useDrag } from "./ui/use-drag.js";
 import { ComponentIcon } from "./component-icon.js";
 import { NodeDisplay } from "./node-display.js";
 import { FRAME, FrameDisplay, framePicture, samePicture } from "./frame.js";
-import { boardLayout, collapsedLayout, FRAME_FOOTER, wireTarget } from "./board/layout.js";
-import { containerBox, resizedBounds, dragTransaction, connectTransaction, dropTarget, marqueeHits, membershipPlan, moveOperations, movingWith, rectBetween, toBoard, wheelZoom } from "./board/gestures.js";
+import { boardLayout, collapsedLayout, FRAME_FOOTER, spotlightScale, wireTarget } from "./board/layout.js";
+import { centredPan, inView, openingPan } from "./board/opening-view.js";
+import { otherCursors, otherSelections, presenceColour } from "./presence.js";
+import { containerBox, createWheelBatcher, resizedBounds, dragTransaction, connectTransaction, dropTarget, marqueeHits, membershipPlan, moveOperations, movingWith, rectBetween, toBoard } from "./board/gestures.js";
 import { linksOf, visibleNodes, spotlightSet } from "./board/filters.js";
 import { edgeLines, WireLayer } from "./board/wires.js";
 
@@ -28,18 +30,26 @@ export function deleteSelection(document, selection) {
 }
 
 const sameList = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
+const sameRecord = (a, b) => a === b || (!!a && !!b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((key) => Object.is(a[key], b[key])));
+const sameNodeViews = (a, b) => a === b || (!!a && !!b && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((key) => sameRecord(a[key], b[key])));
+const sameSelection = (a, b) => a === b || (sameList(a.nodes, b.nodes) && sameList(a.edges, b.edges));
 
 // failures() -> { "owner/name": why } for components that did not load or run: shown on their nodes.
-export function Board({ store, evaluation, components, failures = () => ({}) }) {
+export function Board({ store, evaluation, components, failures = () => ({}), onRadial, account, onUserCamera = () => {} }) {
 	const view = store.view;
-	// The parts of View state the Board reads, each its own memo so a pan tick does not re-evaluate what depends on the others.
-	const selection = createMemo(() => view().selection);
-	const filters = createMemo(() => view().filters);
+	// The parts of View state the Board reads, each its own equality-checked memo so a pan tick only updates .board-world's transform.
+	const selection = createMemo(() => view().selection, undefined, { equals: sameSelection });
+	const filters = createMemo(() => view().filters, undefined, { equals: sameRecord });
 	const mode = createMemo(() => view().mode);
 	const spotlight = createMemo(() => view().spotlight);
+	const spotlightLocked = createMemo(() => view().spotlightLocked);
+	const nodeViews = createMemo(() => view().nodes, undefined, { equals: sameNodeViews });
+	const panPos = createMemo(() => view().pan, undefined, { equals: sameRecord });
+	const zoomLevel = createMemo(() => view().zoom);
 	const selectedNodes = createMemo(() => new Set(selection().nodes));
 	const selectedEdges = createMemo(() => new Set(selection().edges));
 	const [spaceHeld, setSpaceHeld] = createSignal(false);
+	const [windowSize, setWindowSize] = createSignal({ width: globalThis.innerWidth ?? 1200, height: globalThis.innerHeight ?? 800 });
 	const [marquee, setMarquee] = createSignal(null); // a Board rectangle
 	const [draft, setDraft] = createSignal(null); // a wire being drawn: { from, to, side, hot }
 	const [drop, setDrop] = createSignal(null); // the Container a release would drop into
@@ -49,7 +59,7 @@ export function Board({ store, evaluation, components, failures = () => ({}) }) 
 	const index = createMemo(() => containerIndex(document(), components()));
 	const open = createMemo(() => boardLayout(document(), components(), evaluation()?.results));
 	// This viewer's folded nodes and collapsed Containers (View state), laid over the open layout.
-	const collapsed = (id) => Boolean(view().nodes?.[id]?.collapsed);
+	const collapsed = (id) => Boolean(nodeViews()?.[id]?.collapsed);
 	const layout = createMemo(() => collapsedLayout(open(), collapsed, index(), (id) => containerBox(id, open(), index())));
 	const visible = createMemo(() => visibleNodes(document(), { mode: mode(), filters: filters(), selection: selection() }, links()));
 	const shown = createMemo(() => new Set([...visible()].filter((id) => !layout()[id]?.away)));
@@ -57,6 +67,41 @@ export function Board({ store, evaluation, components, failures = () => ({}) }) 
 	// A wire with both ends inside one collapsed strip isn't drawn; one end inside ends on the strip's edge.
 	const inStrip = (id) => layout()[id]?.strip;
 	const lines = createMemo(() => edgeLines(document(), components(), layout(), index()).filter((line) => line.ends.every((id) => visible().has(id)) && !(inStrip(line.ends[0]) && inStrip(line.ends[0]) === inStrip(line.ends[1]))));
+	// Collaboration: remote selections and live pointers.
+	const remoteSelections = createMemo(() => otherSelections(store.people?.() ?? [], account?.name));
+	const remoteHeldBy = (id) => remoteSelections().filter((p) => p.nodes.includes(id)).map((p) => p.colour);
+	const remotePointers = createMemo(() => otherCursors(store.cursors?.() ?? {}, { viewer: store.viewerId, me: account?.name }));
+	const expressionRefSource = createMemo(() => {
+		const map = new Map();
+		for (const edge of Object.values(edges())) {
+			if (!isExpressionSource(edge.from)) continue;
+			const target = expressionReferences(edge.from.expression).find((ref) => ref.node !== undefined)?.node;
+			if (target) map.set(`${edge.to?.node}\0${edge.to?.input}`, target);
+		}
+		return map;
+	});
+	// Opening view: once the initial Document arrives, pan to its last-added node if nothing is on screen.
+	let openedOnce = false;
+	createEffect(() => {
+		const doc = store.document();
+		if (openedOnce || !doc || !board) return;
+		openedOnce = true;
+		const rect = board.getBoundingClientRect();
+		const viewport = { width: rect.width || globalThis.innerWidth, height: rect.height || globalThis.innerHeight };
+		const panTo = openingPan(doc, view(), viewport);
+		if (panTo) store.updateView((v) => panView(v, panTo));
+	});
+	const revealNode = (id) => {
+		const node = document().nodes[id];
+		if (!node || !board) return;
+		select({ nodes: [id], edges: [] });
+		const rect = board.getBoundingClientRect();
+		const viewport = { width: rect.width || globalThis.innerWidth, height: rect.height || globalThis.innerHeight };
+		if (!inView(node, view(), viewport)) {
+			onUserCamera();
+			store.updateView((v) => panView(v, centredPan(node, v, viewport)));
+		}
+	};
 	const wired = createMemo(() => new Set(Object.values(edges()).map((edge) => `${edge.to?.node}\0${edge.to?.input}`)));
 	// How many Containers hold a node: members stack over their Container's box and card, nested ones over those (v1's order).
 	const depth = (id) => {
@@ -67,10 +112,17 @@ export function Board({ store, evaluation, components, failures = () => ({}) }) 
 	const containers = createMemo(() => Object.keys(document().nodes).filter((id) => index().isContainer(id) && index().membersOf(id).length && shown().has(id)), [], { equals: sameList });
 	const toggleCollapsed = (id) => store.updateView((v) => collapseView(v, id));
 	let board;
+	let boardOrigin = null;
+	let panning = false;
 
-	const origin = () => {
+	const measure = () => {
+		if (!board) return;
 		const rect = board.getBoundingClientRect();
-		return { x: rect.left, y: rect.top };
+		boardOrigin = { x: rect.left, y: rect.top };
+	};
+	const origin = () => {
+		if (!boardOrigin) measure();
+		return boardOrigin ?? { x: 0, y: 0 };
 	};
 	const pointer = (sample) => toBoard(view(), origin(), sample);
 	const select = (picked, options) => store.updateView((v) => pickView(v, picked, options));
@@ -84,8 +136,15 @@ export function Board({ store, evaluation, components, failures = () => ({}) }) 
 		const start = view().pan;
 		useDrag(board, event, {
 			threshold: clickClears ? 3 : 0,
-			onMove: ({ dx, dy }) => store.updateView((v) => panView(v, { x: start.x + dx, y: start.y + dy })),
+			onStart: () => {
+				panning = true;
+			},
+			onMove: ({ dx, dy }) => {
+				onUserCamera();
+				store.updateView((v) => panView(v, { x: start.x + dx, y: start.y + dy }));
+			},
 			onEnd: (_, { moved, canceled }) => {
+				panning = false;
 				if (canceled) store.updateView((v) => panView(v, start));
 				else if (!moved && clickClears) select({ nodes: [], edges: [] });
 			},
@@ -125,6 +184,8 @@ export function Board({ store, evaluation, components, failures = () => ({}) }) 
 					if (command && !event.altKey && store.canEdit()) send(passThroughNodes(store.document(), ids));
 					else if (selected && event.shiftKey) select({ nodes: [id], edges: [] }, { toggle: true });
 					else if (selected) select({ nodes: [id], edges: [] });
+					// Clicking a Frame in Tune mode spotlights it so the Outline shows what feeds it (v1).
+					if (mode() === "tune" && store.document().nodes[id]?.component === FRAME) store.updateView((v) => spotlightView(v, id));
 					return;
 				}
 				// The Document as it is now (a remote change may have landed mid-drag), not as it was at the press.
@@ -185,6 +246,25 @@ export function Board({ store, evaluation, components, failures = () => ({}) }) 
 		});
 	}
 
+	// The wires a marquee crosses: each drawn path (Board coordinates, whatever the edge shape) sampled every few
+	// pixels, hit when a sample falls inside `rect`.
+	function sweptEdges(rect) {
+		const hit = new Set();
+		for (const path of board.querySelectorAll("path.edge-hit[data-edge-id]")) {
+			const id = path.dataset.edgeId;
+			if (hit.has(id)) continue;
+			const length = path.getTotalLength();
+			for (let along = 0; along <= length; along += 4) {
+				const { x, y } = path.getPointAtLength(along);
+				if (x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height) {
+					hit.add(id);
+					break;
+				}
+			}
+		}
+		return [...hit];
+	}
+
 	function sweep(event) {
 		const base = selection();
 		const from = pointer({ x: event.clientX, y: event.clientY });
@@ -196,7 +276,8 @@ export function Board({ store, evaluation, components, failures = () => ({}) }) 
 				if (canceled) return;
 				if (!moved) return;
 				const visible = Object.fromEntries(Object.entries(layout()).filter(([id]) => shown().has(id)));
-				select({ nodes: marqueeHits(rectOf(sample), visible), edges: [] }, { add: event.shiftKey && base.nodes.length > 0 });
+				const rect = rectOf(sample);
+				select({ nodes: marqueeHits(rect, visible), edges: sweptEdges(rect) }, { add: event.shiftKey && (base.nodes.length > 0 || base.edges.length > 0) });
 			},
 		});
 	}
@@ -204,6 +285,11 @@ export function Board({ store, evaluation, components, failures = () => ({}) }) 
 	function press(event) {
 		if (event.button === 1 || (event.button === 0 && spaceHeld())) return event.preventDefault(), pan(event);
 		const port = event.target.closest(".port");
+		if (event.button === 2 && !event.target.closest(INTERACTIVE)) {
+			const wire = event.target.closest("[data-edge-id]");
+			const node = event.target.closest(".node");
+			return onRadial?.(event, wire ? { edges: [wire.dataset.edgeId] } : node ? { nodes: [node.dataset.nodeId] } : {});
+		}
 		if (event.button !== 0 || (!port && event.target.closest(INTERACTIVE))) return;
 		const node = event.target.closest(".node");
 		const mute = event.target.closest("[data-mute-edge]");
@@ -227,40 +313,98 @@ export function Board({ store, evaluation, components, failures = () => ({}) }) 
 	}
 
 	// Scroll pans; ⌘ or Ctrl + scroll (and a trackpad pinch, which arrives as Ctrl) zooms at the pointer, as v1.
+	// Raw trackpad bursts arrive faster than display refresh, so updates are coalesced to one rAF flush per frame.
+	const wheelBatch = createWheelBatcher({
+		onFlush({ dx, dy, factor, clientX, clientY }) {
+			onUserCamera();
+			store.updateView((v) => {
+				let next = v;
+				if (dx || dy) next = panView(next, { x: next.pan.x + dx, y: next.pan.y + dy });
+				if (factor !== 1) next = zoomView(next, toBoard(next, origin(), { x: clientX, y: clientY }), next.zoom * factor);
+				return next;
+			});
+		},
+	});
 	function wheel(event) {
 		event.preventDefault();
-		if (event.ctrlKey || event.metaKey) {
-			const at = pointer({ x: event.clientX, y: event.clientY });
-			store.updateView((v) => zoomView(v, at, wheelZoom(v.zoom, event.deltaY)));
-		} else store.updateView((v) => panView(v, { x: v.pan.x - event.deltaX, y: v.pan.y - event.deltaY }));
+		const scale = event.deltaMode === 1 ? 16 : 1;
+		wheelBatch.push({ deltaX: event.deltaX * scale, deltaY: event.deltaY * scale, zoom: event.ctrlKey || event.metaKey, clientX: event.clientX, clientY: event.clientY });
 	}
 
 	onMount(() => {
+		measure();
+		const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+		observer?.observe(board);
 		board.addEventListener("wheel", wheel, { passive: false });
 		const key = (event, held) => event.code === "Space" && !event.target.closest?.(INTERACTIVE) && (event.preventDefault(), setSpaceHeld(held));
 		const down = (event) => key(event, true);
 		const up = (event) => key(event, false);
+		const onResize = () => {
+			measure();
+			setWindowSize({ width: globalThis.innerWidth, height: globalThis.innerHeight });
+		};
+		const onPointerMove = (event) => !panning && event.buttons === 0 && store.channel?.cursor?.(pointer({ x: event.clientX, y: event.clientY }));
+		const onLeave = () => store.channel?.cursor?.(null);
+		const onVisibility = () => globalThis.document.visibilityState === "hidden" && onLeave();
+		board.addEventListener("pointermove", onPointerMove);
+		board.addEventListener("pointerleave", onLeave);
+		globalThis.document.addEventListener("visibilitychange", onVisibility);
 		globalThis.document.addEventListener("keydown", down);
 		globalThis.document.addEventListener("keyup", up);
-		onCleanup(() => (globalThis.document.removeEventListener("keydown", down), globalThis.document.removeEventListener("keyup", up)));
+		globalThis.addEventListener("resize", onResize);
+		onCleanup(() => (
+			wheelBatch.stop(),
+			observer?.disconnect(),
+			board.removeEventListener("pointermove", onPointerMove),
+			board.removeEventListener("pointerleave", onLeave),
+			globalThis.document.removeEventListener("visibilitychange", onVisibility),
+			globalThis.document.removeEventListener("keydown", down),
+			globalThis.document.removeEventListener("keyup", up),
+			globalThis.removeEventListener("resize", onResize)
+		));
 	});
 
 	const related = (line) => selectedEdges().has(line.id) || line.ends.some((id) => selectedNodes().has(id));
+	const spotFrame = createMemo(() => (spotlight() && document().nodes[spotlight()]?.component === FRAME ? spotlight() : null));
+	const spotPicture = createMemo(() => (spotFrame() ? (framePicture(evaluation(), spotFrame()) ?? EMPTY) : EMPTY), undefined, { equals: samePicture });
+	const spotScale = () => spotlightScale(spotPicture(), windowSize());
 	const element = el(
 		"div.board",
 		{ ref: (node) => (board = node), classList: () => ({ panning: spaceHeld(), "ports-hidden": !filters().ports, "bare-frames": filters().bareFrames }), "on:pointerdown": press, "on:contextmenu": (event) => event.preventDefault() },
+		h(Show, { when: spotFrame }, (frameId) =>
+			el(
+				"div.spotlight",
+				{ classList: () => ({ locked: spotlightLocked() }), style: () => ({ left: "35px", top: "35px", transform: `scale(${spotScale()})` }) },
+				FrameDisplay({ picture: spotPicture, store, evaluation, id: frameId(), backdrop: true, scale: spotScale }),
+			),
+		),
 		h(
 			"div.board-world",
-			{ style: () => ({ transform: `translate(${view().pan.x}px, ${view().pan.y}px) scale(${view().zoom})` }) },
+			{ style: () => ({ transform: `translate(${panPos().x}px, ${panPos().y}px) scale(${zoomLevel()})` }) },
 			h(For, { each: containers }, (id) => ContainerBox({ id, store, evaluation, depth: () => depth(id), target: () => drop() === id, selected: () => selectedNodes().has(id), box: () => layout()[id]?.strip ?? containerBox(id, layout(), index()), collapsed: () => collapsed(id), onToggle: () => toggleCollapsed(id), onHeaderDown: (event) => event.button === 0 && (event.stopPropagation(), dragNodes(event, id)) })),
 			WireLayer({ lines, selected: (id) => selectedEdges().has(id), hidden: () => filters().wires === "none", dimmed: (line) => filters().wires === "dim" && !related(line), related }),
-			h(For, { each: () => Object.keys(document().nodes) }, (id) => NodeBox({ id, node: () => document().nodes[id], box: () => layout()[id], store, evaluation, failures, selected: selectedNodes, spotlight, wired, hot: () => draft()?.hot, shown, lit, index, drop, depth: () => depth(id), boxed: () => containers().includes(id), onFold: () => toggleCollapsed(id), onResize: (event, direction) => resizeBox(event, id, direction) })),
+			h(For, { each: () => Object.keys(document().nodes) }, (id) => NodeBox({ id, node: () => document().nodes[id], box: () => layout()[id], store, evaluation, failures, selected: selectedNodes, remoteColours: () => remoteHeldBy(id), spotlight, wired, exprRef: (input) => expressionRefSource().get(`${id}\0${input}`), onReveal: revealNode, hot: () => draft()?.hot, shown, lit, index, drop, depth: () => depth(id), boxed: () => containers().includes(id), onFold: () => toggleCollapsed(id), onResize: (event, direction) => resizeBox(event, id, direction) })),
+			h(For, { each: remotePointers }, (cursor) => CursorView({ cursor, zoom: zoomLevel })),
 			h(Show, { when: marquee }, () => el("div.marquee", { style: () => boxStyle(marquee()) })),
 			h(Show, { when: draft }, () => el("svg.edges.draft", h("path.drawing", { classList: () => ({ aimed: Boolean(draft().hot) }), d: () => `M ${draft().from.x} ${draft().from.y} L ${draft().to.x} ${draft().to.y}` }))),
 		),
 	);
 	// The nodes the Board draws now (after the mode, filters, Focus and collapsed Containers): what ⌘A selects, as v1's.
-	return Object.assign(element, { shownNodes: () => Object.keys(document().nodes).filter((id) => shown().has(id)) });
+	return Object.assign(element, { shownNodes: () => Object.keys(document().nodes).filter((id) => shown().has(id)), revealNode });
+}
+
+function CursorView({ cursor, zoom }) {
+	const colour = presenceColour(cursor.name);
+	return el(
+		"div.live-cursor",
+		{ style: () => ({ transform: `translate(${cursor.at.x}px, ${cursor.at.y}px)`, "--cursor-colour": colour }) },
+		h(
+			"div.live-cursor-body",
+			{ style: () => ({ transform: `scale(${1 / zoom()})` }) },
+			h("svg.live-cursor-arrow", { viewBox: "0 0 16 16", width: 16, height: 16, "aria-hidden": "true" }, h("path", { d: "M1 1 L1 13 L4.5 9.8 L7.2 15 L9.4 14 L6.8 8.9 L11.5 8.9 Z" })),
+			h("span.live-cursor-name", cursor.name),
+		),
+	);
 }
 
 // The old connector arrow (v1): a shaft and an open head, pointing east; blue on outputs, faint on free inputs, red on connected ones.
@@ -316,7 +460,7 @@ function NodeName({ id, store }) {
 	);
 }
 
-function NodeBox({ id, node, box, store, evaluation, failures, selected, spotlight, wired, hot, shown, lit, index, drop, depth, boxed, onFold, onResize }) {
+function NodeBox({ id, node, box, store, evaluation, failures, selected, remoteColours = () => [], spotlight, wired, exprRef = () => null, onReveal = () => {}, hot, shown, lit, index, drop, depth, boxed, onFold, onResize }) {
 	const isFrame = createMemo(() => node()?.component === FRAME);
 	const display = createMemo(() => evaluation()?.results[id]?.component?.display);
 	const picture = createMemo(() => framePicture(evaluation(), id) ?? EMPTY, undefined, { equals: samePicture });
@@ -326,7 +470,14 @@ function NodeBox({ id, node, box, store, evaluation, failures, selected, spotlig
 	const outputs = names("outputs");
 	const port = (side, name) => {
 		const arrow = Arrow();
-		return el("div.port", { classList: () => ({ [side]: true, connected: side === "input" && wired().has(`${id}\0${name}`), hot: hot()?.node === id && hot()?.name === name }), "data-node": id, "data-port": name, "data-side": side }, ...(side === "input" ? [arrow, name] : [name, arrow]));
+		const refTarget = () => (side === "input" ? exprRef(name) : null);
+		return el(
+			"div.port",
+			{ classList: () => ({ [side]: true, connected: side === "input" && wired().has(`${id}\0${name}`), hot: hot()?.node === id && hot()?.name === name }), "data-node": id, "data-port": name, "data-side": side },
+			...(side === "input"
+				? [arrow, name, h(Show, { when: refTarget }, (target) => h("button.port-ref", { type: "button", title: () => `Reveal ${target()}`, "on:pointerdown": (e) => e.stopPropagation(), "on:click": (e) => (e.stopPropagation(), onReveal(target())) }, "="))]
+				: [name, arrow]),
+		);
 	};
 	const icon = ComponentIcon({ name: () => node()?.component, version: () => store.document()?.components?.[node()?.component], component: () => evaluation()?.results[id]?.component });
 	return el(
@@ -334,7 +485,15 @@ function NodeBox({ id, node, box, store, evaluation, failures, selected, spotlig
 		{
 			"data-node-id": id,
 			classList: () => ({ frame: isFrame(), marks: box()?.outputs.some((o) => o.kind === "marks"), broken: Boolean(issue()), selected: selected().has(id), target: drop() === id, spotlight: spotlight() === id, dimmed: lit() !== null && !lit().has(id), member: index().containerOf(id) !== null, "container-card": boxed(), hidden: !shown().has(id) || Boolean(box()?.strip), folded: Boolean(box()?.folded), "pass-through": Boolean(node()?.passThrough) }),
-			style: () => (box() ? { ...boxStyle(box()), "z-index": 2 * depth() + 1 } : { display: "none" }),
+			style: () => {
+				if (!box()) return { display: "none" };
+				const colours = remoteColours();
+				const rings = colours.length ? {
+					...(selected().has(id) ? {} : { outline: `2px solid ${colours[0]}` }),
+					"box-shadow": colours.map((colour, i) => `0 0 0 ${2 + 3 * i + (selected().has(id) ? 3 : 0)}px ${colour}`).join(", "),
+				} : {};
+				return { ...boxStyle(box()), "z-index": 2 * depth() + 1, ...rings };
+			},
 		},
 		// The icon folds the node to its title bar, or a Container to its header (v1's node-fold).
 		h("div.node-title", h("button.node-fold", { type: "button", title: () => (box()?.folded ? "Unfold" : "Fold to the title bar"), "on:pointerdown": (event) => event.stopPropagation(), "on:click": onFold }, icon), h("span.node-name", NodeName({ id, store }), h("span.node-component", () => node()?.component))),

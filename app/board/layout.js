@@ -18,6 +18,10 @@ const NODE_PAD = 12; // what the two port columns need between them and the bord
 export const FRAME = "core/frame";
 const FRAME_SIZE = { width: 400, height: 300 };
 
+// Scale that fits a Spotlit Frame's picture inside the window with `margin`, never upscaling past 1 (v1 core/board-layout.js).
+export const spotlightScale = ({ width, height }, windowSize, margin = 35) =>
+	width > 0 && height > 0 ? Math.max(0, Math.min(1, (windowSize.width - margin) / width, (windowSize.height - margin) / height)) || 0 : 0;
+
 // A component's ports: inputs are its schema fields and declared `inputs`, outputs its `outputs`. Each is { name, kind }.
 export function portsOf(component, result, data) {
 	component = result?.component ?? component;

@@ -135,6 +135,35 @@ export function TextControl({ label, value, spec, commit }) {
 	return el("span.control.text", spec.multiline ? h("textarea", { ...props, rows: () => Math.min(8, Math.max(2, String(value() ?? "").split("\n").length)) }) : h("input", { type: "text", ...props }));
 }
 
+// JSON / array / object control: edits structured data cleanly as JSON.
+export function JsonControl({ label, value, commit }) {
+	const [bad, setBad] = createSignal(false);
+	const format = (v) => {
+		try {
+			return JSON.stringify(v ?? null);
+		} catch {
+			return String(v ?? "");
+		}
+	};
+	return el("span.control.text.json", h("input", {
+		type: "text",
+		spellcheck: false,
+		"aria-label": label,
+		"aria-invalid": () => String(bad()),
+		value: () => format(value()),
+		"on:input": () => setBad(false),
+		"on:change": (e) => {
+			try {
+				const parsed = JSON.parse(e.currentTarget.value);
+				setBad(false);
+				commit(parsed);
+			} catch {
+				setBad(true);
+			}
+		},
+	}));
+}
+
 export function SelectControl({ label, value, spec, commit }) {
 	return el(
 		"ui-select.control.select",

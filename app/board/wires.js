@@ -48,9 +48,26 @@ export const EdgeMarkers = () => h("defs", marker("edge-x", 1, "M 2 2 L 8 8 M 8 
 // A Stub is a plain short line; every other edge takes the chosen shape.
 const pathOf = (line) => (line.kind === "stub" ? `M ${line.from.x} ${line.from.y} L ${line.to.x} ${line.to.y}` : edgePath(line.from, line.to, edgeShape(), line.id));
 
+const EMPTY_LINE = { kind: "wire", id: "", from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, ends: [] };
+const sameLine = (a, b) =>
+	a === b ||
+	(!!a &&
+		!!b &&
+		a.kind === b.kind &&
+		a.id === b.id &&
+		a.muted === b.muted &&
+		a.marks === b.marks &&
+		a.handles === b.handles &&
+		a.from.x === b.from.x &&
+		a.from.y === b.from.y &&
+		a.to.x === b.to.x &&
+		a.to.y === b.to.y &&
+		a.ends[0] === b.ends[0] &&
+		a.ends[1] === b.ends[1]);
+
 // The SVG layer: `lines()` from edgeLines in the chosen edge shape; `selected(id)`, `related(line)` (touches a selected node),
 // `dimmed(line)` and `hidden()` for the wire filters. An Expression's line shows only when related. Each edge is built once and
-// follows its line by key, so a drag or pan redraws paths, not elements. The dot on an edge mutes it ([data-mute-edge]).
+// follows its line by key, so a drag redraws changed paths, not elements. The dot on an edge mutes it ([data-mute-edge]).
 export function WireLayer({ lines, selected, dimmed, related, hidden }) {
 	const keys = createMemo(() => lines().map((line) => line.key), [], { equals: (a, b) => a.length === b.length && a.every((key, i) => key === b[i]) });
 	const byKey = createMemo(() => new Map(lines().map((line) => [line.key, line])));
@@ -59,20 +76,24 @@ export function WireLayer({ lines, selected, dimmed, related, hidden }) {
 		{ classList: () => ({ hidden: hidden() }) },
 		EdgeMarkers(),
 		h(For, { each: keys }, (key) => {
-			const line = () => byKey().get(key) ?? { kind: "wire", from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, ends: [] };
+			const line = createMemo(() => byKey().get(key) ?? EMPTY_LINE, undefined, { equals: sameLine });
 			const path = el("path.edge-line", { "marker-start": "url(#edge-x)", "marker-end": () => (line().kind === "stub" ? null : "url(#edge-arrow)") });
+			const hit = el("path.edge-hit", { "data-edge-id": () => line().id });
 			const toggle = el("rect.edge-handles", {
 				width: 9, height: 9, rx: 2, "data-handle-edge": () => line().id,
 				"data-handles": () => String(line().handles), "data-marks": () => String(line().marks),
 			}, h("title", () => line().handles ? "Mute Handles" : "Enable Handles"));
 			const dot = el("circle.edge-mute", { r: 5, "data-mute-edge": () => line().id });
 			createRenderEffect(() => {
-				const d = pathOf(line());
+				const cur = line();
+				const d = pathOf(cur);
 				path.setAttribute("d", d);
-				const at = path.getTotalLength?.() ? path.getPointAtLength(path.getTotalLength() * MUTE_AT) : line().to;
+				hit.setAttribute("d", d);
+				const len = path.getTotalLength?.() ?? 0;
+				const at = len ? path.getPointAtLength(len * MUTE_AT) : cur.to;
 				dot.setAttribute("cx", at.x);
 				dot.setAttribute("cy", at.y);
-				const square = path.getTotalLength?.() ? path.getPointAtLength(path.getTotalLength() * 0.67) : line().from;
+				const square = len ? path.getPointAtLength(len * 0.67) : cur.from;
 				toggle.setAttribute("x", square.x - 4.5);
 				toggle.setAttribute("y", square.y - 4.5);
 			});
@@ -80,7 +101,7 @@ export function WireLayer({ lines, selected, dimmed, related, hidden }) {
 				"g.edge",
 				{ classList: () => ({ [line().kind]: true, selected: selected(line().id), related: related(line()), dim: dimmed(line()), muted: line().muted }) },
 				path,
-				h("path.edge-hit", { d: () => pathOf(line()), "data-edge-id": () => line().id }),
+				hit,
 				() => line().kind === "wire" ? dot : null,
 				() => line().handles !== undefined ? toggle : null,
 			);

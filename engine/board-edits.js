@@ -6,7 +6,7 @@ import { set, insert, remove } from "./operations.js";
 import { withEdgeOrder } from "./edge-order.js";
 import { isExpressionSource } from "./expression.js";
 import { componentInput } from "./handles.js";
-import { idAllocator, movedSource } from "./edits.js";
+import { idAllocator, movedSource, removeNodes } from "./edits.js";
 
 const portsOf = (components, document, node, side) => {
 	const spec = components[document.nodes[node]?.component];
@@ -138,6 +138,69 @@ export function passThroughNodes(document, ids) {
 	const off = nodes.length > 0 && nodes.every((id) => document.nodes[id].passThrough);
 	const operations = nodes.filter((id) => !document.nodes[id].passThrough !== off).map((id) => (off ? remove(["nodes", id, "passThrough"]) : insert(["nodes", id, "passThrough"], true)));
 	return { name: off ? "stop passing through" : "pass through", operations };
+}
+
+// Replaces `ids` with new nodes of `component`, keeping data fields of matching name+kind, compatible incoming/outgoing
+// wires, Expressions pointing to renamed nodes, and Container membership. Returns { transaction, ids } or null.
+export function replaceNodes(document, components, ids, { component, name, alloc = idAllocator({ ...document.nodes, ...document.edges }) }) {
+	const spec = components[component];
+	if (!spec) return null;
+	const short = component.split("/").at(-1);
+	const renamed = {};
+	const inserts = [];
+	const usedNodes = new Set(Object.keys(document.nodes));
+	const pickId = () => {
+		if (name) return name();
+		let n = 1;
+		while (usedNodes.has(`${short}${n}`)) n++;
+		const id = `${short}${n}`;
+		usedNodes.add(id);
+		return id;
+	};
+	for (const old of ids) {
+		const node = document.nodes[old];
+		if (!node) continue;
+		const oldSchema = components[node.component]?.schema ?? {};
+		const data = Object.fromEntries(
+			Object.entries(node.data ?? {}).filter(([field]) => oldSchema[field] && spec.schema?.[field] && oldSchema[field].kind === spec.schema[field].kind),
+		);
+		const nextId = pickId();
+		renamed[old] = nextId;
+		inserts.push(insert(["nodes", nextId], { ...structuredClone(node), component, data: structuredClone(data) }));
+	}
+	const oldIds = Object.keys(renamed);
+	if (!oldIds.length) return null;
+	for (const op of inserts) {
+		const c = op.value.container;
+		if (renamed[c]) op.value.container = renamed[c];
+	}
+	const repointed = Object.entries(document.nodes)
+		.filter(([id, node]) => !renamed[id] && renamed[node.container])
+		.map(([id, node]) => set(["nodes", id, "container"], renamed[node.container]));
+	const keeps = (nodeId, side, port) => {
+		if (port === undefined) return true;
+		const before = portsOf(components, document, nodeId, side)[port]?.kind;
+		const after = side === "outputs" ? spec.outputs?.[port]?.kind : componentInput(spec, port)?.kind;
+		return before !== undefined && before === after;
+	};
+	const edgeInserts = [];
+	for (const edge of Object.values(document.edges)) {
+		if (isExpressionSource(edge.from)) {
+			const toNew = renamed[edge.to.node];
+			const nextFrom = movedSource(edge.from, renamed);
+			if (!toNew && nextFrom.expression === edge.from.expression) continue;
+			if (toNew && !keeps(edge.to.node, "inputs", edge.to.input)) continue;
+			if (toNew) edgeInserts.push(insert(["edges", alloc("edge-")], { ...structuredClone(edge), from: nextFrom, to: { ...edge.to, node: toNew } }));
+			continue;
+		}
+		const [fromNew, toNew] = [renamed[edge.from?.node], renamed[edge.to.node]];
+		if (!fromNew && !toNew) continue;
+		if (fromNew && !keeps(edge.from.node, "outputs", edge.from.output)) continue;
+		if (toNew && !keeps(edge.to.node, "inputs", edge.to.input)) continue;
+		edgeInserts.push(insert(["edges", alloc("edge-")], { ...structuredClone(edge), from: movedSource(edge.from, renamed), to: { ...edge.to, node: toNew ?? edge.to.node } }));
+	}
+	const removal = removeNodes(document, oldIds).operations.filter((op) => !(op.path[0] === "nodes" && op.path[2] === "container"));
+	return { transaction: { name: `replace with ${short}`, operations: withEdgeOrder(document, [...removal, ...inserts, ...edgeInserts, ...repointed]) }, ids: oldIds.map((id) => renamed[id]) };
 }
 
 // A node's Board box set by hand (`bounds`: any of x, y, width, height): layout only, apart from the component's own data.

@@ -1,9 +1,8 @@
 /* Page shell. Tokens come from tokens.css; the editor (Board, panels, Inspector, menus) is editor.css. */
 
-html, body { margin: 0; height: 100%; background: var(--background); color: var(--ink); font-family: var(--font); font-size: var(--font-size); line-height: 1.4; }
+html, body { margin: 0; height: 100%; background-color: var(--background); background-image: radial-gradient(var(--grid-dot) 1px, transparent 0); background-size: 20px 20px; background-position: -19px -19px; color: var(--ink); font-family: var(--font); font-size: var(--font-size); line-height: 1.4; }
 #root { height: 100%; }
-.notice, .documents { padding: calc(var(--space) * 4); }
-.documents a { color: var(--ink); }
+.notice { padding: calc(var(--space) * 4); }
 
 .trust-prompt ul { padding-left: calc(var(--space) * 2); }
 .trust-prompt .actions { display: flex; justify-content: flex-end; gap: var(--space); }

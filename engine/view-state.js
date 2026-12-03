@@ -8,6 +8,7 @@ export const FOCUS_FILTERS = Object.freeze(["all", "linked", "neighbours", "sele
 export const EMPTY_SELECTION = Object.freeze({ nodes: [], edges: [] });
 export const DEFAULT_FILTERS = Object.freeze({ wires: "all", ports: true, framesOnly: false, bareFrames: false, focus: "all" });
 export const DEFAULT_PANELS = Object.freeze({ inspector: false, outline: false, history: false });
+export const DEFAULT_OUTLINE = Object.freeze({ groupBy: "component", sortBy: "fields", folded: Object.freeze([]) });
 
 export const DEFAULT_VIEW = Object.freeze({
 	pan: Object.freeze({ x: 0, y: 0 }),
@@ -18,16 +19,21 @@ export const DEFAULT_VIEW = Object.freeze({
 	spotlightLocked: true,
 	filters: DEFAULT_FILTERS,
 	panels: DEFAULT_PANELS,
+	outline: DEFAULT_OUTLINE,
 	historyPosition: null,
 	nodes: Object.freeze({}),
 });
 
-// `view` with every missing part filled from the defaults.
+const hasAll = (value, defaults) => value != null && typeof value === "object" && Object.keys(defaults).every((key) => Object.hasOwn(value, key));
+const withDefaults = (value, defaults) => (hasAll(value, defaults) ? value : { ...defaults, ...value });
+
+// `view` with every missing part filled from the defaults, keeping nested objects intact when already complete.
 export const viewWithDefaults = (view = {}) => ({
 	...DEFAULT_VIEW,
 	...view,
-	filters: { ...DEFAULT_FILTERS, ...view.filters },
-	panels: { ...DEFAULT_PANELS, ...view.panels },
+	filters: withDefaults(view.filters, DEFAULT_FILTERS),
+	panels: withDefaults(view.panels, DEFAULT_PANELS),
+	outline: withDefaults(view.outline, DEFAULT_OUTLINE),
 });
 
 const oneOf = (list, value, name) => {
@@ -45,10 +51,10 @@ export function zoomView(view, point, target) {
 	return { ...view, zoom: next, pan: { x: pan.x + point.x * (zoom - next), y: pan.y + point.y * (zoom - next) } };
 }
 
-// Entering tune opens the inspector; leaving keeps panels as they are.
+// Entering tune opens both the Outline and Inspector; leaving keeps panels as they are.
 export function modeView(view, mode) {
 	oneOf(MODES, mode, "mode");
-	if (mode === "tune" && view.mode !== "tune") return { ...view, mode, panels: { ...DEFAULT_PANELS, ...view.panels, inspector: true } };
+	if (mode === "tune" && view.mode !== "tune") return { ...view, mode, panels: { ...DEFAULT_PANELS, ...view.panels, outline: true, inspector: true } };
 	return { ...view, mode };
 }
 
@@ -63,6 +69,7 @@ export const toggleFilter = (view, name) => {
 	return filterView(view, { [name]: !current });
 };
 export const panelsView = (view, panels) => ({ ...view, panels: { ...DEFAULT_PANELS, ...view.panels, ...panels } });
+export const outlineView = (view, patch) => ({ ...view, outline: { ...DEFAULT_OUTLINE, ...view.outline, ...patch } });
 export const spotlightView = (view, spotlight) => ({ ...view, spotlight });
 export const toggleSpotlightView = (view, id) => spotlightView(view, view.spotlight === id ? null : id);
 export const lockSpotlightView = (view, spotlightLocked) => ({ ...view, spotlightLocked });
