@@ -19,3 +19,6 @@
 !/fonts/Lora-Variable.ttf
 !/fonts/OFL-Lora.txt
 !/_headers
+!/docs/overview.md
+!/docs/v2-plan.md
+!/docs/mcp.md

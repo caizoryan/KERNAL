@@ -71,6 +71,14 @@ export class LibraryObject extends DurableObject {
 		ctx.storage.sql.exec("create table if not exists components (name text primary key, head text)");
 		ctx.storage.sql.exec("create table if not exists draft_files (component text not null, path text not null, data blob not null, primary key (component, path))");
 		ctx.storage.sql.exec("create table if not exists folders (component text not null, path text not null, primary key (component, path))");
+		ctx.storage.sql.exec("create table if not exists sync_drafts (id integer primary key check (id = 1), revision integer not null)");
+		ctx.storage.sql.exec("insert or ignore into sync_drafts values (1, 0)");
+		ctx.storage.sql.exec("create table if not exists sync_baseline (component text primary key, draft text not null)");
+		for (const table of ["components", "draft_files", "folders"]) for (const action of ["insert", "update", "delete"]) {
+			ctx.storage.sql.exec(`create trigger if not exists sync_${table}_${action} after ${action} on ${table}
+				begin update sync_drafts set revision = revision + 1 where id = 1; end`);
+		}
+
 	}
 
 	get #owner() {
@@ -263,6 +271,56 @@ export class LibraryObject extends DurableObject {
 		const view = await this.#existing(p);
 		return zip(Object.fromEntries(await Promise.all(view.paths.sort().map(async (rel) => [rel, await view.bytes(rel)]))));
 	}
+
+	// An atomic snapshot used only by authenticated synchronization, including empty folders.
+	syncDrafts(withBaseline = false) {
+		const rows = this.#rows("select name, head from components order by name");
+		const drafts = Object.fromEntries(rows.map(({ name, head }) => [name, { head, files: {}, folders: [] }]));
+		for (const { component, path, data } of this.#rows("select component, path, data from draft_files order by component, path")) {
+			Object.defineProperty(drafts[component].files, path, { value: toBase64(new Uint8Array(data)), enumerable: true });
+		}
+		for (const { component, path } of this.#rows("select component, path from folders order by component, path")) drafts[component].folders.push(path);
+		return {
+			revision: this.#rows("select revision from sync_drafts where id = 1")[0].revision,
+			drafts,
+			...(withBaseline && { baseline: Object.fromEntries(this.#rows("select component, draft from sync_baseline").map(({ component, draft }) => [component, JSON.parse(draft)])) }),
+		};
+	}
+
+	replaceSyncDrafts(revision, drafts, baseline) {
+		if (!drafts || typeof drafts !== "object" || Array.isArray(drafts)) throw new Error("invalid Library drafts");
+		const current = this.syncDrafts();
+		if (current.revision !== revision) return { stale: true };
+		const prepared = new Map();
+		for (const [component, draft] of Object.entries(drafts)) {
+			const p = this.#writable(component);
+			if (p.depth !== 2 || !draft || !Array.isArray(draft.folders) || !draft.files || typeof draft.files !== "object" || Array.isArray(draft.files) || (draft.head !== null && !isVersionId(draft.head))) throw new Error("invalid Library draft");
+			if (JSON.stringify(current.drafts[component]) === JSON.stringify(draft)) continue;
+			for (const rel of [...draft.folders, ...Object.keys(draft.files)]) this.#writable(`${component}/${rel}`, 3);
+			const files = Object.entries(draft.files).map(([path, data]) => {
+				if (typeof data !== "string" || data.length > Math.ceil(MAX_FILE / 3) * 4) throw new Error(`${path} is too large`);
+				return [path, Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0))];
+			});
+			prepared.set(component, { ...draft, files });
+		}
+		this.ctx.storage.transactionSync(() => {
+			for (const component of Object.keys(current.drafts)) if (!Object.hasOwn(drafts, component) || prepared.has(component)) {
+				for (const table of ["draft_files", "folders"]) this.ctx.storage.sql.exec(`delete from ${table} where component = ?`, component);
+				this.ctx.storage.sql.exec("delete from components where name = ?", component);
+			}
+			for (const [component, { head, files, folders }] of prepared) {
+				this.ctx.storage.sql.exec("insert into components values (?, ?)", component, head);
+				for (const folder of folders) this.#put(component, folder, null);
+				for (const [path, data] of files) this.#put(component, path, data);
+			}
+			if (baseline) {
+				this.ctx.storage.sql.exec("delete from sync_baseline");
+				for (const [component, draft] of Object.entries(baseline)) this.ctx.storage.sql.exec("insert into sync_baseline values (?, ?)", component, JSON.stringify(draft));
+			}
+		});
+		return { stale: false };
+	}
+
 
 	// Publishes the Draft of `name` ("owner/name") as a version with `manifest` (the caller read it from importing the module).
 	// Unchanged files give the version the Draft is already at.

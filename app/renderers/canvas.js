@@ -1,8 +1,12 @@
 // Canvas 2D backend for walkMarks: draws marks (in points) with `ctx`, and exports them as a raster at a chosen DPI
 // (one point is 1/72 inch, so DPI/72 pixels per point).
 
+import { colourCSS } from "../../sdk/colour.js";
+import { gradientGeometry, parseGradient } from "../../sdk/gradient.js";
+import { markBounds } from "../../sdk/geometry.js";
+import { imageFor } from "../../sdk/media.js";
 import { walkMarks, styleOf, pointsOf } from "./walk-marks.js";
-import { layoutPlainText, fontOf } from "./plain-text.js";
+import { layoutText, measureWith, paintTextLines } from "../../sdk/text-layout.js";
 
 const trace = (path, points, close) => {
 	points.forEach(({ x, y }, i) => (i === 0 ? path.moveTo(x, y) : path.lineTo(x, y)));
@@ -31,40 +35,39 @@ function outline(path, mark) {
 	}
 }
 
+function colourAt(ctx, value, box) {
+	const gradient = parseGradient(value);
+	if (!gradient) return colourCSS(value);
+	if (!box) return colourCSS(gradient.stops[0].colour);
+	const g = gradientGeometry(gradient, box);
+	const paint = gradient.type === "radial"
+		? ctx.createRadialGradient(g.cx, g.cy, 0, g.cx, g.cy, g.r)
+		: ctx.createLinearGradient(g.x1, g.y1, g.x2, g.y2);
+	for (const { colour, offset } of gradient.stops) {
+		try { paint.addColorStop(offset, colourCSS(colour)); } catch { /* Ignore a stop the browser cannot paint. */ }
+	}
+	return paint;
+}
+
 function paint(ctx, mark, path) {
 	const { fill, stroke, strokeWeight, lineJoin, lineCap, strokeStyle, fillRule } = styleOf(mark);
 	ctx.lineJoin = lineJoin ?? "miter";
 	ctx.lineCap = lineCap ?? "butt";
 	ctx.setLineDash(strokeStyle ?? []);
 	if (fill != null) {
-		ctx.fillStyle = fill;
+		ctx.fillStyle = colourAt(ctx, fill, parseGradient(fill) ? markBounds(path ? { ...mark, x: 0, y: 0 } : mark) : null);
 		path ? ctx.fill(path, fillRule === "evenodd" ? "evenodd" : "nonzero") : ctx.fill(fillRule === "evenodd" ? "evenodd" : "nonzero");
 	}
 	if (stroke != null) {
-		ctx.strokeStyle = stroke;
+		ctx.strokeStyle = colourAt(ctx, stroke, parseGradient(stroke) ? markBounds(path ? { ...mark, x: 0, y: 0 } : mark) : null);
 		ctx.lineWidth = strokeWeight;
 		path ? ctx.stroke(path) : ctx.stroke();
 	}
 }
 
-// Images load once per src; a drawing that meets one still loading is redrawn (`redraw`) when it arrives.
-const images = new Map();
-function imageFor(src, redraw) {
-	if (!images.has(src)) Object.assign((images.set(src, new Image()), images.get(src)), { crossOrigin: "anonymous", src });
-	const image = images.get(src);
-	if (!image.complete && redraw) image.addEventListener("load", redraw, { once: true });
-	return image;
-}
-
 // drawMarks(ctx, marks, { measure?, layout?, redraw? }): `measure(text, font)` defaults to ctx.measureText.
-export function drawMarks(ctx, marks, { layout = layoutPlainText, redraw } = {}) {
-	const measure = (text, font) => {
-		ctx.save();
-		ctx.font = font;
-		const { width } = ctx.measureText(text);
-		ctx.restore();
-		return width;
-	};
+export function drawMarks(ctx, marks, { redraw } = {}) {
+	const measure = measureWith(ctx);
 	const backend = {
 		enter({ opacity, matrix, clip }) {
 			ctx.save();
@@ -76,13 +79,12 @@ export function drawMarks(ctx, marks, { layout = layoutPlainText, redraw } = {})
 		leaf(mark) {
 			ctx.save();
 			if (mark.type === "text") {
-				ctx.textBaseline = "alphabetic";
-				ctx.font = fontOf(mark);
-				ctx.fillStyle = mark.fill ?? "transparent";
-				for (const line of layout(mark, measure)) ctx.fillText(line.text, line.x, line.baseline);
+				paintTextLines(ctx, layoutText(mark, measure).lines, (value) => colourAt(ctx, value, parseGradient(value) ? markBounds(mark) : null));
 			} else if (mark.type === "image") {
-				const image = imageFor(mark.src, redraw);
-				if (image.complete && image.naturalWidth) ctx.drawImage(image, mark.x, mark.y, mark.width, mark.height ?? (mark.width * image.naturalHeight) / image.naturalWidth);
+				const image = mark.source ?? (mark.src && imageFor(mark.src, redraw));
+				const width = image?.naturalWidth ?? image?.videoWidth ?? image?.width;
+				const height = image?.naturalHeight ?? image?.videoHeight ?? image?.height;
+				if (width && height) ctx.drawImage(image, mark.x, mark.y, mark.width, mark.height ?? (mark.width * height) / width);
 			} else if (mark.type === "path") {
 				if (mark.d) {
 					ctx.translate(mark.x ?? 0, mark.y ?? 0);
@@ -116,7 +118,7 @@ export function renderMarks(canvas, marks, { width, height, scale, background = 
 	ctx.setTransform(scale, 0, 0, scale, 0, 0);
 	ctx.clearRect(0, 0, width, height);
 	if (background != null) {
-		ctx.fillStyle = background;
+		ctx.fillStyle = colourAt(ctx, background, { left: 0, top: 0, right: width, bottom: height });
 		ctx.fillRect(0, 0, width, height);
 	}
 	drawMarks(ctx, marks, options);

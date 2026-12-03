@@ -5,11 +5,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { root, wranglerDev } from "../support/wrangler-dev.js";
+import { authFixture, sessionCookie } from "../support/auth.js";
 
 let state, server;
 const accounts = { ann: "ann-session", bob: "bob-session" };
 const d1 = (sql) => execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--local", "--persist-to", state, "--command", sql], { cwd: root, stdio: "ignore" });
-const call = (name, path, body, method = body ? "POST" : "GET") => fetch(`${server.url}${path}`, { method, headers: { cookie: `better-auth.session_token=${accounts[name]}.signature`, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+const call = (name, path, body, method = body ? "POST" : "GET") => fetch(`${server.url}${path}`, { method, headers: { cookie: sessionCookie(accounts[name]), "content-type": "application/json" }, body: body && JSON.stringify(body) });
 const library = async (name, command, args) => {
 	const res = args ? await call(name, `/api/library/${command}`, args) : await call(name, `/api/library/${command}`);
 	return { status: res.status, ...(await res.json()) };
@@ -21,8 +22,8 @@ const code = (n) => `export const outputs = { value: { kind: "number" } }; expor
 before(async () => {
 	state = mkdtempSync(join(tmpdir(), "lp-library-"));
 	execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", state], { cwd: root, stdio: "ignore" });
-	d1(Object.keys(accounts).map((name) => `insert into "user" (id, name, email, emailVerified, createdAt, updatedAt, username) values ('${name}', '${name}', '${name}@x', 1, 'now', 'now', '${name}'); insert into session values ('s-${name}', '2999-01-01T00:00:00.000Z', '${accounts[name]}', 'now', 'now', null, null, '${name}');`).join(" "));
-	server = await wranglerDev(state, { vars: { MODE: "cloud" } });
+	d1(Object.keys(accounts).map((name) => `insert into "user" (id, name, email, emailVerified, createdAt, updatedAt, username) values ('${name}', '${name}', '${name}@x', 1, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '${name}'); insert into session values ('s-${name}', '2999-01-01T00:00:00.000Z', '${accounts[name]}', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', null, null, '${name}');`).join(" "));
+	server = await wranglerDev(state, { vars: authFixture });
 });
 
 after(async () => {
@@ -36,7 +37,7 @@ test("Draft files: write, ls, find, read, mkdir, cp, mv, rm", async () => {
 	await library("ann", "mkdir", { path: "ann/ribbon/empty" });
 	assert.deepEqual(await ls("ann", "ann"), [{ path: "ann/ribbon", type: "component" }]);
 	assert.deepEqual(await ls("ann", "ann/ribbon"), [{ path: "ann/ribbon/empty", type: "folder" }, { path: "ann/ribbon/icons", type: "folder" }, { path: "ann/ribbon/ribbon.js", type: "file" }]);
-	assert.deepEqual((await library("ann", "find?pattern=*.svg")).result, ["ann/ribbon/icons/ribbon.svg"]);
+	assert.deepEqual((await library("ann", "find?pattern=*.svg&path=ann")).result, ["ann/ribbon/icons/ribbon.svg"]);
 	assert.equal((await library("ann", "read?path=ann/ribbon/ribbon.js")).result.text, code(1));
 
 	await library("ann", "cp", { from: "ann/ribbon/icons", to: "ann/ribbon/art" });

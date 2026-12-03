@@ -2,8 +2,9 @@
 // Membership is a field on the member, `nodes.<id>.container`; a Container holds no list. Everything
 // here is derived from the Document and never throws on a malformed one.
 
-import { insert, remove } from "./operations.js";
-import { withEdgeOrder } from "./edge-order.js";
+import { componentInput } from "./handles.js";
+import { applyOperations, insert, remove } from "./operations.js";
+import { orderedEdges, withEdgeOrder } from "./edge-order.js";
 import { idAllocator } from "./edits.js";
 
 // The name of the input a component's dropped nodes are wired into, from its
@@ -115,7 +116,7 @@ export function dropIntoContainer(document, components, ids, container, { alloc 
 	const { operations } = addToContainer(document, components, ids, container);
 	const index = containerIndex(document, components);
 	const input = dropInputOf(components[document.nodes[container].component]);
-	const kind = components[document.nodes[container].component].schema?.[input]?.kind;
+	const kind = componentInput(components[document.nodes[container].component], input)?.kind;
 	const stubsOf = (id, into, to) => Object.entries(document.edges).filter(([, edge]) => edge.from?.node === id && edge.to?.node === into && edge.to.input === to);
 	for (const id of new Set(ids)) {
 		const before = index.containerOf(id);
@@ -142,15 +143,29 @@ export function pullOutOfContainer(document, components, ids) {
 	return { name: "remove from container", operations };
 }
 
-// Groups nodes: inserts group node `id` at (x, y) and makes `ids` its members. Nodes that all sat in
-// one Container take the group there with them.
-export function groupNodes(document, components, ids, { id, x = 0, y = 0, component = "core/group" }) {
+// Groups nodes (⌘G, v1's groupSelection): inserts group node `id` at (x, y) and drops `ids` into it, so their marks are wired
+// in with Stubs, in the order they stacked in the Frame. A Frame that every member's marks feed is fed by the group instead:
+// their wires into it become one from the group, at the place the first held. Nodes that all sat in one Container take the
+// group there with them.
+export function groupNodes(document, components, ids, { id, x = 0, y = 0, component = "core/group", alloc = idAllocator(document.edges) }) {
 	if (document.nodes[id]) throw new Error(`"${id}" is taken`);
-	const members = [...new Set(ids)].filter((node) => document.nodes[node]);
-	const parents = new Set(members.map((node) => document.nodes[node].container ?? null));
+	ids = [...new Set(ids)].filter((node) => document.nodes[node]);
+	const index = containerIndex(document, components);
+	const parents = new Set(ids.map((node) => index.containerOf(node)));
 	const parent = parents.size === 1 ? [...parents][0] : null;
-	const group = { component, x, y, data: {}, ...(parent !== null ? { container: parent } : {}) };
-	const withGroup = { ...document, nodes: { ...document.nodes, [id]: group } };
-	const into = addToContainer(withGroup, components, members, id);
-	return { name: "group", operations: [{ type: "insert", path: ["nodes", id], value: group }, ...into.operations] };
+	const marks = orderedEdges(document.edges).filter(([, edge]) => edge.from?.node && edge.to.input === "marks" && document.nodes[edge.to.node]?.component === "core/frame");
+	const producers = ids.filter((node) => Object.values(components[document.nodes[node].component]?.outputs ?? {}).some((port) => port?.kind === "marks"));
+	const framesOf = (node) => new Set(marks.filter(([, edge]) => edge.from.node === node).map(([, edge]) => edge.to.node));
+	const shared = producers.length ? [...framesOf(producers[0])].filter((frame) => producers.every((node) => framesOf(node).has(frame))) : [];
+	const stack = shared.length ? marks.filter(([, edge]) => edge.to.node === shared[0] && ids.includes(edge.from.node)).map(([, edge]) => edge.from.node) : [];
+	const members = [...new Set([...stack, ...ids])];
+
+	const operations = [insert(["nodes", id], { component, x, y, data: {}, ...(parent !== null && { container: parent }) })];
+	for (const frame of shared) {
+		const into = marks.filter(([, edge]) => edge.to.node === frame && ids.includes(edge.from.node));
+		operations.push(...into.map(([edgeId]) => remove(["edges", edgeId])));
+		operations.push(insert(["edges", alloc("edge-")], { from: { node: id, output: "marks" }, to: { node: frame, input: "marks" }, ...(into[0][1].order !== undefined && { order: into[0][1].order }) }));
+	}
+	const after = applyOperations(document, operations).document;
+	return { name: "group", operations: [...operations, ...dropIntoContainer(after, components, members, id, { alloc }).operations] };
 }

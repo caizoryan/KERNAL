@@ -3,6 +3,9 @@
 
 import { createRenderEffect } from "solid-js";
 import { el } from "./ui/el.js";
+import { FrameTools } from "./frame-tools.js";
+import { FrameStage } from "./frame-handles.js";
+import { renderSVG } from "./renderers/svg.js";
 import { renderMarks } from "./renderers/canvas.js";
 
 export const FRAME = "core/frame";
@@ -11,21 +14,32 @@ export const FRAME = "core/frame";
 export function framePicture(evaluation, id) {
 	const result = evaluation?.results[id];
 	if (!result?.data) return null;
-	const { width, height, background } = { ...result.data, ...result.inputs }; // wired and Expression values count, as for any input
-	return { width, height, background, marks: result.outputs?.marks ?? [] };
+	const { width, height, background, renderer, dpi } = { ...result.data, ...result.inputs }; // wired and Expression values count, as for any input
+	return { width, height, background, renderer, dpi, marks: result.outputs?.marks ?? [] };
 }
 
 // Whether two pictures draw the same: a Frame redraws only when its size, paper or marks (by identity: early cut-off keeps them) change.
-export const samePicture = (a, b) => a.width === b.width && a.height === b.height && a.background === b.background && a.marks === b.marks;
+export const samePicture = (a, b) => a.width === b.width && a.height === b.height && a.background === b.background && a.renderer === b.renderer && a.dpi === b.dpi && a.marks === b.marks;
 
 // picture() -> framePicture's answer, as a memo with `samePicture` so it redraws only when it differs.
-export function FrameDisplay({ picture }) {
+export function FrameDisplay({ picture, store, evaluation, id }) {
 	const canvas = el("canvas.frame-display");
+	const svg = el("div.frame-svg");
+	const image = el("div.frame-image", canvas, svg);
 	createRenderEffect(() => {
-		const { width, height, background, marks } = picture();
+		const { width, height, background, marks, renderer } = picture();
+		const isSVG = renderer === "svg";
+		canvas.hidden = isSVG;
+		svg.hidden = !isSVG;
+		if (isSVG) {
+			Object.assign(svg.style, { width: `${width}px`, height: `${height}px`, background });
+			svg.innerHTML = renderSVG(marks, { width, height });
+			return;
+		}
 		const scale = Math.max(1, globalThis.devicePixelRatio ?? 1);
 		Object.assign(canvas.style, { width: `${width}px`, height: `${height}px` });
 		renderMarks(canvas, marks, { width, height, scale, background, redraw: () => renderMarks(canvas, marks, { width, height, scale, background }) });
 	});
-	return canvas;
+	if (!store) return canvas;
+	return el("div.frame-picture", FrameStage({ canvas: image, picture, store, evaluation, id }), FrameTools({ id, picture, store }));
 }

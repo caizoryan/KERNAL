@@ -4,9 +4,13 @@
 
 **Blocked by:** 07: Component SDK core and 10 anchor components
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `rows` and `columns` share one `sdk/stack-layout.js` implementation; all 14 shader/bitmap effects use `sdk/shader.js` with bounded WebGL texture sizes
-- [ ] `accordion`, `radial-accordion`, `ribbon`, and `wraptype` share `sdk/three.js` runtime and orbit stage display with stable texture caches across Clock ticks
-- [ ] `core/keyframes` supports timeline keyframe editing and timed Value Handle routing (`editOutput`) with `core/mp4` / `core/time` stepping the Clock reproducibly
-- [ ] All Core components ship in uniform `<name>/<name>.js` + `<name>.svg` folders (no `wg-*` campaign components in Core) and render cleanly
+- [x] `rows` and `columns` share one `sdk/stack-layout.js` implementation; all 14 shader/bitmap effects use `sdk/shader.js` with bounded WebGL texture sizes
+- [x] `accordion`, `radial-accordion`, `ribbon`, and `wraptype` share `sdk/three.js` runtime and orbit stage display with stable texture caches across Clock ticks
+- [x] `core/keyframes` supports timeline keyframe editing and timed Value Handle routing (`editOutput`) with `core/mp4` / `core/time` stepping the Clock reproducibly
+- [x] All Core components ship in uniform `<name>/<name>.js` + `<name>.svg` folders (no `wg-*` campaign components in Core) and render cleanly
+
+## Comments
+
+Chrome loaded all 90 published Core modules and showed all four Three scenes in mounted Frames. The shared renderer retained independent output canvases. Browser checks covered fold and orbit interaction, Slider2D, freehand drawing and undo, the gradient dial and stops, Keyframes editing, and an MP4 download. The fold controls use screen-edge grips to adjust fold rather than matching the legacy mesh hit test. Booklet retains its legacy input-only interface.

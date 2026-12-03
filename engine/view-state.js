@@ -85,6 +85,15 @@ export function pickSelection(selection = EMPTY_SELECTION, picked, { toggle = fa
 export const selectView = (view, selection) => ({ ...view, selection: pickSelection(EMPTY_SELECTION, selection) });
 export const pickView = (view, picked, options) => ({ ...view, selection: pickSelection(view.selection, picked, options) });
 
+// Folds node `id` to its title bar, or collapses a Container to its header (Board), or opens it again: per viewer.
+export function collapseView(view, id) {
+	const nodes = { ...view.nodes };
+	const { collapsed, ...rest } = nodes[id] ?? {};
+	if (collapsed) Object.keys(rest).length ? (nodes[id] = rest) : delete nodes[id];
+	else nodes[id] = { ...rest, collapsed: true };
+	return { ...view, nodes };
+}
+
 // Drops selected ids, a Spotlight and per-node state that no longer exist in `document`.
 export function pruneView(view, document) {
 	const nodes = document.nodes ?? {};

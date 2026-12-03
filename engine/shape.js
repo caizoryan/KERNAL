@@ -29,6 +29,7 @@ const checks = {
 export function checkOperations(operations) {
 	for (const { type, path, value } of operations) {
 		if (!["set", "insert", "remove"].includes(type)) throw new Error(`unknown operation "${type}"`);
+		if (Array.isArray(path) && path.length === 1 && path[0] === "namedVersions" && (type === "remove" || isObject(value))) continue;
 		if (!Array.isArray(path) || path.length < 2 || !ROOTS.includes(path[0])) throw new Error(`an operation path must go into ${ROOTS.join(", ")}`);
 		path.forEach((key, i) => {
 			if (!(isName(key) || (i > 1 && Number.isInteger(key) && key >= 0))) throw new Error("a path is made of names and indexes");

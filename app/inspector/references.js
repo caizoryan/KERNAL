@@ -9,7 +9,7 @@ import { portsOf } from "../board/layout.js";
 export function referenceItems(document, components, char, except) {
 	return Object.entries(document?.nodes ?? {}).flatMap(([id, node]) => {
 		if (id === except) return [];
-		const ports = portsOf(components?.[node.component]);
+		const ports = portsOf(components?.[node.component], undefined, node.data);
 		return (char === "@" ? ports.outputs : ports.inputs).map((port) => {
 			const label = formatReference(char === "@" ? { node: id, output: port.name } : { node: id, field: port.name }).slice(1);
 			return { value: label, label, keywords: [id, port.name, node.component] };

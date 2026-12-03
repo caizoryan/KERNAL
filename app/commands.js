@@ -6,9 +6,18 @@ const mod = (key) => `mod+${key}`;
 // The commands that need no Document. `radial` puts one on the Radial Menu, under its group.
 const BASE = ([
 	{ id: "undo", label: "Undo", group: "Edit", shortcut: mod("z"), radial: true },
+	{ id: "redo", label: "Redo", group: "Edit", shortcut: mod("shift+z") },
+	{ id: "copy", label: "Copy selection", group: "Edit", shortcut: mod("c") },
+	{ id: "paste", label: "Paste", group: "Edit", shortcut: mod("v") },
 	{ id: "delete", label: "Delete selection", group: "Edit", shortcut: "backspace", radial: true },
 	{ id: "duplicate", label: "Duplicate selection", group: "Edit", shortcut: mod("d"), radial: true },
-	{ id: "select-all", label: "Select all", group: "Edit", shortcut: mod("a") },
+	{ id: "select-all", label: "Select all shown nodes", group: "Edit", shortcut: mod("a") },
+	{ id: "group", label: "Group selection", group: "Edit", shortcut: mod("g"), radial: true },
+	{ id: "swap", label: "Swap the two selected nodes", group: "Structure", shortcut: mod("i"), radial: true },
+	{ id: "merge", label: "Merge the first selected node into the second", group: "Structure", shortcut: mod("m"), radial: true },
+	{ id: "connect-matching", label: "Connect ports of the same name, left node into right", group: "Structure", shortcut: mod("alt+c"), radial: true },
+	{ id: "pass-through", label: "Pass through (skip) the selection", group: "Structure", radial: true },
+	{ id: "fold", label: "Fold or open the selected nodes", group: "Structure" },
 	{ id: "pull-out", label: "Take selection out of its Container", group: "Edit", shortcut: mod("shift+g") },
 	{ id: "mode-graph", label: "Graph mode", group: "Modes", shortcut: "g", radial: true },
 	{ id: "mode-tune", label: "Tune mode", group: "Modes", shortcut: "t", radial: true },
@@ -21,6 +30,8 @@ const BASE = ([
 	{ id: "toggle-inspector", label: "Inspector", group: "Panels", shortcut: "i" },
 	{ id: "toggle-outline", label: "Outline", group: "Panels", shortcut: "o" },
 	{ id: "reset-view", label: "Reset pan and zoom", group: "View", shortcut: "0" },
+	{ id: "zoom-in", label: "Zoom in", group: "View", shortcut: mod("=") },
+	{ id: "zoom-out", label: "Zoom out", group: "View", shortcut: mod("-") },
 ]).map((command) => ({ kind: "Action", ...command }));
 
 // The Command list for a Document that holds (or is offered) `components` ({ "owner/name": module or manifest }):
@@ -53,4 +64,27 @@ export function commandFor(commands, event) {
 			return parts.at(-1) === key && ["mod", "shift", "alt"].every((name) => modifiers.includes(name) === wanted[name]);
 		}) ?? null
 	);
+}
+
+// The command bar's list for a typed `query` (v1's filterCommands, Adds first): every word must appear in a Command's label or
+// keywords. Adds come before actions; within each, a component named exactly the query, then labels or names starting with the
+// first word, then the rest, each in list order. An empty query lists Adds then actions.
+export function rankCommands(commands, query = "") {
+	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+	const text = (command) => `${command.label} ${command.keywords ?? ""}`.toLowerCase();
+	const name = (command) => (command.kind === "Add" ? command.id.slice(4).split("/").at(-1).toLowerCase() : command.label.toLowerCase());
+	// "add" is how every Add row reads, so as a word it only asks for Adds; the other words do the matching.
+	const asksAdd = words[0] === "add";
+	const terms = asksAdd ? words.slice(1) : words;
+	const first = terms[0];
+	const tier = (command) => {
+		if (!first) return 2;
+		if (command.kind === "Add" && name(command) === terms.join(" ")) return 0;
+		return name(command).startsWith(first) || command.label.toLowerCase().startsWith(first) ? 1 : 2;
+	};
+	return commands
+		.map((command, index) => ({ command, index }))
+		.filter(({ command }) => (!asksAdd || command.kind === "Add") && terms.every((word) => text(command).includes(word)))
+		.sort((a, b) => (a.command.kind === "Add" ? 0 : 1) - (b.command.kind === "Add" ? 0 : 1) || tier(a.command) - tier(b.command) || a.index - b.index)
+		.map(({ command }) => command);
 }

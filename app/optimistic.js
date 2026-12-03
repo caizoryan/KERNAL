@@ -39,12 +39,20 @@ export function createOptimisticDocument() {
 
 	return {
 		shown: () => shown,
+		base: () => base,
 		pendingCount: () => pending.length,
 
 		// Replaces everything with a Document from the server; pending Transactions and preview are dropped.
 		confirm(document) {
 			confirmed = base = document;
 			pending = [];
+			return reshow();
+		},
+
+		// A merge introduces changes already reduced by the server, so rebase pending edits on its snapshot.
+		sync(document) {
+			confirmed = document;
+			rebuild();
 			return reshow();
 		},
 

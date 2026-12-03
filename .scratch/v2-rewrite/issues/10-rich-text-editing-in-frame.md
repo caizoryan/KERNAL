@@ -4,9 +4,13 @@
 
 **Blocked by:** 07: Component SDK core and 10 anchor components
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `sdk/text-layout.js` is the single source of truth for Canvas, SVG, and caret/selection hit-testing (no duplicate SVG text renderer for overflow)
-- [ ] Double-clicking a selected `core/text` node in a Frame edits inline over the Frame's real render, commits one Transaction on exit, and supports bold/italic/size/leading/colour Run styling from the Inspector
-- [ ] `runs` ↔ `text` synchronization runs through a generic schema `reconcile` hook rather than text-specific code inside `engine/edits`
-- [ ] Typography components port cleanly onto `sdk/text-layout.js` and `sdk/media.js` font loading without `core/ → app/` imports
+- [x] `sdk/text-layout.js` is the single source of truth for Canvas, SVG, and caret/selection hit-testing (no duplicate SVG text renderer for overflow)
+- [x] Double-clicking a selected `core/text` node in a Frame edits inline over the Frame's real render, commits one Transaction on exit, and supports bold/italic/size/leading/colour Run styling from the Inspector
+- [x] `runs` ↔ `text` synchronization runs through a generic schema `reconcile` hook rather than text-specific code inside `engine/edits`
+- [x] Typography components port cleanly onto `sdk/text-layout.js` and `sdk/media.js` font loading without `core/ → app/` imports
+
+## Comments
+
+Canvas, SVG, and caret placement share the baseline layout. Chrome verified double-click editing in a Frame, keyboard bold, font-size styling through the Inspector, a single committed edit, and the resulting rendered text. Typography components use the shared font measurement and layout modules.

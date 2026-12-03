@@ -133,3 +133,22 @@ test("mergeNodes removes edges that would become self-loops", () => {
 	assert.equal(after.edges.k.from.node, "b");
 	assert.ok(!("a" in after.nodes));
 });
+
+test("pasted and duplicated nodes are named like their originals, numbered", () => {
+	const d = deepFreeze({ nodes: { number1: { component: "core/number", x: 0, y: 0, data: {} }, rect3: { component: "core/rect", x: 0, y: 0, data: {} } }, edges: { e: { from: { node: "number1", output: "value" }, to: { node: "rect3", input: "x" } } } });
+	const { ids, transaction } = duplicateNodes(d, ["number1", "rect3"]);
+	assert.deepEqual(ids, ["number2", "rect1"]);
+	const after = applyTransaction(d, transaction);
+	const copied = Object.values(after.edges).find((edge) => edge.to.node === "rect1");
+	assert.equal(copied.from.node, "number2");
+});
+
+test("a duplicate feeds what its original fed (a copied mark shows in the same Frame), unless without connections", () => {
+	const d = deepFreeze({ nodes: { circle1: { component: "core/circle", x: 0, y: 0, data: {}, container: "f" }, f: { component: "core/frame", x: 0, y: 0, data: {} } }, edges: { e: { from: { node: "circle1", output: "marks" }, to: { node: "f", input: "marks" } } } });
+	const { ids, transaction } = duplicateNodes(d, ["circle1"], { dy: 240 });
+	const after = applyTransaction(d, transaction);
+	assert.deepEqual(after.nodes[ids[0]], { component: "core/circle", x: 0, y: 240, data: {} }); // loose, as v1
+	assert.deepEqual(Object.values(after.edges).filter((edge) => edge.to.node === "f").map((edge) => edge.from.node).sort(), ["circle1", ids[0]].sort());
+	const alone = applyTransaction(d, duplicateNodes(d, ["circle1"], { connections: false }).transaction);
+	assert.equal(Object.keys(alone.edges).length, 1);
+});

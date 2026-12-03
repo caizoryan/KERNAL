@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyOperations } from "../../engine/index.js";
 import { deepFreeze } from "../support/freeze.js";
-import { commandList, radialMenu, commandFor } from "../../app/commands.js";
+import { commandList, radialMenu, commandFor, rankCommands } from "../../app/commands.js";
 import { controlFor, inputSource, dataOperations, expressionTransaction, splitColour, joinColour } from "../../app/inspector/controls.js";
 import { referenceItems } from "../../app/inspector/references.js";
 
@@ -28,7 +28,8 @@ test("the command bar lists an Add command per component; shortcuts match modifi
 	assert.equal(press("z", { metaKey: true }), "undo");
 	assert.equal(press("z"), undefined);
 	assert.equal(press("G", { ctrlKey: true, shiftKey: true }), "pull-out");
-	assert.equal(press("g", { ctrlKey: true }), undefined);
+	assert.equal(press("g", { ctrlKey: true }), "group");
+	assert.equal(press("Z", { metaKey: true, shiftKey: true }), "redo");
 	assert.equal(press("Delete"), "delete");
 	assert.equal(press("w"), "wires");
 });
@@ -93,4 +94,14 @@ test("the Outline nests members under their Container, or files nodes by compone
 	assert.deepEqual(shape(outlineItems(d, components, { sort: "name" })), [["a", [["m"]]], ["b"]]);
 	assert.deepEqual(shape(outlineItems(d, components, { group: "component" })), [["group:core/frame", [["a"]]], ["group:core/rect", [["b"], ["m"]]]]);
 	assert.deepEqual(shape(outlineItems(d, components, { group: "none", sort: "component" })), [["a"], ["b"], ["m"]]);
+});
+
+test("the command bar ranks Adds above actions, an exact component name first, and reads 'add' as asking for Adds", () => {
+	const commands = commandList({ "core/rect": {}, "core/frame": {}, "core/group": {}, "core/keyframes": {} });
+	const labels = (query) => rankCommands(commands, query).map((c) => c.label);
+	assert.deepEqual(labels("rect"), ["Add rect"]);
+	assert.deepEqual(labels("fr").slice(0, 4), ["Add frame", "Add keyframes", "Frames only", "Bare Frames"]);
+	assert.deepEqual(labels("add group"), ["Add group"]);
+	assert.deepEqual(labels("undo"), ["Undo"]);
+	assert.equal(rankCommands(commands, "").at(0).kind, "Add");
 });

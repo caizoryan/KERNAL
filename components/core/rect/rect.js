@@ -1,16 +1,26 @@
-// Core rect: one rect mark from its x, y, width, height and style. Each field is data or a wired input.
+// Core rect draws one rounded rectangle and can be moved or resized in a Frame.
+
+import { boxTransform, inputsOf, strokeStyle } from "@lp/sdk/schema.js";
+import { boxHandle } from "@lp/sdk/handles.js";
+
+export const icon = "./rect.svg";
 export const schema = {
-	x: { kind: "number", default: 50, group: "Transform" },
-	y: { kind: "number", default: 50, group: "Transform" },
-	width: { kind: "number", default: 100, group: "Transform", min: 0 },
-	height: { kind: "number", default: 100, group: "Transform", min: 0 },
+	...boxTransform(),
 	cornerRadius: { kind: "number", default: 0, min: 0, group: "Style" },
-	fill: { kind: "colour", default: "#d46883", group: "Style" },
-	stroke: { kind: "colour", default: null, group: "Style" },
-	strokeWeight: { kind: "number", default: 1, group: "Style", min: 0 },
+	...strokeStyle({ fill: "#d46883", stroke: null }),
 };
+export const inputs = inputsOf(schema);
 export const outputs = { marks: { kind: "marks" } };
-export const transform = (inputs, data) => {
-	const { x, y, width, height, cornerRadius, fill, stroke, strokeWeight } = { ...data, ...inputs };
-	return { marks: [{ type: "rect", x, y, width, height, cornerRadius, fill, stroke, strokeWeight }] };
-};
+export const transform = (inputs, data) => ({ marks: [{ type: "rect", ...data, ...inputs }] });
+export const handle = (inputs, data) => boxHandle({ ...data, ...inputs });
+
+export const displayHeight = 42;
+export function display({ outputs, paintMarks, track }) {
+	const canvas = document.createElement("canvas");
+	canvas.className = "node-rect-preview";
+	track(() => {
+		const mark = outputs().marks?.[0];
+		if (mark) paintMarks(canvas, [{ ...mark, x: 6, y: 3, width: 36, height: 26 }], { width: 48, height: 32, scale: Math.max(1, devicePixelRatio) });
+	});
+	return canvas;
+}

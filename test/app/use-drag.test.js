@@ -32,10 +32,10 @@ test("past the threshold it captures the pointer, reports live moves as distance
 	useDrag(s.el, s.down, { threshold: 3, onMove: ({ dx, dy }) => moves.push([dx, dy]), onEnd: (sample, info) => ends.push([sample.dx, sample.dy, info]) });
 	s.fire("pointermove", { clientX: 20, clientY: 10 });
 	s.fire("pointermove", { clientX: 30, clientY: 25 });
-	s.fire("pointerup", { clientX: 30, clientY: 25 });
+	s.fire("pointerup", { clientX: 32, clientY: 26 });
 	s.fire("pointerup", { clientX: 99, clientY: 99 });
 	assert.deepEqual(moves, [[10, 0], [20, 15]]);
-	assert.deepEqual(ends, [[20, 15, { moved: true, canceled: false }]]);
+	assert.deepEqual(ends, [[22, 16, { moved: true, canceled: false }]]);
 	assert.deepEqual(s.captured, [1]);
 });
 

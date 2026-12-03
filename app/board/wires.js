@@ -6,6 +6,7 @@ import h from "solid-js/h";
 import { el } from "../ui/el.js";
 import { createMemo, createRenderEffect, For } from "solid-js";
 import { expressionReferences, isExpressionSource, isStub } from "../../engine/index.js";
+import { handlesEnabled, isMarksEdge, offersHandles } from "../../engine/handles.js";
 import { edgePath } from "./routes.js";
 import { edgeShape } from "../edge-shape.js";
 
@@ -31,7 +32,10 @@ export function edgeLines(document, components, layout, index) {
 		if (!box) continue;
 		const from = box.outputs.find((port) => port.name === edge.from.output) ?? rightMiddle(box);
 		const stub = isStub(document, components, edge, index);
-		lines.push({ key: id, id, kind: stub ? "stub" : "wire", from, to: stub ? { x: from.x + STUB, y: from.y } : target, ends: [edge.from.node, edge.to.node], muted });
+		const source = components[document.nodes[edge.from.node]?.component];
+		const marks = isMarksEdge(edge, source, components[document.nodes[edge.to.node]?.component]);
+		const handles = offersHandles(source) ? handlesEnabled(edge, marks) : undefined;
+		lines.push({ key: id, id, kind: stub ? "stub" : "wire", from, to: stub ? { x: from.x + STUB, y: from.y } : target, ends: [edge.from.node, edge.to.node], muted, marks, handles });
 	}
 	return lines;
 }
@@ -57,6 +61,10 @@ export function WireLayer({ lines, selected, dimmed, related, hidden }) {
 		h(For, { each: keys }, (key) => {
 			const line = () => byKey().get(key) ?? { kind: "wire", from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, ends: [] };
 			const path = el("path.edge-line", { "marker-start": "url(#edge-x)", "marker-end": () => (line().kind === "stub" ? null : "url(#edge-arrow)") });
+			const toggle = el("rect.edge-handles", {
+				width: 9, height: 9, rx: 2, "data-handle-edge": () => line().id,
+				"data-handles": () => String(line().handles), "data-marks": () => String(line().marks),
+			}, h("title", () => line().handles ? "Mute Handles" : "Enable Handles"));
 			const dot = el("circle.edge-mute", { r: 5, "data-mute-edge": () => line().id });
 			createRenderEffect(() => {
 				const d = pathOf(line());
@@ -64,13 +72,17 @@ export function WireLayer({ lines, selected, dimmed, related, hidden }) {
 				const at = path.getTotalLength?.() ? path.getPointAtLength(path.getTotalLength() * MUTE_AT) : line().to;
 				dot.setAttribute("cx", at.x);
 				dot.setAttribute("cy", at.y);
+				const square = path.getTotalLength?.() ? path.getPointAtLength(path.getTotalLength() * 0.67) : line().from;
+				toggle.setAttribute("x", square.x - 4.5);
+				toggle.setAttribute("y", square.y - 4.5);
 			});
 			return el(
 				"g.edge",
 				{ classList: () => ({ [line().kind]: true, selected: selected(line().id), related: related(line()), dim: dimmed(line()), muted: line().muted }) },
 				path,
 				h("path.edge-hit", { d: () => pathOf(line()), "data-edge-id": () => line().id }),
-				line().kind === "wire" ? dot : null,
+				() => line().kind === "wire" ? dot : null,
+				() => line().handles !== undefined ? toggle : null,
 			);
 		}),
 	);

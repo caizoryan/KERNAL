@@ -4,9 +4,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Prebuilt zero-build `@ui-sdk/web` browser bundle (`web.js`, `web.css`, chunks) is vendored alongside Solid and ProseMirror modules with an import map exposing `@lp/sdk/*`, `@lp/engine/*`, and `@ui-sdk/web`
-- [ ] Unified D1 schema migration applies cleanly in local mode (`wrangler dev`) and defines accounts, sessions, API keys, documents, roles, and trust without any `DocumentIndex` or `AccountSync` DO bindings
-- [ ] Legacy dead directories (`documents/`, pre-rewrite `room/`, `worker/`, `core/`, `app/`) are cleared from the active `rewrite` layout while `fonts/`, `docs/`, and `.scratch/v2-rewrite/` remain intact
-- [ ] `npm start` boots the Worker cleanly and serves an HTML shell that renders a `@ui-sdk/web` custom element and Solid `h()` mount without console or MIME errors
+- [x] Prebuilt zero-build `@ui-sdk/web` browser bundle (`web.js`, `web.css`, chunks) is vendored alongside Solid and ProseMirror modules with an import map exposing `@lp/sdk/*`, `@lp/engine/*`, and `@ui-sdk/web`
+- [x] Unified D1 schema migration applies cleanly in local mode (`wrangler dev`) and defines accounts, sessions, API keys, documents, roles, and trust without any `DocumentIndex` or `AccountSync` DO bindings
+- [x] Legacy dead directories (`documents/`, pre-rewrite `room/`, `worker/`, `core/`, `app/`) are cleared from the active `rewrite` layout while `fonts/`, `docs/`, and `.scratch/v2-rewrite/` remain intact
+- [x] `npm start` boots the Worker cleanly and serves an HTML shell that renders a `@ui-sdk/web` custom element and Solid `h()` mount without console or MIME errors
+
+## Comments
+
+Verified from a fresh archive of `f4b283d` with an isolated local state directory and port 4392. Startup applied `0001_init.sql`; the persisted D1 database contains all eight required tables. Wrangler exposed `DOCUMENT`, `LIBRARY`, D1, and the R2 buckets. The active `app/` contains the replacement browser implementation.
+
+Chrome mounted the Documents heading, registered `ui-toast-region`, loaded the vendored JS and CSS with the expected MIME types, and imported ProseMirror's `Schema`. Added the shell favicon to remove Chrome's implicit `/favicon.ico` 404. The browser smoke check passed with zero console errors after the change.

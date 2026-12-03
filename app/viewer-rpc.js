@@ -5,6 +5,7 @@
 import { renderSVG } from "./renderers/svg.js";
 import { exportRaster } from "./renderers/canvas.js";
 import { FRAME, framePicture } from "./frame.js";
+import { screenshotView } from "./screenshot.js";
 
 const MAX_DPI = 600;
 
@@ -33,7 +34,12 @@ export function createViewerHandler({ evaluation, document }) {
 	};
 	return async ({ method, params = {} }) => {
 		if (method === "getOutputs") return { outputs: plain(params.node === undefined ? evaluation()?.outputs : Object.hasOwn(evaluation()?.outputs ?? {}, params.node) ? evaluation().outputs[params.node] : undefined) };
-		if (method === "screenshot") return png(pictureOf(params.frame), 72, "image/png");
+		if (method === "screenshot") {
+			if (params.target !== "view") return png(pictureOf(params.frame), 72, "image/png");
+			const blob = await screenshotView();
+			if (!blob) throw new Error("the browser could not encode the screenshot");
+			return { format: "png", base64: await base64Of(blob) };
+		}
 		if (method === "exportFrame") {
 			const picture = pictureOf(params.frame);
 			if (params.format === "svg") return { format: "svg", text: renderSVG(picture.marks, picture) };

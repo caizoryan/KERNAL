@@ -117,3 +117,19 @@ test("dropIntoContainer adds a Stub per node, moving a member re-wires it, pullO
 	assert.equal(out.nodes.a.container, undefined);
 	assert.deepEqual(out.edges, {});
 });
+
+test("groupNodes: members are wired into the group, and a Frame they all fed is fed by the group in their place", () => {
+	const marks = { inputs: { marks: { kind: "marks", collect: true } }, outputs: { marks: { kind: "marks" } } };
+	const specs = { "core/group": { container: "marks", ...marks }, "core/frame": { container: "marks", ...marks }, "t/shape": { outputs: { marks: { kind: "marks" } } } };
+	const wire = (from, order) => ({ from: { node: from, output: "marks" }, to: { node: "f", input: "marks" }, order });
+	const d = doc({ f: n("core/frame"), a: n("t/shape"), b: n("t/shape"), c: n("t/shape") }, { e1: wire("b", "a"), e2: wire("a", "b"), e3: wire("c", "c") });
+	const ids = ["g-edge"].concat(["s1", "s2"]);
+	const alloc = () => ids.shift();
+	const grouped = E.applyTransaction(d, E.groupNodes(d, specs, ["a", "b"], { id: "grp", alloc }));
+	assert.equal(grouped.nodes.a.container, "grp");
+	assert.deepEqual(Object.keys(grouped.edges).sort(), ["e3", "g-edge", "s1", "s2"]);
+	assert.deepEqual(grouped.edges["g-edge"], { from: { node: "grp", output: "marks" }, to: { node: "f", input: "marks" }, order: "a" }); // b's place
+	// the members keep the order they stacked in the Frame: b, then a
+	const into = E.orderedEdges(grouped.edges).filter(([, edge]) => edge.to.node === "grp").map(([, edge]) => edge.from.node);
+	assert.deepEqual(into, ["b", "a"]);
+});

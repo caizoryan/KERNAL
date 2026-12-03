@@ -7,13 +7,14 @@ import { createSignal } from "solid-js";
 export function createClock({ frame = requestAnimationFrame } = {}) {
 	const [time, setTime] = createSignal(0);
 	const [playing, setPlaying] = createSignal(false);
+	let generation = 0;
 	let previous = null; // the timestamp of the last played frame
 
-	function tick(timestamp) {
-		if (!playing()) return;
+	function tick(timestamp, active) {
+		if (!playing() || active !== generation) return;
 		if (previous !== null) setTime(time() + (timestamp - previous) / 1000);
 		previous = timestamp;
-		frame(tick);
+		frame((timestamp) => tick(timestamp, active));
 	}
 
 	return {
@@ -22,11 +23,16 @@ export function createClock({ frame = requestAnimationFrame } = {}) {
 		play() {
 			if (playing()) return;
 			previous = null;
+			const active = ++generation;
 			setPlaying(true);
-			frame(tick);
+			frame((timestamp) => tick(timestamp, active));
 		},
 		pause: () => setPlaying(false),
-		seek: (seconds) => setTime(Math.max(0, seconds)),
+		step(seconds = 1 / 60) {
+			setPlaying(false);
+			setTime((value) => Math.max(0, value + seconds));
+		},
+		seek: (seconds) => Number.isFinite(seconds) && setTime(Math.max(0, seconds)),
 	};
 }
 

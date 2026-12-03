@@ -5,11 +5,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { root, wranglerDev } from "../support/wrangler-dev.js";
+import { authFixture, sessionCookie } from "../support/auth.js";
 
 let state, server, documentId;
 const accounts = { ann: "ann-session", bob: "bob-session", cat: "cat-session", dan: "dan-session" };
 const d1 = (sql) => execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--local", "--persist-to", state, "--command", sql], { cwd: root, stdio: "ignore" });
-const as = (name) => ({ cookie: `better-auth.session_token=${accounts[name]}.signature` });
+const as = (name) => ({ cookie: sessionCookie(accounts[name]) });
 const api = (name, path, body, method = body ? "POST" : "GET") => fetch(`${server.url}${path}`, { method, headers: { ...as(name), "content-type": "application/json" }, body: body && JSON.stringify(body) });
 
 // A tab: a WebSocket that keeps what it received.
@@ -39,10 +40,10 @@ async function tab(name, viewer, id = documentId) {
 before(async () => {
 	state = mkdtempSync(join(tmpdir(), "lp-document-"));
 	execFileSync("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", state], { cwd: root, stdio: "ignore" });
-	const users = Object.keys(accounts).map((name) => `insert into "user" (id, name, email, emailVerified, createdAt, updatedAt, username) values ('${name}', '${name}', '${name}@x', 1, 'now', 'now', '${name}');`).join(" ");
-	const sessions = Object.entries(accounts).map(([name, token]) => `insert into session values ('s-${name}', '2999-01-01T00:00:00.000Z', '${token}', 'now', 'now', null, null, '${name}');`).join(" ");
+	const users = Object.keys(accounts).map((name) => `insert into "user" (id, name, email, emailVerified, createdAt, updatedAt, username) values ('${name}', '${name}', '${name}@x', 1, '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', '${name}');`).join(" ");
+	const sessions = Object.entries(accounts).map(([name, token]) => `insert into session values ('s-${name}', '2999-01-01T00:00:00.000Z', '${token}', '2025-01-01T00:00:00.000Z', '2025-01-01T00:00:00.000Z', null, null, '${name}');`).join(" ");
 	d1(users + sessions);
-	server = await wranglerDev(state, { vars: { MODE: "cloud" } });
+	server = await wranglerDev(state, { vars: authFixture });
 	documentId = (await (await api("ann", "/api/documents", { name: "Test" })).json()).id;
 	d1(`insert into roles values ('${documentId}', 'bob', 'edit', 'ann', 'now'); insert into roles values ('${documentId}', 'dan', 'view', 'ann', 'now');`);
 });
@@ -179,9 +180,10 @@ test("commits update the Document's updated time in the list", async () => {
 test("the Document survives a restart, through compaction and a change larger than one chunk", async () => {
 	for (let i = 0; i < 55; i++) await api("ann", `/api/documents/${documentId}/transactions`, add(`m${i}`));
 	const big = { component: "t/big", x: 0, y: 0, data: { text: "x".repeat(2_500_000) } };
-	assert.equal((await api("ann", `/api/documents/${documentId}/transactions`, { name: "big", operations: [{ type: "insert", path: ["nodes", "big"], value: big }] })).status, 200);
+	const saved = await api("ann", `/api/documents/${documentId}/transactions`, { name: "big", operations: [{ type: "insert", path: ["nodes", "big"], value: big }] });
+	assert.equal(saved.status, 200, saved.ok ? undefined : await saved.text());
 	await server.stop();
-	server = await wranglerDev(state, { vars: { MODE: "cloud" } });
+	server = await wranglerDev(state, { vars: authFixture });
 	const ann = await tab("ann", "after-restart");
 	const { document, position } = await ann.next("document");
 	assert.equal(Object.keys(document.nodes).filter((id) => id.startsWith("m")).length, 55);

@@ -19,6 +19,7 @@ const PATHS = {
 	"toggle-inspector": "M4 5h16v14H4zM14 5v14",
 	"toggle-outline": "M4 5h16v14H4zM9 5v14",
 	"reset-view": "M4 12a8 8 0 1 0 3-6.2M4 4v5h5",
+	camera: "M3 7h5l2-3h4l2 3h5v13H3zM12 9a4 4 0 1 0 .01 0",
 	add: "M12 5v14M5 12h14",
 	Edit: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
 	Modes: "M4 6h16M4 12h16M4 18h16",

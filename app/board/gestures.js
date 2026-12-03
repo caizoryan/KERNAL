@@ -3,11 +3,14 @@
 
 import { containerIndex, dropIntoContainer, pullOutOfContainer, withEdgeOrder, replaceInputEdges, idAllocator, applyOperations, insert, set } from "../../engine/index.js";
 
+import { componentInput } from "../../engine/handles.js";
+
 // A client point as Board coordinates, given the surface's top-left (`origin`) and the View state's pan and zoom.
 export const toBoard = (view, origin, point) => ({ x: (point.x - origin.x - view.pan.x) / view.zoom, y: (point.y - origin.y - view.pan.y) / view.zoom });
 
-// The zoom after a wheel turn of `deltaY` px: smooth, and the same step back as forward.
-export const wheelZoom = (zoom, deltaY) => zoom * Math.exp(-deltaY * 0.01);
+// The zoom after a wheel turn of `deltaY` px: smooth, and the same step back as forward. A mouse wheel notch reports ±100 and a
+// pinch a few, so the delta is capped to keep a notch to a small step (v1's).
+export const wheelZoom = (zoom, deltaY) => zoom * Math.exp(-Math.max(-10, Math.min(10, deltaY)) * 0.01);
 
 // The rectangle between two points, whichever way it was dragged.
 export const rectBetween = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
@@ -18,11 +21,14 @@ export const contains = (rect, point) => point.x >= rect.x && point.x <= rect.x 
 // The ids of the boxes a marquee touches (a box need only overlap it, as in v1).
 export const marqueeHits = (rect, layout) => Object.keys(layout).filter((id) => overlaps(rect, layout[id]));
 
-// The box of a Container and everything in it: its own card and each descendant's, with padding.
+// The strip along a Container box's top that names it (v1's CONTAINER_HEADER): the box reaches this far above its cards.
+export const CONTAINER_HEADER = 64;
+
+// The box of a Container and everything in it: its own card and each descendant's, with padding, and room for the header on top.
 export function containerBox(id, layout, index, pad = 16) {
 	const boxes = [layout[id], ...index.descendantsOf(id).map((member) => layout[member])].filter(Boolean);
 	const x = Math.min(...boxes.map((b) => b.x)) - pad;
-	const y = Math.min(...boxes.map((b) => b.y)) - pad;
+	const y = Math.min(...boxes.map((b) => b.y)) - pad - CONTAINER_HEADER;
 	return { x, y, width: Math.max(...boxes.map((b) => b.x + b.width)) + pad - x, height: Math.max(...boxes.map((b) => b.y + b.height)) + pad - y };
 }
 
@@ -86,11 +92,49 @@ export function dragTransaction(document, components, ids, { dx, dy }, target, l
 // Connects an output to an input as a Wire: an input that collects adds one more, any other has its edges replaced.
 export function connectTransaction(document, components, from, to, alloc = idAllocator(document.edges)) {
 	if (from.node === to.node) throw new Error("a node can't be wired to itself");
-	const collects = components[document.nodes[to.node]?.component]?.schema?.[to.name]?.collect;
+	const collects = componentInput(components[document.nodes[to.node]?.component], to.name)?.collect;
 	const target = { node: to.node, input: to.name };
 	const source = { node: from.node, output: from.name };
 	const same = (edge) => edge.to.node === target.node && edge.to.input === target.input && edge.from?.node === source.node && edge.from.output === source.output;
 	if (Object.values(document.edges).some(same)) return { name: "connect", operations: [] };
 	if (!collects) return replaceInputEdges(document, target, source, { id: alloc("edge-") });
 	return { name: "connect", operations: withEdgeOrder(document, [insert(["edges", alloc("edge-")], { from: source, to: target })]) };
+}
+
+// The output of `spec` (a component module or manifest) of `kind`: the one named like the kind, else the first.
+const portOfKind = (ports = {}, kind) => (ports[kind]?.kind === kind ? kind : Object.keys(ports).find((name) => ports[name]?.kind === kind) ?? null);
+
+// Where a node added into a Frame goes (v1's frameSourcePlacement): under the lowest of the Frame's sources, else to its left.
+// `sources` are the boxes ({ x, y, height }) of the nodes already wired into it.
+export function frameSourcePlacement(frame, sources, { width = 180, lead = 120, gap = 30 } = {}) {
+	if (!sources.length) return { x: frame.x - width - lead, y: frame.y };
+	const lowest = sources.reduce((low, source) => (source.y + source.height > low.y + low.height ? source : low));
+	return { x: lowest.x, y: lowest.y + lowest.height + gap };
+}
+
+// Adds node `id` of component `name` and wires its marks into `frame`'s marks, so the Frame draws it (and its Handle travels
+// along, ADR 0028). `specs` maps component names to modules or manifests, the new one included. Null when either side has no
+// marks port. `operations` are the ones that add the node; the wire is worked out against the Document after them.
+export function addIntoFrameTransaction(document, specs, frame, { id, name, operations }) {
+	const out = portOfKind(specs[name]?.outputs, "marks");
+	const into = portOfKind(specs[document.nodes[frame]?.component]?.inputs, "marks");
+	if (!out || !into) return null;
+	const after = applyOperations(document, operations).document;
+	const wire = connectTransaction(after, specs, { node: id, name: out }, { node: frame, name: into });
+	return { name: `add ${name.split("/").at(-1)} into ${frame}`, operations: [...operations, ...wire.operations] };
+}
+
+// The box a resize handle drag gives (v1's resizedNode): `start` is the box at the press ({ x, y, width, height }), `direction`
+// one of n, ne, e, se, s, sw, w, nw, (dx, dy) the drag in Board units. A west or north edge moves the box's corner too.
+export function resizedBounds(start, direction, dx, dy, least = { width: 120, height: 60 }) {
+	const bounds = {};
+	if (/[ew]/.test(direction)) {
+		bounds.width = Math.round(Math.max(least.width, start.width + (direction.includes("w") ? -dx : dx)));
+		if (direction.includes("w")) bounds.x = Math.round(start.x + start.width - bounds.width);
+	}
+	if (/[ns]/.test(direction)) {
+		bounds.height = Math.round(Math.max(least.height, start.height + (direction.includes("n") ? -dy : dy)));
+		if (direction.includes("n")) bounds.y = Math.round(start.y + start.height - bounds.height);
+	}
+	return bounds;
 }

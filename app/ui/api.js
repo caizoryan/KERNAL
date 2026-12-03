@@ -1,9 +1,11 @@
 // The one fetch wrapper for the app's JSON API: a failed call throws an Error carrying the server's message.
 
 export async function api(path, { method, body } = {}) {
-	const response = await fetch(path, { method: method ?? (body === undefined ? "GET" : "POST"), headers: body === undefined ? {} : { "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+	const blob = body instanceof Blob;
+	const headers = body === undefined ? {} : { "content-type": blob ? body.type : "application/json" };
+	const response = await fetch(path, { method: method ?? (body === undefined ? "GET" : "POST"), headers, body: blob ? body : JSON.stringify(body) });
 	const data = await response.json().catch(() => ({}));
-	if (!response.ok) throw Object.assign(new Error(data.error ?? `${response.status} ${response.statusText}`), { status: response.status });
+	if (!response.ok) throw Object.assign(new Error(data.error ?? data.message ?? `${response.status} ${response.statusText}`), { status: response.status });
 	return data;
 }
 

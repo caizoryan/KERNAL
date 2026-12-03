@@ -1,0 +1,31 @@
+/* The account and document pages use the Board's color and spacing tokens. */
+.page { box-sizing: border-box; max-width: 1080px; min-height: 100%; padding: 24px 24px 64px; margin: auto; }
+.page-header, .page-header nav, .page-actions, .doc-tabs { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.page-header { justify-content: space-between; padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1px solid var(--line); }
+.page a { color: var(--ink); }
+.page-header a, .doc-tabs a { padding: 4px; text-decoration: none; }
+.page-header a:is(:hover,[aria-current]), .doc-tabs a:is(:hover,[aria-current]) { text-decoration: underline; text-underline-offset: 4px; }
+.page-home { font-weight: 600; }
+.page h2 { margin-top: 28px; }
+.page-muted { color: var(--muted); }
+.page-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 10px 0; }
+.page-form .field, .page-list small { display: block; }
+.page-form .field span { display: block; margin-bottom: 4px; }
+.page-form input { min-width: 16ch; }
+.document-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,240px),1fr)); gap: 14px; }
+.document-card { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.document-card-link { display: grid; gap: 6px; padding-bottom: 10px; text-decoration: none; }
+.document-card-link:hover strong { text-decoration: underline; }
+.document-thumbnail { display: grid; place-items: center; aspect-ratio: 2 / 1; background: var(--background); border-radius: 6px; overflow: hidden; }
+.document-thumbnail img { width: 100%; height: 100%; object-fit: contain; }
+.page-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.page-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.key-result { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.key-result code { display: block; overflow-wrap: anywhere; margin-bottom: 8px; user-select: all; }
+.manual { max-width: 76ch; margin-top: 24px; }
+.manual pre { overflow: auto; padding: 10px; border: 1px solid var(--line); }
+.manual td, .manual th { padding: 6px; border: 1px solid var(--line); text-align: left; }
+.account-chrome { display: flex; align-items: center; gap: 4px; }
+.account-chrome .tool { color: inherit; text-decoration: none; }
+.share-dialog { min-width: min(480px, 90vw); }
+.sign-in-methods > ui-button > button { margin-right: 8px; }

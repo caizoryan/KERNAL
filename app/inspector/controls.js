@@ -11,6 +11,8 @@ export function controlFor(spec = {}) {
 	switch (spec.kind) {
 		case "number":
 			return Number.isFinite(spec.min) && Number.isFinite(spec.max) ? "slider" : "number";
+		case "names":
+			return "names";
 		case "string":
 			return "text";
 		case "colour":

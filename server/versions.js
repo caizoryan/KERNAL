@@ -31,9 +31,9 @@ export async function sha256(content) {
 
 // { path: content } → { path: hash }, in path order.
 export async function hashFiles(files) {
-	const hashes = {};
-	for (const path of Object.keys(files).sort()) hashes[path] = await sha256(files[path]);
-	return hashes;
+	const hashes = [];
+	for (const path of Object.keys(files).sort()) hashes.push([path, await sha256(files[path])]);
+	return Object.fromEntries(hashes);
 }
 
 export const idOfHashes = (name, hashes) => sha256(JSON.stringify([name, Object.keys(hashes).sort().map((path) => [path, hashes[path]])]));
@@ -77,7 +77,7 @@ export function createVersions(bucket) {
 
 	// Stores `files` ({ path: text or bytes }) as a version of `name` ("owner/name") with `manifest`, and returns its record.
 	// Files already held are not written again, and a version already held is returned as it was recorded.
-	async function publish({ name, files, manifest, parent = null }) {
+	async function publish({ name, files, manifest, parent = null, created = new Date().toISOString() }) {
 		if (typeof name !== "string" || !NAME.test(name)) throw new Error(`bad component name "${name}": expected owner/name`);
 		checkFiles(files);
 		checkManifest(manifest);
@@ -90,7 +90,7 @@ export function createVersions(bucket) {
 			return existing;
 		}
 		for (const [path, hash] of Object.entries(hashes)) if ((await bucket.head(`files/${hash}`)) === null) await bucket.put(`files/${hash}`, bytesOf(files[path]));
-		const record = { id, name, parent, files: hashes, manifest, created: new Date().toISOString() };
+		const record = { id, name, parent, files: hashes, manifest, created };
 		await bucket.put(`versions/${id}`, JSON.stringify(record));
 		if (parent) await bucket.put(`children/${parent}/${id}`, "");
 		seen.set(id, record);
@@ -109,6 +109,20 @@ export function createVersions(bucket) {
 			queue = children;
 		}
 		return Promise.all(found.map(get));
+	}
+
+	async function byOwner(owner) {
+		const found = [];
+		let cursor;
+		do {
+			const page = await bucket.list({ prefix: "versions/", cursor });
+			for (const { key } of page.objects) {
+				const record = await get(key.slice("versions/".length));
+				if (record?.name.split("/")[0] === owner) found.push(record);
+			}
+			cursor = page.truncated ? page.cursor : undefined;
+		} while (cursor);
+		return found;
 	}
 
 	const coreHeads = async () => (await json("heads/core"))?.latest ?? {};
@@ -134,5 +148,5 @@ export function createVersions(bucket) {
 		return ids;
 	}
 
-	return { get, file, publish, descendants, publishCore, coreHeads };
+	return { get, file, publish, descendants, publishCore, coreHeads, byOwner };
 }

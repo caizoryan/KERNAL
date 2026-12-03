@@ -3,6 +3,8 @@
 // build script, a browser publishing a Draft) takes it with `manifestOf`; the server checks it
 // with `checkManifest` and never parses component code.
 
+import { offersHandles } from "./handles.js";
+
 const MAX_MANIFEST = 64_000; // characters of JSON
 const isPlain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -13,7 +15,7 @@ export function manifestOf(module) {
 		schema: module.schema ?? {},
 		inputs: module.inputs ?? {},
 		outputs: module.outputs ?? {},
-		handles: Boolean(module.handles),
+		handles: offersHandles(module),
 		time: Boolean(module.time),
 	};
 }

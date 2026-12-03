@@ -40,7 +40,11 @@ export function useDrag(el, down, { threshold = 3, onStart, onMove, onEnd }) {
 		if (moved && !canceled) swallowNextClick(doc);
 		onEnd?.(last, { moved, canceled });
 	};
-	const up = (event) => event.pointerId === down.pointerId && finish(false);
+	const up = (event) => {
+		if (event.pointerId !== down.pointerId) return;
+		last = { x: event.clientX, y: event.clientY, dx: event.clientX - down.clientX, dy: event.clientY - down.clientY, event };
+		finish(false);
+	};
 	const cancel = (event) => event.pointerId === down.pointerId && finish(true);
 	const lost = (event) => event.pointerId === down.pointerId && moved && finish(true);
 	const escape = (event) => {
@@ -50,6 +54,7 @@ export function useDrag(el, down, { threshold = 3, onStart, onMove, onEnd }) {
 		finish(true);
 	};
 	function stop() {
+		if (done) return;
 		done = true;
 		active = false;
 		el.removeEventListener?.("lostpointercapture", lost);

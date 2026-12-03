@@ -5,6 +5,7 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import "./core-imports.js";
 import { manifestOf } from "../engine/component-manifest.js";
 
 const TEXT = /\.(js|svg|json|css|glsl|md|txt)$/;

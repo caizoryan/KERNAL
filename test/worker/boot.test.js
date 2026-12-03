@@ -48,9 +48,11 @@ test("/api/bootstrap gives the account, trust, Core's offers and the Document li
 	assert.deepEqual(boot.account, { id: "local", name: "local" });
 	assert.deepEqual(boot.trusted, []);
 	assert.deepEqual(boot.documents.map((doc) => doc.id), [id]);
-	assert.deepEqual(Object.keys(boot.core).sort(), ["core/frame", "core/number", "core/rect"]);
+	for (const name of ["circle", "frame", "group", "map", "number", "path", "rect", "shader", "slider", "text"]) {
+		assert.match(boot.core[`core/${name}`]?.version ?? "", /^[0-9a-f]{64}$/);
+	}
 	assert.match(boot.core["core/rect"].version, /^[0-9a-f]{64}$/);
-	assert.deepEqual(Object.keys(boot.core["core/rect"].manifest.schema), ["x", "y", "width", "height", "cornerRadius", "fill", "stroke", "strokeWeight"]);
+	assert.deepEqual(Object.keys(boot.core["core/rect"].manifest.schema).sort(), ["cornerRadius", "fill", "height", "stroke", "strokeWeight", "width", "x", "y"]);
 	assert.equal((await (await fetch(`${server.url}/versions/${boot.core["core/rect"].version}/rect.js`)).text()).includes("export const transform"), true);
 });
 

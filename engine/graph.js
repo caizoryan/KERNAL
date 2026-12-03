@@ -15,8 +15,8 @@ const NO_COMPONENTS = Object.freeze({});
 //   cyclic:     Set of node ids on a dependency cycle (reported, never evaluated)
 //   timedNodes: node ids whose component declares `time`
 //   brokenByNode: { [node]: [{ edge, input, reason, message }] } for what is knowable from topology
-//   subgraphs:  Map<id, CompiledGraph> (hook for Functions; empty for now)
-export function compileGraph(document, components = NO_COMPONENTS) {
+//   subgraphs:  Map<entry id, CompiledGraph> for reusable Function bodies
+export function compileGraph(document, components = NO_COMPONENTS, subgraph = false) {
 	const nodes = document.nodes ?? {};
 	const ids = Object.keys(nodes);
 	const incoming = new Map();
@@ -49,7 +49,45 @@ export function compileGraph(document, components = NO_COMPONENTS) {
 
 	const { cyclic, topoOrder } = order(ids, deps);
 	const timedNodes = ids.filter((id) => components[nodes[id].component]?.time);
-	return { incoming, outgoing, topoOrder, cyclic, timedNodes, brokenByNode, subgraphs: new Map(), components };
+	const compiled = { incoming, outgoing, topoOrder, cyclic, timedNodes, brokenByNode, subgraphs: new Map(), components };
+	if (!subgraph) for (const entry of ids.filter((id) => components[nodes[id].component]?.relation === "function-entry")) {
+		const body = new Set([entry]);
+		const queue = [entry];
+		let returned;
+		while (queue.length) for (const edge of outgoing.get(queue.shift()) ?? []) {
+			const next = edge.edge.to.node;
+			if (body.has(next)) continue;
+			body.add(next);
+			if (components[nodes[next].component]?.relation === "function-return") returned ??= next;
+			else queue.push(next);
+		}
+		// Include upstream dependencies, including sources outside the body.
+		const all = new Set(body);
+		const pending = [...body];
+		while (pending.length) for (const edge of incoming.get(pending.shift()) ?? []) for (const source of edge.sources) {
+			if (!all.has(source) && nodes[source]) { all.add(source); pending.push(source); }
+		}
+		const subset = { nodes: Object.fromEntries([...all].map((id) => [id, nodes[id]])), edges: Object.fromEntries(Object.entries(document.edges ?? {}).filter(([, edge]) => all.has(edge.to?.node))) };
+		const graph = compileGraph(subset, components, true);
+		graph.entry = entry;
+		graph.return = returned;
+		graph.body = body;
+		graph.returns = new Map();
+		for (const target of ids.filter((id) => components[nodes[id].component]?.relation === "function-return" && id !== returned)) {
+			const members = new Set([entry, target]);
+			const todo = [target];
+			while (todo.length) for (const edge of incoming.get(todo.shift()) ?? []) for (const source of edge.sources) {
+				if (!members.has(source) && nodes[source]) { members.add(source); todo.push(source); }
+			}
+			const subset = { nodes: Object.fromEntries([...members].map((id) => [id, nodes[id]])), edges: Object.fromEntries(Object.entries(document.edges ?? {}).filter(([, edge]) => members.has(edge.to?.node))) };
+			const alternative = compileGraph(subset, components, true);
+			alternative.entry = entry;
+			alternative.return = target;
+			graph.returns.set(target, alternative);
+		}
+		compiled.subgraphs.set(entry, graph);
+	}
+	return compiled;
 }
 
 export const incomingOf = (compiled, node) => compiled.incoming.get(node) ?? EMPTY;
@@ -101,7 +139,7 @@ function reaches(from, target, deps, within) {
 const sameEdge = (a, b) =>
 	a === b ||
 	(a.from?.node === b.from?.node && a.from?.output === b.from?.output && a.from?.expression === b.from?.expression &&
-		a.to?.node === b.to?.node && a.to?.input === b.to?.input && a.order === b.order && !!a.muted === !!b.muted);
+		a.to?.node === b.to?.node && a.to?.input === b.to?.input && a.order === b.order && a.handles === b.handles && !!a.muted === !!b.muted);
 
 // Whether a compiled graph for `prev` is out of date for `next`: nodes added, removed or given another
 // component, edges added/removed/rewired/reordered/muted, or the component set replaced. Data edits,

@@ -131,3 +131,25 @@ test("Transactions that would break the shape of the Document are refused", () =
 	engine.commit({ name: "wire", operations: [insert(["edges", "e"], { from: { expression: "1" }, to: { node: "b", input: "v" } })] }, "ann");
 	assert.deepEqual(Object.keys(engine.document()).sort(), ["edges", "nodes"]);
 });
+
+test("redo puts back an Account's latest undo, can itself be undone, and a fresh Transaction clears it", () => {
+	const engine = createDocumentEngine({ initial: seed });
+	engine.commit(move("a", "x", 10), "ann");
+	engine.commit(move("a", "x", 20), "ann");
+	engine.undo("ann");
+	engine.undo("ann");
+	assert.throws(() => engine.redo("bob"), /nothing to redo/); // redo is per Account
+	const entry = engine.redo("ann");
+	assert.equal(entry.name, "move a");
+	assert.equal(engine.document().nodes.a.x, 10);
+	engine.redo("ann");
+	assert.equal(engine.document().nodes.a.x, 20);
+	assert.throws(() => engine.redo("ann"), /nothing to redo/);
+	engine.undo("ann"); // the redo is undoable
+	assert.equal(engine.document().nodes.a.x, 10);
+	const reloaded = createDocumentEngine({ base: engine.save() }); // the stacks are rebuilt from the bytes alone
+	reloaded.redo("ann");
+	assert.equal(reloaded.document().nodes.a.x, 20);
+	engine.commit(move("b", "y", 1), "ann");
+	assert.throws(() => engine.redo("ann"), /nothing to redo/);
+});

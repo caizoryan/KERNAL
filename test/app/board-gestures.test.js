@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyOperations, containerIndex, zoomView, viewWithDefaults } from "../../engine/index.js";
+import { applyOperations, containerIndex, insert, zoomView, viewWithDefaults } from "../../engine/index.js";
 import { deepFreeze } from "../support/freeze.js";
-import { toBoard, wheelZoom, rectBetween, marqueeHits, dropTarget, membershipPlan, moveOperations, dragTransaction, connectTransaction } from "../../app/board/gestures.js";
-import { boardLayout, portAt, BORDER, TITLE, PORTS_PAD, ROW } from "../../app/board/layout.js";
+import { toBoard, wheelZoom, rectBetween, marqueeHits, dropTarget, membershipPlan, moveOperations, dragTransaction, connectTransaction, addIntoFrameTransaction, frameSourcePlacement, resizedBounds, containerBox } from "../../app/board/gestures.js";
+import { boardLayout, collapsedLayout, COLLAPSED, portAt, wireTarget, BORDER, TITLE, PORTS_PAD, ROW } from "../../app/board/layout.js";
 import { visibleNodes, spotlightSet } from "../../app/board/filters.js";
 
 const components = {
-	"core/frame": { schema: { width: { kind: "number", default: 400 }, height: { kind: "number", default: 300 }, marks: { kind: "marks", collect: true } }, outputs: { marks: { kind: "marks" } }, container: "marks" },
+	"core/frame": { schema: { width: { kind: "number", default: 400 }, height: { kind: "number", default: 300 } }, inputs: { width: { kind: "number" }, height: { kind: "number" }, marks: { kind: "marks", collect: true } }, outputs: { marks: { kind: "marks" } }, container: "marks" },
 	"core/rect": { schema: { x: { kind: "number" }, width: { kind: "number" } }, outputs: { marks: { kind: "marks" } } },
 	"core/number": { schema: { value: { kind: "number" } }, outputs: { value: { kind: "number" } } },
 };
@@ -22,6 +22,7 @@ test("toBoard undoes pan and zoom; zooming around a point keeps the Board point 
 	assert.deepEqual(toBoard(zoomView(view, under, 4), { x: 0, y: 0 }, cursor), under);
 	assert.ok(wheelZoom(1, -100) > 1 && wheelZoom(1, 100) < 1);
 	assert.ok(Math.abs(wheelZoom(wheelZoom(1, -30), 30) - 1) < 1e-12);
+	assert.equal(wheelZoom(1, 100), wheelZoom(1, 10)); // a mouse wheel notch is one small step
 });
 
 test("a marquee selects the boxes it touches, whichever way it was dragged", () => {
@@ -110,4 +111,59 @@ test("dropping several nodes at once joins them all; a member moved to another C
 test("connecting an already wired pair changes nothing", () => {
 	const d = doc({ n: node("core/number", 0, 0), r: node("core/rect", 400, 0) }, { e: { from: { node: "n", output: "value" }, to: { node: "r", input: "width" }, order: "V" } });
 	assert.deepEqual(connectTransaction(d, components, { node: "n", name: "value" }, { node: "r", name: "width" }).operations, []);
+});
+
+test("an output drag can aim at a visible node and chooses an input that fits", () => {
+	const d = doc({
+		r: node("core/rect", 0, 0),
+		near: node("core/frame", 500, 0),
+		far: node("core/frame", 1050, 0),
+	});
+	const layout = boardLayout(d, components);
+	const from = layout.r.outputs[0];
+	const shortOfNode = { x: 350, y: from.y };
+	assert.deepEqual(wireTarget(layout, new Set(["near", "far"]), "r", shortOfNode, "output", from), { node: "near", name: "marks" });
+	assert.deepEqual(wireTarget(layout, new Set(["far"]), "r", shortOfNode, "output", from), { node: "far", name: "marks" });
+	assert.deepEqual(wireTarget(layout, new Set(["near"]), "r", { x: 600, y: 150 }, "output", from), { node: "near", name: "marks" });
+	assert.equal(wireTarget(layout, new Set(["near"]), "r", { x: from.x + 5, y: from.y }, "output", from), null);
+	const direct = { node: "near", name: "width" };
+	assert.deepEqual(wireTarget(layout, new Set(["near"]), "r", shortOfNode, "output", from, direct), direct);
+});
+
+test("a node added with a lone Frame selected is wired into its marks, under the Frame's lowest source", () => {
+	const specs = { "core/frame": { inputs: { marks: { kind: "marks", collect: true } } }, "core/circle": { outputs: { marks: { kind: "marks" } } }, "core/number": { outputs: { value: { kind: "number" } } } };
+	const d = deepFreeze({ nodes: { f: { component: "core/frame", x: 500, y: 0, data: {} }, a: { component: "core/circle", x: 0, y: 0, data: {} } }, edges: { e: { from: { node: "a", output: "marks" }, to: { node: "f", input: "marks" }, order: "V" } } });
+	assert.deepEqual(frameSourcePlacement(d.nodes.f, [{ x: 0, y: 0, height: 200 }]), { x: 0, y: 230 });
+	assert.deepEqual(frameSourcePlacement(d.nodes.f, []), { x: 200, y: 0 });
+	const add = [insert(["nodes", "circle1"], { component: "core/circle", x: 0, y: 230, data: {} })];
+	const tx = addIntoFrameTransaction(d, specs, "f", { id: "circle1", name: "core/circle", operations: add });
+	const after = applyOperations(d, tx.operations).document;
+	const into = Object.values(after.edges).filter((edge) => edge.to.node === "f").map((edge) => edge.from.node);
+	assert.deepEqual(into.sort(), ["a", "circle1"]); // the Frame collects: the first wire stays
+	assert.equal(addIntoFrameTransaction(d, specs, "f", { id: "n", name: "core/number", operations: [] }), null);
+});
+
+test("a resize handle drag: east and south grow, west and north move the corner, never below the least size", () => {
+	const start = { x: 100, y: 50, width: 200, height: 150 };
+	assert.deepEqual(resizedBounds(start, "se", 40, 30), { width: 240, height: 180 });
+	assert.deepEqual(resizedBounds(start, "nw", 40, 30), { width: 160, x: 140, height: 120, y: 80 });
+	assert.deepEqual(resizedBounds(start, "e", -500, 0), { width: 120 });
+});
+
+test("collapsed layout: a folded node keeps its title bar, a collapsed Container takes its members into its header strip", () => {
+	const d = deepFreeze({
+		nodes: { f: { component: "core/frame", x: 400, y: 0, data: {} }, r: { component: "core/rect", x: 420, y: 400, data: {}, container: "f" }, n: { component: "core/number", x: 0, y: 0, data: {} } },
+		edges: {},
+	});
+	const open = boardLayout(d, components);
+	const index = containerIndex(d, components);
+	const folded = collapsedLayout(open, (id) => id === "n", index, (id) => containerBox(id, open, index));
+	assert.equal(folded.n.height, BORDER * 2 + TITLE);
+	assert.ok(folded.n.outputs.every((port) => port.y === BORDER + TITLE / 2));
+	const box = containerBox("f", open, index);
+	const shut = collapsedLayout(open, (id) => id === "f", index, (id) => containerBox(id, open, index));
+	assert.deepEqual(shut.f.strip, { x: box.x, y: box.y, ...COLLAPSED });
+	assert.equal(shut.r.away, true);
+	assert.equal(shut.f.away, false);
+	assert.deepEqual(shut.r.outputs.map((port) => port.x), [box.x + COLLAPSED.width]);
 });

@@ -106,6 +106,12 @@ export function createChannel({ url, createSocket = (u) => new WebSocket(u), onC
 				model.confirm(message.document);
 				Object.assign(state, { document: model.shown(), position: message.position, canEdit: message.canEdit, recent: message.log });
 				break;
+			case "sync-notice":
+				errorHandler(message.message);
+				break;
+			case "sync":
+				Object.assign(state, { document: model.sync(message.document), position: message.position, recent: message.log });
+				break;
 			case "view":
 				// After a reconnect this tab's own View state is newer than the server's copy.
 				if (reconnecting && state.view != null) send({ type: "view", view: state.view });
@@ -152,6 +158,7 @@ export function createChannel({ url, createSocket = (u) => new WebSocket(u), onC
 		// The latest state: { document, view (undefined until the server answers, null if it has none), canEdit,
 		// connected, refused, position, people, cursors, camera, recent }.
 		state: () => snapshot,
+		base: model.base,
 
 		// The page registers what answers a viewer RPC `{ id, method, params }` (getOutputs, screenshot, exportFrame).
 		onRequest(handler) {
@@ -187,6 +194,7 @@ export function createChannel({ url, createSocket = (u) => new WebSocket(u), onC
 		},
 
 		undo: () => send({ type: "undo" }),
+		redo: () => send({ type: "redo" }),
 		setView: updateView,
 
 		// This tab's pointer in Board coordinates, at most every CURSOR_EVERY ms; null when it left.

@@ -25,7 +25,7 @@ export async function wranglerDev(state, { vars = {}, port } = {}) {
 	port ??= await freePort();
 	const url = `http://127.0.0.1:${port}`;
 	const flags = Object.entries(vars).flatMap(([name, value]) => ["--var", `${name}:${value}`]);
-	const child = spawn("npx", ["wrangler", "dev", "--port", String(port), "--ip", "127.0.0.1", "--persist-to", state, "--inspector-port", "0", ...flags], { cwd: root, stdio: "ignore", detached: true });
+	const child = spawn("npx", ["wrangler", "dev", "--port", String(port), "--ip", "127.0.0.1", "--persist-to", state, "--inspector-port", "0", ...flags], { cwd: root, stdio: process.env.LP_WRANGLER_VERBOSE ? "inherit" : "ignore", detached: true });
 	const stop = () =>
 		new Promise((resolve) => {
 			child.once("exit", resolve);
