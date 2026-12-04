@@ -16,9 +16,27 @@ ui-resizable-handle:hover, ui-resizable-handle[data-dragging] { background: var(
 
 /* floating chrome: cards over the Board, as v1 */
 .card { position: absolute; z-index: 3; display: flex; align-items: center; gap: var(--space-small); padding: var(--space-small); background: var(--panel); border: var(--rule) solid var(--line); border-radius: var(--radius-large); box-shadow: var(--shadow); }
-.chrome-left { top: var(--space); left: var(--space); }
-.chrome-right { top: var(--space); right: var(--space); }
-.view-filters { right: var(--space); bottom: calc(var(--space) * 6); }
+.menu-bar { top: var(--space); left: var(--space); }
+.menu-bar ui-menubar { display: flex; gap: 2px; }
+.menu-trigger[data-open], .menu-trigger[aria-expanded="true"] { background: var(--pressed); }
+ui-menu-content.menu-content, ui-menu-sub-content { min-width: 220px; padding: var(--space-small); background: var(--panel); color: var(--ink); border: var(--rule) solid var(--line); border-radius: var(--radius-large); box-shadow: var(--shadow); font-size: 13px; outline: none; }
+ui-menu-sub-content { min-width: 180px; }
+ui-menu-group-label { display: block; padding: 6px var(--space) 2px 30px; font-size: var(--font-size-small); color: var(--muted); }
+ui-menu-item, ui-menu-checkbox-item, ui-menu-radio-item, ui-menu-sub-trigger { display: flex; color: var(--ink); background: none; font: inherit; align-items: center; gap: var(--space); min-height: 28px; padding: 0 var(--space); border-radius: var(--radius); cursor: pointer; outline: none; user-select: none; }
+ui-menu-item[data-highlighted], ui-menu-checkbox-item[data-highlighted], ui-menu-radio-item[data-highlighted], ui-menu-sub-trigger[data-highlighted], ui-menu-sub-trigger[data-open] { background: var(--line); color: var(--background); }
+ui-menu-checkbox-item[data-disabled], ui-menu-item[data-disabled] { opacity: 0.45; cursor: default; }
+ui-menu-separator { display: block; height: var(--rule); margin: var(--space-small) 0; background: var(--faint); }
+ui-menu-item-indicator[data-slot], ui-menu-item-indicator[data-slot][data-unchecked] { position: static; inset: auto; display: grid !important; place-items: center; width: 14px; height: 14px; flex: none; }
+ui-menu-item-indicator:not([data-checked]) .menu-check { visibility: hidden; }
+.menu-check, .menu-glyph, .menu-chevron, .menu-edge { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-edge { width: 16px; height: 16px; stroke-width: 1.5; }
+.menu-glyph { stroke-width: 1.6; }
+.menu-chevron { margin-left: auto; opacity: 0.7; }
+.menu-sub-icon { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.menu-label { flex: 1; white-space: nowrap; }
+.menu-value { color: var(--muted); font-size: var(--font-size-small); }
+ui-menu-sub-trigger[data-highlighted] .menu-value, ui-menu-sub-trigger[data-open] .menu-value { color: inherit; opacity: 0.7; }
+.menu-swatch { width: 14px; height: 14px; box-sizing: border-box; border: var(--rule) solid var(--field-line); border-radius: 3px; background: var(--swatch); }
 .mode-switch { position: absolute; z-index: 3; left: 50%; bottom: var(--space); transform: translateX(-50%); height: 32px; box-sizing: border-box; display: flex; background: var(--panel); border: var(--rule) solid var(--field-line); border-radius: var(--radius-large); box-shadow: var(--shadow); overflow: hidden; }
 .mode-switch button { width: 32px; border: none; background: none; color: var(--ink); font: inherit; cursor: pointer; }
 .mode-switch button[aria-pressed="true"] { background: var(--blue); }
@@ -26,6 +44,11 @@ ui-resizable-handle:hover, ui-resizable-handle[data-dragging] { background: var(
 .rule { align-self: stretch; width: 1px; background: var(--faint); margin: 0 var(--space-small); }
 .tool { white-space: nowrap; font: inherit; font-size: 13px; color: var(--ink); background: var(--field); border: var(--rule) solid var(--field-line); border-radius: var(--radius); height: 22px; padding: 0 var(--space); cursor: pointer; }
 .tool:hover { background: var(--field-hover); }
+/* Buttons sit like the fields do: in themes whose fields cast a shadow (carbon, chalk, the soft ones) the buttons cast the
+   same one, and press flat when held. Tile themes set --field-shadow to none, so theirs stay flat. */
+.tool, .control.segmented button, ui-select-trigger button, .ref-buttons button, .swatch, .clock-fps, .presence-person, .menu-bar ui-button > button, .history-action-buttons button, .mp4-buttons button { box-shadow: var(--field-shadow); }
+.tool:active, .control.segmented button:active, ui-select-trigger button:active, .ref-buttons button:active, .presence-person:active, .menu-bar ui-button > button:active { transform: translateY(1px); box-shadow: none; }
+.tool[aria-pressed="true"], .control.segmented button.pressed { box-shadow: var(--sunken); }
 .tool[aria-pressed="true"] { background: var(--red); border-color: var(--red); }
 .theme-switch, .edge-shape-switch { display: flex; gap: var(--space-small); }
 .theme-swatch, .theme-swatch:hover { width: 20px; height: 20px; padding: 0; border: var(--rule) solid var(--field-line); border-radius: var(--radius); background: var(--swatch); cursor: pointer; }
@@ -69,7 +92,7 @@ ui-resizable-handle:hover, ui-resizable-handle[data-dragging] { background: var(
 .port.input .arrow { color: var(--faint); }
 .port.input.connected .arrow { color: var(--red); }
 .port:hover, .port.hot { background: var(--line); color: var(--background); }
-.ports-hidden .ports { visibility: hidden; }
+.ports-hidden .ports { display: none; }
 
 .wires, .edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; fill: none; }
 .wires.hidden { display: none; }
@@ -107,7 +130,9 @@ ui-resizable-handle:hover, ui-resizable-handle[data-dragging] { background: var(
 .marquee { position: absolute; border: 1px solid var(--red); background: #d4688322; pointer-events: none; }
 
 /* the Inspector floating card and the Outline (v1: clear container of floating head + group cards) */
-.panels > ui-resizable-panel > .inspector, .panels > ui-resizable-panel > .outline { margin: calc(var(--space) * 5 + 2px) var(--space) calc(var(--space) * 6); max-height: calc(100% - var(--space) * 11 - 2px); }
+.panels > ui-resizable-panel > .outline { margin: calc(var(--space) * 5 + 2px) var(--space) calc(var(--space) * 6); max-height: calc(100% - var(--space) * 11 - 2px); }
+/* the Inspector, on the right, has no bars above or below it now the menu bar holds the view toggles */
+.panels > ui-resizable-panel > .inspector { margin: var(--space); max-height: calc(100% - var(--space) * 2); }
 .inspector { box-sizing: border-box; overflow-x: hidden; overflow-y: auto; background: var(--panel); border: var(--rule) solid var(--line); border-radius: var(--radius-large); box-shadow: var(--shadow); padding: calc(var(--space) * 2); }
 .outline { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space); min-height: 0; background: none; border: 0; box-shadow: none; padding: 0; }
 .empty { color: var(--muted); margin: 0; }
@@ -141,6 +166,8 @@ ui-resizable-handle:hover, ui-resizable-handle[data-dragging] { background: var(
 .control.segmented { display: flex; gap: 2px; }
 .control.segmented button { flex: 1; height: 28px; padding: 0 4px; font: inherit; font-size: var(--font-size-small); color: var(--ink); background: var(--field); border: var(--rule) solid var(--field-line); border-radius: var(--radius); cursor: pointer; }
 .control.segmented button.pressed { background: var(--blue); border-color: var(--blue); }
+.control.segmented button.icon-button { display: grid; place-items: center; }
+.control.segmented button.icon-button .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .control.json input[aria-invalid="true"] { border-color: var(--red); }
 .connections-label { font-size: var(--font-size-small); color: var(--muted); margin-bottom: var(--space-small); }
 .connection-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -157,9 +184,10 @@ button.chip:hover { text-decoration: underline; }
 .expression-toggle { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); opacity: 0; min-width: 0; padding: 0 var(--space-small); height: 22px; font: inherit; color: var(--muted); background: var(--field-hover); border: 0; border-radius: var(--radius); cursor: pointer; }
 .field:hover .expression-toggle, .field:focus-within .expression-toggle { opacity: 1; }
 ui-slider-control { display: block; padding: 6px 0; }
-ui-slider-track { position: relative; display: block; height: 6px; background: var(--field); border-radius: 3px; box-shadow: var(--sunken); }
-ui-slider-indicator { display: block; height: 100%; background: var(--red); border-radius: 3px; }
-ui-slider-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); box-shadow: var(--shadow-small); }
+ui-slider-track { position: relative; display: block; height: 4px; background: var(--field); border-radius: 2px; box-shadow: var(--sunken); }
+ui-slider-indicator { display: block; height: 100%; background: var(--red); border-radius: 2px; }
+ui-slider-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--panel), var(--shadow-small); transition: transform 0.1s; }
+ui-slider-thumb:hover, ui-slider-thumb[data-dragging] { transform: scale(1.25); }
 ui-switch { display: inline-flex; width: 34px; height: 18px; border-radius: 9px; background: var(--field); padding: 2px; box-sizing: border-box; cursor: pointer; }
 ui-switch[data-checked] { background: var(--red); }
 ui-switch-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); transition: transform 0.1s; }
@@ -220,20 +248,20 @@ ui-tree-group { display: block; padding-left: calc(var(--space) * 2); }
 
 /* the command bar and the Radial Menu (v1) */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-ui-dialog-content.command-bar { position: fixed; inset: 15vh auto auto 50%; transform: translateX(-50%); margin: 0; width: min(480px, calc(100vw - 2 * var(--space))); padding: 0; display: block; }
+ui-dialog-content.command-bar { position: fixed; inset: 15vh auto auto 50%; transform: translateX(-50%); margin: 0; width: min(640px, calc(100vw - 2 * var(--space))); padding: 0; display: block; }
 ui-command { display: block; width: 100%; max-width: none; box-sizing: border-box; background: none; color: inherit; border: 0; box-shadow: none; }
 ui-tree { display: block; background: none; color: inherit; border: 0; box-shadow: none; }
 ui-command-input, ui-command-input input { display: block; width: 100%; box-sizing: border-box; }
-ui-command-input input { font: inherit; color: var(--ink); background: var(--node-marks); border: 0; border-bottom: var(--rule) solid var(--line); border-radius: var(--radius-large) var(--radius-large) 0 0; padding: var(--space); }
-ui-command-list { display: block; max-height: 40vh; overflow-y: auto; padding: var(--space-small); }
-ui-command-item { display: flex; align-items: center; gap: var(--space); }
+ui-command-input input { font: inherit; font-size: 17px; color: var(--ink); background: var(--node-marks); border: 0; border-bottom: var(--rule) solid var(--line); border-radius: var(--radius-large) var(--radius-large) 0 0; padding: 14px 16px; outline: none; }
+ui-command-list { display: block; max-height: 52vh; overflow-y: auto; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; }
+ui-command-item { display: flex; align-items: center; gap: 12px; min-height: 40px; box-sizing: border-box; padding: 6px 12px !important; font-size: 15px; }
 ui-command-item[data-highlighted] { background: var(--line); color: var(--background); }
-.command-kind { min-width: 6ch; opacity: 0.6; }
+.command-kind { min-width: 7ch; opacity: 0.6; font-size: 13px; }
 .command-label { flex: 1; }
 .command-empty { display: block; margin: 0; padding: var(--space); opacity: 0.6; }
-.command-hint { padding: var(--space-small) var(--space); border-top: var(--rule) solid var(--line); font-size: var(--font-size-small); opacity: 0.8; }
+.command-hint { padding: 8px 16px; border-top: var(--rule) solid var(--line); font-size: var(--font-size-small); opacity: 0.8; }
 kbd { color: var(--muted); font: inherit; border: 0; background: none; padding: 0; }
-ui-command-item .icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+ui-command-item .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .radial-menu { position: fixed; z-index: 9; width: 0; height: 0; pointer-events: none; }
 .radial-level { position: absolute; width: 0; height: 0; }
 .radial-level.parent { opacity: 0.4; }
@@ -482,7 +510,22 @@ ui-toast { background: var(--panel); color: var(--ink); border: var(--rule) soli
 .node.frame > .node-title .node-name { display: block; }
 .node.frame > .node-title .node-component { display: none; }
 .clock-bar { left: var(--space); bottom: var(--space); font-variant-numeric: tabular-nums; }
-.clock-bar input[type=range] { width: 130px; }
+.clock-bar input[type=range] { width: 180px; }
+.clock-bar .tool { display: inline-flex; align-items: center; gap: 4px; }
+.clock-bar .tool .icon { width: 12px; height: 12px; fill: currentColor; stroke: none; }
+
+/* Native range sliders (the Clock's time, displays' own): a thin sunken track filled up to the value (--fill, set by the
+   owner as a percentage) and a round thumb that grows under the pointer, matching ui-slider below. */
+input[type=range]:not(.history-range) { --fill: 0%; appearance: none; -webkit-appearance: none; height: 18px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
+input[type=range]:not(.history-range):focus { outline: none; }
+input[type=range]:not(.history-range)::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--red) var(--fill), var(--field) var(--fill)); box-shadow: var(--sunken); }
+input[type=range]:not(.history-range)::-moz-range-track { height: 4px; border-radius: 2px; background: var(--field); box-shadow: var(--sunken); }
+input[type=range]:not(.history-range)::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--red); }
+input[type=range]:not(.history-range)::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--panel), var(--shadow-small); transition: transform 0.1s; }
+input[type=range]:not(.history-range)::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--panel), var(--shadow-small); transition: transform 0.1s; }
+input[type=range]:not(.history-range):hover::-webkit-slider-thumb, input[type=range]:not(.history-range):active::-webkit-slider-thumb { transform: scale(1.25); }
+input[type=range]:not(.history-range):hover::-moz-range-thumb, input[type=range]:not(.history-range):active::-moz-range-thumb { transform: scale(1.25); }
+input[type=range]:not(.history-range):focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--blue); }
 .clock-fps { width: 46px; height: 22px; box-sizing: border-box; padding: 0 4px; font: inherit; color: var(--ink); background: var(--field); border: var(--rule) solid var(--field-line); border-radius: var(--radius); }
 .clock-bar output { min-width: 6ch; color: var(--blue); }
 .presence { position: absolute; top: var(--space); left: 50%; transform: translateX(-50%); z-index: 3; margin: 0; padding: var(--space-small); list-style: none; display: flex; gap: var(--space-small); background: var(--panel); border: var(--rule) solid var(--line); border-radius: var(--radius-large); box-shadow: var(--shadow); }
@@ -512,8 +555,8 @@ ui-toast { background: var(--panel); color: var(--ink); border: var(--rule) soli
 .connect-port.connected { color: var(--red); }
 .connect-numbers { color: var(--blue); font-size: var(--font-size-small); }
 .connect-pairs { margin: 0; padding: 0 var(--space) var(--space-small); list-style: decimal inside; font-size: var(--font-size-small); color: var(--muted); }
-.chrome-left .account-chrome { display: flex; align-items: center; gap: 4px; }
-.chrome-left button.tool .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-bar .account-chrome { display: flex; align-items: center; gap: 4px; }
+.menu-bar button.tool .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* fold (v1): the icon is a button that folds a node to its title bar, or collapses a Container to its header strip */
 .node-fold, .container-toggle { all: unset; display: flex; cursor: pointer; border-radius: var(--radius); }
@@ -747,7 +790,7 @@ ui-toast { background: var(--panel); color: var(--ink); border: var(--rule) soli
 	cursor: default;
 }
 
-/* gradient's Display (components/gradient/gradient-display.js) */
+/* gradient's Display (components/core/gradient/gradient-display.js) */
 .gradient-editor {
 	display: flex;
 	flex-direction: column;
@@ -869,3 +912,6 @@ ui-toast { background: var(--panel); color: var(--ink); border: var(--rule) soli
 	opacity: 0.5;
 	pointer-events: none;
 }
+/* a number field scrubs when dragged and takes the caret when clicked; while a scrub runs the whole page shows its cursor */
+.control.number input.scrubbable:not(:focus) { cursor: ew-resize; }
+html.scrubbing-number, html.scrubbing-number * { cursor: ew-resize !important; user-select: none !important; }

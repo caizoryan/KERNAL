@@ -6,7 +6,7 @@ import { EditorState, TextSelection } from "../../vendor/prosemirror/prosemirror
 import { deleteSelection, joinBackward, joinForward, splitBlockKeepMarks } from "../../vendor/prosemirror/prosemirror-commands.js";
 import { history, undo, redo } from "../../vendor/prosemirror/prosemirror-history.js";
 import { schema, RUN_PROPS, runsToDoc, docToRuns, posToOffset, offsetToPos } from "./model.js";
-import { caretAt, offsetAt } from "../text-layout.js";
+import { advance, caretAt, offsetAt } from "../text-layout.js";
 
 // A fresh editor state for Runs (or a plain string), the caret at `offset` (default: the end).
 export function startState(runsOrText, offset = Infinity) {
@@ -85,6 +85,25 @@ export function applyStyle(state, field, value, base) {
 	}
 	const tr = state.tr.removeMark(from, to, type);
 	return state.apply(mark ? tr.addMark(from, to, mark) : tr);
+}
+
+// ⌥ + arrows: each styled piece of a selection moves its own value of `field` (or `base`, the node's) by `delta`, so
+// mixed leading or letter spacing step together and keep their differences. A value back at `base` is no override.
+export function nudgeStyle(state, field, delta, base, { min = -Infinity } = {}) {
+	const type = schema.marks[field];
+	const { from, to, empty } = state.selection;
+	if (!type || empty) return state;
+	let tr = state.tr;
+	state.doc.nodesBetween(from, to, (node, pos) => {
+		if (!node.isText) return;
+		const a = Math.max(from, pos);
+		const b = Math.min(to, pos + node.nodeSize);
+		const current = node.marks.find((mark) => mark.type === type)?.attrs.value ?? base;
+		const next = Math.max(min, Math.round((current + delta) * 100) / 100);
+		tr = tr.removeMark(a, b, type);
+		if (next !== base) tr = tr.addMark(a, b, type.create({ value: next }));
+	});
+	return state.apply(tr);
 }
 
 // ⌘B and ⌘I: when the whole selection (or the caret) already has `on`, take it off (back to the node's own value, or
@@ -322,7 +341,7 @@ function xIn(layout, line, offset) {
 	const at = Math.max(line.start, Math.min(offset, line.start + line.text.length));
 	const segment = line.segments.findLast((s) => s.start <= at) ?? line.segments[0];
 	const inside = Math.max(0, Math.min(at, segment.end) - segment.start);
-	return segment.x + (inside ? layout.measure(segment.text.slice(0, inside), segment.font) : 0);
+	return segment.x + advance(layout.measure, segment.text.slice(0, inside), segment);
 }
 
 // The line's vertical extent: from the tallest ascent above the baseline to a descent of a quarter of its largest font size.

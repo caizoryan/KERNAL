@@ -33,6 +33,12 @@ const PATHS = {
 	locked: "M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z",
 	unlocked: "M7 11V7a5 5 0 0 1 9.9-1M5 11h14v10H5z",
 	add: "M12 5v14M5 12h14",
+	play: "M7 4l13 8-13 8z",
+	"align-left": "M4 6h16M4 10h10M4 14h16M4 18h10",
+	"align-center": "M4 6h16M7 10h10M4 14h16M7 18h10",
+	"align-right": "M4 6h16M10 10h10M4 14h16M10 18h10",
+	pause: "M6 4h4v16H6zM14 4h4v16h-4z",
+	step: "M5 4l10 8-10 8zM17 4h2.5v16H17z",
 	// Radial Menu groups
 	Selection: "M4 4l6 15 2.5-5.5L18 11z",
 	Marks: "M12 4a8 8 0 1 0 .01 0M8 8h8v8H8z",

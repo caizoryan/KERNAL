@@ -8,6 +8,7 @@ const RUN_KEYS = {
 	fontFamily: (value) => typeof value === "string",
 	fontSize: (value) => Number.isFinite(value) && value >= 0,
 	leading: (value) => Number.isFinite(value) && value >= 0,
+	letterSpacing: (value) => Number.isFinite(value),
 };
 
 // null when `runs` is a valid list, else a sentence saying what is wrong.
@@ -24,7 +25,7 @@ export function runsError(runs) {
 	return null;
 }
 
-export const STYLE_FIELDS = ["fontSize", "leading", "fontFamily", "fill", "weight", "fontStyle"];
+export const STYLE_FIELDS = ["fontSize", "leading", "letterSpacing", "fontFamily", "fill", "weight", "fontStyle"];
 
 export const runsText = (runs) => runs.map((run) => run.text).join("");
 

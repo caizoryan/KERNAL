@@ -7,9 +7,15 @@
 import { layoutText, measureWith, offsetAt, paintTextLines } from "../text-layout.js";
 import { runsError } from "../runs.js";
 import { publishTextSelection, clearTextSelection } from "./selection.js";
-import { startState, snapshot, selectionStyles, applyStyle, sameSnapshot, selectionOffsets, select, insertText, runCommand, commandForKey, composeOver, commitComposition, selectionClip, insertRuns, replacePrevious, caretBox, textLength, selectionRects, overflowLines, wordRange, paragraphRange } from "./editing.js";
+import { startState, snapshot, selectionStyles, applyStyle, sameSnapshot, selectionOffsets, select, insertText, runCommand, commandForKey, composeOver, commitComposition, selectionClip, insertRuns, replacePrevious, caretBox, nudgeStyle, textLength, selectionRects, overflowLines, wordRange, paragraphRange } from "./editing.js";
 
 const OVERFLOW_OPACITY = 0.35;
+const NUDGES = {
+	ArrowUp: { field: "leading", delta: 1, min: 0 },
+	ArrowDown: { field: "leading", delta: -1, min: 0 },
+	ArrowRight: { field: "letterSpacing", delta: 0.5 },
+	ArrowLeft: { field: "letterSpacing", delta: -0.5 },
+};
 const MULTI_CLICK_MS = 500;
 
 const measure = measureWith(document.createElement("canvas").getContext("2d"));
@@ -45,7 +51,7 @@ export function beginEditing({ ctx, root, box, at, mark, plain = false, onEnd })
 	const nodeStyles = () => {
 		const own = ctx.data();
 		const inputs = ctx.inputs();
-		return { fontSize: inputs.fontSize, leading: own.leading ?? null, fontFamily: inputs.fontFamily, fill: inputs.fill, weight: own.weight ?? null, fontStyle: own.fontStyle ?? "normal" };
+		return { fontSize: inputs.fontSize, leading: own.leading ?? null, letterSpacing: inputs.letterSpacing ?? 0, fontFamily: inputs.fontFamily, fill: inputs.fill, weight: own.weight ?? null, fontStyle: own.fontStyle ?? "normal" };
 	};
 	// Tells the Inspector what the selection looks like (only when it changed).
 	const publish = () => {
@@ -185,6 +191,14 @@ export function beginEditing({ ctx, root, box, at, mark, plain = false, onEnd })
 		// During a composition every key belongs to the IME (Safari ends it before the confirming Enter's keydown, which
 		// still has keyCode 229). Not prevented: the IME must see it; Esc here cancels the composition, not the editing.
 		if (composing || event.isComposing || event.keyCode === 229) return;
+		// ⌥↑ ⌥↓ open or close the selection's leading, ⌥→ ⌥← its letter spacing (with no selection they move by word).
+		const nudge = NUDGES[event.key];
+		if (nudge && event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey && !plain && !state.selection.empty) {
+			event.preventDefault();
+			const styles = nodeStyles();
+			const base = nudge.field === "leading" ? (styles.leading ?? styles.fontSize) : (styles.letterSpacing ?? 0);
+			return update(nudgeStyle(state, nudge.field, nudge.delta, base, { min: nudge.min }), { keepGoal: true });
+		}
 		if (!command) return;
 		event.preventDefault();
 		if (command === "leave") return leave();

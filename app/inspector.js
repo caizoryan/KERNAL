@@ -12,11 +12,17 @@ import { blockedInputs, handleEdit } from "./handle-edit.js";
 import { onTextSelection, textSelection } from "../sdk/text-editor/selection.js";
 import { STYLE_FIELDS } from "../sdk/runs.js";
 import { ComponentIcon } from "./component-icon.js";
+import { Icon } from "./icons.js";
 import { ExpressionEditor } from "./inspector/expression-editor.js";
 import { connections, groups, inspect } from "./inspector/model.js";
 
 const failed = (error) => toast({ title: error.message, type: "error" });
 const same = { equals: (a, b) => a.length === b.length && a.every((x, i) => x === b[i]) };
+const sameEdges = (a = [], b = []) =>
+	a.length === b.length && a.every((e, i) => e.id === b[i].id && e.source === b[i].source && e.broken === b[i].broken && e.message === b[i].message);
+const sameConnections = (a, b) =>
+	a.length === b.length &&
+	a.every((item, i) => item.node === b[i].node && item.input === b[i].input && item.kind === b[i].kind && item.collect === b[i].collect && sameEdges(item.edges, b[i].edges));
 
 // The nodes the Inspector shows: the selection, else the Spotlight, else none.
 export const inspectedNodes = (view, document) => {
@@ -57,7 +63,7 @@ function SelectionInspector({ selection, store, components, evaluation, onReveal
 	const single = ids.length === 1 ? ids[0] : null;
 	const entries = createMemo(() => inspect(store.document() ?? { nodes: {}, edges: {} }, components(), ids, evaluation()?.results));
 	const sections = createMemo(() => groups(entries()).map((s) => s.group), [], same);
-	const connectionLists = createMemo(() => connections(store.document() ?? { nodes: {}, edges: {} }, components(), ids, evaluation()?.results));
+	const connectionLists = createMemo(() => connections(store.document() ?? { nodes: {}, edges: {} }, components(), ids, evaluation()?.results), [], { equals: sameConnections });
 	const key = (entry) => `${ids.join()}\0${entry.name}\0${entry.kind}`;
 	const entryFor = (name, kind) => entries().find((e) => e.name === name && e.kind === kind);
 	const keysIn = (group) => createMemo(() => entries().filter((e) => e.group === group).map((e) => [e.name, e.kind]), [], { equals: (a, b) => a.length === b.length && a.every((x, i) => x[0] === b[i][0] && x[1] === b[i][1]) });
@@ -143,11 +149,13 @@ function FieldEntry({ entry, selection, store, components, evaluation, onReveal 
 
 function FieldRow({ entry, index, multi, store, components, evaluation, onReveal }) {
 	const row = () => entry()?.rows[index];
-	const field = () => entry()?.name;
-	const spec = () => entry()?.field ?? {};
+	// Memos, so a new value (every step of a scrub) doesn't rebuild the Control under the pointer: only a change of field,
+	// spec or mode does.
+	const field = createMemo(() => entry()?.name);
+	const spec = createMemo(() => entry()?.field ?? {});
 	const nodes = () => row()?.nodes ?? [];
 	const primary = () => nodes()[0];
-	const mode = () => (row()?.expression !== undefined ? "expression" : row()?.wired ? "wire" : "data");
+	const mode = createMemo(() => (row()?.expression !== undefined ? "expression" : row()?.wired ? "wire" : "data"));
 	const blocked = createMemo(() => nodes().some((id) => blockedInputs(store, evaluation, id).includes(field())));
 	const editableWire = createMemo(() => mode() === "wire" && !blocked() && controlFor(spec()) !== "wire");
 
@@ -201,7 +209,7 @@ function FieldRow({ entry, index, multi, store, components, evaluation, onReveal
 			return el(
 				"div.control.segmented",
 				{ role: "radiogroup" },
-				...s.options.map((opt) => h("button", { type: "button", role: "radio", "aria-checked": () => String(cur() === opt), classList: () => ({ pressed: cur() === opt }), "on:click": () => cur() !== opt && commit(opt) }, opt)),
+				...s.options.map((opt) => h("button", { type: "button", role: "radio", title: f === "align" ? `Align ${opt}` : opt, "aria-label": f === "align" ? `Align ${opt}` : opt, "aria-checked": () => String(cur() === opt), classList: () => ({ pressed: cur() === opt, "icon-button": f === "align" }), "on:click": () => cur() !== opt && commit(opt) }, f === "align" ? Icon(`align-${opt}`, 14) : opt)),
 			);
 		}
 		switch (controlFor(s)) {

@@ -35,6 +35,7 @@ export const typography = {
 	fontFamily: { kind: "string", default: "sans-serif", control: "font", group: "Typography" },
 	fontSize: number(12, "Typography", { min: 0 }),
 	leading: number(null, "Typography", { min: 0 }),
+	letterSpacing: number(0, "Typography", { step: 0.1 }),
 	weight: number(null, "Typography", { min: 100, max: 900, step: 100 }),
 	fontStyle: { kind: "choice", options: ["normal", "italic"], default: "normal", group: "Typography" },
 	align: { kind: "choice", options: ["left", "center", "right"], default: "left", group: "Typography" },

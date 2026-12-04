@@ -9,7 +9,7 @@ let active = false; // one drag at a time: a second finger or pen is ignored whi
 //  - `down` is the pointerdown that began it; `el` captures the pointer once the threshold is passed.
 //  - a sample is { x, y, dx, dy, event }: the pointer in client px and its distance from the press.
 //  - `onStart` returns false to give up (nothing else is called); `onEnd` runs once, with moved = false for a click.
-//  - Escape, pointercancel or losing the pointer capture ends it as canceled, and the Escape goes no further so a popup around it stays open.
+//  - Escape or pointercancel ends it as canceled, and the Escape goes no further so a popup around it stays open.
 // Returns a stop function that ends the drag without calling `onEnd` (a no-op if another drag is running).
 export function useDrag(el, down, { threshold = 3, onStart, onMove, onEnd }) {
 	if (active) return () => {};
@@ -21,18 +21,24 @@ export function useDrag(el, down, { threshold = 3, onStart, onMove, onEnd }) {
 
 	const move = (event) => {
 		if (event.pointerId !== down.pointerId) return;
+		if (event.pointerType === "mouse" && event.buttons === 0) return finish(false);
 		last = { x: event.clientX, y: event.clientY, dx: event.clientX - down.clientX, dy: event.clientY - down.clientY, event };
-		if (!moved) {
-			if (Math.abs(last.dx) < threshold && Math.abs(last.dy) < threshold) return;
-			moved = true;
-			if (onStart?.(last) === false) return stop();
-			try {
-				el.setPointerCapture(down.pointerId);
-			} catch {
-				// A synthetic press has no live pointer to capture; the document listeners still follow it.
+		try {
+			if (!moved) {
+				if (Math.abs(last.dx) < threshold && Math.abs(last.dy) < threshold) return;
+				moved = true;
+				if (onStart?.(last) === false) return stop();
+				try {
+					el.setPointerCapture(down.pointerId);
+				} catch {
+					// A synthetic press has no live pointer to capture; the document listeners still follow it.
+				}
 			}
+			onMove?.(last);
+		} catch (error) {
+			stop();
+			throw error;
 		}
-		onMove?.(last);
 	};
 	const finish = (canceled) => {
 		if (done) return;
@@ -46,7 +52,6 @@ export function useDrag(el, down, { threshold = 3, onStart, onMove, onEnd }) {
 		finish(false);
 	};
 	const cancel = (event) => event.pointerId === down.pointerId && finish(true);
-	const lost = (event) => event.pointerId === down.pointerId && moved && finish(true);
 	const escape = (event) => {
 		if (event.key !== "Escape") return;
 		event.preventDefault();
@@ -57,19 +62,17 @@ export function useDrag(el, down, { threshold = 3, onStart, onMove, onEnd }) {
 		if (done) return;
 		done = true;
 		active = false;
-		el.removeEventListener?.("lostpointercapture", lost);
 		doc.removeEventListener("pointermove", move);
-		doc.removeEventListener("pointerup", up);
+		doc.removeEventListener("pointerup", up, true);
 		doc.removeEventListener("pointercancel", cancel);
 		doc.removeEventListener("keydown", escape, true);
 		if (el.hasPointerCapture?.(down.pointerId)) el.releasePointerCapture(down.pointerId);
 	}
 
 	doc.addEventListener("pointermove", move);
-	doc.addEventListener("pointerup", up);
+	doc.addEventListener("pointerup", up, true);
 	doc.addEventListener("pointercancel", cancel);
 	doc.addEventListener("keydown", escape, true);
-	el.addEventListener?.("lostpointercapture", lost);
 	return stop;
 }
 

@@ -19,12 +19,11 @@ import { moduleUrl } from "./components.js";
 import { Icon } from "./icons.js";
 import { addIntoFrameTransaction, connectTransaction, frameSourcePlacement, toBoard } from "./board/gestures.js";
 import { boardLayout, FRAME, portsOf } from "./board/layout.js";
-import { ThemeSwitch } from "./theme.js";
 import { frameKeys } from "./frame-keys.js";
 import { ClockBar } from "./clock-bar.js";
 import { HistoryPanel } from "./history-panel.js";
 import { UpdateOffers } from "./update-offers.js";
-import { EdgeShapeSwitch } from "./edge-shape.js";
+import { MenuBar } from "./menu-bar.js";
 
 const cycle = (list, current) => list[(list.indexOf(current) + 1) % list.length];
 const typing = (target) => target?.closest?.("input, textarea, select, [contenteditable]");
@@ -446,7 +445,7 @@ export function Editor({ id, store, evaluation, components, failures, core, chro
 			...(inspector() ? [h("ui-resizable-handle", { "aria-label": "Resize Inspector" }), sized("354px", Inspector({ store, components, evaluation, onReveal: (nodeId) => board.revealNode(nodeId) }))] : []),
 		);
 	});
-	return el("div.editor", board, () => panels(), ...Chrome({ view, perform, canEdit: store.canEdit, canEditLive: store.canEditLive, account, chrome, openCommands: () => (setBarFilter(null), setBar(true)), toggleHistory: () => change((v) => panelsView(v, { history: !v.panels.history })) }),
+	return el("div.editor", board, () => panels(), ...Chrome({ view, perform, canEdit: store.canEdit, canEditLive: store.canEditLive, account, chrome, toggleHistory: () => change((v) => panelsView(v, { history: !v.panels.history })) }),
 		Presence({ people: store.people, account, following, setFollowing }),
 		UpdateOffers({ id, store, core }),
 		ClockBar(), h(Show, { when: () => Boolean(id) }, () => HistoryPanel({ id, store, account })), RadialMenu({ menu: radial, wedgeIcon }),
@@ -454,25 +453,15 @@ export function Editor({ id, store, evaluation, components, failures, core, chro
 		CommandBar({ open: bar, setOpen: (open) => (setBar(open), open || (setFrameBar(false), setBarFilter(null))), commands: barCommands, perform, commandIcon, placeholder: () => (frameBar() ? `Add into ${loneFrame()}…` : "Add a component or run an action…") }));
 }
 
-const tool = (perform, id, label, pressed, extra = {}) => h("button.tool", { type: "button", "aria-pressed": pressed, "on:click": () => perform(id), ...extra }, label);
-
-// The chrome floats over the Board as v1's did: Outline and Spotlight top left, edge shape, theme and Inspector top right, the mode
-// switch (v1's glyphs: ✎ edit, ≡ tune) bottom centre, the view filters bottom right.
-function Chrome({ view, perform, canEdit, canEditLive, account, chrome, openCommands, toggleHistory }) {
-	const f = createMemo(() => view().filters, undefined, { equals: (a, b) => a === b || (a.wires === b.wires && a.ports === b.ports && a.framesOnly === b.framesOnly && a.bareFrames === b.bareFrames && a.focus === b.focus) });
+// The chrome floats over the Board as v1's did: the menu bar top left (app/menu-bar.js) and the mode switch (v1's glyphs:
+// ✎ edit, ≡ tune) bottom centre.
+function Chrome({ view, perform, canEdit, canEditLive, account, chrome, toggleHistory }) {
 	const modeName = createMemo(() => view().mode);
-	const spot = createMemo(() => view().spotlight !== null);
-	const spotLocked = createMemo(() => view().spotlightLocked);
-	const outlineOpen = createMemo(() => view().panels.outline);
-	const inspectorOpen = createMemo(() => view().panels.inspector);
-	const historyOpen = createMemo(() => view().panels.history);
 	const mode = (id, glyph, title, name) => h("button", { type: "button", title, "aria-label": title, "aria-pressed": () => modeName() === name, "on:click": () => perform(id) }, glyph);
 	return [
-		el("div.card.chrome-left", chrome, h("button.tool", { type: "button", title: "Add a component or run an action", "aria-label": "Open command bar", "on:click": openCommands }, Icon("add", 14)), h("button.tool", { type: "button", "aria-pressed": historyOpen, "on:click": toggleHistory }, "History"), tool(perform, "toggle-outline", "Outline", outlineOpen), tool(perform, "spotlight", "Spotlight", spot), h(Show, { when: spot }, () => h("button.tool.spotlight-lock", { type: "button", "aria-pressed": () => !spotLocked(), "aria-label": () => (spotLocked() ? "Spotlight locked" : "Spotlight unlocked"), title: () => (spotLocked() ? "Spotlight locked: clicks pass through. Click to unlock Handles." : "Spotlight unlocked: Handles work. Click to lock."), "on:click": () => perform("spotlight-lock") }, () => Icon(spotLocked() ? "locked" : "unlocked", 13))), h("span.view-only", () => (canEdit() ? "" : "view only"))),
+		MenuBar({ view, perform, chrome, canEdit, toggleHistory }),
 		h(Show, { when: () => !canEditLive() }, () => el("div.link-banner", account ? "You have view-only access to this Document." : ["View only — ", h("a", { href: `/sign-in?next=${encodeURIComponent(location.pathname + location.search)}` }, "Sign in to edit")])),
-		el("div.card.chrome-right", EdgeShapeSwitch(), ThemeSwitch(), tool(perform, "toggle-inspector", "Inspector", inspectorOpen)),
 		el("div.mode-switch", mode("mode-graph", "✎", "Graph mode: edit (G)", "graph"), mode("mode-tune", "≡", "Tune mode: Frames only; click one to list what feeds it (T)", "tune")),
-		el("div.card.view-filters", tool(perform, "wires", () => `Wires: ${f().wires}`, () => f().wires !== "none"), tool(perform, "ports", "Ports", () => f().ports), tool(perform, "frames-only", "Frames only", () => f().framesOnly), tool(perform, "bare-frames", "Bare frames", () => f().bareFrames), tool(perform, "focus", () => `Focus: ${f().focus}`, () => f().focus !== "all")),
 	];
 }
 

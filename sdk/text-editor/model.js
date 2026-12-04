@@ -4,7 +4,7 @@ import { Schema } from "../../vendor/prosemirror/prosemirror-model.js";
 
 // The Run style properties, one mark each. A mark's `value` attr is the Run property's value; marks of the same
 // type exclude each other (ProseMirror's default), so a range has at most one value per property.
-export const RUN_PROPS = ["weight", "fontStyle", "fill", "fontFamily", "fontSize", "leading"];
+export const RUN_PROPS = ["weight", "fontStyle", "fill", "fontFamily", "fontSize", "leading", "letterSpacing"];
 
 const marks = {};
 for (const name of RUN_PROPS) marks[name] = { attrs: { value: { default: null } } };

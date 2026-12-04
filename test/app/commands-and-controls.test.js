@@ -1,14 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import "../../scripts/core-imports.js";
-
-registerHooks({
-	resolve(specifier, context, next) {
-		if (specifier.startsWith("@ui-sdk/web/")) return next(new URL(`../../vendor/ui-sdk/web/${specifier.slice("@ui-sdk/web/".length)}`, import.meta.url).href, context);
-		return next(specifier, context);
-	},
-});
 import { applyOperations, panView, viewWithDefaults } from "../../engine/index.js";
 import { deepFreeze } from "../support/freeze.js";
 import { commandList, DEFAULT_ARRANGEMENT, radialMenu, ringAt, commandFor, rankCommands } from "../../app/commands.js";
@@ -21,6 +13,7 @@ import { inView, openingPan, centredPan } from "../../app/board/opening-view.js"
 import { groupDocuments } from "../../app/document-groups.js";
 import { chunksOf, snapPoints, stepSnap, scrubber } from "../../app/history-chunks.js";
 import { createWheelBatcher, wheelZoomFactor } from "../../app/board/gestures.js";
+import { sameLayout } from "../../app/board/layout.js";
 
 const [{ createEffect, createMemo, createRoot, createSignal }, { STEPS, createClock, snap, advance }, { presenceColour, whoIsHere, otherSelections, otherCursors }, { outdatedCore }] = await Promise.all([
 	import("solid-js"),
@@ -358,4 +351,13 @@ test("createWheelBatcher coalesces multiple wheel pan and pinch events into one 
 	batch.stop();
 	assert.equal(cancelled, 1);
 	assert.equal(flushes.length, 1);
+});
+
+test("sameLayout matches identical boxes/ports and detects geometry or port changes", () => {
+	const make = (width = 180, kind = "number") => ({
+		n1: { x: 10, y: 20, width, height: 90, displayHeight: 0, inputs: [{ name: "a", kind, x: 10, y: 40 }], outputs: [] },
+	});
+	assert.equal(sameLayout(make(), make()), true);
+	assert.equal(sameLayout(make(180), make(220)), false);
+	assert.equal(sameLayout(make(180, "number"), make(180, "marks")), false);
 });

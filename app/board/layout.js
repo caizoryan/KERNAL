@@ -64,6 +64,31 @@ export function boardLayout(document, components, results = {}) {
 	return layout;
 }
 
+const samePorts = (a, b) =>
+	a.length === b.length && a.every((p, i) => p.name === b[i].name && p.kind === b[i].kind && p.x === b[i].x && p.y === b[i].y);
+
+const sameBox = (a, b) =>
+	a === b ||
+	(!!a &&
+		!!b &&
+		a.x === b.x &&
+		a.y === b.y &&
+		a.width === b.width &&
+		a.height === b.height &&
+		a.displayHeight === b.displayHeight &&
+		a.picture?.width === b.picture?.width &&
+		a.picture?.height === b.picture?.height &&
+		samePorts(a.inputs, b.inputs) &&
+		samePorts(a.outputs, b.outputs));
+
+// Equality check for boardLayout(): value-only Clock/evaluation updates do zero Board/Wire layout work when node boxes and ports are unchanged.
+export const sameLayout = (a, b) => {
+	if (a === b) return true;
+	if (!a || !b) return false;
+	const keys = Object.keys(a);
+	return keys.length === Object.keys(b).length && keys.every((id) => sameBox(a[id], b[id]));
+};
+
 // The port of `side` ("input" | "output") within `radius` of the Board point, nearest first, as { node, name }; or null.
 export function portAt(layout, point, side, radius = 14) {
 	let best = null;
@@ -93,6 +118,23 @@ export function wireTarget(layout, shown, origin, point, side, start, direct, po
 	if (node === null) return null;
 	const port = aimedInput({ output: start.name, kind: start.kind }, boxes[node].inputs.map((port) => ({ ...port, point: port })), point);
 	return port && { node, name: port.input };
+}
+
+// The Board with the Ports filter off: each node's port rows close up, so the box shrinks by their height and every wire
+// meets the node on its title bar's middle. Folded nodes and nodes in a collapsed strip are already as small as they get.
+export function portsHiddenLayout(layout, isFrame = () => false) {
+	const next = {};
+	for (const [id, box] of Object.entries(layout)) {
+		if (box.folded || box.strip) {
+			next[id] = box;
+			continue;
+		}
+		const rows = Math.max(box.inputs.length, box.outputs.length);
+		const title = isFrame(id) ? FRAME_TITLE : TITLE;
+		const y = box.y + BORDER + title / 2;
+		next[id] = { ...box, height: box.height - (rows ? PORTS_PAD * 2 + rows * ROW : 0), inputs: box.inputs.map((p) => ({ ...p, y })), outputs: box.outputs.map((p) => ({ ...p, y })) };
+	}
+	return next;
 }
 
 // The Board as one viewer sees it with some nodes collapsed (View state `nodes[id].collapsed`). A Container with members

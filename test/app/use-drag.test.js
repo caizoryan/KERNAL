@@ -59,3 +59,51 @@ test("onStart returning false gives the drag up without an end; another pointer 
 	s.fire("pointerup", {});
 	assert.deepEqual(calls, []);
 });
+
+test("an exception in onMove unlocks useDrag so subsequent drags still work", () => {
+	const listeners = new Map();
+	const doc = {
+		addEventListener: (type, fn, opts) => listeners.set(type, [...(listeners.get(type) ?? []), { fn, capture: Boolean(opts?.capture ?? opts) }]),
+		removeEventListener: (type, fn, opts) => listeners.set(type, (listeners.get(type) ?? []).filter((l) => l.fn !== fn || l.capture !== Boolean(opts?.capture ?? opts))),
+		dispatchEvent: (event) => {
+			for (const { fn } of [...(listeners.get(event.type) ?? [])]) fn(event);
+		},
+	};
+	const el = { ownerDocument: doc, setPointerCapture() {}, hasPointerCapture: () => false, releasePointerCapture() {} };
+	const fire = (type, fields = {}) => doc.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerId: 1, ...fields }));
+	useDrag(el, Object.assign(new Event("pointerdown"), { pointerId: 1, clientX: 10, clientY: 10 }), {
+		threshold: 2,
+		onMove() {
+			throw new Error("boom");
+		},
+	});
+	assert.throws(() => fire("pointermove", { clientX: 30, clientY: 10 }), /boom/);
+	const second = surface();
+	const ended = [];
+	useDrag(second.el, second.down, { threshold: 2, onEnd: (_, info) => ended.push(info) });
+	second.fire("pointermove", { clientX: 25, clientY: 10 });
+	second.fire("pointerup", { clientX: 25, clientY: 10 });
+	assert.deepEqual(ended, [{ moved: true, canceled: false }]);
+});
+
+test("lostpointercapture does not cancel a drag, and released mouse buttons on move commit normally", () => {
+	const doc = new EventTarget();
+	const el = Object.assign(new EventTarget(), { ownerDocument: doc, setPointerCapture() {}, hasPointerCapture: () => false, releasePointerCapture() {} });
+	const ends = [];
+	useDrag(el, Object.assign(new Event("pointerdown"), { pointerId: 1, clientX: 10, clientY: 10 }), {
+		threshold: 2,
+		onEnd: (_, info) => ends.push(info),
+	});
+	doc.dispatchEvent(Object.assign(new Event("pointermove"), { pointerId: 1, clientX: 30, clientY: 10 }));
+	el.dispatchEvent(Object.assign(new Event("lostpointercapture"), { pointerId: 1 }));
+	assert.deepEqual(ends, []);
+	doc.dispatchEvent(Object.assign(new Event("pointerup"), { pointerId: 1, clientX: 30, clientY: 10 }));
+	assert.deepEqual(ends, [{ moved: true, canceled: false }]);
+
+	const s = surface();
+	const mouseEnds = [];
+	useDrag(s.el, s.down, { threshold: 2, onEnd: (_, info) => mouseEnds.push(info) });
+	s.fire("pointermove", { pointerId: 1, pointerType: "mouse", buttons: 1, clientX: 30, clientY: 10 });
+	s.fire("pointermove", { pointerId: 1, pointerType: "mouse", buttons: 0, clientX: 35, clientY: 10 });
+	assert.deepEqual(mouseEnds, [{ moved: true, canceled: false }]);
+});

@@ -7,7 +7,7 @@ import { el } from "../ui/el.js";
 import { createMemo, createRenderEffect, For } from "solid-js";
 import { expressionReferences, isExpressionSource, isStub } from "../../engine/index.js";
 import { handlesEnabled, isMarksEdge, offersHandles } from "../../engine/handles.js";
-import { edgePath } from "./routes.js";
+import { edgeGeometry } from "./routes.js";
 import { edgeShape } from "../edge-shape.js";
 
 const STUB = 28;
@@ -46,7 +46,13 @@ const marker = (id, refX, d) => h("marker", { id, viewBox: "0 0 10 10", refX, re
 export const EdgeMarkers = () => h("defs", marker("edge-x", 1, "M 2 2 L 8 8 M 8 2 L 2 8"), marker("edge-arrow", 9, "M 5 1 L 9 5 L 5 9"));
 
 // A Stub is a plain short line; every other edge takes the chosen shape.
-const pathOf = (line) => (line.kind === "stub" ? `M ${line.from.x} ${line.from.y} L ${line.to.x} ${line.to.y}` : edgePath(line.from, line.to, edgeShape(), line.id));
+const geometryOf = (line) =>
+	line.kind === "stub"
+		? {
+				d: `M ${line.from.x} ${line.from.y} L ${line.to.x} ${line.to.y}`,
+				at: (t) => ({ x: line.from.x + (line.to.x - line.from.x) * t, y: line.from.y + (line.to.y - line.from.y) * t }),
+			}
+		: edgeGeometry(line.from, line.to, edgeShape(), line.id);
 
 const EMPTY_LINE = { kind: "wire", id: "", from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, ends: [] };
 const sameLine = (a, b) =>
@@ -86,14 +92,13 @@ export function WireLayer({ lines, selected, dimmed, related, hidden }) {
 			const dot = el("circle.edge-mute", { r: 5, "data-mute-edge": () => line().id });
 			createRenderEffect(() => {
 				const cur = line();
-				const d = pathOf(cur);
-				path.setAttribute("d", d);
-				hit.setAttribute("d", d);
-				const len = path.getTotalLength?.() ?? 0;
-				const at = len ? path.getPointAtLength(len * MUTE_AT) : cur.to;
+				const geom = geometryOf(cur);
+				path.setAttribute("d", geom.d);
+				hit.setAttribute("d", geom.d);
+				const at = geom.at(MUTE_AT);
 				dot.setAttribute("cx", at.x);
 				dot.setAttribute("cy", at.y);
-				const square = len ? path.getPointAtLength(len * 0.67) : cur.from;
+				const square = geom.at(0.67);
 				toggle.setAttribute("x", square.x - 4.5);
 				toggle.setAttribute("y", square.y - 4.5);
 			});

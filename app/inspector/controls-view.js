@@ -15,37 +15,49 @@ const rounded = (value) => (Number.isFinite(value) ? String(Number(value.toFixed
 const bounded = (spec, n) => Number(Math.min(spec.max ?? Infinity, Math.max(spec.min ?? -Infinity, n)).toFixed(6));
 const stepOf = (spec) => (typeof spec.step === "number" ? spec.step : 1);
 
-// The pointerdown handler that scrubs a number from whatever element it is put on.
-export function scrubber({ value, spec, change, commit }) {
+// The pointerdown handler that scrubs a number from whatever element it is put on. The drag follows the document, not the
+// element, so it survives the element being rebuilt mid-drag. With a `threshold`, a press that doesn't move that far is a
+// click: `onClick` runs instead (a number field takes the focus then, to be typed in).
+export function scrubber({ value, spec, change, commit, threshold = 0, onClick }) {
 	return (event) => {
 		if (event.button !== 0) return;
 		event.preventDefault();
 		event.stopPropagation();
 		const handle = event.currentTarget;
-		const start = { x: event.clientX, value: Number.isFinite(value()) ? value() : (spec.min ?? 0) };
+		const doc = handle.ownerDocument;
+		const start = { x: event.clientX, y: event.clientY, value: Number.isFinite(value()) ? value() : (spec.min ?? 0) };
 		let last = null;
-		try {
-			handle.setPointerCapture(event.pointerId);
-		} catch {
-			// a synthetic press has no live pointer; the handle's own listeners still follow it
-		}
-		handle.classList.add("scrubbing");
+		let moving = threshold === 0;
+		const begin = () => {
+			moving = true;
+			doc.documentElement.classList.add("scrubbing-number");
+			handle.classList.add("scrubbing");
+		};
+		if (moving) begin();
 		const move = (e) => {
+			if (e.pointerId !== event.pointerId) return;
+			if (!moving) {
+				if (Math.abs(e.clientX - start.x) < threshold && Math.abs(e.clientY - start.y) < threshold) return;
+				begin();
+			}
 			const next = bounded(spec, start.value + Math.round((e.clientX - start.x) / 4) * stepOf(spec) * (e.shiftKey ? 10 : e.altKey ? 0.1 : 1));
 			if (next === last) return;
 			last = next;
 			change(next);
 		};
-		const up = () => {
-			handle.removeEventListener("pointermove", move);
-			handle.removeEventListener("pointerup", up);
-			handle.removeEventListener("pointercancel", up);
+		const up = (e) => {
+			if (e.pointerId !== event.pointerId) return;
+			doc.removeEventListener("pointermove", move);
+			doc.removeEventListener("pointerup", up);
+			doc.removeEventListener("pointercancel", up);
+			doc.documentElement.classList.remove("scrubbing-number");
 			handle.classList.remove("scrubbing");
 			if (last !== null) commit(last);
+			else if (!moving && e.type === "pointerup") onClick?.(e);
 		};
-		handle.addEventListener("pointermove", move);
-		handle.addEventListener("pointerup", up);
-		handle.addEventListener("pointercancel", up);
+		doc.addEventListener("pointermove", move);
+		doc.addEventListener("pointerup", up);
+		doc.addEventListener("pointercancel", up);
 	};
 }
 
@@ -63,7 +75,22 @@ export function NumberControl({ label, value, spec, change, commit }) {
 		"span.control.number",
 		{ classList: { prefixed: Boolean(GLYPHS[label]) } },
 		GLYPHS[label] ? h("span.prefix.scrub", { title: `Drag to change ${label}`, "on:pointerdown": scrubber({ value, spec, change, commit }) }, GLYPHS[label]) : null,
-		h("input", { type: "text", inputmode: "decimal", spellcheck: false, "aria-label": label, placeholder: spec.default === null ? "auto" : "", value: () => rounded(value()), "on:change": typed, "on:keydown": (e) => e.key === "Enter" && e.currentTarget.blur() }),
+		// Drag sideways on the field to scrub it; a click without a drag puts the caret in, to type.
+		h("input.scrubbable", {
+			type: "text",
+			inputmode: "decimal",
+			spellcheck: false,
+			"aria-label": label,
+			placeholder: spec.default === null ? "auto" : "",
+			value: () => rounded(value()),
+			"on:change": typed,
+			"on:keydown": (e) => e.key === "Enter" && e.currentTarget.blur(),
+			"on:pointerdown": (e) => {
+				const input = e.currentTarget;
+				if (input === input.ownerDocument.activeElement || input.readOnly || input.disabled) return;
+				scrubber({ value, spec, change, commit, threshold: 3, onClick: () => (input.focus(), input.select()) })(e);
+			},
+		}),
 		h("span.steppers", stepper(1, "Increase"), stepper(-1, "Decrease")),
 	);
 }

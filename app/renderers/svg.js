@@ -47,7 +47,7 @@ function shape(mark, measure, colourAt = colourCSS) {
 			return mark.d ? element("path", { d: mark.d, transform: mark.x || mark.y ? `translate(${mark.x ?? 0} ${mark.y ?? 0})` : undefined, ...paint(mark, colourAt) }) : "";
 		case "text":
 			return layoutText(mark, measure).lines.flatMap((line) =>
-				line.segments.map((piece) => element("text", { x: piece.x, y: line.baseline, "font-size": piece.fontSize, "font-family": piece.fontFamily ?? "sans-serif", "font-weight": piece.fontWeight, "font-style": piece.fontStyle === "italic" ? "italic" : undefined, fill: colourAt(piece.fill, mark) ?? "none", "xml:space": /^ | $| {2}/.test(piece.text) ? "preserve" : undefined }, escape(piece.text))),
+				line.segments.map((piece) => element("text", { x: piece.x, y: line.baseline, "font-size": piece.fontSize, "font-family": piece.fontFamily ?? "sans-serif", "font-weight": piece.fontWeight, "font-style": piece.fontStyle === "italic" ? "italic" : undefined, "letter-spacing": piece.letterSpacing || undefined, fill: colourAt(piece.fill, mark) ?? "none", "xml:space": /^ | $| {2}/.test(piece.text) ? "preserve" : undefined }, escape(piece.text))),
 			).join("");
 		case "image":
 			return element("image", { href: mark.src ?? bitmapURL(mark.source) ?? undefined, x: mark.x, y: mark.y, width: mark.width, height: mark.height });

@@ -11,7 +11,7 @@ import { useDrag } from "./ui/use-drag.js";
 import { ComponentIcon } from "./component-icon.js";
 import { NodeDisplay } from "./node-display.js";
 import { FRAME, FrameDisplay, framePicture, samePicture } from "./frame.js";
-import { boardLayout, collapsedLayout, FRAME_FOOTER, spotlightScale, wireTarget } from "./board/layout.js";
+import { boardLayout, collapsedLayout, FRAME_FOOTER, portsHiddenLayout, sameLayout, spotlightScale, wireTarget } from "./board/layout.js";
 import { centredPan, inView, openingPan } from "./board/opening-view.js";
 import { otherCursors, otherSelections, presenceColour } from "./presence.js";
 import { containerBox, createWheelBatcher, resizedBounds, dragTransaction, connectTransaction, dropTarget, marqueeHits, membershipPlan, moveOperations, movingWith, rectBetween, toBoard } from "./board/gestures.js";
@@ -57,10 +57,12 @@ export function Board({ store, evaluation, components, failures = () => ({}), on
 	const edges = createMemo(() => document().edges ?? {});
 	const links = createMemo(() => linksOf(edges())); // a drag changes positions, not edges: built once per change of edges
 	const index = createMemo(() => containerIndex(document(), components()));
-	const open = createMemo(() => boardLayout(document(), components(), evaluation()?.results));
+	const open = createMemo(() => boardLayout(document(), components(), evaluation()?.results), undefined, { equals: sameLayout });
 	// This viewer's folded nodes and collapsed Containers (View state), laid over the open layout.
 	const collapsed = (id) => Boolean(nodeViews()?.[id]?.collapsed);
-	const layout = createMemo(() => collapsedLayout(open(), collapsed, index(), (id) => containerBox(id, open(), index())));
+	const folded = createMemo(() => collapsedLayout(open(), collapsed, index(), (id) => containerBox(id, open(), index())));
+	// With the Ports filter off the port rows close up (layout.js portsHiddenLayout), so the boxes and wires follow.
+	const layout = createMemo(() => (filters().ports ? folded() : portsHiddenLayout(folded(), (id) => document().nodes[id]?.component === FRAME)));
 	const visible = createMemo(() => visibleNodes(document(), { mode: mode(), filters: filters(), selection: selection() }, links()));
 	const shown = createMemo(() => new Set([...visible()].filter((id) => !layout()[id]?.away)));
 	const lit = createMemo(() => spotlightSet(document(), spotlight(), links()));

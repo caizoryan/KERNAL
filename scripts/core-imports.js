@@ -6,10 +6,12 @@ const modules = {
 	"solid-js": "../vendor/solid/solid.js",
 	"solid-js/h": "../vendor/solid/h.js",
 	"solid-js/web": "../vendor/solid/web.js",
+	"@ui-sdk/web": "../vendor/ui-sdk/web.js",
 };
 const prefixes = {
 	"@lp/sdk/": "../sdk/",
 	"@lp/engine/": "../engine/",
+	"@ui-sdk/web/": "../vendor/ui-sdk/web/",
 };
 
 registerHooks({

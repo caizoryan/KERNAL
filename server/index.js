@@ -71,8 +71,10 @@ const routes = [
 	// Document's name and their Role on it (null when they have none).
 	{ method: "GET", path: "/api/bootstrap", policy: "identity", async handler({ env, account, url }) {
 		const versions = versionsOf(env);
-		const core = {};
-		for (const [name, version] of Object.entries(await versions.coreHeads())) core[name] = { version, manifest: (await versions.get(version))?.manifest ?? null };
+		const coreEntries = await Promise.all(
+			Object.entries(await versions.coreHeads()).map(async ([name, version]) => [name, { version, manifest: (await versions.get(version))?.manifest ?? null }]),
+		);
+		const core = Object.fromEntries(coreEntries);
 		const trust = account ? (await env.DB.prepare("select trusted from trust where account = ? order by created").bind(account.id).all()).results : [];
 		const body = { account, mode: env.MODE, cloudSync: configured(env), trusted: trust.map((row) => row.trusted), core };
 		const id = url.searchParams.get("document");

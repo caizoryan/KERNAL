@@ -12,6 +12,10 @@
 export const font = ({ fontSize = 12, fontFamily = "sans-serif", fontWeight, fontStyle }) =>
 	`${fontStyle === "italic" ? "italic " : ""}${fontWeight ? `${fontWeight} ` : ""}${fontSize}px ${fontFamily}`;
 
+// The width `text` takes in a segment's style: its measured width plus the segment's letter spacing after every character
+// (as canvas and SVG letter-spacing draw it, so the last character's spacing counts too).
+export const advance = (measure, text, style) => (text ? measure(text, style.font) + (style.letterSpacing || 0) * text.length : 0);
+
 // measure(text, font) -> width in points. It may carry `measure.ascent(font) -> points`, the
 // distance from the top of the em box to the baseline. Without one it is estimated at 0.8em.
 const ascentOf = (measure, fontString) => measure.ascent?.(fontString) ?? 0.8 * parseFloat(fontString.match(/([\d.]+)px/)?.[1] ?? "12");
@@ -22,15 +26,15 @@ const ascentOf = (measure, fontString) => measure.ascent?.(fontString) ?? 0.8 * 
 // spaces hidden at a wrap), `width` is the width used for alignment (trailing spaces typed at the
 // end of a paragraph are drawn and keep their caret positions, but don't count), and `segments`
 // are the styled pieces drawn on the baseline:
-//   { text, x, start, end, font, fontSize, fontFamily, fontWeight, fontStyle, fill }
+//   { text, x, start, end, font, fontSize, fontFamily, fontWeight, fontStyle, fill, leading, letterSpacing }
 // A text without `mark.runs` has one segment per line, in the mark's own style. With Runs (a list of
-// { text, weight, fontStyle, fill, fontFamily, fontSize, leading }, each holding only what differs
+// { text, weight, fontStyle, fill, fontFamily, fontSize, leading, letterSpacing }, each holding only what differs
 // from the mark) a line has one segment per run it touches, and `mark.text` is their concatenation.
 // A line's baseline is the largest em-box ascent among its segments below the box top (first line)
 // or the largest leading among its segments below the previous baseline.
 export function layoutText(mark, measure) {
 	const { x = 0, y = 0, width = Infinity, height = Infinity, fontSize = 12, leading = fontSize } = mark;
-	const base = { fontSize, fontFamily: mark.fontFamily, fontWeight: mark.fontWeight, fontStyle: mark.fontStyle, fill: mark.fill, leading: leading ?? fontSize };
+	const base = { fontSize, fontFamily: mark.fontFamily, fontWeight: mark.fontWeight, fontStyle: mark.fontStyle, fill: mark.fill, leading: leading ?? fontSize, letterSpacing: mark.letterSpacing ?? 0 };
 	const styled = (run = {}) => {
 		const style = {
 			fontSize: run.fontSize ?? base.fontSize,
@@ -39,6 +43,7 @@ export function layoutText(mark, measure) {
 			fontStyle: run.fontStyle ?? base.fontStyle,
 			fill: run.fill ?? base.fill,
 			leading: run.leading ?? base.leading,
+			letterSpacing: run.letterSpacing ?? base.letterSpacing,
 		};
 		return { ...style, font: font(style) };
 	};
@@ -61,7 +66,7 @@ export function layoutText(mark, measure) {
 		for (const range of ranges) {
 			const from = Math.max(a, range.start);
 			const to = Math.min(b, range.end);
-			if (from < to) total += measure(source.slice(from, to), range.style.font);
+			if (from < to) total += advance(measure, source.slice(from, to), range.style);
 		}
 		return total;
 	};
@@ -76,7 +81,7 @@ export function layoutText(mark, measure) {
 			if (from >= to) continue;
 			const text = source.slice(from, to);
 			segments.push({ text, x: at, start: from, end: to, ...range.style });
-			at += measure(text, range.style.font);
+			at += advance(measure, text, range.style);
 		}
 		if (!segments.length) {
 			const range = ranges.findLast((r) => r.start <= a && a < r.end) ?? ranges.findLast((r) => r.start <= a) ?? ranges[0];
@@ -150,7 +155,7 @@ export function caretAt(layout, offset) {
 	const line = lineFor(layout, offset);
 	const segment = line.segments.findLast((s) => s.start <= offset) ?? line.segments[0];
 	const inside = Math.max(0, Math.min(offset, segment.end) - segment.start);
-	return { x: segment.x + (inside ? measure(segment.text.slice(0, inside), segment.font) : 0), baseline: line.baseline, line: lines.indexOf(line) };
+	return { x: segment.x + advance(measure, segment.text.slice(0, inside), segment), baseline: line.baseline, line: lines.indexOf(line) };
 }
 
 // The source offset nearest a point: the line whose baseline is nearest in y (halfway between
@@ -163,7 +168,7 @@ export function offsetAt(layout, { x, y }) {
 	let best = segment.start;
 	let bestGap = Infinity;
 	for (let n = 0; n <= segment.text.length; n++) {
-		const gap = Math.abs(x - (segment.x + (n ? measure(segment.text.slice(0, n), segment.font) : 0)));
+		const gap = Math.abs(x - (segment.x + advance(measure, segment.text.slice(0, n), segment)));
 		if (gap < bestGap) [best, bestGap] = [segment.start + n, gap];
 	}
 	return best;
@@ -172,13 +177,27 @@ export function offsetAt(layout, { x, y }) {
 // The fallback used for SVG outside a browser.
 export const estimateWidth = (text, font) => text.length * parseFloat(font.match(/([\d.]+)px/)?.[1] ?? "12") * 0.5;
 
+// Letter spacing is the context's own where the browser has it; elsewhere each character is drawn at its place.
 export function paintTextLines(ctx, lines, fill = (value) => value) {
 	ctx.textBaseline = "alphabetic";
+	const native = "letterSpacing" in ctx;
 	for (const { baseline, segments } of lines) for (const segment of segments) {
 		if (segment.fill == null || !segment.text) continue;
 		ctx.font = segment.font;
 		ctx.fillStyle = fill(segment.fill);
-		ctx.fillText(segment.text, segment.x, baseline);
+		const spacing = segment.letterSpacing || 0;
+		if (!spacing) ctx.fillText(segment.text, segment.x, baseline);
+		else if (native) {
+			ctx.letterSpacing = `${spacing}px`;
+			ctx.fillText(segment.text, segment.x, baseline);
+			ctx.letterSpacing = "0px";
+		} else {
+			let x = segment.x;
+			for (const char of segment.text) {
+				ctx.fillText(char, x, baseline);
+				x += ctx.measureText(char).width + spacing * char.length;
+			}
+		}
 	}
 }
 

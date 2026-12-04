@@ -77,13 +77,59 @@ function roundedPath(points, corner) {
 	return `${d} L ${last.x} ${last.y}`;
 }
 
-// The SVG path of the edge `id` from output point `from` to input point `to` in `shape`. "lanes" and "angled" spread the edge
-// by its id; without one they draw as if every offset were zero.
-export function edgePath(from, to, shape = "curve", id) {
+// Samples a polyline by arc-length `fraction` (0..1), returning `{ x, y }`.
+function pointOnPolyline(points, fraction) {
+	if (!points.length) return { x: 0, y: 0 };
+	if (points.length === 1 || fraction <= 0) return { x: points[0].x, y: points[0].y };
+	const lengths = [0];
+	let total = 0;
+	for (let i = 1; i < points.length; i++) {
+		total += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+		lengths.push(total);
+	}
+	if (!total || fraction >= 1) return { x: points.at(-1).x, y: points.at(-1).y };
+	const target = total * fraction;
+	for (let i = 1; i < lengths.length; i++) {
+		if (lengths[i] < target) continue;
+		const span = lengths[i] - lengths[i - 1] || 1;
+		const t = (target - lengths[i - 1]) / span;
+		return { x: points[i - 1].x + (points[i].x - points[i - 1].x) * t, y: points[i - 1].y + (points[i].y - points[i - 1].y) * t };
+	}
+	return { x: points.at(-1).x, y: points.at(-1).y };
+}
+
+function pointOnCubic(p0, p1, p2, p3, fraction) {
+	const samples = [];
+	for (let i = 0; i <= 16; i++) {
+		const t = i / 16;
+		const u = 1 - t;
+		samples.push({
+			x: u ** 3 * p0.x + 3 * u ** 2 * t * p1.x + 3 * u * t ** 2 * p2.x + t ** 3 * p3.x,
+			y: u ** 3 * p0.y + 3 * u ** 2 * t * p1.y + 3 * u * t ** 2 * p2.y + t ** 3 * p3.y,
+		});
+	}
+	return pointOnPolyline(samples, fraction);
+}
+
+// Both the SVG `d` path and analytical point lookup along the edge, avoiding browser DOM layout reads.
+export function edgeGeometry(from, to, shape = "curve", id) {
 	if (shape === "curve") {
 		const bend = Math.max(40, Math.abs(to.x - from.x) / 2);
-		return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
+		const c1 = { x: from.x + bend, y: from.y };
+		const c2 = { x: to.x - bend, y: to.y };
+		return {
+			d: `M ${from.x} ${from.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${to.x} ${to.y}`,
+			at: (fraction) => pointOnCubic(from, c1, c2, to, fraction),
+		};
 	}
 	const spread = shape === "orthogonal" ? NO_SPREAD : spreadOf(id);
-	return roundedPath(shape === "angled" ? angles(from, to, spread) : elbows(from, to, spread), ROUNDING[shape]);
+	const points = shape === "angled" ? angles(from, to, spread) : elbows(from, to, spread);
+	return {
+		d: roundedPath(points, ROUNDING[shape]),
+		at: (fraction) => pointOnPolyline(points, fraction),
+	};
 }
+
+// The SVG path of the edge `id` from output point `from` to input point `to` in `shape`. "lanes" and "angled" spread the edge
+// by its id; without one they draw as if every offset were zero.
+export const edgePath = (from, to, shape = "curve", id) => edgeGeometry(from, to, shape, id).d;
