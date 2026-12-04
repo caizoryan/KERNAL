@@ -46,63 +46,45 @@ The v2 rewrite simplified module boundaries significantly, but introduced a clas
 
 ---
 
-## P1 — High-Priority Open Architectural Issues
+## P1 — High-Priority Systemic Issues
 
-### 6. 60fps Board Layout + SVG Wire + Inspector Recomputation During Clock Playback *(Open)*
-- **Where:** `app/board.js:53`, `app/board/layout.js:44-65`, `app/inspector.js:58-60`.
-- **Issue:** During Clock playback, `evaluation()` produces a new object every animation frame (every time `clock.time()` ticks).
-  - `app/board.js:53` defines:
-    ```js
-    const open = createMemo(() => boardLayout(document(), components(), evaluation()?.results));
-    ```
-    Notice `open` has **no custom equality check**, and it reads `evaluation()?.results` (new object identity on every frame).
-  - Consequently, at **60fps while Clock plays**, Solid recomputes:
-    1. `boardLayout(...)` for **every node on the Board**
-    2. `collapsedLayout(...)` + `containerBox(...)`
-    3. `edgeLines(...)` (including `isStub`, `isMarksEdge`, `offersHandles`)
-    4. All style bindings on `.node`, `.container-box`, and `WireLayer`.
-  - Similarly, `app/inspector.js:58,60` recomputes `inspect(...)` and `connections(...)` across all selected nodes on every frame while playing, even though schemas, labels, and connections have not changed (only values changed!).
-- **Recommended fix:**
-  - Compare `open` (`boardLayout`) by geometry/ports equality (`x`, `y`, `width`, `height`, `inputs`, `outputs`, `displayHeight`, `picture.width`, `picture.height`)—or memoize per-node boxes—so value-only `evaluation` ticks during playback do **zero** Board/Wire/Container layout work unless a dynamic port count or Frame dimension actually changed.
-  - Separate static Inspector schema/wire metadata from live evaluated values in `app/inspector.js`.
+### 6. 60fps Board Layout & Inspector Connection Churn During Clock Playback *(Fixed)*
+- **Where:** `app/board.js:64`, `app/board/layout.js:68-89`, `app/inspector.js:60`.
+- **Issue:** During Clock playback, `evaluation()` produces a new object every animation frame, which caused `boardLayout(...)` and Inspector `connections(...)` to invalidate downstream layout, wire routes, and wire chip DOM on every frame even when geometry/ports/connections hadn't changed.
+- **Fix applied:** Added `sameLayout` equality check to `open = createMemo(...)` in `app/board.js` and `sameConnections` equality check to `connectionLists` in `app/inspector.js`, preventing value-only playback ticks from re-running Board/Wire layout or rebuilding Inspector connection chips.
 
 ### 7. Monolithic Root State Object in `channel.js` / `document-store.js` *(Fixed)*
 - **Where:** `app/channel.js:33-35`, `app/document-store.js:22-54`.
 - **Issue:** Every WebSocket message (`cursor`, `presence`, `camera`, `view`, `transaction`, `document`) mutates a single `state` object and triggers `onChange(snapshot)`. Reading one monolithic `state()` signal in `document-store.js` woke every selector (`document`, `position`, `view`, `canEditLive`, `people`, `cursors`, `camera`, `connected`, `refused`) on every `pan` / `wheel` tick and remote cursor update.
 - **Fix applied:** Split `openDocument()` in `app/document-store.js` into independent Solid signals per field updated via `batch()` only when each field reference actually changes (`!==`), so `channel.setView()` only wakes `rawView()` subscribers and remote `cursor` updates only wake `cursors()` subscribers.
 
-### 8. Unthrottled Synchronous `FrameDisplay` Redraws & Async Image Race *(Open)*
-- **Where:** `app/frame.js:29-42`, `app/renderers/canvas.js`.
-- **Issue:**
-  - In v1, `FrameDisplay` coalesced canvas/SVG redraws through `clock.next(...)` (at most once per animation frame). In v2, `FrameDisplay`'s `createRenderEffect` calls `renderMarks(...)` or sets `svg.innerHTML = renderSVG(...)` **synchronously and immediately** whenever `picture()` changes—so rapid previews/drags or multi-signal bursts can paint multiple times within one frame.
-  - When `renderMarks` triggers an async image load (`redraw` callback at `app/frame.js:41`), there is no generation/stale check if `picture()` changes again before the image finishes loading; an older `redraw()` can paint stale marks over a newer frame.
-- **Recommended fix:** Add a single `rAF` coalescer + `renderGeneration` token inside `FrameDisplay` so only the latest `picture()` paints once per frame and stale image `redraw` callbacks become no-ops.
+### 8. Unthrottled Synchronous `FrameDisplay` Redraws & Async Image Race *(Fixed)*
+- **Where:** `app/frame.js:23-61`.
+- **Issue:** Rapid previews/drags painted synchronously on every signal update and had no generation token guarding async image `redraw` callbacks.
+- **Fix applied:** Coalesced `FrameDisplay` redraws through a single `requestAnimationFrame` slot and added a monotonic `gen` token (incremented on effect rerun and `onCleanup`) so stale image loads cannot paint over newer frames.
 
-### 9. Remaining `getTotalLength()` / `getPointAtLength()` Layout Reads in `WireLayer` *(Partially Fixed -> Complete Analytically)*
-- **Where:** `app/board/wires.js:73-78`, `app/board/routes.js`.
-- **Status:** In this pass, we added per-edge `createMemo(..., { equals: sameLine })` and reduced `getTotalLength()` from 4 calls to 1 per changed edge.
-- **Remaining issue:** During a **node drag** (dragging a node with 10+ connected wires, or dragging a Container), Solid still interleaves `path.setAttribute("d", ...)` (DOM write) followed immediately by `path.getTotalLength()` / `path.getPointAtLength()` (SVG geometry read) inside each edge's `createRenderEffect`, forcing SVG path measurement N times per frame.
-- **Recommended fix:** Compute midpoint/0.67/0.85 coordinates mathematically in `app/board/routes.js` (cubic Bézier / polyline interpolation is trivial pure JS math with zero DOM reads) instead of querying `getTotalLength()` / `getPointAtLength()`.
+### 9. Synchronous `getTotalLength()` / `getPointAtLength()` Layout Reads in `WireLayer` *(Fixed)*
+- **Where:** `app/board/wires.js:55-97`, `app/board/routes.js:80-128`.
+- **Issue:** Every wire update interleaved SVG `d` writes with `getTotalLength()` and `getPointAtLength()` DOM geometry reads.
+- **Fix applied:** Added analytical `edgeGeometry(from, to, shape, id)` (with cubic Bézier and polyline arc-length sampling) in `app/board/routes.js` so `WireLayer` places `.edge-mute` and `.edge-handles` purely in JS with zero DOM layout reads, paired with per-edge `sameLine` memoization.
 
 ---
 
-## P2 — Medium-Priority Open Issues
+## P2 — Medium-Priority Systemic Issues & Cleanup
 
-### 10. Non-Exception-Safe Global Drag Lock in `useDrag` *(Open)*
-- **Where:** `app/ui/use-drag.js:6-16`.
-- **Issue:** Module-level `let active = false;` prevents concurrent multi-pointer drags cleanly, **except** if any caller's `onStart`, `onMove`, or `onEnd` callback throws an uncaught error before `stop()` sets `active = false`. Once stuck `true`, every drag gesture across the entire Board (pan, marquee, node drag, resize, handles) stops working until page reload.
-- **Recommended fix:** Wrap callback invocations in `try/finally` so `stop()` always runs and resets `active = false` on exception.
+### 10. Non-Exception-Safe Global Drag Lock in `useDrag` *(Fixed)*
+- **Where:** `app/ui/use-drag.js:22-41`.
+- **Issue:** If `onStart` or `onMove` threw an uncaught exception, module-level `let active = false` stayed `true`, disabling all Board drags until reload.
+- **Fix applied:** Wrapped `onStart` / `onMove` inside `try / catch` calling `stop()` before rethrowing.
 
-### 11. Global Singleton `clock` Shared Across Document / View Lifecycles *(Open)*
+### 11. Global Singleton `clock` Shared Across Document / View Lifecycles *(Open — Deferred)*
 - **Where:** `app/clock.js:79`.
-- **Issue:** Exporting one module-level `clock` singleton leaks `time`, `stepMode`, and `fps` state across client navigations/tests and couples `NodeDisplay`/`Frame` helpers to global state rather than per-Document/per-Editor context.
+- **Issue:** Exporting one module-level `clock` singleton couples components/Frame helpers to module state across client navigations/tests rather than a per-Editor instance.
 
-### 12. Content-Addressed Core Pinning Without Automatic Upgrade / Batch Bootstrap *(Open)*
-- **Where:** `server/index.js:72-76`, `app/main.js`, `app/update-offers.js`.
-- **Issue:**
-  - `UpdateOffers` now gives users a one-click UI to upgrade pinned Core components in existing Documents. However, during local development (`ensureCore` re-publishing on every Core edit), every existing Document still requires manual **Update** clicks because documents pin exact SHA-256 hashes.
-  - Additionally, `/api/bootstrap` (`server/index.js:75`) runs `await versions.get(version)` sequentially inside a `for...of` loop over all 94 Core components (`94` sequential R2 reads on a cold isolate) instead of `Promise.all` or storing a compact core index.
+### 12. Content-Addressed Core Pinning & Cold Bootstrap R2 Reads *(Mostly Fixed)*
+- **Where:** `server/index.js:73-77`, `app/update-offers.js`.
+- **Fix applied:** Added `UpdateOffers` UI for explicit upgrades on existing Documents, and parallelized `Promise.all` reads across `versions.coreHeads()` in `/api/bootstrap` (`server/index.js`). Remaining dev ergonomic enhancement: optional auto-upgrade toggle for local mode.
 
-### 13. Import Map & Node Test Loader Drift *(Open)*
-- **Where:** `index.html:14-26`, `scripts/core-imports.js:5-13`, `test/app/commands-and-controls.test.js:6-11`.
-- **Issue:** Browser resolves `@ui-sdk/web` and `@ui-sdk/web/` via `index.html`, whereas `scripts/core-imports.js` omits `@ui-sdk/web/` and requires dynamic `await import(...)` ordering in Node tests because static ESM `import` declarations hoist before `registerHooks`. Adding `@ui-sdk/web` / `@ui-sdk/web/` to `scripts/core-imports.js` or running tests with `--import ./scripts/core-imports.js` fixes this at the root.
+### 13. Import Map & Node Test Loader Drift + Legacy `components/*` Leftovers *(Fixed)*
+- **Where:** `scripts/core-imports.js`, `components/`.
+- **Fix applied:** Synced `@ui-sdk/web` / `@ui-sdk/web/` mappings into `scripts/core-imports.js`, removed duplicate loader hooks from `test/app/commands-and-controls.test.js`, and removed all 156 legacy v1 files outside `components/core/`.
